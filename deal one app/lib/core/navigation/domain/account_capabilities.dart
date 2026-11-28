@@ -11,6 +11,7 @@ import 'package:market_space/features/maps/domain/entities/map_category_config.d
 enum NavigationCapability {
   none,
   authenticated,
+  verifiedSeller,
   manageRealEstateListings,
   manageEngineeringServices,
   manageBuildingMaterialsProducts,
@@ -197,6 +198,8 @@ class AccountCapabilities {
         return true;
       case NavigationCapability.authenticated:
         return isAuthenticated;
+      case NavigationCapability.verifiedSeller:
+        return hasVerifiedListingManagementRole;
       case NavigationCapability.manageRealEstateListings:
         return canManageRealEstateListings;
       case NavigationCapability.manageEngineeringServices:

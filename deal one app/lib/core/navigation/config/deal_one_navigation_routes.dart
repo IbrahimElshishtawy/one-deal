@@ -42,6 +42,55 @@ class DealOneNavigationRoutes {
     ),
   ];
 
+  /// 5-tab primary bottom navigation bar for verified sellers:
+  /// Home | Listings | Add | Chat | Profile
+  /// (Orders & Favorites move into the Navigation Drawer for verified sellers.)
+  static const List<DealOneNavigationItem> sellerPrimaryItems = [
+    DealOneNavigationItem(
+      tab: DealOneNavTab.home,
+      labelAr: 'الرئيسية',
+      labelEn: 'Home',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      route: RouteNames.root,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.orders,
+      customId: 'listings',
+      labelAr: 'الإعلانات',
+      labelEn: 'Listings',
+      icon: Icons.real_estate_agent_outlined,
+      activeIcon: Icons.real_estate_agent_rounded,
+      route: '/seller/real-estate/listings',
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.favorites,
+      customId: 'add',
+      labelAr: 'إضافة',
+      labelEn: 'Add',
+      icon: Icons.add_circle_outline_rounded,
+      activeIcon: Icons.add_circle_rounded,
+      route: '/listings/create?category=real-estate',
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.orders,
+      customId: 'chat',
+      labelAr: 'الشات',
+      labelEn: 'Chat',
+      icon: Icons.chat_bubble_outline_rounded,
+      activeIcon: Icons.chat_bubble_rounded,
+      route: RouteNames.conversations,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.profile,
+      labelAr: 'البروفايل',
+      labelEn: 'Profile',
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      route: RouteNames.profile,
+    ),
+  ];
+
   /// Resolves a route path/URI (including deep links with query params)
   /// to the corresponding [DealOneNavTab], or `null` if the route is a
   /// detail/secondary screen outside the primary 4-tab shell.

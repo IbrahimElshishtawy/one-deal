@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_bottom_navigation.dart';
+import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 
@@ -105,21 +107,65 @@ class _DealOneNavigationShellState
     }
   }
 
-  void _handleTabSelected(int index) {
-    // Tapping the already-active tab is a no-op (prevents unnecessary reload/flicker).
-    if (index == widget.navigationShell.currentIndex) {
+  void _handleTabSelected(int index, {required bool isVerifiedSeller}) {
+    if (!isVerifiedSeller) {
+      // Tapping the already-active tab is a no-op (prevents unnecessary reload/flicker).
+      if (index == widget.navigationShell.currentIndex) {
+        return;
+      }
+      widget.navigationShell.goBranch(
+        index,
+        initialLocation: false,
+      );
       return;
     }
-    widget.navigationShell.goBranch(
-      index,
-      initialLocation: false,
-    );
+
+    final items = DealOneNavigationRoutes.sellerPrimaryItems;
+    if (index < 0 || index >= items.length) return;
+    final selected = items[index];
+
+    if (selected.id == DealOneNavTab.home.id) {
+      if (widget.navigationShell.currentIndex != DealOneNavTab.home.index) {
+        widget.navigationShell.goBranch(
+          DealOneNavTab.home.index,
+          initialLocation: false,
+        );
+      }
+      return;
+    }
+
+    if (selected.id == DealOneNavTab.profile.id) {
+      if (widget.navigationShell.currentIndex != DealOneNavTab.profile.index) {
+        widget.navigationShell.goBranch(
+          DealOneNavTab.profile.index,
+          initialLocation: false,
+        );
+      }
+      return;
+    }
+
+    context.push(selected.route);
+  }
+
+  int _resolveSellerActiveIndex(int shellBranchIndex) {
+    if (shellBranchIndex == DealOneNavTab.profile.index) {
+      return DealOneNavigationRoutes.sellerPrimaryItems.length - 1;
+    }
+    return 0;
   }
 
   @override
   Widget build(BuildContext context) {
     final activeIndex = widget.navigationShell.currentIndex;
     final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final capabilities = ref.watch(accountCapabilitiesProvider);
+    final isVerifiedSeller = capabilities.hasVerifiedListingManagementRole;
+    final navItems = isVerifiedSeller
+        ? DealOneNavigationRoutes.sellerPrimaryItems
+        : DealOneNavigationRoutes.primaryItems;
+    final navActiveIndex = isVerifiedSeller
+        ? _resolveSellerActiveIndex(activeIndex)
+        : activeIndex;
 
     return PopScope(
       canPop: activeIndex == DealOneNavTab.home.index,
@@ -136,8 +182,12 @@ class _DealOneNavigationShellState
           bottomNavigationBar: isKeyboardOpen
               ? const SizedBox.shrink()
               : DealOneBottomNavigation(
-                  activeIndex: activeIndex,
-                  onTabSelected: _handleTabSelected,
+                  items: navItems,
+                  activeIndex: navActiveIndex,
+                  onTabSelected: (index) => _handleTabSelected(
+                    index,
+                    isVerifiedSeller: isVerifiedSeller,
+                  ),
                 ),
         ),
       ),

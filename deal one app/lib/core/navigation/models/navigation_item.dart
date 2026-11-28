@@ -39,6 +39,7 @@ enum DealOneBottomNavStyle {
 @immutable
 class DealOneNavigationItem {
   final DealOneNavTab tab;
+  final String? customId;
   final String labelAr;
   final String labelEn;
   final IconData icon;
@@ -47,6 +48,7 @@ class DealOneNavigationItem {
 
   const DealOneNavigationItem({
     required this.tab,
+    this.customId,
     required this.labelAr,
     required this.labelEn,
     required this.icon,
@@ -54,7 +56,7 @@ class DealOneNavigationItem {
     required this.route,
   });
 
-  String get id => tab.id;
+  String get id => customId ?? tab.id;
 
   String labelFor(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;

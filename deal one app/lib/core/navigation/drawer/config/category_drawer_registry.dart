@@ -97,10 +97,16 @@ class CategoryDrawerRegistry {
     final declared = declaredItemsForCategory(normalized);
     final visibleCategoryActions =
         declared.where((item) => item.isVisibleFor(capabilities)).toList();
+    final hasFavoritesInCategory = visibleCategoryActions.any(
+      (item) =>
+          item.routeName == RouteNames.favoritesName ||
+          item.route == RouteNames.favorites,
+    );
 
-    final accountItems = _accountManagementItems(normalized)
-        .where((item) => item.isVisibleFor(capabilities))
-        .toList();
+    final accountItems = _accountManagementItems(
+      normalized,
+      includeFavorites: !hasFavoritesInCategory,
+    ).where((item) => item.isVisibleFor(capabilities)).toList();
 
     final legalItems = _helpAndLegalItems()
         .where((item) => item.isVisibleFor(capabilities))
@@ -116,8 +122,32 @@ class CategoryDrawerRegistry {
     );
   }
 
-  static List<DrawerItemConfig> _accountManagementItems(String activeSlug) {
+  static List<DrawerItemConfig> _accountManagementItems(
+    String activeSlug, {
+    required bool includeFavorites,
+  }) {
     return [
+      const DrawerItemConfig(
+        id: 'drawer_account_orders',
+        labelAr: 'طلباتي',
+        labelEn: 'My Orders',
+        icon: Icons.assignment_outlined,
+        routeName: RouteNames.activityHubName,
+        route: RouteNames.activityHub,
+        requiredCapability: NavigationCapability.verifiedSeller,
+        visibilityRule: NavigationVisibilityRule.sellerOnly,
+      ),
+      if (includeFavorites)
+        const DrawerItemConfig(
+          id: 'drawer_account_favorites',
+          labelAr: 'المفضلة',
+          labelEn: 'Favorites',
+          icon: Icons.favorite_outline_rounded,
+          routeName: RouteNames.favoritesName,
+          route: RouteNames.favorites,
+          requiredCapability: NavigationCapability.verifiedSeller,
+          visibilityRule: NavigationVisibilityRule.sellerOnly,
+        ),
       const DrawerItemConfig(
         id: 'drawer_account_profile',
         labelAr: 'الملف الشخصي والتحقق',
