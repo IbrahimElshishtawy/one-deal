@@ -21,6 +21,7 @@ import 'package:market_space/features/search/presentation/providers/search_provi
 import 'package:market_space/features/main_hub/presentation/providers/main_hub_providers.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_hub_categories_grid.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_hub_service_card.dart';
+import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
 /// Home 1 — Main Hub.
 /// Entry point of Deal One Marketplace matching `Home 1 - Main Hub.png`.
@@ -144,14 +145,9 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
               // 4. Initial Loading / Fatal Error when no cache exists
               if (hubState.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      DealOneSectionSkeleton(height: 184),
-                      SizedBox(height: 12),
-                      DealOneSectionSkeleton(height: 170),
-                      SizedBox(height: 12),
-                      DealOneSectionSkeleton(height: 220),
-                    ],
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 64),
+                    child: AppLoadingIndicator(),
                   ),
                 )
               else if (hubState.error != null && feed == null)
@@ -270,7 +266,10 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
                 ),
                 if (latestState.isLoadingInitial)
                   const SliverToBoxAdapter(
-                    child: DealOneSectionSkeleton(height: 240),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: AppLoadingIndicator(),
+                    ),
                   )
                 else if (latestState.error != null && latestState.items.isEmpty)
                   SliverToBoxAdapter(

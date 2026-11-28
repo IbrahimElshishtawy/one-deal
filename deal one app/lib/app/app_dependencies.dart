@@ -25,6 +25,7 @@ class AppDependencies {
   final ThemeController themeController;
   final SectorController sectorController;
   final bool onboardingCompleted;
+  final bool hasStoredSession;
 
   AppDependencies({
     required this.appConfig,
@@ -39,6 +40,7 @@ class AppDependencies {
     required this.themeController,
     required this.sectorController,
     this.onboardingCompleted = true,
+    this.hasStoredSession = false,
   });
 
   static AppDependencies of(BuildContext context) =>

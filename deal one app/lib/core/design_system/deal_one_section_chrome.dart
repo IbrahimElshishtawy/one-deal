@@ -9,6 +9,7 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
+import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
 /// Formats an EGP price cleanly with thousands separators (e.g. `3,200,000 ج.م`).
 String formatDealOnePrice(
@@ -490,6 +491,20 @@ class DealOneLivePreviewsStrip extends StatelessWidget {
   }
 }
 
+class DealOneSectionLoading extends StatelessWidget {
+  final double verticalPadding;
+
+  const DealOneSectionLoading({super.key, this.verticalPadding = 64});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: verticalPadding),
+      child: const AppLoadingIndicator(),
+    );
+  }
+}
+
 class DealOneSectionSkeleton extends StatelessWidget {
   final double height;
 
@@ -497,18 +512,7 @@ class DealOneSectionSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hPad = context.horizontalScreenPadding;
-    return Container(
-      height: height,
-      margin: EdgeInsets.symmetric(horizontal: hPad, vertical: 6),
-      decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.darkSurfaceElevated
-            : Colors.black.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
-      ),
-    );
+    return const SizedBox.shrink();
   }
 }
 

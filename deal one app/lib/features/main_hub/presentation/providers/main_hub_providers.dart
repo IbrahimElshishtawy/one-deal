@@ -67,17 +67,21 @@ class MainHubController extends StateNotifier<MainHubState> {
     _cancelToken = CancelToken();
 
     if (!forceRefresh) {
-      final cached = await repository.readCachedMainHub(
-        governorateId: governorateId,
-        cityId: cityId,
-      );
-      if (cached != null && mounted) {
-        state = state.copyWith(
-          feed: cached,
-          isInitialLoading: false,
-          isRefreshing: true,
-          clearError: true,
+      try {
+        final cached = await repository.readCachedMainHub(
+          governorateId: governorateId,
+          cityId: cityId,
         );
+        if (cached != null && mounted) {
+          state = state.copyWith(
+            feed: cached,
+            isInitialLoading: false,
+            isRefreshing: true,
+            clearError: true,
+          );
+        }
+      } catch (_) {
+        // Ignore corrupt cache and proceed to fresh network fetch.
       }
     } else if (state.feed != null) {
       state = state.copyWith(isRefreshing: true, clearError: true);

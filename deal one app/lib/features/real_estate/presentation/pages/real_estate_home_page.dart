@@ -288,12 +288,7 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
               // 4. Initial Loading / Error
               if (state.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      DealOneSectionSkeleton(height: 220),
-                      DealOneSectionSkeleton(height: 300),
-                    ],
-                  ),
+                  child: DealOneSectionLoading(),
                 )
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(

@@ -152,13 +152,7 @@ class _CarsMaintenanceHomePageState
               ),
               if (state.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      DealOneSectionSkeleton(height: 184),
-                      DealOneSectionSkeleton(height: 220),
-                      DealOneSectionSkeleton(height: 280),
-                    ],
-                  ),
+                  child: DealOneSectionLoading(),
                 )
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(

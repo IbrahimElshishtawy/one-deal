@@ -82,6 +82,7 @@ Future<AppDependencies> initializeDependencies(AppConfig config) async {
   final onboardingCompleted =
       await preferencesService.getBool(StorageKeys.onboardingCompleted) ??
       false;
+  final hasStoredSession = await tokenProvider.hasValidToken();
 
   return AppDependencies(
     appConfig: config,
@@ -96,6 +97,7 @@ Future<AppDependencies> initializeDependencies(AppConfig config) async {
     themeController: themeController,
     sectorController: sectorController,
     onboardingCompleted: onboardingCompleted,
+    hasStoredSession: hasStoredSession,
   );
 }
 

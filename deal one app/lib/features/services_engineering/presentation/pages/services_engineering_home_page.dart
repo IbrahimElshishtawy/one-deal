@@ -170,13 +170,7 @@ class _ServicesEngineeringHomePageState
               ),
               if (state.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      DealOneSectionSkeleton(height: 184),
-                      DealOneSectionSkeleton(height: 180),
-                      DealOneSectionSkeleton(height: 220),
-                    ],
-                  ),
+                  child: DealOneSectionLoading(),
                 )
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(

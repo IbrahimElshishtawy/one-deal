@@ -41,14 +41,12 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
   void initState() {
     super.initState();
     final appConfig = ref.read(appConfigProvider);
-    final nextRoute =
-        (appConfig.startOnHome || widget.dependencies.onboardingCompleted)
+    final initialRoute =
+        (appConfig.startOnHome || widget.dependencies.hasStoredSession)
         ? RouteNames.root
-        : RouteNames.onboarding;
-    final initialRoute = Uri(
-      path: RouteNames.splash,
-      queryParameters: {'next': nextRoute},
-    ).toString();
+        : (widget.dependencies.onboardingCompleted
+              ? RouteNames.login
+              : RouteNames.onboarding);
     final routeGuard = SessionRouteGuard(
       tokenProvider: ref.read(tokenProvider),
       isAuthenticatedProvider: () => ref.read(sessionProvider).isAuthenticated,
@@ -62,27 +60,23 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
           routeGuard: routeGuard,
           refreshListenable: _refreshNotifier,
           initialLocation: initialRoute,
-          splashNextResolver: _resolveStartRoute,
         );
-    _sessionRestored = Future<void>.microtask(
-      () => ref.read(sessionProvider.notifier).restoreSession(),
-    );
-  }
-
-  late final Future<void> _sessionRestored;
-
-  /// Decides the first screen after the splash: authenticated users go to Home,
-  /// everyone else goes to Login (or Onboarding on first launch).
-  Future<String> _resolveStartRoute() async {
-    try {
-      await _sessionRestored;
-    } catch (_) {}
-    if (ref.read(sessionProvider).isAuthenticated) {
-      return RouteNames.root;
-    }
-    return widget.dependencies.onboardingCompleted
-        ? RouteNames.login
-        : RouteNames.onboarding;
+    Future<void>.microtask(() async {
+      await ref.read(sessionProvider.notifier).restoreSession();
+      if (!mounted) return;
+      final isAuthenticated = ref.read(sessionProvider).isAuthenticated;
+      if (isAuthenticated && initialRoute != RouteNames.root) {
+        _router.go(RouteNames.root);
+      } else if (!isAuthenticated &&
+          !appConfig.startOnHome &&
+          widget.dependencies.hasStoredSession) {
+        _router.go(
+          widget.dependencies.onboardingCompleted
+              ? RouteNames.login
+              : RouteNames.onboarding,
+        );
+      }
+    });
   }
 
   @override

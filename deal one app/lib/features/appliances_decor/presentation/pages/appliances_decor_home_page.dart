@@ -167,13 +167,7 @@ class _AppliancesDecorHomePageState
               ),
               if (state.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      DealOneSectionSkeleton(height: 184),
-                      DealOneSectionSkeleton(height: 160),
-                      DealOneSectionSkeleton(height: 240),
-                    ],
-                  ),
+                  child: DealOneSectionLoading(),
                 )
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(

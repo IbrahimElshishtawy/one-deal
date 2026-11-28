@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:market_space/app/splash_screen.dart';
 import 'package:market_space/core/constants/app_constants.dart';
 import 'package:market_space/core/design_system/deal_one_logo.dart';
 import 'package:market_space/core/navigation/drawer/widgets/drawer_footer_widget.dart';
@@ -32,37 +30,6 @@ void main() {
         (image.image as AssetImage).assetName,
         'assets/image/logo.png',
       );
-    });
-
-    testWidgets('SplashScreen displays DealOne logo and navigates to nextRoute', (
-      tester,
-    ) async {
-      final router = GoRouter(
-        initialLocation: '/splash',
-        routes: [
-          GoRoute(
-            path: '/splash',
-            builder: (_, _) => const SplashScreen(
-              nextRoute: '/home',
-              delay: Duration(milliseconds: 100),
-            ),
-          ),
-          GoRoute(
-            path: '/home',
-            builder: (_, _) => const Scaffold(body: Text('Home Target')),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-      expect(find.byKey(const Key('splash_brand_logo')), findsOneWidget);
-      expect(find.text('DealOne'), findsOneWidget);
-
-      await tester.pump(const Duration(milliseconds: 150));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Home Target'), findsOneWidget);
     });
 
     testWidgets('DrawerFooterWidget displays DealOneLogo and DealOne branding', (

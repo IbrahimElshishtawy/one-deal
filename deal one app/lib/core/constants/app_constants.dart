@@ -14,7 +14,6 @@ class AppConstants {
   static const int maxOtpLength = 6;
   static const int defaultNetworkRetryAttempts = 3;
 
-  static const Duration splashDelayDuration = Duration(milliseconds: 1200);
   static const Duration toastDisplayDuration = Duration(seconds: 3);
   static const Duration debouncedSearchDuration = Duration(milliseconds: 400);
 }
