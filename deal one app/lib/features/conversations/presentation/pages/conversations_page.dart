@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -143,6 +144,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
+      bottomNavigationBar: const DealOneSellerTabBottomBar(activeIndex: 3),
       floatingActionButton: _viewingArchived
           ? null
           : InboxNewChatFab(

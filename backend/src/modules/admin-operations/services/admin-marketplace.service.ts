@@ -896,12 +896,20 @@ export class AdminMarketplaceService {
       updateData.moderationStatus = 'approved';
       updateData.publicationStatus = 'published';
       updateData.approvedAt = listing.approvedAt ?? new Date();
+      updateData.rejectionReason = null;
+      updateData.moderationNotes = dto?.notes?.trim() || null;
     } else if (action === 'reject') {
       updateData.moderationStatus = 'rejected';
       updateData.publicationStatus = 'unpublished';
+      updateData.rejectionReason =
+        dto?.notes?.trim() || dto?.reasonCode?.trim() || null;
+      updateData.moderationNotes = dto?.notes?.trim() || null;
     } else if (action === 'request_changes') {
-      updateData.moderationStatus = 'pending';
+      updateData.moderationStatus = 'changes_required';
       updateData.publicationStatus = 'unpublished';
+      updateData.rejectionReason = null;
+      updateData.moderationNotes =
+        dto?.notes?.trim() || dto?.reasonCode?.trim() || null;
     } else if (action === 'hide') {
       updateData.publicationStatus = 'hidden';
     } else if (action === 'restore') {

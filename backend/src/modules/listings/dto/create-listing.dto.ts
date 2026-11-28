@@ -11,11 +11,14 @@ import {
   IsOptional,
   IsObject,
   IsArray,
-  ArrayMinSize,
+  IsBoolean,
   ArrayMaxSize,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ListingCondition } from '../../../core/enums/domain.enums';
+import {
+  ListingCondition,
+  ListingKind,
+} from '../../../core/enums/domain.enums';
 
 export class CreateListingDto {
   @ApiProperty({ example: 'cat-uuid-here' })
@@ -66,21 +69,37 @@ export class CreateListingDto {
   @IsObject()
   attributes?: Record<string, unknown>;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
+    enum: ListingKind,
+    example: ListingKind.SALE,
+    description: 'Advertisement type (must be compatible with the selected category)',
+  })
+  @IsOptional()
+  @IsEnum(ListingKind)
+  listingKind?: ListingKind;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'If true, saves the listing as a Draft (unpublished). If false, submits for mandatory administrator review (Pending Review, unpublished).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  saveAsDraft?: boolean;
+
+  @ApiPropertyOptional({
     example: [
       'uploads/images/2026-10/user-1/img1.jpg',
       'uploads/images/2026-10/user-1/img2.jpg',
     ],
     description:
-      'Array of storage keys returned from media upload endpoint (1-10 items)',
+      'Array of storage keys returned from media upload endpoint (required when submitting for review; 0-10 items)',
   })
+  @IsOptional()
   @IsArray()
-  @ArrayMinSize(1, {
-    message: 'At least 1 image is required to publish a listing',
-  })
   @ArrayMaxSize(10, { message: 'Maximum 10 images allowed' })
   @IsString({ each: true })
-  mediaKeys!: string[];
+  mediaKeys?: string[];
 
   @ApiPropertyOptional({ example: 'stream-uid-here' })
   @IsOptional()

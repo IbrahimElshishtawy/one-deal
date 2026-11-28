@@ -317,6 +317,8 @@ class CreateListingDto {
   final String description;
   final double price;
   final String condition;
+  final String listingKind;
+  final bool saveAsDraft;
   final Map<String, dynamic> attributes;
   final List<String> mediaKeys;
   final String? videoStreamUid;
@@ -328,8 +330,10 @@ class CreateListingDto {
     required this.description,
     required this.price,
     this.condition = 'USED',
+    this.listingKind = 'sale',
+    this.saveAsDraft = false,
     this.attributes = const {},
-    required this.mediaKeys,
+    this.mediaKeys = const [],
     this.videoStreamUid,
   });
 
@@ -341,6 +345,8 @@ class CreateListingDto {
       'description': description,
       'price': price,
       'condition': condition,
+      'listingKind': listingKind,
+      'saveAsDraft': saveAsDraft,
       'attributes': attributes,
       'mediaKeys': mediaKeys,
       if (videoStreamUid != null) 'videoStreamUid': videoStreamUid,

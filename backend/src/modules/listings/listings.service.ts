@@ -6,10 +6,12 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import {
+  ListingKind,
   ModerationStatus,
   PublicationStatus,
 } from '../../core/enums/domain.enums';
@@ -21,11 +23,13 @@ import {
   sanitizeMediaList,
 } from '../../core/utils/media-url.util';
 import { formatPublicSellerVerification } from '../accounts/verification-tier.helper';
+import { SellerCategoryPermissionsService } from '../accounts/services/seller-category-permissions.service';
 import { normalizeArabicText } from '../search/arabic-normalizer';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { FilterListingsDto } from './dto/filter-listings.dto';
 import {
+  assertCanPublish,
   assertValidModerationTransition,
   assertValidPublicationTransition,
 } from './listings-state-machine';
@@ -40,6 +44,8 @@ export class ListingsService {
     private readonly configService: ConfigService,
     private readonly redis: RedisService,
     private readonly securityAudit: SecurityAuditService,
+    @Optional()
+    private readonly sellerCategoryPermissions?: SellerCategoryPermissionsService,
   ) {
     this.publicCdnDomain = this.configService.get<string>(
       'R2_PUBLIC_DOMAIN',
@@ -48,32 +54,62 @@ export class ListingsService {
   }
 
   /**
-   * Creates a new listing with validated attributes, ownership-isolated media, and 30-day lifecycle.
+   * Creates a new listing with server-side seller verification, independent
+   * category authorization, listing-kind compatibility, validated attributes,
+   * ownership-isolated media, and mandatory administrator moderation.
    */
   async createListing(userId: string, dto: CreateListingDto) {
-    // 1. Validate Category and dynamic attributes
-    const category = await this.prisma.category.findUnique({
-      where: { id: dto.categoryId },
-      include: { fields: { where: { isActive: true } } },
-    });
+    const saveAsDraft = dto.saveAsDraft === true;
+    const mediaKeys = dto.mediaKeys ?? [];
 
-    if (!category || !category.isActive) {
-      throw new BadRequestException(
-        'Selected category does not exist or is inactive',
+    // 1. Validate Category, Subcategory eligibility, and Root Marketplace Section
+    let category: any;
+    let rootSection: any = null;
+    if (this.sellerCategoryPermissions) {
+      const resolved =
+        await this.sellerCategoryPermissions.resolveRootSectionForCategoryId(
+          dto.categoryId,
+        );
+      category = resolved.category;
+      rootSection = resolved.rootSection;
+    } else {
+      category = await this.prisma.category.findUnique({
+        where: { id: dto.categoryId },
+        include: { fields: { where: { isActive: true } } },
+      });
+      if (!category || !category.isActive) {
+        throw new BadRequestException(
+          'Selected category does not exist or is inactive',
+        );
+      }
+    }
+
+    const dynamicAttrs = dto.attributes || {};
+    const resolvedListingKind = (dto.listingKind ??
+      (dynamicAttrs.listingKind as ListingKind | undefined) ??
+      ListingKind.SALE) as ListingKind;
+
+    if (this.sellerCategoryPermissions && rootSection) {
+      this.sellerCategoryPermissions.assertListingKindCompatible(
+        resolvedListingKind,
+        rootSection,
       );
     }
 
-    // Validate required dynamic attributes
-    const dynamicAttrs = dto.attributes || {};
-    for (const field of category.fields) {
-      if (
-        field.isRequired &&
-        (dynamicAttrs[field.fieldKey] === undefined ||
-          dynamicAttrs[field.fieldKey] === null)
-      ) {
-        throw new BadRequestException(
-          `Required attribute '${field.labelAr} (${field.fieldKey})' is missing`,
-        );
+    // Validate required dynamic attributes (enforced when submitting for review;
+    // drafts may be partially completed before final submission)
+    if (!saveAsDraft) {
+      for (const field of category.fields || []) {
+        if (
+          field.isRequired &&
+          (dynamicAttrs[field.fieldKey] === undefined ||
+            dynamicAttrs[field.fieldKey] === null ||
+            String(dynamicAttrs[field.fieldKey]).trim() === '')
+        ) {
+          throw new BadRequestException(
+            `Required attribute '${field.labelAr} (${field.fieldKey})' is missing`,
+          );
+        }
       }
     }
 
@@ -87,9 +123,8 @@ export class ListingsService {
       );
     }
 
-    // 3. Media Ownership Security Check
-    // Verifies that every mediaKey belongs to the requesting user's folder
-    for (const key of dto.mediaKeys) {
+    // 3. Media Validation & Ownership Security Check
+    for (const key of mediaKeys) {
       if (!key.includes(`/${userId}/`)) {
         throw new ForbiddenException(
           `Unauthorized media key: ${key}. You can only attach your own uploaded media.`,
@@ -100,7 +135,7 @@ export class ListingsService {
     // 4. Calculate Expiration (30 Days)
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
-    // 5. Database Transaction to insert listing and media items
+    // 5. Database Transaction to verify seller & category permissions and insert listing
     return this.prisma.$transaction(async (tx) => {
       // Defense-in-depth: Require an active, approved seller account (never auto-create on the fly)
       const account = await tx.account.findFirst({
@@ -129,6 +164,14 @@ export class ListingsService {
         });
       }
 
+      // Independent Category-Level Seller Authorization Check (Rule B & E)
+      if (this.sellerCategoryPermissions && rootSection) {
+        await this.sellerCategoryPermissions.assertSellerCategoryAuthorized(
+          account.id,
+          rootSection,
+        );
+      }
+
       // Find an area in this city or fallback
       let area = await tx.area.findFirst({
         where: { cityId: dto.cityId },
@@ -141,15 +184,13 @@ export class ListingsService {
         throw new BadRequestException('No geographic area found for this city');
       }
 
-      const autoApprove =
-        this.configService.get<boolean>('AUTO_APPROVE_LISTINGS', false) ===
-        true;
-      const moderationStatus = autoApprove
-        ? ModerationStatus.APPROVED
+      // Mandatory Administrator Approval (Rule D):
+      // EVERY new advertisement starts as DRAFT or PENDING_REVIEW and is ALWAYS UNPUBLISHED
+      // until an administrator explicitly approves it.
+      const moderationStatus = saveAsDraft
+        ? ModerationStatus.DRAFT
         : ModerationStatus.PENDING;
-      const publicationStatus = autoApprove
-        ? PublicationStatus.PUBLISHED
-        : PublicationStatus.UNPUBLISHED;
+      const publicationStatus = PublicationStatus.UNPUBLISHED;
 
       const listing = await tx.listing.create({
         data: {
@@ -163,7 +204,7 @@ export class ListingsService {
           ),
           price: dto.price,
           currency: 'EGP',
-          listingKind: 'sale',
+          listingKind: resolvedListingKind,
           contactChannel: 'in_app',
           moderationStatus,
           publicationStatus,
@@ -178,8 +219,8 @@ export class ListingsService {
           data: {
             aggregateType: 'Listing',
             aggregateId: listing.id,
-            eventType: autoApprove
-              ? 'LISTING_PUBLISHED'
+            eventType: saveAsDraft
+              ? 'LISTING_SAVED_AS_DRAFT'
               : 'LISTING_SUBMITTED_FOR_MODERATION',
             payload: {
               listingId: listing.id,
@@ -192,7 +233,7 @@ export class ListingsService {
       }
 
       // Insert image media records
-      const mediaRecords = dto.mediaKeys.map((key, index) => ({
+      const mediaRecords = mediaKeys.map((key, index) => ({
         listingId: listing.id,
         mediaType: 'image',
         storageKey: key,
@@ -208,14 +249,16 @@ export class ListingsService {
           mediaType: 'video',
           storageKey: `cloudflare-stream/${dto.videoStreamUid}`,
           publicUrl: `https://videodelivery.net/${dto.videoStreamUid}/manifest/video.m3u8`,
-          sortOrder: dto.mediaKeys.length,
+          sortOrder: mediaKeys.length,
           processingStatus: 'ready',
         });
       }
 
-      await tx.listingMedia.createMany({
-        data: mediaRecords,
-      });
+      if (mediaRecords.length > 0) {
+        await tx.listingMedia.createMany({
+          data: mediaRecords,
+        });
+      }
 
       await this.invalidateFeedCache();
 
@@ -788,6 +831,11 @@ export class ListingsService {
       targetStatus,
     );
 
+    // Mandatory administrator approval check before publishing (Rule D & E)
+    if (targetStatus === PublicationStatus.PUBLISHED) {
+      assertCanPublish(listing);
+    }
+
     const updated = await this.prisma.listing.update({
       where: { id },
       data: { publicationStatus: targetStatus },
@@ -1018,6 +1066,24 @@ export class ListingsService {
       };
     }
 
+    // Rule D: Approved / published advertisements must NOT be silently modified
+    // in ways that bypass administrator moderation.
+    const hasSubstantiveContentEdit =
+      dto.title !== undefined ||
+      dto.description !== undefined ||
+      dto.price !== undefined ||
+      dto.attributes !== undefined ||
+      (dto.mediaKeys !== undefined && dto.mediaKeys.length > 0);
+    const requiresReModeration =
+      userRole !== 'SUPER_ADMIN' &&
+      hasSubstantiveContentEdit &&
+      (listing.moderationStatus === ModerationStatus.APPROVED ||
+        listing.publicationStatus === PublicationStatus.PUBLISHED);
+    if (requiresReModeration) {
+      updateData.moderationStatus = ModerationStatus.PENDING;
+      updateData.publicationStatus = PublicationStatus.UNPUBLISHED;
+    }
+
     return this.prisma.$transaction(async (tx) => {
       if (dto.mediaKeys && dto.mediaKeys.length > 0) {
         for (const key of dto.mediaKeys) {
@@ -1169,6 +1235,18 @@ export class ListingsService {
       );
     }
 
+    // Verify independent category permission is still APPROVED before submitting
+    if (this.sellerCategoryPermissions) {
+      const { rootSection } =
+        await this.sellerCategoryPermissions.resolveRootSectionForCategoryId(
+          listing.categoryId,
+        );
+      await this.sellerCategoryPermissions.assertSellerCategoryAuthorized(
+        listing.accountId,
+        rootSection,
+      );
+    }
+
     assertValidModerationTransition(
       listing.moderationStatus as ModerationStatus,
       ModerationStatus.PENDING,
@@ -1179,6 +1257,7 @@ export class ListingsService {
         where: { id },
         data: {
           moderationStatus: ModerationStatus.PENDING,
+          publicationStatus: PublicationStatus.UNPUBLISHED,
         },
       });
 

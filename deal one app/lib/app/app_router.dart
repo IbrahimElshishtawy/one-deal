@@ -243,6 +243,26 @@ class AppRouter {
                 child: const SearchScreen(),
               ),
         ),
+        // Static route MUST precede parameterized `/listings/:id` so
+        // `/listings/create` is never captured as `id = "create"`.
+        GoRoute(
+          path: RouteNames.createListing,
+          name: RouteNames.createListingName,
+          pageBuilder: (context, state) {
+            final slug =
+                state.uri.queryParameters['category'] ?? 'real-estate';
+            final kind = state.uri.queryParameters['kind'] ?? 'sale';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.verticalLift,
+              child: CreateListingPage(
+                categorySlug: slug,
+                listingKind: kind,
+              ),
+            );
+          },
+        ),
         GoRoute(
           path: RouteNames.listingDetail,
           name: RouteNames.listingDetailName,
@@ -416,24 +436,6 @@ class AppRouter {
                 categorySlug: slug,
                 mode: mode,
                 initialTabIndex: initialTabIndex,
-              ),
-            );
-          },
-        ),
-        GoRoute(
-          path: RouteNames.createListing,
-          name: RouteNames.createListingName,
-          pageBuilder: (context, state) {
-            final slug =
-                state.uri.queryParameters['category'] ?? 'real-estate';
-            final kind = state.uri.queryParameters['kind'] ?? 'sale';
-            return AppPageTransitions.buildCinematicPage(
-              context: context,
-              state: state,
-              style: CinematicTransitionStyle.verticalLift,
-              child: CreateListingPage(
-                categorySlug: slug,
-                listingKind: kind,
               ),
             );
           },

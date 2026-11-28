@@ -118,9 +118,18 @@ export enum SellerCapability {
   CAN_SUBMIT_SELLER_APPLICATION = 'canSubmitSellerApplication',
 }
 
+export enum SellerCategoryPermissionStatus {
+  NOT_REQUESTED = 'NOT_REQUESTED',
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+  SUSPENDED = 'SUSPENDED',
+}
+
 export enum ModerationStatus {
   DRAFT = 'draft',
   PENDING = 'pending',
+  CHANGES_REQUIRED = 'changes_required',
   APPROVED = 'approved',
   REJECTED = 'rejected',
 }

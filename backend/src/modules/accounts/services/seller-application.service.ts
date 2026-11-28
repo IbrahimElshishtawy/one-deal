@@ -3269,6 +3269,71 @@ export class SellerApplicationService {
         },
       });
 
+      // Sync ONLY the requested marketplace sections from this application into
+      // independent seller_category_permissions (never auto-approve all 6 sections).
+      if (
+        Array.isArray(app.marketplaceSections) &&
+        (tx as any).sellerCategoryPermission?.upsert
+      ) {
+        const requestedSections = Array.from(
+          new Set(
+            (app.marketplaceSections as unknown[])
+              .map((s) => String(s).trim().toLowerCase())
+              .filter(Boolean),
+          ),
+        );
+        for (const sectionSlug of requestedSections) {
+          const existingPerm = await (
+            tx as any
+          ).sellerCategoryPermission.findUnique({
+            where: {
+              uq_seller_account_category: {
+                accountId: sellerAccount.id,
+                categorySlug: sectionSlug,
+              },
+            },
+          });
+          const savedPerm = await (tx as any).sellerCategoryPermission.upsert({
+            where: {
+              uq_seller_account_category: {
+                accountId: sellerAccount.id,
+                categorySlug: sectionSlug,
+              },
+            },
+            create: {
+              accountId: sellerAccount.id,
+              categorySlug: sectionSlug,
+              status: 'APPROVED',
+              requestedAt: app.submittedAt ?? now,
+              reviewedAt: now,
+              reviewedByStaffId: resolvedStaffId ?? null,
+              notes: dto.notes ?? 'Approved with seller application',
+            },
+            update: {
+              status: 'APPROVED',
+              reviewedAt: now,
+              reviewedByStaffId: resolvedStaffId ?? null,
+              reason: null,
+              notes: dto.notes ?? 'Approved with seller application',
+            },
+          });
+          if ((tx as any).sellerCategoryPermissionHistory?.create) {
+            await (tx as any).sellerCategoryPermissionHistory.create({
+              data: {
+                permissionId: savedPerm.id,
+                accountId: sellerAccount.id,
+                categorySlug: sectionSlug,
+                previousStatus: existingPerm?.status ?? 'PENDING',
+                newStatus: 'APPROVED',
+                actorType: 'staff',
+                actorStaffId: resolvedStaffId ?? null,
+                notes: dto.notes ?? 'Approved with seller application',
+              },
+            });
+          }
+        }
+      }
+
       const updatedApplication = await tx.sellerApplication.update({
         where: { id: applicationId },
         data: { accountId: sellerAccount.id },

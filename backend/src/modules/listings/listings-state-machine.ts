@@ -29,10 +29,13 @@ export const VALID_MODERATION_TRANSITIONS: Record<
   [ModerationStatus.PENDING]: [
     ModerationStatus.APPROVED,
     ModerationStatus.REJECTED,
+    ModerationStatus.CHANGES_REQUIRED,
   ],
+  [ModerationStatus.CHANGES_REQUIRED]: [ModerationStatus.PENDING],
   [ModerationStatus.APPROVED]: [
     ModerationStatus.PENDING,
     ModerationStatus.REJECTED,
+    ModerationStatus.CHANGES_REQUIRED,
   ],
   [ModerationStatus.REJECTED]: [ModerationStatus.PENDING],
 };

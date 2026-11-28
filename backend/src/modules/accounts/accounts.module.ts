@@ -3,7 +3,9 @@ import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
 import { SellerApplicationController } from './controllers/seller-application.controller';
 import { AdminSellerApplicationsController } from './controllers/admin-seller-applications.controller';
+import { AdminSellerCategoryPermissionsController } from './controllers/admin-seller-category-permissions.controller';
 import { SellerApplicationService } from './services/seller-application.service';
+import { SellerCategoryPermissionsService } from './services/seller-category-permissions.service';
 import { PrivateDocumentStorageService } from './services/private-document-storage.service';
 import { SensitiveDataCryptoService } from './services/sensitive-data-crypto.service';
 import { SellerVerificationRequirementsService } from './services/seller-verification-requirements.service';
@@ -18,10 +20,12 @@ import { NotificationsModule } from '../notifications/notifications.module';
     AccountsController,
     SellerApplicationController,
     AdminSellerApplicationsController,
+    AdminSellerCategoryPermissionsController,
   ],
   providers: [
     AccountsService,
     SellerApplicationService,
+    SellerCategoryPermissionsService,
     PrivateDocumentStorageService,
     SensitiveDataCryptoService,
     SellerVerificationRequirementsService,
@@ -30,6 +34,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
   exports: [
     AccountsService,
     SellerApplicationService,
+    SellerCategoryPermissionsService,
     PrivateDocumentStorageService,
     SensitiveDataCryptoService,
     SellerVerificationRequirementsService,

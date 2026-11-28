@@ -76,6 +76,10 @@ class ApiEndpoints {
       '/seller-applications/me/withdraw';
   static const String sellerApplicationMeRenew =
       '/seller-applications/me/renew';
+  static const String sellerCategoryPermissionsMe =
+      '/seller-applications/me/category-permissions';
+  static const String sellerCategoryPermissionsRequest =
+      '/seller-applications/me/category-permissions/request';
 
   // Seller Center (Verified Sellers Only)
   static const String sellerCenterDashboard = '/seller-center/dashboard';

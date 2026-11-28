@@ -194,3 +194,51 @@ class _DealOneNavigationShellState
     );
   }
 }
+
+/// Reusable floating seller bottom navigation bar for seller tab screens
+/// hosted outside [DealOneNavigationShell] (such as Create Listing & Chat).
+///
+/// Automatically hides when the soft keyboard opens or for non-seller accounts.
+class DealOneSellerTabBottomBar extends ConsumerWidget {
+  final int activeIndex;
+
+  const DealOneSellerTabBottomBar({
+    super.key,
+    required this.activeIndex,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (DealOneNavigationShellScope.isInsideShell(context)) {
+      return const SizedBox.shrink();
+    }
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    if (isKeyboardOpen) {
+      return const SizedBox.shrink();
+    }
+    final capabilities = ref.watch(accountCapabilitiesProvider);
+    if (!capabilities.hasVerifiedListingManagementRole) {
+      return const SizedBox.shrink();
+    }
+
+    final items = DealOneNavigationRoutes.sellerPrimaryItems;
+    final safeIndex = activeIndex.clamp(0, items.length - 1);
+
+    return DealOneBottomNavigation(
+      items: items,
+      activeIndex: safeIndex,
+      onTabSelected: (index) {
+        if (index == safeIndex || index < 0 || index >= items.length) {
+          return;
+        }
+        final selected = items[index];
+        if (selected.id == DealOneNavTab.home.id ||
+            selected.id == DealOneNavTab.profile.id) {
+          context.go(selected.route);
+        } else {
+          context.pushReplacement(selected.route);
+        }
+      },
+    );
+  }
+}

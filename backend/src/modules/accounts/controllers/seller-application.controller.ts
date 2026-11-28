@@ -38,6 +38,8 @@ import {
   RequestAuditContext,
   SellerApplicationService,
 } from '../services/seller-application.service';
+import { SellerCategoryPermissionsService } from '../services/seller-category-permissions.service';
+import { RequestCategoryPermissionsDto } from '../dto/seller-category-permission.dto';
 import {
   ConfirmVerificationDocumentDto,
   CreateBusinessUpgradeDto,
@@ -58,6 +60,7 @@ import {
 export class SellerApplicationController {
   constructor(
     private readonly sellerApplicationService: SellerApplicationService,
+    private readonly categoryPermissionsService: SellerCategoryPermissionsService,
   ) {}
 
   private extractContext(req: FastifyRequest): RequestAuditContext {
@@ -492,6 +495,42 @@ export class SellerApplicationController {
     return this.sellerApplicationService.submitBusinessUpgrade(
       user.id,
       this.extractContext(req),
+    );
+  }
+
+  @Get('me/category-permissions')
+  @ApiOperation({
+    summary:
+      'Get independent category-level seller permissions across all 6 Deal One sections',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Seller category permissions returned',
+  })
+  async getMyCategoryPermissions(@CurrentUser() user: AuthenticatedUser) {
+    return this.categoryPermissionsService.getMyCategoryPermissions(user.id);
+  }
+
+  @Post('me/category-permissions/request')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(15, 3600)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Request administrator approval for additional marketplace categories',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Category permission request recorded as PENDING',
+  })
+  async requestCategoryPermissions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: RequestCategoryPermissionsDto,
+  ) {
+    return this.categoryPermissionsService.requestCategoryPermissions(
+      user.id,
+      dto.categories,
+      dto.notes,
     );
   }
 

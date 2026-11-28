@@ -193,7 +193,8 @@ model Account {
   verificationReviewedBy StaffUser?            @relation("AccountVerificationReviewer", fields: [verificationReviewedByStaffId], references: [id], onDelete: SetNull)
   members                AccountMember[]
   verifications          AccountVerification[]
-  sellerApplications     SellerApplication[]   @relation("AccountSellerApplications")
+  sellerApplications     SellerApplication[]        @relation("AccountSellerApplications")
+  categoryPermissions    SellerCategoryPermission[]
   branches               Branch[]
   serviceAreas           ServiceArea[]
   projects               Project[]
@@ -247,6 +248,50 @@ model AccountVerification {
 
   @@index([status, createdAt])
   @@map("account_verifications")
+}
+
+model SellerCategoryPermission {
+  id                String    @id @default(uuid()) @db.Uuid
+  accountId         String    @map("account_id") @db.Uuid
+  categorySlug      String    @map("category_slug") @db.VarChar(60)
+  status            String    @default("PENDING") @db.VarChar(25) // NOT_REQUESTED, PENDING, APPROVED, REJECTED, SUSPENDED
+  requestedAt       DateTime  @default(now()) @map("requested_at") @db.Timestamptz
+  reviewedAt        DateTime? @map("reviewed_at") @db.Timestamptz
+  reviewedByStaffId String?   @map("reviewed_by_staff_id") @db.Uuid
+  reason            String?   @db.Text
+  notes             String?   @db.Text
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  account    Account                           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  reviewedBy StaffUser?                        @relation("ReviewedSellerCategoryPermissions", fields: [reviewedByStaffId], references: [id], onDelete: SetNull)
+  history    SellerCategoryPermissionHistory[]
+
+  @@unique([accountId, categorySlug], name: "uq_seller_account_category")
+  @@index([accountId, status])
+  @@index([categorySlug, status])
+  @@map("seller_category_permissions")
+}
+
+model SellerCategoryPermissionHistory {
+  id             String   @id @default(uuid()) @db.Uuid
+  permissionId   String   @map("permission_id") @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  categorySlug   String   @map("category_slug") @db.VarChar(60)
+  previousStatus String?  @map("previous_status") @db.VarChar(25)
+  newStatus      String   @map("new_status") @db.VarChar(25)
+  actorType      String   @map("actor_type") @db.VarChar(20) // user, staff, system
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  actorStaffId   String?  @map("actor_staff_id") @db.Uuid
+  reason         String?  @db.Text
+  notes          String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  permission SellerCategoryPermission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@index([permissionId, createdAt])
+  @@index([accountId, categorySlug])
+  @@map("seller_category_permission_history")
 }
 
 model SellerApplication {
@@ -548,9 +593,11 @@ model Listing {
   currency            String                                  @default("EGP") @db.VarChar(3)
   listingKind         String                                  @map("listing_kind") @db.VarChar(20) // sale, rent, buy, service, product
   contactChannel      String                                  @default("in_app") @map("contact_channel") @db.VarChar(20) // in_app, external
-  moderationStatus    String                                  @default("draft") @map("moderation_status") @db.VarChar(20) // draft, pending, approved, rejected
+  moderationStatus    String                                  @default("draft") @map("moderation_status") @db.VarChar(25) // draft, pending, changes_required, approved, rejected
   publicationStatus   String                                  @default("unpublished") @map("publication_status") @db.VarChar(20) // unpublished, published, hidden, archived, expired
   availabilityStatus  String                                  @default("available") @map("availability_status") @db.VarChar(20) // available, reserved, sold, rented, out_of_stock, discontinued
+  rejectionReason     String?                                 @map("rejection_reason") @db.Text
+  moderationNotes     String?                                 @map("moderation_notes") @db.Text
   physicalLocation    Unsupported("geometry(Point, 4326)")   @default(dbgenerated("ST_SetSRID(ST_MakePoint(31.2357, 30.0444), 4326)")) @map("physical_location")
   displayLocation     Unsupported("geometry(Point, 4326)")   @default(dbgenerated("ST_SetSRID(ST_MakePoint(31.2357, 30.0444), 4326)")) @map("display_location")
   attributes          Json                                    @default("{}")
@@ -792,6 +839,7 @@ model StaffUser {
   reviewedVerifications          AccountVerification[]       @relation("ReviewedVerifications")
   reviewedAccounts               Account[]                   @relation("AccountVerificationReviewer")
   reviewedSellerApplications     SellerApplication[]         @relation("ReviewedSellerApplications")
+  reviewedCategoryPermissions    SellerCategoryPermission[]  @relation("ReviewedSellerCategoryPermissions")
   assignedSellerApplications     SellerApplication[]         @relation("AssignedSellerApplications")
   sellerApplicationDecisions     SellerApplicationHistory[]  @relation("AdminSellerApplicationDecisions")
   sellerDocumentReviews          SellerDocumentReview[]      @relation("AdminSellerDocumentReviews")
