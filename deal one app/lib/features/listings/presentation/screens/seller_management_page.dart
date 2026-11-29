@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/home/widgets/role_based_business_section.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
@@ -248,6 +249,8 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
                           slug: _slug,
                           mode: widget.mode,
                           scrollController: _scrollController,
+                          onSwitchToIncomingTab: () =>
+                              _tabController?.animateTo(1),
                         ),
                         if (widget.mode == 'services')
                           _IncomingProviderBookingsTab(slug: _slug)
@@ -272,11 +275,13 @@ class _OwnListingsListView extends ConsumerWidget {
   final String slug;
   final String mode;
   final ScrollController scrollController;
+  final VoidCallback? onSwitchToIncomingTab;
 
   const _OwnListingsListView({
     required this.slug,
     required this.mode,
     required this.scrollController,
+    this.onSwitchToIncomingTab,
   });
 
   @override
@@ -295,6 +300,12 @@ class _OwnListingsListView extends ConsumerWidget {
         controller: scrollController,
         padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 150),
         children: [
+          RoleBasedBusinessSection(
+            categorySlug: slug,
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            embeddedInManagement: true,
+            onSwitchToIncomingTab: onSwitchToIncomingTab,
+          ),
           if (state.ownerEndpointGapActive)
             _BackendGapNoticeBanner(isArabic: isArabic),
           const SizedBox(height: AppSpacing.sm),

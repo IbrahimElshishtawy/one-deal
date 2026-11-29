@@ -21,10 +21,16 @@ import 'package:market_space/features/maps/domain/entities/map_category_config.d
 ///   Provider widgets; Multi-Capability accounts see both independently.
 class RoleBasedBusinessSection extends ConsumerWidget {
   final String categorySlug;
+  final EdgeInsetsGeometry? padding;
+  final bool embeddedInManagement;
+  final VoidCallback? onSwitchToIncomingTab;
 
   const RoleBasedBusinessSection({
     super.key,
     required this.categorySlug,
+    this.padding,
+    this.embeddedInManagement = false,
+    this.onSwitchToIncomingTab,
   });
 
   @override
@@ -40,7 +46,7 @@ class RoleBasedBusinessSection extends ConsumerWidget {
 
     return Padding(
       key: Key('role_based_business_section_$normalized'),
-      padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 6),
+      padding: padding ?? EdgeInsets.fromLTRB(hPad, 12, hPad, 6),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
@@ -55,7 +61,13 @@ class RoleBasedBusinessSection extends ConsumerWidget {
                 onRetry: () => ref
                     .read(sellerListingsControllerProvider(normalized).notifier)
                     .loadInitial(),
-                stats: _statsForSection(context, normalized, overview, isArabic),
+                stats: _statsForSection(
+                  context,
+                  ref,
+                  normalized,
+                  overview,
+                  isArabic,
+                ),
                 primaryActionLabel: _createLabelForSection(normalized, isArabic),
                 primaryActionIcon: Icons.add_circle_outline_rounded,
                 primaryActionKey: Key('business_quick_create_$normalized'),
@@ -65,14 +77,17 @@ class RoleBasedBusinessSection extends ConsumerWidget {
                     listingKind: _listingKindForSection(normalized),
                   ),
                 ),
-                secondaryActionLabel:
-                    _manageLabelForSection(normalized, isArabic),
+                secondaryActionLabel: embeddedInManagement
+                    ? (isArabic ? 'مركز البائع' : 'Seller Center')
+                    : _manageLabelForSection(normalized, isArabic),
                 secondaryActionKey: Key('business_quick_manage_$normalized'),
                 onSecondaryAction: () => context.push(
-                  RouteNames.sellerManagementFor(
-                    normalized,
-                    _managementModeForSection(normalized),
-                  ),
+                  embeddedInManagement
+                      ? RouteNames.sellerCenter
+                      : RouteNames.sellerManagementFor(
+                          normalized,
+                          _managementModeForSection(normalized),
+                        ),
                 ),
               ),
       ),
@@ -151,13 +166,17 @@ class RoleBasedBusinessSection extends ConsumerWidget {
               listingKind: 'sale',
             ),
           ),
-          secondaryActionLabel: isArabic ? 'إدارة السيارات' : 'Manage Cars',
+          secondaryActionLabel: embeddedInManagement
+              ? (isArabic ? 'مركز البائع' : 'Seller Center')
+              : (isArabic ? 'إدارة السيارات' : 'Manage Cars'),
           secondaryActionKey: const Key('business_quick_manage_cars_sales'),
           onSecondaryAction: () => context.push(
-            RouteNames.sellerManagementFor(
-              MapCategoryRegistry.carsSlug,
-              'listings',
-            ),
+            embeddedInManagement
+                ? RouteNames.sellerCenter
+                : RouteNames.sellerManagementFor(
+                    MapCategoryRegistry.carsSlug,
+                    'listings',
+                  ),
           ),
         ),
       );
@@ -221,14 +240,18 @@ class RoleBasedBusinessSection extends ConsumerWidget {
               listingKind: 'service',
             ),
           ),
-          secondaryActionLabel: isArabic ? 'إدارة الصيانة' : 'Manage Services',
+          secondaryActionLabel: embeddedInManagement
+              ? (isArabic ? 'مركز البائع' : 'Seller Center')
+              : (isArabic ? 'إدارة الصيانة' : 'Manage Services'),
           secondaryActionKey:
               const Key('business_quick_manage_cars_maintenance'),
           onSecondaryAction: () => context.push(
-            RouteNames.sellerManagementFor(
-              MapCategoryRegistry.carsSlug,
-              'services',
-            ),
+            embeddedInManagement
+                ? RouteNames.sellerCenter
+                : RouteNames.sellerManagementFor(
+                    MapCategoryRegistry.carsSlug,
+                    'services',
+                  ),
           ),
         ),
       );
@@ -242,6 +265,7 @@ class RoleBasedBusinessSection extends ConsumerWidget {
 
   List<_StatTileData> _statsForSection(
     BuildContext context,
+    WidgetRef ref,
     String slug,
     CategoryBusinessOverview overview,
     bool isArabic,
@@ -251,6 +275,44 @@ class RoleBasedBusinessSection extends ConsumerWidget {
       _managementModeForSection(slug),
     );
 
+    void openAllOrFilter() {
+      if (embeddedInManagement) {
+        final notifier = ref.read(sellerListingsControllerProvider(slug).notifier);
+        notifier.setModerationFilter(null);
+        notifier.setPublicationFilter(null);
+      } else {
+        context.push(manageRoute);
+      }
+    }
+
+    void openPublishedOrFilter() {
+      if (embeddedInManagement) {
+        final notifier = ref.read(sellerListingsControllerProvider(slug).notifier);
+        notifier.setModerationFilter(null);
+        notifier.setPublicationFilter('published');
+      } else {
+        context.push(manageRoute);
+      }
+    }
+
+    void openPendingOrFilter() {
+      if (embeddedInManagement) {
+        final notifier = ref.read(sellerListingsControllerProvider(slug).notifier);
+        notifier.setPublicationFilter(null);
+        notifier.setModerationFilter('pending');
+      } else {
+        context.push(manageRoute);
+      }
+    }
+
+    void openIncomingOrSwitch() {
+      if (embeddedInManagement && onSwitchToIncomingTab != null) {
+        onSwitchToIncomingTab!();
+      } else {
+        context.push('$manageRoute?tab=incoming');
+      }
+    }
+
     switch (slug) {
       case MapCategoryRegistry.servicesSlug:
         return [
@@ -259,28 +321,28 @@ class RoleBasedBusinessSection extends ConsumerWidget {
             label: isArabic ? 'خدماتي' : 'My Services',
             value: '${overview.totalListings}',
             icon: Icons.engineering_outlined,
-            onTap: () => context.push(manageRoute),
+            onTap: openAllOrFilter,
           ),
           _StatTileData(
             key: const Key('stat_services_pending'),
             label: isArabic ? 'قيد المراجعة' : 'Pending',
             value: '${overview.pendingModerationListings}',
             icon: Icons.hourglass_top_rounded,
-            onTap: () => context.push(manageRoute),
+            onTap: openPendingOrFilter,
           ),
           _StatTileData(
             key: const Key('stat_services_bookings'),
             label: isArabic ? 'حجوزات واردة' : 'Incoming',
             value: '${overview.incomingBookingsCount}',
             icon: Icons.calendar_today_outlined,
-            onTap: () => context.push('$manageRoute?tab=incoming'),
+            onTap: openIncomingOrSwitch,
           ),
           _StatTileData(
             key: const Key('stat_services_upcoming'),
             label: isArabic ? 'مواعيد قادمة' : 'Upcoming',
             value: '${overview.upcomingAppointmentsCount}',
             icon: Icons.event_available_outlined,
-            onTap: () => context.push('$manageRoute?tab=incoming'),
+            onTap: openIncomingOrSwitch,
           ),
         ];
 
@@ -291,28 +353,28 @@ class RoleBasedBusinessSection extends ConsumerWidget {
             label: isArabic ? 'منتجاتي' : 'My Products',
             value: '${overview.totalListings}',
             icon: Icons.inventory_2_outlined,
-            onTap: () => context.push(manageRoute),
+            onTap: openAllOrFilter,
           ),
           _StatTileData(
             key: const Key('stat_materials_pending'),
             label: isArabic ? 'قيد المراجعة' : 'Pending',
             value: '${overview.pendingModerationListings}',
             icon: Icons.hourglass_top_rounded,
-            onTap: () => context.push(manageRoute),
+            onTap: openPendingOrFilter,
           ),
           _StatTileData(
             key: const Key('stat_materials_rfqs'),
             label: isArabic ? 'طلبات أسعار واردة' : 'Incoming RFQs',
             value: '${overview.incomingRfqsCount}',
             icon: Icons.request_quote_outlined,
-            onTap: () => context.push('$manageRoute?tab=incoming'),
+            onTap: openIncomingOrSwitch,
           ),
           _StatTileData(
             key: const Key('stat_materials_quotes'),
             label: isArabic ? 'عروضي المقدمة' : 'Quotations',
             value: '${overview.submittedQuotationsCount}',
             icon: Icons.description_outlined,
-            onTap: () => context.push('$manageRoute?tab=incoming'),
+            onTap: openIncomingOrSwitch,
           ),
         ];
 
@@ -324,21 +386,21 @@ class RoleBasedBusinessSection extends ConsumerWidget {
             label: isArabic ? 'إعلاناتي' : 'My Listings',
             value: '${overview.totalListings}',
             icon: Icons.list_alt_rounded,
-            onTap: () => context.push(manageRoute),
+            onTap: openAllOrFilter,
           ),
           _StatTileData(
             key: Key('stat_${slug}_published'),
             label: isArabic ? 'منشورة' : 'Published',
             value: '${overview.publishedListings}',
             icon: Icons.check_circle_outline_rounded,
-            onTap: () => context.push(manageRoute),
+            onTap: openPublishedOrFilter,
           ),
           _StatTileData(
             key: Key('stat_${slug}_pending'),
             label: isArabic ? 'قيد المراجعة' : 'Pending',
             value: '${overview.pendingModerationListings}',
             icon: Icons.hourglass_top_rounded,
-            onTap: () => context.push(manageRoute),
+            onTap: openPendingOrFilter,
           ),
           if (overview.incomingInquiriesCount != null)
             _StatTileData(

@@ -425,6 +425,7 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
     );
 
     final bottomPreviewOffset = widget.showBottomNavigation ? 96.0 : 16.0;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
@@ -475,14 +476,39 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
               children: [
                 TileLayer(
                   urlTemplate: state.useAlternateTileStyle
-                      ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-                      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+                      : (isDark
+                            ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+                            : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'),
                   subdomains: const ['a', 'b', 'c'],
                   userAgentPackageName: 'com.dealone.marketspace',
                 ),
                 MarkerLayer(markers: markers),
               ],
             ),
+
+          // 1b. Subtle top gradient scrim so status bar & header stay crisp over map tiles
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 110,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      (isDark ? Colors.black : Colors.white)
+                          .withValues(alpha: isDark ? 0.55 : 0.65),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
 
           // 2. Floating Top Context Header + Search Bar + Filters + Status Banners
           SafeArea(
@@ -628,21 +654,43 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
                       key: const Key('map_location_denied_banner'),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
-                        vertical: 7,
+                        vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: DealOneTokens.dangerSoftBg,
+                        color: isDark
+                            ? DealOneTokens.cardSurfaceOf(context)
+                            : DealOneTokens.dangerSoftBg,
                         borderRadius: AppRadii.md,
-                      ),
-                      child: Text(
-                        isArabic
-                            ? 'صلاحية الموقع غير مفعلة — يمكنك تصفح الخريطة والبحث يدوياً.'
-                            : 'Location permission denied — you can still pan and search manually.',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: DealOneTokens.dangerRed,
+                        border: Border.all(
+                          color: DealOneTokens.dangerRed.withValues(alpha: 0.4),
                         ),
+                        boxShadow: DealOneTokens.cardShadow(context),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.location_off_rounded,
+                            size: 16,
+                            color: isDark
+                                ? Colors.redAccent.shade100
+                                : DealOneTokens.dangerRed,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isArabic
+                                  ? 'صلاحية الموقع غير مفعلة — يمكنك تصفح الخريطة والبحث يدوياً.'
+                                  : 'Location permission denied — you can still pan and search manually.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? Colors.redAccent.shade100
+                                    : DealOneTokens.dangerRed,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -653,46 +701,74 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
                       state.mappablePlaces.isEmpty &&
                       state.unmappedPlaces.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xs),
-                    InkWell(
-                      onTap: () => _showAreaResultsSheet(state),
-                      borderRadius: AppRadii.md,
-                      child: Container(
-                        key: const Key('map_unmapped_results_banner'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
+                    Material(
+                      color: DealOneTokens.cardSurfaceOf(context),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadii.md,
+                        side: BorderSide(
+                          color: DealOneTokens.amberWarm.withValues(alpha: 0.55),
                         ),
-                        decoration: BoxDecoration(
-                          color: DealOneTokens.amberTintOf(context),
-                          borderRadius: AppRadii.md,
-                          border: Border.all(color: DealOneTokens.amberBorder),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.info_outline_rounded,
-                              size: 16,
-                              color: DealOneTokens.amber,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                isArabic
-                                    ? 'تم العثور على ${state.unmappedPlaces.length} نتيجة بدون إحداثيات GPS مرفقة من الخادم — اضغط للعرض.'
-                                    : '${state.unmappedPlaces.length} results found without GPS coordinates in API response — tap to view.',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: DealOneTokens.navy,
+                      ),
+                      elevation: 3,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _showAreaResultsSheet(state),
+                        child: Padding(
+                          key: const Key('map_unmapped_results_banner'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: DealOneTokens.amberWarm
+                                      .withValues(alpha: 0.16),
+                                  borderRadius: AppRadii.sm,
+                                ),
+                                child: const Icon(
+                                  Icons.location_searching_rounded,
+                                  size: 16,
+                                  color: DealOneTokens.amberWarm,
                                 ),
                               ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: DealOneTokens.navy,
-                            ),
-                          ],
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  isArabic
+                                      ? 'تم العثور على ${state.unmappedPlaces.length} نتيجة متاحة (بدون إحداثيات GPS على الخريطة)'
+                                      : '${state.unmappedPlaces.length} results available (without GPS pins)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.3,
+                                    color: DealOneTokens.textPrimaryOf(context),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: DealOneTokens.amberWarm,
+                                  borderRadius: AppRadii.full,
+                                ),
+                                child: Text(
+                                  isArabic ? 'عرض' : 'View',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
+import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/categories/domain/entities/category_entity.dart';
@@ -459,7 +461,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
     });
 
+    final activeSectionId =
+        activeRootCategory?.slug ?? activeDto.categorySlug ?? 'deal_one';
+
     return Scaffold(
+      bottomNavigationBar: DealOneSectionBottomNav(
+        sectionId: activeSectionId,
+        activeTabId: SectionNavigationRegistry.exploreTabId,
+      ),
       appBar: AppBar(
         title: TextField(
           controller: _controller,
