@@ -98,6 +98,22 @@ class ApiEndpoints {
   static const String sellerCenterDeals = '/seller-center/deals';
   static String sellerCenterDealById(String id) => '/seller-center/deals/$id';
   static const String sellerCenterAnalytics = '/seller-center/analytics';
+
+  // Seller Settings & Business Management
+  static const String sellerSettingsBusinessProfile =
+      '/seller-settings/business-profile';
+  static const String sellerSettingsCategorySettings =
+      '/seller-settings/business-profile/category-settings';
+  static const String sellerSettingsNotifications =
+      '/seller-settings/notifications';
+  static const String sellerSettingsCommunication =
+      '/seller-settings/communication';
+  static const String sellerSettingsAccountClosure =
+      '/seller-settings/account-closure';
+  static const String authSessions = '/auth/sessions';
+  static String authSessionById(String id) => '/auth/sessions/$id';
+  static const String authTerminateAllSessions = '/auth/sessions/terminate-all';
+  static const String authChangePassword = '/auth/password/change';
   static const String sellerApplicationDashboard =
       '/seller-applications/dashboard';
   static const String sellerBusinessUpgrade =

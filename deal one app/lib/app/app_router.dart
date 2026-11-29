@@ -42,6 +42,12 @@ import 'package:market_space/features/real_estate/presentation/pages/preview_rou
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_map_page.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
+import 'package:market_space/features/seller_settings/presentation/pages/business_profile_page.dart';
+import 'package:market_space/features/seller_settings/presentation/pages/communication_settings_page.dart';
+import 'package:market_space/features/seller_settings/presentation/pages/notification_preferences_page.dart';
+import 'package:market_space/features/seller_settings/presentation/pages/security_privacy_page.dart';
+import 'package:market_space/features/seller_settings/presentation/pages/seller_permissions_settings_page.dart';
+import 'package:market_space/features/seller_settings/presentation/pages/seller_settings_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_reels_page.dart';
 import 'package:market_space/features/search/presentation/screens/search_screen.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/business_upgrade_page.dart';
@@ -418,6 +424,60 @@ class AppRouter {
               ),
             );
           },
+        ),
+        GoRoute(
+          path: RouteNames.sellerSettings,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            style: CinematicTransitionStyle.glide,
+            child: const SellerSettingsPage(),
+          ),
+        ),
+        GoRoute(
+          path: RouteNames.sellerSettingsBusinessProfile,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            style: CinematicTransitionStyle.glide,
+            child: const BusinessProfilePage(),
+          ),
+        ),
+        GoRoute(
+          path: RouteNames.sellerSettingsPermissions,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            style: CinematicTransitionStyle.glide,
+            child: const SellerPermissionsSettingsPage(),
+          ),
+        ),
+        GoRoute(
+          path: RouteNames.sellerSettingsNotifications,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            style: CinematicTransitionStyle.glide,
+            child: const NotificationPreferencesPage(),
+          ),
+        ),
+        GoRoute(
+          path: RouteNames.sellerSettingsCommunication,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            style: CinematicTransitionStyle.glide,
+            child: const CommunicationSettingsPage(),
+          ),
+        ),
+        GoRoute(
+          path: RouteNames.sellerSettingsSecurity,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            style: CinematicTransitionStyle.glide,
+            child: const SecurityPrivacyPage(),
+          ),
         ),
         GoRoute(
           path: RouteNames.sellerManagement,

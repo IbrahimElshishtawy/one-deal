@@ -88,6 +88,8 @@ model User {
 
   sessions                    UserSession[]
   devices                     UserDevice[]
+  notificationPreference      UserNotificationPreference?
+  accountClosureRequests      AccountClosureRequest[]
   ownedAccounts               Account[]                    @relation("AccountOwner")
   accountMemberships          AccountMember[]
   sellerApplications          SellerApplication[]          @relation("UserSellerApplications")
@@ -189,8 +191,10 @@ model Account {
   updatedAt                     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt                     DateTime? @map("deleted_at") @db.Timestamptz
 
-  owner                  User                  @relation("AccountOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
-  verificationReviewedBy StaffUser?            @relation("AccountVerificationReviewer", fields: [verificationReviewedByStaffId], references: [id], onDelete: SetNull)
+  owner                  User                         @relation("AccountOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  verificationReviewedBy StaffUser?                   @relation("AccountVerificationReviewer", fields: [verificationReviewedByStaffId], references: [id], onDelete: SetNull)
+  businessProfile        SellerBusinessProfile?
+  communicationSettings  SellerCommunicationSettings?
   members                AccountMember[]
   verifications          AccountVerification[]
   sellerApplications     SellerApplication[]        @relation("AccountSellerApplications")
@@ -1370,4 +1374,100 @@ model ListingViewEvent {
   @@index([listingId, viewDay(sort: Desc)], name: "idx_listing_views_listing_day")
   @@index([listingId, viewedAt(sort: Desc)], name: "idx_listing_views_listing_at")
   @@map("listing_view_events")
+}
+
+// -------------------------------------------------------------
+// MODULE 12: SELLER SETTINGS & BUSINESS MANAGEMENT
+// -------------------------------------------------------------
+
+model SellerBusinessProfile {
+  id               String   @id @default(uuid()) @db.Uuid
+  accountId        String   @unique @map("account_id") @db.Uuid
+  businessName     String   @map("business_name") @db.VarChar(150)
+  businessType     String   @default("individual") @map("business_type") @db.VarChar(20) // individual, company
+  description      String?  @db.Text
+  logoUrl          String?  @map("logo_url") @db.VarChar(500)
+  coverImageUrl    String?  @map("cover_image_url") @db.VarChar(500)
+  contactPhone     String?  @map("contact_phone") @db.VarChar(25)
+  contactEmail     String?  @map("contact_email") @db.VarChar(255)
+  country          String   @default("Egypt") @db.VarChar(80)
+  city             String?  @db.VarChar(100)
+  district         String?  @db.VarChar(100)
+  address          String?  @db.Text
+  latitude         Float?
+  longitude        Float?
+  workingHours     Json     @default("{}") @map("working_hours")
+  socialLinks      Json     @default("{}") @map("social_links")
+  websiteUrl       String?  @map("website_url") @db.VarChar(500)
+  categorySettings Json     @default("{}") @map("category_settings")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("seller_business_profiles")
+}
+
+model UserNotificationPreference {
+  id                        String   @id @default(uuid()) @db.Uuid
+  userId                    String   @unique @map("user_id") @db.Uuid
+  inAppEnabled              Boolean  @default(true) @map("in_app_enabled")
+  pushEnabled               Boolean  @default(true) @map("push_enabled")
+  emailEnabled              Boolean  @default(true) @map("email_enabled")
+  adApproved                Boolean  @default(true) @map("ad_approved")
+  adRejected                Boolean  @default(true) @map("ad_rejected")
+  adChangesRequired         Boolean  @default(true) @map("ad_changes_required")
+  adExpiring                Boolean  @default(true) @map("ad_expiring")
+  adExpired                 Boolean  @default(true) @map("ad_expired")
+  newMessage                Boolean  @default(true) @map("new_message")
+  newConversation           Boolean  @default(true) @map("new_conversation")
+  conversationUpdates       Boolean  @default(true) @map("conversation_updates")
+  newFavorite               Boolean  @default(true) @map("new_favorite")
+  newInteraction            Boolean  @default(true) @map("new_interaction")
+  adActivity                Boolean  @default(true) @map("ad_activity")
+  verificationUpdates       Boolean  @default(true) @map("verification_updates")
+  categoryPermissionUpdates Boolean  @default(true) @map("category_permission_updates")
+  securityAlerts            Boolean  @default(true) @map("security_alerts")
+  systemAnnouncements       Boolean  @default(true) @map("system_announcements")
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_notification_preferences")
+}
+
+model SellerCommunicationSettings {
+  id                        String   @id @default(uuid()) @db.Uuid
+  accountId                 String   @unique @map("account_id") @db.Uuid
+  allowMessages             Boolean  @default(true) @map("allow_messages")
+  showPhone                 Boolean  @default(true) @map("show_phone")
+  showContactOnListings     Boolean  @default(true) @map("show_contact_on_listings")
+  showEmail                 Boolean  @default(false) @map("show_email")
+  autoWelcomeMessage        String?  @map("auto_welcome_message") @db.Text
+  quickReplies              Json     @default("[]") @map("quick_replies")
+  accountVisibility         String   @default("public") @map("account_visibility") @db.VarChar(20) // public, limited
+  businessProfileVisibility String   @default("public") @map("business_profile_visibility") @db.VarChar(20) // public, hidden
+  contactVisibility         String   @default("all") @map("contact_visibility") @db.VarChar(20) // all, verified_only, hidden
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("seller_communication_settings")
+}
+
+model AccountClosureRequest {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  status              String    @default("PENDING") @db.VarChar(20) // PENDING, CANCELLED, COMPLETED
+  reason              String?   @db.Text
+  scheduledDeletionAt DateTime  @map("scheduled_deletion_at") @db.Timestamptz
+  requestedAt         DateTime  @default(now()) @map("requested_at") @db.Timestamptz
+  cancelledAt         DateTime? @map("cancelled_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status], name: "idx_account_closure_user_status")
+  @@map("account_closure_requests")
 }

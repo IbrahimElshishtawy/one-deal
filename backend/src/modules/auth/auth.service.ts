@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ForbiddenException,
   BadRequestException,
+  NotFoundException,
   HttpException,
   HttpStatus,
   Logger,
@@ -452,6 +453,17 @@ export class AuthService {
    */
   async getActiveSessions(userId: string) {
     return this.sessionService.getUserActiveSessions(userId);
+  }
+
+  async revokeSessionById(userId: string, sessionId: string) {
+    const revoked = await this.sessionService.revokeUserSessionById(
+      userId,
+      sessionId,
+    );
+    if (!revoked) {
+      throw new NotFoundException('Session not found or already revoked.');
+    }
+    return { success: true, sessionId };
   }
 
   /**

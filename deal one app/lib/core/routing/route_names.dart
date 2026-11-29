@@ -131,6 +131,17 @@ class RouteNames {
   static const String sellerVerificationUpgrade =
       '/seller-verification/upgrade';
   static const String sellerCenter = '/seller-center';
+  static const String sellerSettings = '/seller-center/settings';
+  static const String sellerSettingsBusinessProfile =
+      '/seller-center/settings/business-profile';
+  static const String sellerSettingsPermissions =
+      '/seller-center/settings/permissions';
+  static const String sellerSettingsNotifications =
+      '/seller-center/settings/notifications';
+  static const String sellerSettingsCommunication =
+      '/seller-center/settings/communication';
+  static const String sellerSettingsSecurity =
+      '/seller-center/settings/security';
 
   static const String searchName = 'search';
   static const String listingDetailName = 'listing_detail';

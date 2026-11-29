@@ -611,6 +611,38 @@ export class SessionService {
   }
 
   /**
+   * Revokes a single session strictly owned by `userId`.
+   * Returns false if the session does not exist or belongs to another user.
+   */
+  async revokeUserSessionById(
+    userId: string,
+    sessionId: string,
+  ): Promise<boolean> {
+    const existing = await this.prisma.userSession.findFirst({
+      where: { id: sessionId, userId, isRevoked: false },
+      select: { id: true },
+    });
+    if (!existing) return false;
+
+    await this.prisma.userSession.update({
+      where: { id: sessionId },
+      data: { isRevoked: true },
+    });
+
+    this.securityAudit
+      .logEvent({
+        action: 'SESSION_REVOKED_INDIVIDUAL',
+        targetEntity: 'UserSession',
+        targetId: sessionId,
+        actorId: userId,
+        actorType: 'user',
+      })
+      .catch(() => undefined);
+
+    return true;
+  }
+
+  /**
    * Computes SHA-256 hash of refresh token.
    */
   hashRefreshToken(token: string): string {

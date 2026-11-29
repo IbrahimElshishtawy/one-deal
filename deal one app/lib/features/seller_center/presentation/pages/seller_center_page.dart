@@ -104,6 +104,12 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
             ),
             actions: [
               IconButton(
+                key: const Key('seller_center_settings_button'),
+                tooltip: isArabic ? 'إعدادات البائع' : 'Seller Settings',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => context.push(RouteNames.sellerSettings),
+              ),
+              IconButton(
                 tooltip: isArabic ? 'تحديث الصلاحيات' : 'Refresh Permissions',
                 icon: const Icon(Icons.refresh_rounded),
                 onPressed: () =>
