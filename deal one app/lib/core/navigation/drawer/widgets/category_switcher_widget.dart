@@ -23,6 +23,13 @@ class CategorySwitcherWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor =
+        isDark ? const Color(0xFF93C5FD) : DealOneTokens.navy;
+    final activeTileBg = isDark
+        ? const Color(0xFF60A5FA).withValues(alpha: 0.16)
+        : DealOneTokens.navy.withValues(alpha: 0.08);
+
     return DrawerSectionWidget(
       key: const Key('drawer_category_switcher_section'),
       title: isArabic ? 'الأقسام' : 'Categories',
@@ -34,12 +41,12 @@ class CategorySwitcherWidget extends StatelessWidget {
             key: Key('drawer_category_${entry.slug}'),
             dense: true,
             selected: isCurrent,
-            selectedTileColor: DealOneTokens.navy.withValues(alpha: 0.08),
+            selectedTileColor: activeTileBg,
             leading: Icon(
               entry.icon,
               size: 20,
               color: isCurrent
-                  ? DealOneTokens.navy
+                  ? activeColor
                   : DealOneTokens.textSecondaryOf(context),
             ),
             title: Text(
@@ -50,15 +57,15 @@ class CategorySwitcherWidget extends StatelessWidget {
                 fontSize: 13.5,
                 fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
                 color: isCurrent
-                    ? DealOneTokens.navy
+                    ? activeColor
                     : DealOneTokens.textPrimaryOf(context),
               ),
             ),
             trailing: isCurrent
-                ? const Icon(
+                ? Icon(
                     Icons.check_circle_rounded,
                     size: 18,
-                    color: DealOneTokens.navy,
+                    color: activeColor,
                   )
                 : null,
             onTap: () => onCategorySelected(entry),

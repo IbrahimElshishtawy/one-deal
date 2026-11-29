@@ -188,8 +188,16 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
                 child: TabBar(
                   controller: _tabController,
                   indicatorSize: TabBarIndicatorSize.tab,
-                  labelColor: DealOneTokens.navy,
+                  indicatorColor:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF93C5FD)
+                          : DealOneTokens.navy,
+                  labelColor: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : DealOneTokens.navy,
+                  labelStyle: const TextStyle(fontWeight: FontWeight.w700),
                   unselectedLabelColor: DealOneTokens.textSecondaryOf(context),
+                  dividerColor: Colors.transparent,
                   tabs: [
                     Tab(
                       text: widget.mode == 'services'

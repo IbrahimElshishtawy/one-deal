@@ -19,6 +19,8 @@ class DrawerItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = isDark ? const Color(0xFF93C5FD) : DealOneTokens.navy;
     final chevron = Icon(
       isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
       size: 18,
@@ -35,7 +37,7 @@ class DrawerItemWidget extends StatelessWidget {
       leading: Icon(
         item.icon,
         size: 20,
-        color: DealOneTokens.navy,
+        color: iconColor,
       ),
       title: Text(
         item.localizedLabel(isArabic),
