@@ -25,12 +25,27 @@ class NotificationsPage extends ConsumerWidget {
     UserNotificationEntity item,
   ) {
     ref.read(userNotificationsProvider.notifier).markAsRead(item.id);
+    final rawType = item.type.toLowerCase();
+    if (rawType.contains('listing_rejected') ||
+        rawType.contains('changes_required')) {
+      context.push('${RouteNames.sellerCenter}?tab=1&filter=rejected');
+      return;
+    }
+    if (rawType.contains('listing_expired')) {
+      context.push('${RouteNames.sellerCenter}?tab=1&filter=expired');
+      return;
+    }
     if (item.conversationId != null && item.conversationId!.isNotEmpty) {
       context.push('/conversations/${item.conversationId}');
       return;
     }
     if (item.listingId != null && item.listingId!.isNotEmpty) {
       context.push('/listings/${item.listingId}');
+      return;
+    }
+    if (rawType.contains('listing_approved') ||
+        rawType.contains('listing_published')) {
+      context.push('${RouteNames.sellerCenter}?tab=1&filter=published');
       return;
     }
     if (item.bookingId != null && item.bookingId!.isNotEmpty) {

@@ -14,6 +14,13 @@ abstract class SellerCenterRepository {
 
   Future<void> updateListingPublicationStatus(String listingId, String status);
   Future<void> updateListingAvailability(String listingId, String availability);
+  Future<void> submitListingForModeration(String listingId);
+  Future<void> updateListingDetails(
+    String listingId, {
+    String? title,
+    String? description,
+    double? price,
+  });
   Future<void> deleteListing(String listingId);
 
   Future<SellerInteractionsResultEntity> getInteractions({

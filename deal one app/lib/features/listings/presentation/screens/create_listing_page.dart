@@ -28,11 +28,13 @@ import 'package:market_space/features/maps/domain/entities/map_category_config.d
 class CreateListingPage extends ConsumerStatefulWidget {
   final String categorySlug;
   final String listingKind;
+  final Map<String, dynamic>? initialCopyDraft;
 
   const CreateListingPage({
     super.key,
     required this.categorySlug,
     this.listingKind = 'sale',
+    this.initialCopyDraft,
   });
 
   @override
@@ -77,6 +79,23 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
     _selectedListingKind = widget.listingKind.trim().isNotEmpty
         ? widget.listingKind.trim().toLowerCase()
         : 'sale';
+    final copyDraft = widget.initialCopyDraft;
+    if (copyDraft != null) {
+      final copiedTitle = copyDraft['title']?.toString().trim() ?? '';
+      if (copiedTitle.isNotEmpty) {
+        _titleController.text = copiedTitle;
+      }
+      final copiedDesc = copyDraft['description']?.toString().trim() ?? '';
+      if (copiedDesc.isNotEmpty) {
+        _descriptionController.text = copiedDesc;
+      }
+      final rawPrice = copyDraft['price'];
+      if (rawPrice is num && rawPrice >= 0) {
+        _priceController.text = rawPrice == rawPrice.roundToDouble()
+            ? rawPrice.toInt().toString()
+            : rawPrice.toString();
+      }
+    }
   }
 
   @override

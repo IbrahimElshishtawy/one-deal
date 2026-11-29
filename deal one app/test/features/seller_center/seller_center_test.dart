@@ -54,6 +54,17 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   ) async {}
 
   @override
+  Future<void> submitListingForModeration(String listingId) async {}
+
+  @override
+  Future<void> updateListingDetails(
+    String listingId, {
+    String? title,
+    String? description,
+    double? price,
+  }) async {}
+
+  @override
   Future<void> deleteListing(String listingId) async {}
 
   @override

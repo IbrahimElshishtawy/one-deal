@@ -5,6 +5,7 @@ import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
+import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_ads_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_analytics_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_chat_tab.dart';
@@ -21,8 +22,13 @@ import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 /// before exposing any seller management tab.
 class SellerCenterPage extends ConsumerStatefulWidget {
   final int initialTabIndex;
+  final MyAdsStatusFilter? initialAdsFilter;
 
-  const SellerCenterPage({super.key, this.initialTabIndex = 0});
+  const SellerCenterPage({
+    super.key,
+    this.initialTabIndex = 0,
+    this.initialAdsFilter,
+  });
 
   @override
   ConsumerState<SellerCenterPage> createState() => _SellerCenterPageState();
@@ -126,7 +132,7 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
               SellerDashboardTab(
                 onJumpToTab: (idx) => _tabController.animateTo(idx),
               ),
-              const SellerAdsTab(),
+              SellerAdsTab(initialFilter: widget.initialAdsFilter),
               SellerPostsTab(
                 onOpenAdvertisements: () => _tabController.animateTo(1),
               ),

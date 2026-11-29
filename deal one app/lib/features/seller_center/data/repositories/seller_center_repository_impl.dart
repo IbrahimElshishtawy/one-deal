@@ -86,6 +86,35 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
   }
 
   @override
+  Future<void> submitListingForModeration(String listingId) async {
+    await apiClient.post('${ApiEndpoints.listings}/$listingId/submit');
+  }
+
+  @override
+  Future<void> updateListingDetails(
+    String listingId, {
+    String? title,
+    String? description,
+    double? price,
+  }) async {
+    final payload = <String, dynamic>{};
+    if (title != null && title.trim().isNotEmpty) {
+      payload['title'] = title.trim();
+    }
+    if (description != null && description.trim().isNotEmpty) {
+      payload['description'] = description.trim();
+    }
+    if (price != null) {
+      payload['price'] = price;
+    }
+    if (payload.isEmpty) return;
+    await apiClient.patch(
+      '${ApiEndpoints.listings}/$listingId',
+      data: payload,
+    );
+  }
+
+  @override
   Future<void> deleteListing(String listingId) async {
     await apiClient.delete('${ApiEndpoints.listings}/$listingId');
   }

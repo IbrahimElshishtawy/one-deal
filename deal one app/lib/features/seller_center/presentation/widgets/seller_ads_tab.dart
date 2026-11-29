@@ -3,370 +3,605 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
-import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
+import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
+import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/ad_performance_sheet.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/ad_rejection_sheet.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/edit_ad_sheet.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/my_ad_card.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/my_ads_bulk_bar.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/my_ads_filter_bar.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/my_ads_header.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/my_ads/my_ads_stats_bar.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
-class SellerAdsTab extends ConsumerWidget {
-  const SellerAdsTab({super.key});
+/// Complete My Ads Management Hub inside Seller Center (`إعلاناتي`).
+/// Backed by real backend endpoints via [myAdsControllerProvider]:
+/// - `GET /seller-center/listings` (filters, search, pagination, server counts)
+/// - `PATCH /listings/:id` (edit preserving existing data & media)
+/// - `POST /listings/:id/submit` (submit/resubmit for admin moderation)
+/// - `PATCH /listings/:id/status` (pause, resume, renew, archive)
+/// - `PATCH /listings/:id/availability` (sold, rented, available)
+/// - `DELETE /listings/:id` (soft-delete)
+class SellerAdsTab extends ConsumerStatefulWidget {
+  final MyAdsStatusFilter? initialFilter;
+
+  const SellerAdsTab({super.key, this.initialFilter});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final selectedStatus = ref.watch(sellerAdsStatusFilterProvider);
-    final listingsAsync = ref.watch(sellerCenterListingsProvider);
-
-    final statuses = [
-      ('all', isArabic ? 'الكل' : 'All'),
-      ('published', isArabic ? 'نشط' : 'Published'),
-      ('hidden', isArabic ? 'متوقف مؤقتاً' : 'Paused'),
-      ('pending', isArabic ? 'قيد المراجعة' : 'Pending'),
-      ('archived', isArabic ? 'مؤرشف' : 'Archived'),
-    ];
-
-    return Column(
-      children: [
-        // Search + Create Bar
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: isArabic
-                        ? 'ابحث في إعلاناتك...'
-                        : 'Search your advertisements...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: AppRadii.md,
-                      borderSide: BorderSide(
-                        color: DealOneTokens.cardBorderOf(context),
-                      ),
-                    ),
-                  ),
-                  onChanged: (val) =>
-                      ref.read(sellerAdsSearchProvider.notifier).state = val,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: DealOneTokens.navy,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () => context.push(RouteNames.createListing),
-                icon: const Icon(Icons.add_rounded),
-                tooltip: isArabic ? 'إضافة إعلان' : 'Create Ad',
-              ),
-            ],
-          ),
-        ),
-
-        // Status Filter Chips
-        SizedBox(
-          height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            itemCount: statuses.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, idx) {
-              final (value, label) = statuses[idx];
-              final active = selectedStatus == value;
-              return ChoiceChip(
-                label: Text(label),
-                selected: active,
-                onSelected: (_) => ref
-                    .read(sellerAdsStatusFilterProvider.notifier)
-                    .state = value,
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-
-        // Listings List
-        Expanded(
-          child: RefreshIndicator(
-            color: DealOneTokens.navy,
-            onRefresh: () async =>
-                ref.invalidate(sellerCenterListingsProvider),
-            child: listingsAsync.when(
-              loading: () => const Center(child: DealOneDotLoader(dotSize: 9)),
-              error: (err, _) => DealOneErrorStateView(
-                error: err,
-                onRetry: () => ref.invalidate(sellerCenterListingsProvider),
-              ),
-              data: (result) {
-                if (result.items.isEmpty) {
-                  return DealOneEmptyStateView(
-                    icon: Icons.campaign_outlined,
-                    title: isArabic ? 'لا توجد إعلانات' : 'No Advertisements',
-                    description: isArabic
-                        ? 'أضف إعلانك الأول للبدء في تلقي استفسارات العملاء.'
-                        : 'Create your first advertisement to start receiving inquiries.',
-                    actionLabel: isArabic ? 'إضافة إعلان' : 'Create Ad',
-                    actionIcon: Icons.add_rounded,
-                    onAction: () => context.push(RouteNames.createListing),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  itemCount: result.items.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppSpacing.md),
-                  itemBuilder: (context, index) {
-                    final ad = result.items[index];
-                    return _SellerAdCard(
-                      ad: ad,
-                      isArabic: isArabic,
-                      onAction: (action) =>
-                          _handleAdAction(context, ref, ad, action, isArabic),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _handleAdAction(
-    BuildContext context,
-    WidgetRef ref,
-    SellerListingItemEntity ad,
-    String action,
-    bool isArabic,
-  ) async {
-    final repo = ref.read(sellerCenterRepositoryProvider);
-    try {
-      if (action == 'view') {
-        context.push('/listings/${ad.id}');
-        return;
-      }
-      if (action == 'pause') {
-        await repo.updateListingPublicationStatus(ad.id, 'hidden');
-      } else if (action == 'resume') {
-        await repo.updateListingPublicationStatus(ad.id, 'published');
-      } else if (action == 'archive') {
-        await repo.updateListingPublicationStatus(ad.id, 'archived');
-      } else if (action == 'sold') {
-        await repo.updateListingAvailability(
-          ad.id,
-          ad.listingKind == 'rent' ? 'rented' : 'sold',
-        );
-      } else if (action == 'delete') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(isArabic ? 'حذف الإعلان' : 'Delete Advertisement'),
-            content: Text(
-              isArabic
-                  ? 'هل أنت متأكد من حذف "${ad.title}"؟'
-                  : 'Are you sure you want to delete "${ad.title}"?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DealOneTokens.dangerRed,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(isArabic ? 'حذف' : 'Delete'),
-              ),
-            ],
-          ),
-        );
-        if (ok != true) return;
-        await repo.deleteListing(ad.id);
-      }
-
-      ref.invalidate(sellerCenterListingsProvider);
-      ref.invalidate(sellerDashboardProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              isArabic ? 'تم تحديث الإعلان بنجاح' : 'Advertisement updated',
-            ),
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
-      }
-    }
-  }
+  ConsumerState<SellerAdsTab> createState() => _SellerAdsTabState();
 }
 
-class _SellerAdCard extends StatelessWidget {
-  final SellerListingItemEntity ad;
-  final bool isArabic;
-  final ValueChanged<String> onAction;
-
-  const _SellerAdCard({
-    required this.ad,
-    required this.isArabic,
-    required this.onAction,
-  });
+class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
+  final _scrollController = ScrollController();
+  final _searchController = TextEditingController();
 
   @override
-  Widget build(BuildContext context) {
-    final isPaused = ad.publicationStatus == 'hidden';
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: DealOneTokens.cardDecoration(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  ad.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: DealOneTokens.textPrimaryOf(context),
-                  ),
-                ),
-              ),
-              PopupMenuButton<String>(
-                onSelected: onAction,
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'view',
-                    child: Text(isArabic ? 'عرض التفاصيل' : 'View Details'),
-                  ),
-                  PopupMenuItem(
-                    value: isPaused ? 'resume' : 'pause',
-                    child: Text(
-                      isPaused
-                          ? (isArabic ? 'استئناف النشر' : 'Resume')
-                          : (isArabic ? 'إيقاف مؤقت' : 'Pause'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'sold',
-                    child: Text(
-                      ad.listingKind == 'rent'
-                          ? (isArabic ? 'تحديد كمؤجر' : 'Mark Rented')
-                          : (isArabic ? 'تحديد كمباع' : 'Mark Sold'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'archive',
-                    child: Text(isArabic ? 'أرشفة' : 'Archive'),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      isArabic ? 'حذف' : 'Delete',
-                      style: const TextStyle(color: DealOneTokens.dangerRed),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    if (widget.initialFilter != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref
+            .read(myAdsControllerProvider.notifier)
+            .setFilter(widget.initialFilter!);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 260) {
+      ref.read(myAdsControllerProvider.notifier).loadMore();
+    }
+  }
+
+  Future<void> _openCreateAd({SellerListingItemEntity? copyFrom}) async {
+    final slug = (copyFrom != null && copyFrom.categorySlug.isNotEmpty)
+        ? copyFrom.categorySlug
+        : 'real-estate';
+    final kind = copyFrom?.listingKind ?? 'sale';
+    final route = RouteNames.createListingFor(slug, listingKind: kind);
+
+    // Safe draft payload for Copy Advertisement: excludes old ID, status, and sensitive fields.
+    final extra = copyFrom == null
+        ? null
+        : <String, dynamic>{
+            'copyDraft': <String, dynamic>{
+              'title': copyFrom.title,
+              'description': copyFrom.description ?? '',
+              'price': copyFrom.price,
+              'listingKind': copyFrom.listingKind,
+            },
+          };
+
+    await context.push(route, extra: extra);
+    if (mounted) {
+      await ref.read(myAdsControllerProvider.notifier).refreshAll();
+    }
+  }
+
+  Future<bool> _confirmDialog({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    bool isDanger = false,
+  }) async {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              _StatusTag(label: ad.publicationStatus.toUpperCase()),
-              _StatusTag(label: ad.availabilityStatus.toUpperCase()),
-              Text(
-                '${ad.price.toStringAsFixed(0)} ${ad.currency}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFD97706),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(
-                Icons.visibility_outlined,
-                size: 15,
-                color: DealOneTokens.textSecondaryOf(context),
-              ),
-              const SizedBox(width: 4),
-              Text('${ad.viewsCount}', style: const TextStyle(fontSize: 12.5)),
-              const SizedBox(width: 14),
-              Icon(
-                Icons.favorite_border_rounded,
-                size: 15,
-                color: DealOneTokens.textSecondaryOf(context),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '${ad.favoritesCount}',
-                style: const TextStyle(fontSize: 12.5),
-              ),
-              const SizedBox(width: 14),
-              Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 15,
-                color: DealOneTokens.textSecondaryOf(context),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '${ad.inquiriesCount}',
-                style: const TextStyle(fontSize: 12.5),
-              ),
-            ],
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor:
+                  isDanger ? DealOneTokens.dangerRed : DealOneTokens.navy,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmLabel),
           ),
         ],
       ),
     );
+    return confirmed == true;
   }
-}
 
-class _StatusTag extends StatelessWidget {
-  final String label;
-  const _StatusTag({required this.label});
+  void _showSnack(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? DealOneTokens.dangerRed : null,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _openEditSheet(
+    SellerListingItemEntity ad, {
+    bool defaultResubmit = false,
+  }) async {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final result = await showModalBottomSheet<EditAdResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: DealOneTokens.cardSurfaceOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => EditAdSheet(ad: ad, defaultResubmit: defaultResubmit),
+    );
+    if (result == null || !mounted) return;
+
+    try {
+      await ref.read(myAdsControllerProvider.notifier).updateListingDetails(
+            ad.id,
+            title: result.title,
+            description: result.description,
+            price: result.price,
+            resubmitAfterEdit: result.resubmitForReview,
+          );
+      _showSnack(
+        result.resubmitForReview
+            ? (isArabic
+                ? 'تم حفظ التعديلات وإرسال الإعلان للمراجعة'
+                : 'Changes saved and submitted for review')
+            : (isArabic ? 'تم حفظ التعديلات بنجاح' : 'Changes saved'),
+      );
+    } catch (err) {
+      if (!mounted) return;
+      _showSnack(
+        ErrorPresenter.present(err, isArabic: isArabic).message,
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _openRejectionSheet(SellerListingItemEntity ad) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: DealOneTokens.cardSurfaceOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => AdRejectionSheet(
+        ad: ad,
+        onEditAndResubmit: () => _openEditSheet(ad, defaultResubmit: true),
+      ),
+    );
+  }
+
+  Future<void> _openPerformanceSheet(SellerListingItemEntity ad) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: DealOneTokens.cardSurfaceOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => AdPerformanceSheet(ad: ad),
+    );
+  }
+
+  Future<void> _handleAction(
+    SellerListingItemEntity ad,
+    MyAdAction action,
+  ) async {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final controller = ref.read(myAdsControllerProvider.notifier);
+
+    try {
+      switch (action) {
+        case MyAdAction.viewDetails:
+          await context.push('/listings/${ad.id}');
+        case MyAdAction.viewPerformance:
+          await _openPerformanceSheet(ad);
+        case MyAdAction.viewRejection:
+          await _openRejectionSheet(ad);
+        case MyAdAction.edit:
+          await _openEditSheet(ad);
+        case MyAdAction.submitForReview:
+          await controller.submitForModeration(ad.id);
+          _showSnack(
+            isArabic
+                ? 'تم إرسال الإعلان للمراجعة من الإدارة'
+                : 'Advertisement submitted for review',
+          );
+        case MyAdAction.pause:
+          await controller.pauseAd(ad.id);
+          _showSnack(
+            isArabic ? 'تم إيقاف الإعلان مؤقتاً' : 'Advertisement paused',
+          );
+        case MyAdAction.resume:
+          await controller.resumeAd(ad.id);
+          _showSnack(
+            isArabic ? 'تم إعادة نشر الإعلان' : 'Advertisement resumed',
+          );
+        case MyAdAction.renew:
+          await controller.renewAd(ad.id);
+          _showSnack(
+            isArabic ? 'تم تجديد الإعلان بنجاح' : 'Advertisement renewed',
+          );
+        case MyAdAction.archive:
+          final ok = await _confirmDialog(
+            title: isArabic ? 'أرشفة الإعلان' : 'Archive Advertisement',
+            message: isArabic
+                ? 'هل تريد أرشفة "${ad.title}"؟ لن يظهر الإعلان للعامة بعد الأرشفة.'
+                : 'Archive "${ad.title}"? It will no longer be visible to buyers.',
+            confirmLabel: isArabic ? 'أرشفة' : 'Archive',
+          );
+          if (!ok) return;
+          await controller.archiveAd(ad.id);
+          _showSnack(
+            isArabic ? 'تمت أرشفة الإعلان' : 'Advertisement archived',
+          );
+        case MyAdAction.markSoldOrRented:
+          final target = MyAdLifecycleRules.soldOrRentedTarget(ad);
+          await controller.updateAvailability(ad.id, target);
+          _showSnack(
+            target == 'rented'
+                ? (isArabic ? 'تم تحديد الإعلان كمؤجر' : 'Marked as Rented')
+                : (isArabic ? 'تم تحديد الإعلان كمباع' : 'Marked as Sold'),
+          );
+        case MyAdAction.markAvailable:
+          await controller.updateAvailability(ad.id, 'available');
+          _showSnack(
+            isArabic ? 'تم تحديد الإعلان كمتاح' : 'Marked as Available',
+          );
+        case MyAdAction.duplicateAsDraft:
+          await _openCreateAd(copyFrom: ad);
+        case MyAdAction.delete:
+          final ok = await _confirmDialog(
+            title: ad.isDraft
+                ? (isArabic ? 'حذف المسودة' : 'Delete Draft')
+                : (isArabic ? 'حذف الإعلان' : 'Delete Advertisement'),
+            message: isArabic
+                ? 'هل أنت متأكد من حذف "${ad.title}"؟ لا يمكن التراجع عن هذا الإجراء.'
+                : 'Are you sure you want to delete "${ad.title}"? This cannot be undone.',
+            confirmLabel: isArabic ? 'حذف' : 'Delete',
+            isDanger: true,
+          );
+          if (!ok) return;
+          await controller.deleteAd(ad.id);
+          _showSnack(
+            ad.isDraft
+                ? (isArabic ? 'تم حذف المسودة' : 'Draft deleted')
+                : (isArabic ? 'تم حذف الإعلان' : 'Advertisement deleted'),
+          );
+      }
+    } catch (err) {
+      if (!mounted) return;
+      _showSnack(
+        ErrorPresenter.present(err, isArabic: isArabic).message,
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _handleBulkArchive() async {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final state = ref.read(myAdsControllerProvider);
+    final count = state.selectedArchivableCount;
+    if (count == 0) return;
+
+    final ok = await _confirmDialog(
+      title: isArabic ? 'أرشفة الإعلانات المحددة' : 'Archive Selected Ads',
+      message: isArabic
+          ? 'سيتم أرشفة $count إعلان وإخفاؤها عن المشترين. هل تريد المتابعة؟'
+          : '$count advertisements will be archived and hidden from buyers. Continue?',
+      confirmLabel: isArabic ? 'أرشفة ($count)' : 'Archive ($count)',
+    );
+    if (!ok || !mounted) return;
+
+    final res =
+        await ref.read(myAdsControllerProvider.notifier).bulkArchiveSelected();
+    if (!mounted) return;
+    _showSnack(
+      isArabic
+          ? 'تمت أرشفة ${res.succeeded} إعلان${res.failed > 0 ? ' (فشل ${res.failed})' : ''}'
+          : 'Archived ${res.succeeded} ads${res.failed > 0 ? ' (${res.failed} failed)' : ''}',
+      isError: res.succeeded == 0 && res.failed > 0,
+    );
+  }
+
+  Future<void> _handleBulkDeleteDrafts() async {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final state = ref.read(myAdsControllerProvider);
+    final count = state.selectedDraftCount;
+    if (count == 0) return;
+
+    final ok = await _confirmDialog(
+      title: isArabic ? 'حذف المسودات المحددة' : 'Delete Selected Drafts',
+      message: isArabic
+          ? 'سيتم حذف $count مسودة نهائياً. هل تريد المتابعة؟'
+          : '$count drafts will be deleted. Continue?',
+      confirmLabel: isArabic ? 'حذف ($count)' : 'Delete ($count)',
+      isDanger: true,
+    );
+    if (!ok || !mounted) return;
+
+    final res = await ref
+        .read(myAdsControllerProvider.notifier)
+        .bulkDeleteSelectedDrafts();
+    if (!mounted) return;
+    _showSnack(
+      isArabic
+          ? 'تم حذف ${res.succeeded} مسودة${res.failed > 0 ? ' (فشل ${res.failed})' : ''}'
+          : 'Deleted ${res.succeeded} drafts${res.failed > 0 ? ' (${res.failed} failed)' : ''}',
+      isError: res.succeeded == 0 && res.failed > 0,
+    );
+  }
+
+  ({IconData icon, String title, String description, bool showCreateCta})
+      _emptyStateForFilter(
+    MyAdsStatusFilter filter,
+    String searchQuery,
+    bool isArabic,
+  ) {
+    if (searchQuery.trim().isNotEmpty) {
+      return (
+        icon: Icons.search_off_rounded,
+        title: isArabic ? 'لا توجد نتائج مطابقة' : 'No Matching Ads',
+        description: isArabic
+            ? 'جرّب البحث بعنوان آخر أو برقم الإعلان الصحيح.'
+            : 'Try searching with a different title or listing ID.',
+        showCreateCta: false,
+      );
+    }
+
+    switch (filter) {
+      case MyAdsStatusFilter.published:
+        return (
+          icon: Icons.campaign_outlined,
+          title: isArabic ? 'لا توجد إعلانات منشورة' : 'No Published Ads',
+          description: isArabic
+              ? 'ستظهر هنا إعلاناتك بمجرد اعتمادها من الإدارة ونشرها.'
+              : 'Your ads will appear here once approved and published.',
+          showCreateCta: true,
+        );
+      case MyAdsStatusFilter.pending:
+        return (
+          icon: Icons.hourglass_empty_rounded,
+          title: isArabic
+              ? 'لا توجد إعلانات تحت المراجعة'
+              : 'No Ads Pending Review',
+          description: isArabic
+              ? 'عند إرسال إعلان جديد أو تعديل إعلان منشور سيظهر هنا حتى تتم مراجعته.'
+              : 'Newly submitted ads will appear here while awaiting admin review.',
+          showCreateCta: false,
+        );
+      case MyAdsStatusFilter.draft:
+        return (
+          icon: Icons.edit_note_rounded,
+          title: isArabic ? 'لا توجد مسودات' : 'No Drafts',
+          description: isArabic
+              ? 'يمكنك حفظ أي إعلان كمسودة والعودة لإكماله لاحقاً.'
+              : 'You can save any listing as a draft and finish it later.',
+          showCreateCta: true,
+        );
+      case MyAdsStatusFilter.rejected:
+        return (
+          icon: Icons.verified_outlined,
+          title: isArabic ? 'لا توجد إعلانات مرفوضة' : 'No Rejected Ads',
+          description: isArabic
+              ? 'ممتاز! جميع إعلاناتك ملتزمة بسياسات المنصة.'
+              : 'Great! None of your advertisements are currently rejected.',
+          showCreateCta: false,
+        );
+      case MyAdsStatusFilter.archived:
+        return (
+          icon: Icons.archive_outlined,
+          title: isArabic ? 'لا توجد إعلانات مؤرشفة' : 'No Archived Ads',
+          description: isArabic
+              ? 'الإعلانات التي تقوم بأرشفتها ستظهر هنا للرجوع إليها.'
+              : 'Advertisements you archive will appear here for reference.',
+          showCreateCta: false,
+        );
+      case MyAdsStatusFilter.expired:
+        return (
+          icon: Icons.event_available_rounded,
+          title: isArabic ? 'لا توجد إعلانات منتهية' : 'No Expired Ads',
+          description: isArabic
+              ? 'لا توجد لديك إعلانات منتهية الصلاحية حالياً.'
+              : 'You have no expired advertisements right now.',
+          showCreateCta: false,
+        );
+      case MyAdsStatusFilter.all:
+        return (
+          icon: Icons.campaign_outlined,
+          title: isArabic ? 'لا توجد إعلانات بعد' : 'No Advertisements Yet',
+          description: isArabic
+              ? 'أضف إعلانك الأول للبدء في تلقي استفسارات المشترين.'
+              : 'Create your first advertisement to start receiving buyer inquiries.',
+          showCreateCta: true,
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: DealOneTokens.navy.withValues(alpha: 0.1),
-        borderRadius: AppRadii.full,
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: DealOneTokens.textPrimaryOf(context),
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final state = ref.watch(myAdsControllerProvider);
+    final controller = ref.read(myAdsControllerProvider.notifier);
+    final visibleItems = state.visibleItems;
+
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            color: DealOneTokens.navy,
+            onRefresh: controller.refreshAll,
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: MyAdsHeader(
+                    totalAds: state.counts.isLoaded
+                        ? state.counts.all
+                        : state.total,
+                    isLoadingCounts:
+                        state.isLoadingCounts && !state.counts.isLoaded,
+                    isSelectionMode: state.isSelectionMode,
+                    onCreateAd: () => _openCreateAd(),
+                    onToggleSelectionMode: controller.toggleSelectionMode,
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: MyAdsStatsBar(
+                    counts: state.counts,
+                    isLoading: state.isLoadingCounts,
+                    activeFilter: state.filter,
+                    onSelectFilter: controller.setFilter,
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: MyAdsFilterBar(
+                    searchController: _searchController,
+                    selectedFilter: state.filter,
+                    selectedSort: state.sort,
+                    counts: state.counts,
+                    onSearchChanged: controller.setSearchQuery,
+                    onFilterSelected: controller.setFilter,
+                    onSortSelected: controller.setSort,
+                  ),
+                ),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: AppSpacing.sm),
+                ),
+                if (state.isLoadingInitial)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(child: AppLoadingIndicator()),
+                  )
+                else if (state.error != null && visibleItems.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: DealOneEmptyStateView(
+                        icon: Icons.cloud_off_rounded,
+                        title: isArabic
+                            ? 'تعذر تحميل الإعلانات'
+                            : 'Failed to load advertisements',
+                        description: ErrorPresenter.present(
+                          state.error!,
+                          isArabic: isArabic,
+                        ).message,
+                        actionLabel: isArabic ? 'إعادة المحاولة' : 'Retry',
+                        actionIcon: Icons.refresh_rounded,
+                        onAction: () => controller.refreshAll(),
+                      ),
+                    ),
+                  )
+                else if (visibleItems.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Builder(
+                      builder: (_) {
+                        final empty = _emptyStateForFilter(
+                          state.filter,
+                          state.searchQuery,
+                          isArabic,
+                        );
+                        return DealOneEmptyStateView(
+                          icon: empty.icon,
+                          title: empty.title,
+                          description: empty.description,
+                          actionLabel: empty.showCreateCta
+                              ? (isArabic ? 'إضافة إعلان' : 'Create Ad')
+                              : null,
+                          actionIcon:
+                              empty.showCreateCta ? Icons.add_rounded : null,
+                          onAction: empty.showCreateCta
+                              ? () => _openCreateAd()
+                              : null,
+                        );
+                      },
+                    ),
+                  )
+                else ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.xs,
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                    ),
+                    sliver: SliverList.separated(
+                      itemCount: visibleItems.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.md),
+                      itemBuilder: (context, index) {
+                        final ad = visibleItems[index];
+                        return MyAdCard(
+                          ad: ad,
+                          isBusy: state.busyListingIds.contains(ad.id),
+                          isSelectionMode: state.isSelectionMode,
+                          isSelected: state.selectedIds.contains(ad.id),
+                          onTap: () {
+                            if (ad.isRejected) {
+                              _openRejectionSheet(ad);
+                            } else if (ad.isPublished) {
+                              context.push('/listings/${ad.id}');
+                            } else {
+                              _openPerformanceSheet(ad);
+                            }
+                          },
+                          onToggleSelect: () =>
+                              controller.toggleSelected(ad.id),
+                          onAction: (action) => _handleAction(ad, action),
+                        );
+                      },
+                    ),
+                  ),
+                  if (state.isLoadingMore)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(child: DealOneDotLoader(dotSize: 8)),
+                      ),
+                    )
+                  else
+                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                ],
+              ],
+            ),
+          ),
         ),
-      ),
+        if (state.isSelectionMode)
+          MyAdsBulkBar(
+            selectedCount: state.selectedIds.length,
+            archivableCount: state.selectedArchivableCount,
+            draftCount: state.selectedDraftCount,
+            isRunning: state.isBulkActionRunning,
+            onArchiveSelected: _handleBulkArchive,
+            onDeleteDrafts: _handleBulkDeleteDrafts,
+            onCancel: controller.clearSelection,
+          ),
+      ],
     );
   }
 }

@@ -40,6 +40,7 @@ import 'package:market_space/features/activity_hub/domain/entities/booking_entit
 import 'package:market_space/features/real_estate/presentation/pages/active_previews_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/preview_route_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_map_page.dart';
+import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_reels_page.dart';
 import 'package:market_space/features/search/presentation/screens/search_screen.dart';
@@ -230,6 +231,12 @@ class AppRouter {
             final slug =
                 state.uri.queryParameters['category'] ?? 'real-estate';
             final kind = state.uri.queryParameters['kind'] ?? 'sale';
+            final extraMap = state.extra is Map
+                ? Map<String, dynamic>.from(state.extra as Map)
+                : null;
+            final copyDraft = extraMap?['copyDraft'] is Map
+                ? Map<String, dynamic>.from(extraMap!['copyDraft'] as Map)
+                : null;
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,
@@ -237,6 +244,7 @@ class AppRouter {
               child: CreateListingPage(
                 categorySlug: slug,
                 listingKind: kind,
+                initialCopyDraft: copyDraft,
               ),
             );
           },
@@ -390,11 +398,24 @@ class AppRouter {
           name: RouteNames.sellerCenterName,
           pageBuilder: (context, state) {
             final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+            final filterParam = state.uri.queryParameters['filter'];
+            MyAdsStatusFilter? initialAdsFilter;
+            if (filterParam != null) {
+              for (final f in MyAdsStatusFilter.values) {
+                if (f.apiValue == filterParam || f.name == filterParam) {
+                  initialAdsFilter = f;
+                  break;
+                }
+              }
+            }
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,
               style: CinematicTransitionStyle.glide,
-              child: SellerCenterPage(initialTabIndex: tab),
+              child: SellerCenterPage(
+                initialTabIndex: tab,
+                initialAdsFilter: initialAdsFilter,
+              ),
             );
           },
         ),

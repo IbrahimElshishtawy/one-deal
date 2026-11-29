@@ -68,41 +68,77 @@ class SellerDashboardSummaryEntity {
 class SellerListingItemEntity {
   final String id;
   final String title;
+  final String? description;
   final double price;
   final String currency;
   final String listingKind;
   final String moderationStatus;
   final String publicationStatus;
   final String availabilityStatus;
+  final String? rejectionReason;
+  final String? moderationNotes;
   final String categorySlug;
   final String categoryNameAr;
   final String categoryNameEn;
+  final String? parentCategoryNameAr;
+  final String? parentCategoryNameEn;
   final String? thumbnailUrl;
   final int viewsCount;
   final int favoritesCount;
   final int contactRevealsCount;
   final int inquiriesCount;
+  final DateTime? createdAt;
   final DateTime? updatedAt;
+  final DateTime? expiresAt;
 
   const SellerListingItemEntity({
     required this.id,
     required this.title,
+    this.description,
     required this.price,
     required this.currency,
     required this.listingKind,
     required this.moderationStatus,
     required this.publicationStatus,
     required this.availabilityStatus,
+    this.rejectionReason,
+    this.moderationNotes,
     required this.categorySlug,
     required this.categoryNameAr,
     required this.categoryNameEn,
+    this.parentCategoryNameAr,
+    this.parentCategoryNameEn,
     this.thumbnailUrl,
     required this.viewsCount,
     required this.favoritesCount,
     required this.contactRevealsCount,
     required this.inquiriesCount,
+    this.createdAt,
     this.updatedAt,
+    this.expiresAt,
   });
+
+  // Orthogonal 3-axis lifecycle helpers matching backend listings-state-machine.ts
+  String get _mod => moderationStatus.trim().toLowerCase();
+  String get _pub => publicationStatus.trim().toLowerCase();
+
+  bool get isArchived => _pub == 'archived';
+  bool get isExpired => _pub == 'expired';
+  bool get isPaused => _pub == 'hidden' && _mod == 'approved';
+  bool get isDraft => _mod == 'draft' && !isArchived;
+  bool get isPendingReview => _mod == 'pending' && !isArchived;
+  bool get isChangesRequired => _mod == 'changes_required' && !isArchived;
+  bool get isRejected =>
+      (_mod == 'rejected' || _mod == 'changes_required') && !isArchived;
+  bool get isPublished =>
+      _mod == 'approved' && _pub == 'published';
+
+  /// True when backend provides an `expiresAt` within the next 3 days (and not yet expired).
+  bool get isExpiringSoon {
+    if (expiresAt == null || isExpired || isArchived) return false;
+    final remaining = expiresAt!.difference(DateTime.now());
+    return !remaining.isNegative && remaining.inDays <= 3;
+  }
 
   factory SellerListingItemEntity.fromJson(Map<String, dynamic> json) {
     int n(String k) => (json[k] is num) ? (json[k] as num).toInt() : 0;
@@ -113,21 +149,28 @@ class SellerListingItemEntity {
     return SellerListingItemEntity(
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
+      description: json['description']?.toString(),
       price: price,
       currency: json['currency']?.toString() ?? 'EGP',
       listingKind: json['listingKind']?.toString() ?? 'sale',
       moderationStatus: json['moderationStatus']?.toString() ?? 'approved',
       publicationStatus: json['publicationStatus']?.toString() ?? 'published',
       availabilityStatus: json['availabilityStatus']?.toString() ?? 'available',
+      rejectionReason: json['rejectionReason']?.toString(),
+      moderationNotes: json['moderationNotes']?.toString(),
       categorySlug: json['categorySlug']?.toString() ?? '',
       categoryNameAr: json['categoryNameAr']?.toString() ?? '',
       categoryNameEn: json['categoryNameEn']?.toString() ?? '',
+      parentCategoryNameAr: json['parentCategoryNameAr']?.toString(),
+      parentCategoryNameEn: json['parentCategoryNameEn']?.toString(),
       thumbnailUrl: json['thumbnailUrl']?.toString(),
       viewsCount: n('viewsCount'),
       favoritesCount: n('favoritesCount'),
       contactRevealsCount: n('contactRevealsCount'),
       inquiriesCount: n('inquiriesCount'),
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
+      expiresAt: DateTime.tryParse(json['expiresAt']?.toString() ?? ''),
     );
   }
 }
