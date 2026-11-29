@@ -171,6 +171,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('العقارات والأراضي'),
         200,
+        scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('العقارات والأراضي'), findsOneWidget);
       expect(find.text('السيارات والصيانة'), findsNothing);
@@ -231,10 +232,8 @@ void main() {
       await tester.tap(find.byKey(const Key('comm_show_phone_switch')));
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('save_communication_settings_button')),
-        200,
-      );
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const Key('save_communication_settings_button')),
       );
