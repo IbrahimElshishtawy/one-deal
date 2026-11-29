@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -28,7 +30,9 @@ import 'package:market_space/features/conversations/presentation/widgets/inbox/i
 /// Telegram-inspired Conversations Inbox Screen composed exclusively of
 /// independent reusable widgets and synchronized with `chatSettingsProvider`.
 class ConversationsPage extends ConsumerStatefulWidget {
-  const ConversationsPage({super.key});
+  final String? sectionSlug;
+
+  const ConversationsPage({super.key, this.sectionSlug});
 
   @override
   ConsumerState<ConversationsPage> createState() => _ConversationsPageState();
@@ -142,9 +146,18 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final canPopRoute =
         GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
 
+    final hasSectionContext =
+        widget.sectionSlug != null && widget.sectionSlug!.trim().isNotEmpty;
+
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
-      bottomNavigationBar: const DealOneSellerTabBottomBar(activeIndex: 3),
+      extendBody: hasSectionContext,
+      bottomNavigationBar: hasSectionContext
+          ? DealOneSectionBottomNav(
+              sectionId: widget.sectionSlug!,
+              activeTabId: SectionNavigationRegistry.chatTabId,
+            )
+          : const DealOneSellerTabBottomBar(activeIndex: 3),
       floatingActionButton: _viewingArchived
           ? null
           : InboxNewChatFab(
@@ -152,6 +165,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               onPressed: () => context.push(RouteNames.realEstate),
             ),
       body: SafeArea(
+        bottom: !hasSectionContext,
         child: Column(
           children: [
             InboxAppBar(

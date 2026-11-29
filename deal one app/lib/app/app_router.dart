@@ -31,6 +31,8 @@ import 'package:market_space/features/listings/presentation/screens/listing_deta
 import 'package:market_space/features/listings/presentation/screens/seller_management_page.dart';
 import 'package:market_space/features/main_hub/presentation/pages/main_hub_page.dart';
 import 'package:market_space/features/maps/presentation/pages/category_map_page.dart';
+import 'package:market_space/features/membership/presentation/pages/my_memberships_hub_page.dart';
+import 'package:market_space/features/membership/presentation/pages/section_onboarding_page.dart';
 import 'package:market_space/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
 import 'package:market_space/features/real_estate/presentation/pages/photo_gallery_page.dart';
@@ -281,13 +283,22 @@ class AppRouter {
         GoRoute(
           path: RouteNames.conversations,
           name: RouteNames.conversationsName,
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
+          pageBuilder: (context, state) {
+            final sectionSlug = state.uri.queryParameters['section'];
+            if (sectionSlug != null && sectionSlug.isNotEmpty) {
+              return AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                style: CinematicTransitionStyle.glide,
-                child: const ConversationsPage(),
-              ),
+                child: ConversationsPage(sectionSlug: sectionSlug),
+              );
+            }
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: const ConversationsPage(),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.chatSettings,
@@ -480,6 +491,30 @@ class AppRouter {
           ),
         ),
         GoRoute(
+          path: RouteNames.myMemberships,
+          name: RouteNames.myMembershipsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const MyMembershipsHubPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.sectionOnboarding,
+          name: RouteNames.sectionOnboardingName,
+          pageBuilder: (context, state) {
+            final slug = state.pathParameters['sectionSlug'] ?? 'real-estate';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: SectionOnboardingPage(sectionSlug: slug),
+            );
+          },
+        ),
+        GoRoute(
           path: RouteNames.sellerManagement,
           name: RouteNames.sellerManagementName,
           pageBuilder: (context, state) {
@@ -490,7 +525,6 @@ class AppRouter {
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,
-              style: CinematicTransitionStyle.glide,
               child: SellerManagementPage(
                 categorySlug: slug,
                 mode: mode,

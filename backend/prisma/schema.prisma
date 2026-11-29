@@ -106,6 +106,8 @@ model User {
   rfqRequests                 RfqRequest[]                 @relation("UserRfqRequests")
   submittedQuotations         Quotation[]                  @relation("UserSubmittedQuotations")
   cartItems                   CartItem[]
+  sectionMemberships          SectionMembership[]          @relation("UserSectionMemberships")
+  membershipApplications      MembershipApplication[]      @relation("UserMembershipApplications")
 
   @@index([isDemo])
   @@index([sellerStatus])
@@ -209,6 +211,7 @@ model Account {
   providerBookings       Booking[]             @relation("ProviderBookings")
   supplierQuotations     Quotation[]           @relation("SupplierQuotations")
   sellerDeals            SellerDeal[]          @relation("AccountSellerDeals")
+  sectionMemberships     SectionMembership[]   @relation("AccountSectionMemberships")
 
   @@index([isDemo])
   @@index([ownerUserId])
@@ -856,6 +859,7 @@ model StaffUser {
   assignedReports         Report[]                  @relation("AssignedReports")
   platformSettingsUpdates PlatformSetting[]         @relation("StaffPlatformSettings")
   moderationActions       ModerationLog[]
+  reviewedMembershipApps  MembershipApplication[]   @relation("StaffReviewedMembershipApplications")
 
   @@index([roleId, isActive])
   @@map("staff_users")
@@ -1470,4 +1474,191 @@ model AccountClosureRequest {
 
   @@index([userId, status], name: "idx_account_closure_user_status")
   @@map("account_closure_requests")
+}
+
+// -------------------------------------------------------------
+// MODULE 17: MULTI-SECTION BUSINESS MEMBERSHIP & ONBOARDING
+// -------------------------------------------------------------
+
+model Section {
+  id                      String   @id @default(uuid()) @db.Uuid
+  slug                    String   @unique @db.VarChar(60)
+  nameAr                  String   @map("name_ar") @db.VarChar(120)
+  nameEn                  String   @map("name_en") @db.VarChar(120)
+  descriptionAr           String?  @map("description_ar") @db.Text
+  descriptionEn           String?  @map("description_en") @db.Text
+  joinCtaAr               String   @default("قدّم طلب للانضمام كبائع") @map("join_cta_ar") @db.VarChar(180)
+  joinCtaEn               String   @default("Apply to join as a seller") @map("join_cta_en") @db.VarChar(180)
+  isActive                Boolean  @default(true) @map("is_active")
+  onboardingEnabled       Boolean  @default(true) @map("onboarding_enabled")
+  resubmissionCooldownHrs Int      @default(24) @map("resubmission_cooldown_hrs")
+  maxResubmissions        Int      @default(5) @map("max_resubmissions")
+  sortOrder               Int      @default(0) @map("sort_order")
+  configuration           Json     @default("{}")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  activityTypes BusinessActivityType[]
+  memberships   SectionMembership[]
+  applications  MembershipApplication[]
+
+  @@index([isActive, sortOrder])
+  @@map("sections")
+}
+
+model BusinessActivityType {
+  id            String   @id @default(uuid()) @db.Uuid
+  sectionId     String   @map("section_id") @db.Uuid
+  slug          String   @db.VarChar(80)
+  nameAr        String   @map("name_ar") @db.VarChar(120)
+  nameEn        String   @map("name_en") @db.VarChar(120)
+  descriptionAr String?  @map("description_ar") @db.Text
+  descriptionEn String?  @map("description_en") @db.Text
+  isActive      Boolean  @default(true) @map("is_active")
+  sortOrder     Int      @default(0) @map("sort_order")
+  configuration Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  section             Section                 @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  activityPermissions ActivityPermission[]
+  memberships         SectionMembership[]
+  applications        MembershipApplication[]
+
+  @@unique([sectionId, slug], name: "uq_section_activity_slug")
+  @@index([sectionId, isActive, sortOrder])
+  @@map("business_activity_types")
+}
+
+model SectionPermission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(80)
+  nameEn      String   @map("name_en") @db.VarChar(120)
+  nameAr      String   @map("name_ar") @db.VarChar(120)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  activityPermissions ActivityPermission[]
+
+  @@map("section_permissions")
+}
+
+model ActivityPermission {
+  id             String   @id @default(uuid()) @db.Uuid
+  activityTypeId String   @map("activity_type_id") @db.Uuid
+  permissionId   String   @map("permission_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  activityType BusinessActivityType @relation(fields: [activityTypeId], references: [id], onDelete: Cascade)
+  permission   SectionPermission    @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([activityTypeId, permissionId], name: "uq_activity_permission")
+  @@index([activityTypeId])
+  @@map("activity_permissions")
+}
+
+model SectionMembership {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  sectionId         String    @map("section_id") @db.Uuid
+  activityTypeId    String    @map("activity_type_id") @db.Uuid
+  accountId         String?   @map("account_id") @db.Uuid
+  status            String    @default("PENDING") @db.VarChar(30) // NOT_APPLIED, DRAFT, PENDING, UNDER_REVIEW, NEEDS_MORE_INFORMATION, APPROVED, REJECTED, SUSPENDED, EXPIRED
+  verificationLevel String    @default("BASIC") @map("verification_level") @db.VarChar(30) // BASIC, IDENTITY_VERIFIED, BUSINESS_VERIFIED
+  approvedAt        DateTime? @map("approved_at") @db.Timestamptz
+  rejectedAt        DateTime? @map("rejected_at") @db.Timestamptz
+  suspendedAt       DateTime? @map("suspended_at") @db.Timestamptz
+  suspensionReason  String?   @map("suspension_reason") @db.Text
+  expiresAt         DateTime? @map("expires_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User                    @relation("UserSectionMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  section      Section                 @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  activityType BusinessActivityType    @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  account      Account?                @relation("AccountSectionMemberships", fields: [accountId], references: [id], onDelete: SetNull)
+  applications MembershipApplication[]
+  auditLogs    MembershipAuditLog[]
+
+  @@unique([userId, sectionId, activityTypeId], name: "uq_user_section_activity_membership")
+  @@index([userId, sectionId, status])
+  @@index([sectionId, status])
+  @@map("section_memberships")
+}
+
+model MembershipApplication {
+  id                   String    @id @default(uuid()) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  sectionId            String    @map("section_id") @db.Uuid
+  activityTypeId       String    @map("activity_type_id") @db.Uuid
+  membershipId         String?   @map("membership_id") @db.Uuid
+  status               String    @default("DRAFT") @db.VarChar(30) // DRAFT, PENDING, UNDER_REVIEW, NEEDS_MORE_INFORMATION, APPROVED, REJECTED, SUSPENDED
+  applicationData      Json      @default("{}") @map("application_data")
+  requestedInfoFields  Json      @default("[]") @map("requested_info_fields")
+  requestedInfoMessage String?   @map("requested_info_message") @db.Text
+  submittedAt          DateTime? @map("submitted_at") @db.Timestamptz
+  reviewedAt           DateTime? @map("reviewed_at") @db.Timestamptz
+  reviewedByStaffId    String?   @map("reviewed_by_staff_id") @db.Uuid
+  rejectionReason      String?   @map("rejection_reason") @db.Text
+  adminNotes           String?   @map("admin_notes") @db.Text
+  resubmissionCount    Int       @default(0) @map("resubmission_count")
+  idempotencyKey       String?   @unique @map("idempotency_key") @db.VarChar(120)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User                 @relation("UserMembershipApplications", fields: [userId], references: [id], onDelete: Cascade)
+  section      Section              @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  activityType BusinessActivityType @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  membership   SectionMembership?   @relation(fields: [membershipId], references: [id], onDelete: SetNull)
+  reviewedBy   StaffUser?           @relation("StaffReviewedMembershipApplications", fields: [reviewedByStaffId], references: [id], onDelete: SetNull)
+  documents    MembershipDocument[]
+  auditLogs    MembershipAuditLog[]
+
+  @@index([userId, sectionId, status])
+  @@index([sectionId, status, submittedAt])
+  @@index([activityTypeId, status])
+  @@map("membership_applications")
+}
+
+model MembershipDocument {
+  id               String   @id @default(uuid()) @db.Uuid
+  applicationId    String   @map("application_id") @db.Uuid
+  documentType     String   @map("document_type") @db.VarChar(60)
+  storageKey       String   @map("storage_key") @db.VarChar(500)
+  fileUrl          String   @map("file_url") @db.VarChar(500)
+  originalFileName String   @map("original_file_name") @db.VarChar(255)
+  mimeType         String   @map("mime_type") @db.VarChar(100)
+  fileSizeBytes    Int      @map("file_size_bytes")
+  status           String   @default("UPLOADED") @db.VarChar(25) // UPLOADED, VERIFIED, REJECTED
+  reviewNotes      String?  @map("review_notes") @db.Text
+  uploadedAt       DateTime @default(now()) @map("uploaded_at") @db.Timestamptz
+
+  application MembershipApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, documentType])
+  @@map("membership_documents")
+}
+
+model MembershipAuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  membershipId   String?  @map("membership_id") @db.Uuid
+  applicationId  String?  @map("application_id") @db.Uuid
+  sectionSlug    String   @map("section_slug") @db.VarChar(60)
+  actorType      String   @map("actor_type") @db.VarChar(20) // user, staff, system
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  actorStaffId   String?  @map("actor_staff_id") @db.Uuid
+  action         String   @db.VarChar(60)
+  previousStatus String?  @map("previous_status") @db.VarChar(30)
+  newStatus      String?  @map("new_status") @db.VarChar(30)
+  reason         String?  @db.Text
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  membership  SectionMembership?     @relation(fields: [membershipId], references: [id], onDelete: SetNull)
+  application MembershipApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt(sort: Desc)])
+  @@index([membershipId, createdAt(sort: Desc)])
+  @@index([sectionSlug, createdAt(sort: Desc)])
+  @@map("membership_audit_logs")
 }

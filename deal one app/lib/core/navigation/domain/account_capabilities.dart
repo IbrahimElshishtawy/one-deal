@@ -51,25 +51,33 @@ class AccountCapabilities {
   /// (`commerceMode: V1_SAVED_BASKET`, `checkoutSupported: false`).
   final bool isCartSupported;
 
+  /// Authoritative per-section approved slugs from `GET /api/v1/me/section-memberships`.
+  /// When non-null, strictly isolates section permissions so approval in one
+  /// section never leaks into another section.
+  final Set<String>? approvedSectionSlugs;
+
   const AccountCapabilities({
     required this.isAuthenticated,
     this.isLoading = false,
     this.activeAccount,
     this.accounts = const [],
     this.isCartSupported = true,
+    this.approvedSectionSlugs,
   });
 
   const AccountCapabilities.guest({this.isCartSupported = true})
       : isAuthenticated = false,
         isLoading = false,
         activeAccount = null,
-        accounts = const [];
+        accounts = const [],
+        approvedSectionSlugs = null;
 
   const AccountCapabilities.loading({this.isCartSupported = true})
       : isAuthenticated = true,
         isLoading = true,
         activeAccount = null,
-        accounts = const [];
+        accounts = const [],
+        approvedSectionSlugs = null;
 
   /// Resolves the authoritative backend role permissions matching
   /// `backend/src/modules/auth/guards/account-tenant.guard.ts`.
@@ -243,6 +251,9 @@ class AccountCapabilities {
   /// Returns true if the current user is an activated seller/provider for [sectionId].
   bool isActivatedSellerForSection(String sectionId) {
     final normalized = MapCategoryRegistry.normalizeSlug(sectionId);
+    if (approvedSectionSlugs != null) {
+      return isAuthenticated && approvedSectionSlugs!.contains(normalized);
+    }
     if (normalized == MapCategoryRegistry.carsSlug) {
       return canManageAutomotiveListings ||
           canManageAutomotiveMaintenanceServices;

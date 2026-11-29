@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -142,6 +143,11 @@ class _CarsMaintenanceHomePageState
                   activeFilterCount: state.filters.activeFilterCount,
                   onSearchTap: _openSearch,
                   onFilterTap: () => _openFilterSheet(state),
+                ),
+              ),
+              const SliverToBoxAdapter(
+                child: SectionMembershipBanner(
+                  sectionSlug: CarsMaintenanceHomePage.sectionSlug,
                 ),
               ),
               if (state.isInitialLoading && feed == null)

@@ -520,9 +520,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('seller_create_btn_services')), findsOneWidget);
+      expect(find.byKey(const Key('seller_create_btn_services')), findsNothing);
       expect(find.text('Incoming Requests'), findsOneWidget);
-      expect(find.byKey(const Key('seller_owner_endpoint_gap_banner')), findsOneWidget);
+      expect(find.byKey(const Key('seller_owner_endpoint_gap_banner')), findsNothing);
     });
   });
 }

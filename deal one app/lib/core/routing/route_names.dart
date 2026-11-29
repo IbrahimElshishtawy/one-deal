@@ -142,6 +142,13 @@ class RouteNames {
       '/seller-center/settings/communication';
   static const String sellerSettingsSecurity =
       '/seller-center/settings/security';
+  static const String myMemberships = '/memberships';
+  static const String myMembershipsName = 'my_memberships';
+  static const String sectionOnboarding = '/sections/:sectionSlug/onboarding';
+  static const String sectionOnboardingName = 'section_onboarding';
+
+  static String sectionOnboardingFor(String sectionSlug) =>
+      '/sections/$sectionSlug/onboarding';
 
   static const String searchName = 'search';
   static const String listingDetailName = 'listing_detail';

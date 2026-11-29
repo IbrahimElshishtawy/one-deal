@@ -6,6 +6,7 @@ import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/accounts/presentation/providers/accounts_providers.dart';
 import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
 import 'package:market_space/features/conversations/presentation/providers/conversations_providers.dart';
+import 'package:market_space/features/membership/presentation/providers/membership_providers.dart';
 
 /// Feature flag / backend support provider for V1 Saved Cart.
 /// Confirmed supported by Backend `CartController` (`/api/v1/cart`, V1_SAVED_BASKET).
@@ -38,12 +39,19 @@ final accountCapabilitiesProvider = Provider<AccountCapabilities>((ref) {
       ? accounts.firstWhere((a) => a.id == selectedAccount.id)
       : (accounts.isNotEmpty ? accounts.first : null);
 
+  final membershipsSnapshot = ref.watch(mySectionMembershipsProvider).valueOrNull;
+  final approvedSectionSlugs =
+      (membershipsSnapshot != null && membershipsSnapshot.items.isNotEmpty)
+          ? membershipsSnapshot.approvedSections.toSet()
+          : null;
+
   return AccountCapabilities(
     isAuthenticated: true,
     isLoading: false,
     activeAccount: effectiveSelected,
     accounts: accounts,
     isCartSupported: cartSupported,
+    approvedSectionSlugs: approvedSectionSlugs,
   );
 });
 

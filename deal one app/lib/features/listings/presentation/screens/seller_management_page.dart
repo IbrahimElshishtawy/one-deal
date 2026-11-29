@@ -106,28 +106,6 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
     }
   }
 
-  String _createButtonLabel(bool isArabic) {
-    switch (widget.mode) {
-      case 'services':
-        return isArabic ? 'إضافة خدمة' : 'Create Service';
-      case 'products':
-        return isArabic ? 'إضافة منتج' : 'Add Product';
-      default:
-        return isArabic ? 'إضافة إعلان' : 'Create Listing';
-    }
-  }
-
-  String _listingKindForCreate() {
-    switch (widget.mode) {
-      case 'services':
-        return 'service';
-      case 'products':
-        return 'product';
-      default:
-        return 'sale';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
@@ -137,6 +115,7 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
     if (capabilities.isLoading) {
       return Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
+        extendBody: true,
         bottomNavigationBar: DealOneSectionBottomNav(
           sectionId: _slug,
           activeTabId: _activeNavTabId,
@@ -148,6 +127,7 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
     if (!isAuthorized) {
       return Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
+        extendBody: true,
         bottomNavigationBar: DealOneSectionBottomNav(
           sectionId: _slug,
           activeTabId: SectionNavigationRegistry.favoritesTabId,
@@ -185,22 +165,6 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
       bottomNavigationBar: DealOneSectionBottomNav(
         sectionId: _slug,
         activeTabId: _activeNavTabId,
-      ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 74),
-        child: FloatingActionButton.extended(
-          key: Key('seller_create_btn_${widget.mode}'),
-          backgroundColor: DealOneTokens.navy,
-          foregroundColor: Colors.white,
-          onPressed: () => context.push(
-            RouteNames.createListingFor(
-              _slug,
-              listingKind: _listingKindForCreate(),
-            ),
-          ),
-          icon: const Icon(Icons.add_rounded),
-          label: Text(_createButtonLabel(isArabic)),
-        ),
       ),
       body: SafeArea(
         bottom: false,
@@ -306,9 +270,6 @@ class _OwnListingsListView extends ConsumerWidget {
             embeddedInManagement: true,
             onSwitchToIncomingTab: onSwitchToIncomingTab,
           ),
-          if (state.ownerEndpointGapActive)
-            _BackendGapNoticeBanner(isArabic: isArabic),
-          const SizedBox(height: AppSpacing.sm),
           _OrthogonalAxisFiltersRow(
             state: state,
             isArabic: isArabic,
@@ -340,8 +301,8 @@ class _OwnListingsListView extends ConsumerWidget {
                       ? (isArabic ? 'لا توجد منتجات منشورة بعد' : 'No published products yet')
                       : (isArabic ? 'لا توجد إعلانات منشورة بعد' : 'No published listings yet'),
               description: isArabic
-                  ? 'اضغط على زر الإضافة بالأسفل لإنشاء عنصر جديد وإرساله للمراجعة والنشر.'
-                  : 'Tap the create button below to add a new item for review and publication.',
+                  ? 'اضغط على زر الإضافة بالأعلى لإنشاء عنصر جديد وإرساله للمراجعة والنشر.'
+                  : 'Tap the add button above to create a new item for review and publication.',
             )
           else ...[
             ...items.map(
@@ -371,44 +332,6 @@ class _OwnListingsListView extends ConsumerWidget {
                 child: Center(child: CircularProgressIndicator.adaptive()),
               ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BackendGapNoticeBanner extends StatelessWidget {
-  final bool isArabic;
-
-  const _BackendGapNoticeBanner({required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('seller_owner_endpoint_gap_banner'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
-        borderRadius: AppRadii.md,
-        border: Border.all(color: const Color(0xFFF59E0B)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline_rounded, color: Color(0xFFB45309), size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              isArabic
-                  ? 'يتم عرض إعلانات حسابك المنشورة حالياً. عرض المسودات وقيد المراجعة والمرفوضة والمخفية يتطلب تفعيل مسار GET /api/v1/listings/my في الخادم.'
-                  : 'Showing your account’s published items. Listing Draft, Pending, Rejected, Hidden, and Archived records requires adding GET /api/v1/listings/my on the backend.',
-              style: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF92400E),
-                height: 1.35,
-              ),
-            ),
-          ),
         ],
       ),
     );

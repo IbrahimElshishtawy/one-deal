@@ -53,6 +53,15 @@ class DealOneSectionBottomNav extends ConsumerWidget {
       return;
     }
 
+    if (item.id == SectionNavigationRegistry.chatTabId &&
+        item.destination == RouteNames.conversations) {
+      final ctxSection = item.categoryContext ?? sectionId;
+      context.push(
+        '${RouteNames.conversations}?section=${Uri.encodeComponent(ctxSection)}',
+      );
+      return;
+    }
+
     if (item.id == SectionNavigationRegistry.homeTabId ||
         item.id == SectionNavigationRegistry.mapTabId ||
         RouteNames.isShellBranchLocation(item.destination)) {

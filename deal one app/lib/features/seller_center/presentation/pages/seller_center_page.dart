@@ -104,6 +104,12 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
             ),
             actions: [
               IconButton(
+                key: const Key('seller_center_memberships_button'),
+                tooltip: isArabic ? 'عضوياتي بالأقسام' : 'Section Memberships',
+                icon: const Icon(Icons.storefront_outlined),
+                onPressed: () => context.push(RouteNames.myMemberships),
+              ),
+              IconButton(
                 key: const Key('seller_center_settings_button'),
                 tooltip: isArabic ? 'إعدادات البائع' : 'Seller Settings',
                 icon: const Icon(Icons.settings_outlined),
