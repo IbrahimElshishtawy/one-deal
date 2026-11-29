@@ -623,13 +623,18 @@ model Listing {
   reports       Report[]
   conversations Conversation[]
   payments      Payment[]
-  bookings      Booking[]
-  rfqItems      RfqItem[]
-  cartItems     CartItem[]
-  sellerDeals   SellerDeal[]
+  bookings          Booking[]
+  rfqItems          RfqItem[]
+  cartItems         CartItem[]
+  sellerDeals       SellerDeal[]
+  moderationHistory ListingModerationHistory[]
+  viewEvents        ListingViewEvent[]
 
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([accountId])
+  @@index([accountId, deletedAt, updatedAt(sort: Desc)], name: "idx_listings_account_active_updated")
+  @@index([accountId, moderationStatus, publicationStatus, deletedAt], name: "idx_listings_account_status")
+  @@index([publicationStatus, expiresAt], name: "idx_listings_pub_expires")
   @@index([branchId])
   @@index([projectId])
   @@index([isDemo])
@@ -1333,4 +1338,36 @@ model SellerDeal {
   @@index([listingId], name: "idx_seller_deals_listing")
   @@index([createdByUserId], name: "idx_seller_deals_creator")
   @@map("seller_deals")
+}
+
+model ListingModerationHistory {
+  id              String   @id @default(uuid()) @db.Uuid
+  listingId       String   @map("listing_id") @db.Uuid
+  reviewerId      String?  @map("reviewer_id") @db.Uuid
+  decision        String   @db.VarChar(30) // SUBMITTED, RESUBMITTED, APPROVED, REJECTED, CHANGES_REQUIRED
+  rejectionReason String?  @map("rejection_reason") @db.Text
+  adminNotes      String?  @map("admin_notes") @db.Text
+  previousStatus  String   @map("previous_status") @db.VarChar(30)
+  newStatus       String   @map("new_status") @db.VarChar(30)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt(sort: Desc)], name: "idx_listing_mod_history_listing_created")
+  @@map("listing_moderation_history")
+}
+
+model ListingViewEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  listingId  String   @map("listing_id") @db.Uuid
+  viewerHash String   @map("viewer_hash") @db.VarChar(64)
+  viewDay    DateTime @map("view_day") @db.Date
+  viewedAt   DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, viewerHash, viewDay], name: "uq_listing_view_daily_viewer")
+  @@index([listingId, viewDay(sort: Desc)], name: "idx_listing_views_listing_day")
+  @@index([listingId, viewedAt(sort: Desc)], name: "idx_listing_views_listing_at")
+  @@map("listing_view_events")
 }

@@ -20,15 +20,16 @@ enum MyAdsStatusFilter {
 }
 
 enum MyAdsSortOption {
-  newest('الأحدث', 'Newest'),
-  oldest('الأقدم', 'Oldest'),
-  mostViewed('الأكثر مشاهدة', 'Most Viewed'),
-  leastViewed('الأقل مشاهدة', 'Least Viewed');
+  newest('newest', 'الأحدث', 'Newest'),
+  oldest('oldest', 'الأقدم', 'Oldest'),
+  mostViewed('most_viewed', 'الأكثر مشاهدة', 'Most Viewed'),
+  leastViewed('least_viewed', 'الأقل مشاهدة', 'Least Viewed');
 
+  final String apiValue;
   final String labelAr;
   final String labelEn;
 
-  const MyAdsSortOption(this.labelAr, this.labelEn);
+  const MyAdsSortOption(this.apiValue, this.labelAr, this.labelEn);
 
   String label({required bool isArabic}) => isArabic ? labelAr : labelEn;
 }
@@ -88,6 +89,121 @@ class MyAdsStatusCounts {
       case MyAdsStatusFilter.expired:
         return expired;
     }
+  }
+
+  factory MyAdsStatusCounts.fromJson(Map<String, dynamic> json) {
+    int n(String k) => (json[k] is num) ? (json[k] as num).toInt() : 0;
+    return MyAdsStatusCounts(
+      all: n('all'),
+      published: n('published'),
+      pending: n('pending'),
+      draft: n('draft'),
+      rejected: n('rejected'),
+      archived: n('archived'),
+      expired: n('expired'),
+      isLoaded: true,
+    );
+  }
+}
+
+class DailyViewPoint {
+  final String date;
+  final int views;
+
+  const DailyViewPoint({required this.date, required this.views});
+
+  factory DailyViewPoint.fromJson(Map<String, dynamic> json) {
+    return DailyViewPoint(
+      date: json['date']?.toString() ?? '',
+      views: (json['views'] is num) ? (json['views'] as num).toInt() : 0,
+    );
+  }
+}
+
+class ModerationHistoryEntry {
+  final String id;
+  final String? reviewerId;
+  final String decision;
+  final String? rejectionReason;
+  final String? adminNotes;
+  final String previousStatus;
+  final String newStatus;
+  final DateTime? createdAt;
+
+  const ModerationHistoryEntry({
+    required this.id,
+    this.reviewerId,
+    required this.decision,
+    this.rejectionReason,
+    this.adminNotes,
+    required this.previousStatus,
+    required this.newStatus,
+    this.createdAt,
+  });
+
+  factory ModerationHistoryEntry.fromJson(Map<String, dynamic> json) {
+    return ModerationHistoryEntry(
+      id: json['id']?.toString() ?? '',
+      reviewerId: json['reviewerId']?.toString(),
+      decision: json['decision']?.toString() ?? '',
+      rejectionReason: json['rejectionReason']?.toString(),
+      adminNotes: json['adminNotes']?.toString(),
+      previousStatus: json['previousStatus']?.toString() ?? '',
+      newStatus: json['newStatus']?.toString() ?? '',
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
+    );
+  }
+}
+
+class ListingAnalyticsEntity {
+  final String listingId;
+  final int totalViews;
+  final int uniqueViews;
+  final int viewsLast7Days;
+  final int viewsLast30Days;
+  final int favoritesCount;
+  final int inquiriesCount;
+  final int contactRevealsCount;
+  final List<DailyViewPoint> dailyViews;
+  final List<ModerationHistoryEntry> moderationHistory;
+
+  const ListingAnalyticsEntity({
+    required this.listingId,
+    required this.totalViews,
+    required this.uniqueViews,
+    required this.viewsLast7Days,
+    required this.viewsLast30Days,
+    required this.favoritesCount,
+    required this.inquiriesCount,
+    required this.contactRevealsCount,
+    this.dailyViews = const [],
+    this.moderationHistory = const [],
+  });
+
+  factory ListingAnalyticsEntity.fromJson(Map<String, dynamic> json) {
+    int n(String k) => (json[k] is num) ? (json[k] as num).toInt() : 0;
+    final rawDaily = json['dailyViews'] is List ? json['dailyViews'] as List : const [];
+    final rawHistory =
+        json['moderationHistory'] is List ? json['moderationHistory'] as List : const [];
+    return ListingAnalyticsEntity(
+      listingId: json['listingId']?.toString() ?? '',
+      totalViews: n('totalViews'),
+      uniqueViews: n('uniqueViews'),
+      viewsLast7Days: n('viewsLast7Days'),
+      viewsLast30Days: n('viewsLast30Days'),
+      favoritesCount: n('favoritesCount'),
+      inquiriesCount: n('inquiriesCount'),
+      contactRevealsCount: n('contactRevealsCount'),
+      dailyViews: rawDaily
+          .whereType<Map>()
+          .map((m) => DailyViewPoint.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+      moderationHistory: rawHistory
+          .whereType<Map>()
+          .map((m) =>
+              ModerationHistoryEntry.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+    );
   }
 }
 

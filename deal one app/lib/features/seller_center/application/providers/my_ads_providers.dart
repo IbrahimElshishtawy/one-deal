@@ -127,33 +127,16 @@ class MyAdsController extends StateNotifier<MyAdsState> {
     super.dispose();
   }
 
-  /// Fetches authoritative server-side totals per status using `limit=1`
-  /// queries so we never load all advertisements just to compute statistics.
+  /// Fetches authoritative server-side totals per status via single endpoint
+  /// `GET /seller-center/listings/stats`.
   Future<void> refreshCounts() async {
     if (!mounted) return;
     state = state.copyWith(isLoadingCounts: true);
     try {
-      final results = await Future.wait([
-        repository.getSellerListings(status: 'all', page: 1, limit: 1),
-        repository.getSellerListings(status: 'published', page: 1, limit: 1),
-        repository.getSellerListings(status: 'pending', page: 1, limit: 1),
-        repository.getSellerListings(status: 'draft', page: 1, limit: 1),
-        repository.getSellerListings(status: 'rejected', page: 1, limit: 1),
-        repository.getSellerListings(status: 'archived', page: 1, limit: 1),
-        repository.getSellerListings(status: 'expired', page: 1, limit: 1),
-      ]);
+      final counts = await repository.getSellerListingsStats();
       if (!mounted) return;
       state = state.copyWith(
-        counts: MyAdsStatusCounts(
-          all: results[0].total,
-          published: results[1].total,
-          pending: results[2].total,
-          draft: results[3].total,
-          rejected: results[4].total,
-          archived: results[5].total,
-          expired: results[6].total,
-          isLoaded: true,
-        ),
+        counts: counts,
         isLoadingCounts: false,
       );
     } catch (_) {
@@ -171,15 +154,11 @@ class MyAdsController extends StateNotifier<MyAdsState> {
     );
 
     try {
-      // Backend searches title & description; if user typed a UUID/ID prefix,
-      // omit server search when it looks like a UUID so local ID filter matches cleanly.
       final trimmed = state.searchQuery.trim();
-      final isLikelyIdQuery =
-          RegExp(r'^[0-9a-fA-F-]{8,}$').hasMatch(trimmed);
-
       final result = await repository.getSellerListings(
         status: state.filter.apiValue,
-        search: isLikelyIdQuery ? null : (trimmed.isEmpty ? null : trimmed),
+        search: trimmed.isEmpty ? null : trimmed,
+        sort: state.sort.apiValue,
         page: 1,
         limit: pageSize,
       );
@@ -223,11 +202,10 @@ class MyAdsController extends StateNotifier<MyAdsState> {
 
     try {
       final trimmed = state.searchQuery.trim();
-      final isLikelyIdQuery =
-          RegExp(r'^[0-9a-fA-F-]{8,}$').hasMatch(trimmed);
       final result = await repository.getSellerListings(
         status: state.filter.apiValue,
-        search: isLikelyIdQuery ? null : (trimmed.isEmpty ? null : trimmed),
+        search: trimmed.isEmpty ? null : trimmed,
+        sort: state.sort.apiValue,
         page: nextPage,
         limit: pageSize,
       );
@@ -267,6 +245,7 @@ class MyAdsController extends StateNotifier<MyAdsState> {
   void setSort(MyAdsSortOption sort) {
     if (state.sort == sort) return;
     state = state.copyWith(sort: sort);
+    unawaited(loadInitial());
   }
 
   void setSearchQuery(String query) {
@@ -333,11 +312,25 @@ class MyAdsController extends StateNotifier<MyAdsState> {
 
   Future<void> renewAd(String listingId) => _runGuardedAction(
         listingId,
-        () => repository.updateListingPublicationStatus(
-          listingId,
-          'published',
-        ),
+        () => repository.renewListing(listingId),
       );
+
+  Future<String?> duplicateAd(String listingId) async {
+    if (state.busyListingIds.contains(listingId)) return null;
+    state = state.copyWith(
+      busyListingIds: {...state.busyListingIds, listingId},
+    );
+    try {
+      final newId = await repository.duplicateListingAsDraft(listingId);
+      await refreshAll();
+      return newId;
+    } finally {
+      if (mounted) {
+        final next = Set<String>.from(state.busyListingIds)..remove(listingId);
+        state = state.copyWith(busyListingIds: next);
+      }
+    }
+  }
 
   Future<void> archiveAd(String listingId) => _runGuardedAction(
         listingId,
@@ -388,25 +381,18 @@ class MyAdsController extends StateNotifier<MyAdsState> {
         () => repository.deleteListing(listingId),
       );
 
-  /// Safely archives all selected non-archived ads sequentially through the
-  /// authorized backend endpoint. Returns `(succeeded, failed)` counts.
+  /// Safely archives all selected non-archived ads via `POST /seller-center/listings/bulk`.
   Future<({int succeeded, int failed})> bulkArchiveSelected() async {
     if (state.isBulkActionRunning) return (succeeded: 0, failed: 0);
     final targets = state.selectedAds.where((ad) => !ad.isArchived).toList();
     if (targets.isEmpty) return (succeeded: 0, failed: 0);
 
     state = state.copyWith(isBulkActionRunning: true);
-    var succeeded = 0;
-    var failed = 0;
     try {
-      for (final ad in targets) {
-        try {
-          await repository.updateListingPublicationStatus(ad.id, 'archived');
-          succeeded++;
-        } catch (_) {
-          failed++;
-        }
-      }
+      final res = await repository.bulkListingAction(
+        action: 'archive',
+        listingIds: targets.map((e) => e.id).toList(),
+      );
       if (mounted) {
         state = state.copyWith(
           isSelectionMode: false,
@@ -415,7 +401,7 @@ class MyAdsController extends StateNotifier<MyAdsState> {
         );
         await refreshAll();
       }
-      return (succeeded: succeeded, failed: failed);
+      return res;
     } finally {
       if (mounted && state.isBulkActionRunning) {
         state = state.copyWith(isBulkActionRunning: false);
@@ -423,24 +409,18 @@ class MyAdsController extends StateNotifier<MyAdsState> {
     }
   }
 
-  /// Safely deletes ONLY selected Draft ads via `DELETE /listings/:id`.
+  /// Safely deletes ONLY selected Draft ads via `POST /seller-center/listings/bulk`.
   Future<({int succeeded, int failed})> bulkDeleteSelectedDrafts() async {
     if (state.isBulkActionRunning) return (succeeded: 0, failed: 0);
     final targets = state.selectedAds.where((ad) => ad.isDraft).toList();
     if (targets.isEmpty) return (succeeded: 0, failed: 0);
 
     state = state.copyWith(isBulkActionRunning: true);
-    var succeeded = 0;
-    var failed = 0;
     try {
-      for (final ad in targets) {
-        try {
-          await repository.deleteListing(ad.id);
-          succeeded++;
-        } catch (_) {
-          failed++;
-        }
-      }
+      final res = await repository.bulkListingAction(
+        action: 'delete_drafts',
+        listingIds: targets.map((e) => e.id).toList(),
+      );
       if (mounted) {
         state = state.copyWith(
           isSelectionMode: false,
@@ -449,7 +429,7 @@ class MyAdsController extends StateNotifier<MyAdsState> {
         );
         await refreshAll();
       }
-      return (succeeded: succeeded, failed: failed);
+      return res;
     } finally {
       if (mounted && state.isBulkActionRunning) {
         state = state.copyWith(isBulkActionRunning: false);
@@ -462,4 +442,9 @@ final myAdsControllerProvider =
     StateNotifierProvider.autoDispose<MyAdsController, MyAdsState>((ref) {
   final repo = ref.watch(sellerCenterRepositoryProvider);
   return MyAdsController(repository: repo);
+});
+
+final listingAnalyticsProvider = FutureProvider.autoDispose
+    .family<ListingAnalyticsEntity, String>((ref, listingId) async {
+  return ref.watch(sellerCenterRepositoryProvider).getListingAnalytics(listingId);
 });

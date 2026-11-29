@@ -1,5 +1,6 @@
 import 'package:market_space/core/network/api_client.dart';
 import 'package:market_space/core/network/api_endpoints.dart';
+import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 import 'package:market_space/features/seller_center/domain/repositories/seller_center_repository.dart';
 
@@ -28,6 +29,7 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
     String? status,
     String? availability,
     String? search,
+    String? sort,
     int page = 1,
     int limit = 20,
   }) async {
@@ -43,6 +45,7 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
             availability != 'all')
           'availability': availability,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     final data = _unwrapMap(res.data);
@@ -60,6 +63,52 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
       total: (meta['total'] is num) ? (meta['total'] as num).toInt() : items.length,
       totalPages:
           (meta['totalPages'] is num) ? (meta['totalPages'] as num).toInt() : 1,
+    );
+  }
+
+  @override
+  Future<MyAdsStatusCounts> getSellerListingsStats() async {
+    final res = await apiClient.get(ApiEndpoints.sellerCenterListingsStats);
+    return MyAdsStatusCounts.fromJson(_unwrapMap(res.data));
+  }
+
+  @override
+  Future<ListingAnalyticsEntity> getListingAnalytics(String listingId) async {
+    final res = await apiClient.get(
+      ApiEndpoints.sellerCenterListingAnalytics(listingId),
+    );
+    return ListingAnalyticsEntity.fromJson(_unwrapMap(res.data));
+  }
+
+  @override
+  Future<String> duplicateListingAsDraft(String listingId) async {
+    final res = await apiClient.post(
+      ApiEndpoints.sellerCenterListingDuplicate(listingId),
+    );
+    final data = _unwrapMap(res.data);
+    return data['id']?.toString() ?? '';
+  }
+
+  @override
+  Future<void> renewListing(String listingId) async {
+    await apiClient.post(ApiEndpoints.sellerCenterListingRenew(listingId));
+  }
+
+  @override
+  Future<({int succeeded, int failed})> bulkListingAction({
+    required String action,
+    required List<String> listingIds,
+  }) async {
+    final res = await apiClient.post(
+      ApiEndpoints.sellerCenterListingsBulk,
+      data: {'action': action, 'listingIds': listingIds},
+    );
+    final data = _unwrapMap(res.data);
+    return (
+      succeeded: (data['succeeded'] is num)
+          ? (data['succeeded'] as num).toInt()
+          : 0,
+      failed: (data['failed'] is num) ? (data['failed'] as num).toInt() : 0,
     );
   }
 

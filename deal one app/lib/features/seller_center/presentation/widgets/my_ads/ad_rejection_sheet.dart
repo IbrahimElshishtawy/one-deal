@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
+import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 
-/// Bottom sheet showing authoritative rejection reason & admin moderation notes.
-/// Never fabricates a default rejection reason when the backend omits it.
-class AdRejectionSheet extends StatelessWidget {
+/// Bottom sheet showing authoritative rejection reason, admin moderation notes,
+/// and full moderation decision history. Never fabricates a default reason.
+class AdRejectionSheet extends ConsumerWidget {
   final SellerListingItemEntity ad;
   final VoidCallback onEditAndResubmit;
 
@@ -17,13 +19,22 @@ class AdRejectionSheet extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final hasReason =
-        ad.rejectionReason != null && ad.rejectionReason!.trim().isNotEmpty;
-    final hasNotes =
-        ad.moderationNotes != null && ad.moderationNotes!.trim().isNotEmpty;
-    final decisionDate = ad.updatedAt?.toLocal();
+    final analytics = ref.watch(listingAnalyticsProvider(ad.id)).valueOrNull;
+    final history = analytics?.moderationHistory ?? const [];
+    final latestDecision = history.isNotEmpty ? history.first : null;
+    final effectiveReason =
+        ad.rejectionReason?.trim().isNotEmpty == true
+            ? ad.rejectionReason!.trim()
+            : latestDecision?.rejectionReason?.trim();
+    final effectiveNotes =
+        ad.moderationNotes?.trim().isNotEmpty == true
+            ? ad.moderationNotes!.trim()
+            : latestDecision?.adminNotes?.trim();
+    final hasReason = effectiveReason != null && effectiveReason.isNotEmpty;
+    final hasNotes = effectiveNotes != null && effectiveNotes.isNotEmpty;
+    final decisionDate = (latestDecision?.createdAt ?? ad.updatedAt)?.toLocal();
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -98,7 +109,7 @@ class AdRejectionSheet extends StatelessWidget {
             if (hasReason) ...[
               _SectionBlock(
                 title: isArabic ? 'سبب الرفض' : 'Rejection Reason',
-                content: ad.rejectionReason!,
+                content: effectiveReason,
                 accent: DealOneTokens.dangerRed,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -106,7 +117,7 @@ class AdRejectionSheet extends StatelessWidget {
             if (hasNotes) ...[
               _SectionBlock(
                 title: isArabic ? 'ملاحظات الإدارة' : 'Admin Notes',
-                content: ad.moderationNotes!,
+                content: effectiveNotes,
                 accent: DealOneTokens.amberWarm,
               ),
               const SizedBox(height: AppSpacing.md),

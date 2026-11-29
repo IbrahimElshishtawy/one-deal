@@ -1,13 +1,21 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../core/database/prisma.service';
+import { RedisService } from '../../core/redis/redis.service';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
-import { VerificationStatus } from '../../core/enums/domain.enums';
 import {
+  ModerationStatus,
+  PublicationStatus,
+  VerificationStatus,
+} from '../../core/enums/domain.enums';
+import { SellerCategoryPermissionsService } from '../accounts/services/seller-category-permissions.service';
+import {
+  BulkListingsActionDto,
   CreateSellerDealDto,
   SellerAnalyticsQueryDto,
   SellerConversationsQueryDto,
@@ -23,6 +31,9 @@ export class SellerCenterService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly securityAudit?: SecurityAuditService,
+    @Optional()
+    private readonly sellerCategoryPermissions?: SellerCategoryPermissionsService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   /**
@@ -222,7 +233,7 @@ export class SellerCenterService {
   }
 
   /**
-   * Paginated seller advertisements with real metrics & filters.
+   * Paginated seller advertisements with real metrics, sort & filters.
    */
   async getSellerListings(userId: string, query: SellerListingsQueryDto) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
@@ -236,10 +247,21 @@ export class SellerCenterService {
     };
 
     if (query.status && query.status !== 'all') {
-      if (['draft', 'pending', 'rejected'].includes(query.status)) {
-        where.moderationStatus = query.status;
+      const s = query.status.toLowerCase();
+      if (s === 'rejected') {
+        where.moderationStatus = { in: ['rejected', 'changes_required'] };
+        where.publicationStatus = { not: 'archived' };
+      } else if (s === 'changes_required') {
+        where.moderationStatus = 'changes_required';
+        where.publicationStatus = { not: 'archived' };
+      } else if (['draft', 'pending'].includes(s)) {
+        where.moderationStatus = s;
+        where.publicationStatus = { not: 'archived' };
+      } else if (s === 'published') {
+        where.moderationStatus = 'approved';
+        where.publicationStatus = 'published';
       } else {
-        where.publicationStatus = query.status;
+        where.publicationStatus = s;
       }
     }
 
@@ -248,11 +270,26 @@ export class SellerCenterService {
     }
 
     if (query.search && query.search.trim().length > 0) {
+      const q = query.search.trim();
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          q,
+        );
       where.OR = [
-        { title: { contains: query.search.trim(), mode: 'insensitive' } },
-        { description: { contains: query.search.trim(), mode: 'insensitive' } },
+        ...(isUuid ? [{ id: q }] : []),
+        { title: { contains: q, mode: 'insensitive' } },
+        { description: { contains: q, mode: 'insensitive' } },
       ];
     }
+
+    const orderBy: any =
+      query.sort === 'oldest'
+        ? { createdAt: 'asc' }
+        : query.sort === 'most_viewed'
+          ? { viewsCount: 'desc' }
+          : query.sort === 'least_viewed'
+            ? { viewsCount: 'asc' }
+            : { updatedAt: 'desc' };
 
     const [total, items] = await Promise.all([
       this.prisma.listing.count({ where }),
@@ -260,9 +297,16 @@ export class SellerCenterService {
         where,
         skip,
         take: limit,
-        orderBy: { updatedAt: 'desc' },
+        orderBy,
         include: {
-          category: { select: { slug: true, nameAr: true, nameEn: true } },
+          category: {
+            select: {
+              slug: true,
+              nameAr: true,
+              nameEn: true,
+              parent: { select: { nameAr: true, nameEn: true } },
+            },
+          },
           media: {
             take: 1,
             orderBy: { sortOrder: 'asc' },
@@ -276,18 +320,23 @@ export class SellerCenterService {
     ]);
 
     return {
-      items: items.map((l) => ({
+      items: items.map((l: any) => ({
         id: l.id,
         title: l.title,
+        description: l.description ?? null,
         price: Number(l.price),
         currency: l.currency,
         listingKind: l.listingKind,
         moderationStatus: l.moderationStatus,
         publicationStatus: l.publicationStatus,
         availabilityStatus: l.availabilityStatus,
+        rejectionReason: l.rejectionReason ?? null,
+        moderationNotes: l.moderationNotes ?? null,
         categorySlug: l.category?.slug ?? '',
         categoryNameAr: l.category?.nameAr ?? '',
         categoryNameEn: l.category?.nameEn ?? '',
+        parentCategoryNameAr: l.category?.parent?.nameAr ?? null,
+        parentCategoryNameEn: l.category?.parent?.nameEn ?? null,
         thumbnailUrl: l.media[0]?.publicUrl ?? null,
         viewsCount: l.viewsCount,
         favoritesCount: l._count.favorites,
@@ -295,6 +344,7 @@ export class SellerCenterService {
         inquiriesCount: l._count.conversations + l._count.bookings,
         createdAt: l.createdAt,
         updatedAt: l.updatedAt,
+        expiresAt: l.expiresAt ?? null,
       })),
       meta: {
         total,
@@ -302,6 +352,476 @@ export class SellerCenterService {
         limit,
         totalPages: Math.ceil(total / limit),
       },
+    };
+  }
+
+  /**
+   * Real server-side status counts for My Ads in a single lightweight query.
+   */
+  async getSellerListingsStats(userId: string) {
+    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const cacheKey = `seller:ads:stats:${userId}`;
+    if (this.redis?.get) {
+      try {
+        const cached = await this.redis.get(cacheKey);
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+
+    const rows = await this.prisma.listing.findMany({
+      where: {
+        accountId: { in: accountIds },
+        deletedAt: null,
+      },
+      select: {
+        moderationStatus: true,
+        publicationStatus: true,
+      },
+    });
+
+    let published = 0;
+    let pending = 0;
+    let draft = 0;
+    let rejected = 0;
+    let archived = 0;
+    let expired = 0;
+    let paused = 0;
+
+    for (const r of rows) {
+      const mod = (r.moderationStatus || '').toLowerCase();
+      const pub = (r.publicationStatus || '').toLowerCase();
+      if (pub === 'archived') {
+        archived++;
+      } else if (pub === 'expired') {
+        expired++;
+      } else if (mod === 'draft') {
+        draft++;
+      } else if (mod === 'pending') {
+        pending++;
+      } else if (mod === 'rejected' || mod === 'changes_required') {
+        rejected++;
+      } else if (mod === 'approved' && pub === 'hidden') {
+        paused++;
+      } else if (mod === 'approved' && pub === 'published') {
+        published++;
+      }
+    }
+
+    const stats = {
+      all: rows.length,
+      published,
+      pending,
+      draft,
+      rejected,
+      archived,
+      expired,
+      paused,
+    };
+
+    if (this.redis?.set) {
+      await this.redis
+        .set(cacheKey, JSON.stringify(stats), 20)
+        .catch(() => undefined);
+    }
+
+    return stats;
+  }
+
+  /**
+   * Isolated per-listing analytics (7d/30d real deduplicated views, daily chart,
+   * favorites, inquiries, contact reveals, and full moderation history).
+   */
+  async getListingAnalytics(userId: string, listingId: string) {
+    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const listing = await this.prisma.listing.findFirst({
+      where: {
+        id: listingId,
+        accountId: { in: accountIds },
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        title: true,
+        viewsCount: true,
+        contactRevealsCount: true,
+        moderationStatus: true,
+        publicationStatus: true,
+        rejectionReason: true,
+        moderationNotes: true,
+        expiresAt: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: { favorites: true, conversations: true, bookings: true },
+        },
+      },
+    });
+
+    if (!listing) {
+      throw new NotFoundException('Advertisement not found');
+    }
+
+    const now = new Date();
+    const start30d = new Date(now);
+    start30d.setUTCHours(0, 0, 0, 0);
+    start30d.setUTCDate(start30d.getUTCDate() - 29);
+
+    const start7d = new Date(now);
+    start7d.setUTCHours(0, 0, 0, 0);
+    start7d.setUTCDate(start7d.getUTCDate() - 6);
+
+    const viewModel = (this.prisma as any).listingViewEvent;
+    const historyModel = (this.prisma as any).listingModerationHistory;
+
+    const [viewEvents30d, uniqueViewerGroups, moderationHistory] =
+      await Promise.all([
+        viewModel?.findMany
+          ? viewModel.findMany({
+              where: { listingId, viewDay: { gte: start30d } },
+              select: { viewDay: true },
+            })
+          : Promise.resolve([]),
+        viewModel?.groupBy
+          ? viewModel.groupBy({
+              by: ['viewerHash'],
+              where: { listingId },
+            })
+          : Promise.resolve([]),
+        historyModel?.findMany
+          ? historyModel.findMany({
+              where: { listingId },
+              orderBy: { createdAt: 'desc' },
+              take: 25,
+            })
+          : Promise.resolve([]),
+      ]);
+
+    const dailyMap = new Map<string, number>();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now);
+      d.setUTCHours(0, 0, 0, 0);
+      d.setUTCDate(d.getUTCDate() - i);
+      dailyMap.set(d.toISOString().slice(0, 10), 0);
+    }
+
+    let viewsLast7Days = 0;
+    const viewsLast30Days = viewEvents30d.length;
+    for (const ev of viewEvents30d) {
+      const day = new Date(ev.viewDay);
+      const key = day.toISOString().slice(0, 10);
+      if (day >= start7d) {
+        viewsLast7Days++;
+        if (dailyMap.has(key)) {
+          dailyMap.set(key, (dailyMap.get(key) ?? 0) + 1);
+        }
+      }
+    }
+
+    return {
+      listingId: listing.id,
+      title: listing.title,
+      totalViews: listing.viewsCount,
+      uniqueViews: uniqueViewerGroups.length,
+      viewsLast7Days,
+      viewsLast30Days,
+      favoritesCount: listing._count.favorites,
+      inquiriesCount: listing._count.conversations + listing._count.bookings,
+      contactRevealsCount: listing.contactRevealsCount,
+      dailyViews: Array.from(dailyMap.entries()).map(([date, views]) => ({
+        date,
+        views,
+      })),
+      moderationHistory: moderationHistory.map((h: any) => ({
+        id: h.id,
+        reviewerId: h.reviewerId ?? null,
+        decision: h.decision,
+        rejectionReason: h.rejectionReason ?? null,
+        adminNotes: h.adminNotes ?? null,
+        previousStatus: h.previousStatus,
+        newStatus: h.newStatus,
+        createdAt: h.createdAt,
+      })),
+    };
+  }
+
+  /**
+   * Safely copies an owned advertisement into a brand-new Draft.
+   * Never copies ID, publication/moderation status, views, favorites, or moderation history.
+   */
+  async duplicateListingAsDraft(userId: string, listingId: string) {
+    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const source = await this.prisma.listing.findFirst({
+      where: {
+        id: listingId,
+        accountId: { in: accountIds },
+        deletedAt: null,
+      },
+      include: {
+        media: { orderBy: { sortOrder: 'asc' } },
+      },
+    });
+
+    if (!source) {
+      throw new NotFoundException('Advertisement not found');
+    }
+
+    if (this.sellerCategoryPermissions) {
+      const { rootSection } =
+        await this.sellerCategoryPermissions.resolveRootSectionForCategoryId(
+          source.categoryId,
+        );
+      await this.sellerCategoryPermissions.assertSellerCategoryAuthorized(
+        source.accountId,
+        rootSection,
+      );
+    }
+
+    const renewalDays = Number(process.env.LISTING_DEFAULT_EXPIRY_DAYS || 30);
+    const expiresAt = new Date(
+      Date.now() + Math.max(7, renewalDays) * 24 * 60 * 60 * 1000,
+    );
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const draft = await tx.listing.create({
+        data: {
+          accountId: source.accountId,
+          categoryId: source.categoryId,
+          areaId: source.areaId,
+          branchId: source.branchId,
+          projectId: source.projectId,
+          title: source.title.slice(0, 200),
+          description: source.description,
+          price: source.price,
+          currency: source.currency,
+          listingKind: source.listingKind,
+          contactChannel: source.contactChannel,
+          attributes: source.attributes ?? {},
+          moderationStatus: ModerationStatus.DRAFT,
+          publicationStatus: PublicationStatus.UNPUBLISHED,
+          availabilityStatus: 'available',
+          viewsCount: 0,
+          contactRevealsCount: 0,
+          rejectionReason: null,
+          moderationNotes: null,
+          approvedAt: null,
+          expiresAt,
+        },
+      });
+
+      if (source.media.length > 0 && (tx as any).listingMedia?.createMany) {
+        await (tx as any).listingMedia.createMany({
+          data: source.media.map((m, idx) => ({
+            listingId: draft.id,
+            mediaType: m.mediaType,
+            storageKey: m.storageKey,
+            publicUrl: m.publicUrl,
+            thumbnailUrl: m.thumbnailUrl,
+            sortOrder: m.sortOrder ?? idx,
+            isPrimary: m.isPrimary,
+            processingStatus: m.processingStatus,
+          })),
+        });
+      }
+
+      return draft;
+    });
+
+    if (this.redis?.del) {
+      await this.redis.del(`seller:ads:stats:${userId}`).catch(() => undefined);
+    }
+
+    return {
+      id: created.id,
+      title: created.title,
+      moderationStatus: created.moderationStatus,
+      publicationStatus: created.publicationStatus,
+      availabilityStatus: created.availabilityStatus,
+      createdAt: created.createdAt,
+    };
+  }
+
+  /**
+   * Executes ownership-verified bulk actions (`archive` or `delete_drafts`)
+   * returning transparent per-item results without bypassing moderation rules.
+   */
+  async bulkListingAction(userId: string, dto: BulkListingsActionDto) {
+    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const uniqueIds = Array.from(new Set(dto.listingIds));
+
+    const ownedListings = await this.prisma.listing.findMany({
+      where: {
+        id: { in: uniqueIds },
+        accountId: { in: accountIds },
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        moderationStatus: true,
+        publicationStatus: true,
+      },
+    });
+    const ownedMap = new Map(ownedListings.map((l) => [l.id, l]));
+
+    const results: Array<{ id: string; success: boolean; error?: string }> = [];
+    let succeeded = 0;
+    let failed = 0;
+
+    for (const id of uniqueIds) {
+      const listing = ownedMap.get(id);
+      if (!listing) {
+        failed++;
+        results.push({
+          id,
+          success: false,
+          error: 'Listing not found or not owned by seller',
+        });
+        continue;
+      }
+
+      if (dto.action === 'delete_drafts') {
+        if (listing.moderationStatus !== ModerationStatus.DRAFT) {
+          failed++;
+          results.push({
+            id,
+            success: false,
+            error: 'Only draft listings can be deleted in bulk',
+          });
+          continue;
+        }
+        await this.prisma.listing.update({
+          where: { id },
+          data: {
+            deletedAt: new Date(),
+            publicationStatus: PublicationStatus.ARCHIVED,
+          },
+        });
+        succeeded++;
+        results.push({ id, success: true });
+      } else {
+        if (listing.publicationStatus === PublicationStatus.ARCHIVED) {
+          failed++;
+          results.push({
+            id,
+            success: false,
+            error: 'Listing is already archived',
+          });
+          continue;
+        }
+        await this.prisma.listing.update({
+          where: { id },
+          data: { publicationStatus: PublicationStatus.ARCHIVED },
+        });
+        succeeded++;
+        results.push({ id, success: true });
+      }
+    }
+
+    if (this.redis?.del) {
+      await this.redis.del(`seller:ads:stats:${userId}`).catch(() => undefined);
+    }
+
+    return {
+      action: dto.action,
+      succeeded,
+      failed,
+      results,
+    };
+  }
+
+  /**
+   * Renews an eligible approved (expired or published) advertisement,
+   * extending expiresAt by configurable duration and recording an audit trail.
+   */
+  async renewListing(userId: string, listingId: string) {
+    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const listing = await this.prisma.listing.findFirst({
+      where: {
+        id: listingId,
+        accountId: { in: accountIds },
+        deletedAt: null,
+      },
+    });
+
+    if (!listing) {
+      throw new NotFoundException('Advertisement not found');
+    }
+
+    if (listing.moderationStatus !== ModerationStatus.APPROVED) {
+      throw new BadRequestException(
+        'Only approved advertisements can be renewed. Rejected or draft listings must go through moderation review.',
+      );
+    }
+
+    if (listing.publicationStatus === PublicationStatus.ARCHIVED) {
+      throw new BadRequestException('Archived advertisements cannot be renewed');
+    }
+
+    const renewalDays = Math.max(
+      7,
+      Number(process.env.LISTING_RENEWAL_DAYS || 30),
+    );
+    const now = new Date();
+    const baseTime =
+      listing.expiresAt && listing.expiresAt > now ? listing.expiresAt : now;
+    const newExpiresAt = new Date(
+      baseTime.getTime() + renewalDays * 24 * 60 * 60 * 1000,
+    );
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.listing.update({
+        where: { id: listingId },
+        data: {
+          publicationStatus: PublicationStatus.PUBLISHED,
+          refreshedAt: now,
+          expiresAt: newExpiresAt,
+        },
+      });
+
+      if ((tx as any).auditLog?.create) {
+        await (tx as any).auditLog.create({
+          data: {
+            actorType: 'user',
+            actorId: userId,
+            action: 'LISTING_RENEWED',
+            targetEntity: 'listing',
+            targetId: listingId,
+            diffPayload: {
+              previousExpiresAt: listing.expiresAt,
+              newExpiresAt,
+              renewalDays,
+            },
+          },
+        });
+      }
+
+      if ((tx as any).notification?.create) {
+        await (tx as any).notification.create({
+          data: {
+            userId,
+            type: 'listing_renewed',
+            title: 'تم تجديد إعلانك بنجاح',
+            body: `تم تمديد صلاحية إعلانك "${listing.title}" لمدة ${renewalDays} يوماً.`,
+            payload: {
+              listingId,
+              expiresAt: newExpiresAt.toISOString(),
+              route: `/listings/${listingId}`,
+            },
+          },
+        });
+      }
+
+      return saved;
+    });
+
+    if (this.redis?.del) {
+      await this.redis.del(`seller:ads:stats:${userId}`).catch(() => undefined);
+    }
+
+    return {
+      id: updated.id,
+      publicationStatus: updated.publicationStatus,
+      refreshedAt: updated.refreshedAt,
+      expiresAt: updated.expiresAt,
     };
   }
 

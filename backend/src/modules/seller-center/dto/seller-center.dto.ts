@@ -1,5 +1,9 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -37,6 +41,10 @@ export class SellerListingsQueryDto {
   search?: string;
 
   @IsOptional()
+  @IsIn(['newest', 'oldest', 'most_viewed', 'least_viewed'])
+  sort?: 'newest' | 'oldest' | 'most_viewed' | 'least_viewed';
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -48,6 +56,17 @@ export class SellerListingsQueryDto {
   @Min(1)
   @Max(50)
   limit?: number = 20;
+}
+
+export class BulkListingsActionDto {
+  @IsIn(['archive', 'delete_drafts'])
+  action!: 'archive' | 'delete_drafts';
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @IsUUID('4', { each: true })
+  listingIds!: string[];
 }
 
 export class SellerInteractionsQueryDto {

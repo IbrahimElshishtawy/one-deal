@@ -75,6 +75,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     String? status,
     String? availability,
     String? search,
+    String? sort,
     int page = 1,
     int limit = 20,
   }) async {
@@ -104,6 +105,68 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
       total: total,
       totalPages: key == 'all' ? totalPagesForAll : 1,
     );
+  }
+
+  @override
+  Future<MyAdsStatusCounts> getSellerListingsStats() async {
+    calls.add('getSellerListingsStats');
+    if (shouldThrowOnFetch) {
+      throw Exception('Network failure');
+    }
+    return MyAdsStatusCounts(
+      all: totalsByStatus['all'] ?? 0,
+      published: totalsByStatus['published'] ?? 0,
+      pending: totalsByStatus['pending'] ?? 0,
+      draft: totalsByStatus['draft'] ?? 0,
+      rejected: totalsByStatus['rejected'] ?? 0,
+      archived: totalsByStatus['archived'] ?? 0,
+      expired: totalsByStatus['expired'] ?? 0,
+      isLoaded: true,
+    );
+  }
+
+  @override
+  Future<ListingAnalyticsEntity> getListingAnalytics(String listingId) async {
+    calls.add('getListingAnalytics:$listingId');
+    return ListingAnalyticsEntity(
+      listingId: listingId,
+      totalViews: 512,
+      uniqueViews: 320,
+      viewsLast7Days: 84,
+      viewsLast30Days: 290,
+      favoritesCount: 34,
+      inquiriesCount: 9,
+      contactRevealsCount: 6,
+      dailyViews: const [
+        DailyViewPoint(date: '2026-11-23', views: 10),
+        DailyViewPoint(date: '2026-11-24', views: 14),
+        DailyViewPoint(date: '2026-11-25', views: 8),
+        DailyViewPoint(date: '2026-11-26', views: 20),
+        DailyViewPoint(date: '2026-11-27', views: 12),
+        DailyViewPoint(date: '2026-11-28', views: 9),
+        DailyViewPoint(date: '2026-11-29', views: 11),
+      ],
+    );
+  }
+
+  @override
+  Future<String> duplicateListingAsDraft(String listingId) async {
+    calls.add('duplicate:$listingId');
+    return 'duplicated-$listingId';
+  }
+
+  @override
+  Future<void> renewListing(String listingId) async {
+    calls.add('renew:$listingId');
+  }
+
+  @override
+  Future<({int succeeded, int failed})> bulkListingAction({
+    required String action,
+    required List<String> listingIds,
+  }) async {
+    calls.add('bulk:$action:${listingIds.join(",")}');
+    return (succeeded: listingIds.length, failed: 0);
   }
 
   @override
@@ -384,8 +447,8 @@ void main() {
       final result = await controller.bulkDeleteSelectedDrafts();
       expect(result.succeeded, 1);
       expect(result.failed, 0);
-      expect(repo.calls, contains('delete:draft-1'));
-      expect(repo.calls, isNot(contains('delete:pub-1')));
+      expect(repo.calls, contains('bulk:delete_drafts:draft-1'));
+      expect(repo.calls.any((c) => c.contains('pub-1')), isFalse);
 
       controller.dispose();
     });
@@ -458,19 +521,26 @@ void main() {
         moderationStatus: 'rejected',
         publicationStatus: 'unpublished',
       );
+      final repo = _FakeSellerCenterRepository();
       await tester.pumpWidget(
-        MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: Scaffold(
-              body: AdRejectionSheet(
-                ad: adWithoutReason,
-                onEditAndResubmit: () {},
+        ProviderScope(
+          overrides: [
+            sellerCenterRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: AdRejectionSheet(
+                  ad: adWithoutReason,
+                  onEditAndResubmit: () {},
+                ),
               ),
             ),
           ),
         ),
       );
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('لم يرفق الخادم نص سبب الرفض'),
         findsOneWidget,
@@ -481,7 +551,8 @@ void main() {
       );
     });
 
-    testWidgets('AdPerformanceSheet renders real metrics without fake 7d/30d data',
+    testWidgets(
+        'AdPerformanceSheet renders real 7d/30d metrics and daily chart from API',
         (tester) async {
       final ad = _makeAd(
         id: 'perf-1',
@@ -490,22 +561,26 @@ void main() {
         inquiriesCount: 9,
         contactRevealsCount: 6,
       );
+      final repo = _FakeSellerCenterRepository();
       await tester.pumpWidget(
-        MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: Scaffold(body: AdPerformanceSheet(ad: ad)),
+        ProviderScope(
+          overrides: [
+            sellerCenterRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(body: AdPerformanceSheet(ad: ad)),
+            ),
           ),
         ),
       );
+      await tester.pumpAndSettle();
       expect(find.text('512'), findsOneWidget);
-      expect(find.text('34'), findsOneWidget);
-      expect(find.text('9'), findsOneWidget);
-      expect(find.text('6'), findsOneWidget);
-      expect(
-        find.textContaining('توزيع المشاهدات الزمني'),
-        findsOneWidget,
-      );
+      expect(find.text('84'), findsOneWidget);
+      expect(find.text('290'), findsOneWidget);
+      expect(find.text('320'), findsOneWidget);
+      expect(find.byKey(const Key('ad_performance_daily_chart')), findsOneWidget);
     });
 
     testWidgets('MyAdCard renders correctly in Light Mode LTR', (tester) async {

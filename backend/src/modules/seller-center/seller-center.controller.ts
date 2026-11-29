@@ -28,6 +28,7 @@ import { RequireSellerCapability } from '../accounts/decorators/require-seller-c
 import { SellerCapability } from '../../core/enums/domain.enums';
 import { SellerCenterService } from './seller-center.service';
 import {
+  BulkListingsActionDto,
   CreateSellerDealDto,
   SellerAnalyticsQueryDto,
   SellerConversationsQueryDto,
@@ -57,13 +58,72 @@ export class SellerCenterController {
 
   @Get('listings')
   @ApiOperation({
-    summary: 'List seller advertisements with status, search & pagination',
+    summary: 'List seller advertisements with status, search, sort & pagination',
   })
   async getListings(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: SellerListingsQueryDto,
   ) {
     return this.sellerCenterService.getSellerListings(user.id, query);
+  }
+
+  @Get('listings/stats')
+  @ApiOperation({
+    summary: 'Get real server-side advertisement counts per status for the seller',
+  })
+  async getListingsStats(@CurrentUser() user: AuthenticatedUser) {
+    return this.sellerCenterService.getSellerListingsStats(user.id);
+  }
+
+  @Post('listings/bulk')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Execute safe bulk actions (archive or delete_drafts) on owned seller listings',
+  })
+  async bulkListingAction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: BulkListingsActionDto,
+  ) {
+    return this.sellerCenterService.bulkListingAction(user.id, dto);
+  }
+
+  @Get('listings/:id/analytics')
+  @ApiOperation({
+    summary:
+      'Get isolated per-listing analytics (7d/30d views, daily chart, moderation history)',
+  })
+  async getListingAnalytics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.sellerCenterService.getListingAnalytics(user.id, id);
+  }
+
+  @Post('listings/:id/duplicate')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary:
+      'Copy an owned advertisement into a brand-new Draft with safe fields only',
+  })
+  async duplicateListing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.sellerCenterService.duplicateListingAsDraft(user.id, id);
+  }
+
+  @Post('listings/:id/renew')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Renew an eligible approved/expired advertisement and extend its expiration date',
+  })
+  async renewListing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.sellerCenterService.renewListing(user.id, id);
   }
 
   @Get('interactions')

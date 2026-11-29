@@ -84,6 +84,14 @@ class ApiEndpoints {
   // Seller Center (Verified Sellers Only)
   static const String sellerCenterDashboard = '/seller-center/dashboard';
   static const String sellerCenterListings = '/seller-center/listings';
+  static const String sellerCenterListingsStats = '/seller-center/listings/stats';
+  static const String sellerCenterListingsBulk = '/seller-center/listings/bulk';
+  static String sellerCenterListingAnalytics(String id) =>
+      '/seller-center/listings/$id/analytics';
+  static String sellerCenterListingDuplicate(String id) =>
+      '/seller-center/listings/$id/duplicate';
+  static String sellerCenterListingRenew(String id) =>
+      '/seller-center/listings/$id/renew';
   static const String sellerCenterInteractions = '/seller-center/interactions';
   static const String sellerCenterConversations =
       '/seller-center/conversations';

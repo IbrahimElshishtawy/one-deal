@@ -271,7 +271,12 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
             isArabic ? 'تم تحديد الإعلان كمتاح' : 'Marked as Available',
           );
         case MyAdAction.duplicateAsDraft:
-          await _openCreateAd(copyFrom: ad);
+          await controller.duplicateAd(ad.id);
+          _showSnack(
+            isArabic
+                ? 'تم نسخ الإعلان كمسودة جديدة بنجاح'
+                : 'Advertisement copied as a new draft',
+          );
         case MyAdAction.delete:
           final ok = await _confirmDialog(
             title: ad.isDraft

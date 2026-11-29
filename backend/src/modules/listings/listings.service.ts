@@ -694,7 +694,10 @@ export class ListingsService {
   /**
    * Retrieves listing details by ID and increments view count atomically.
    */
-  async getListingById(id: string) {
+  async getListingById(
+    id: string,
+    viewer?: { userId?: string; ip?: string; userAgent?: string },
+  ) {
     const listing = await this.prisma.listing.findUnique({
       where: { id },
       include: {
@@ -737,13 +740,8 @@ export class ListingsService {
       throw new NotFoundException('Listing not found or has been removed');
     }
 
-    // Atomically increment views in background
-    this.prisma.listing
-      .update({
-        where: { id },
-        data: { viewsCount: { increment: 1 } },
-      })
-      .catch(() => {});
+    // Deduplicated daily view tracking: prevents refresh inflation and powers 7d/30d analytics
+    this.recordDeduplicatedView(id, viewer).catch(() => {});
 
     const attrs = (listing.attributes as any) || {};
     const catSlug = listing.category?.slug ?? null;
@@ -1261,6 +1259,38 @@ export class ListingsService {
         },
       });
 
+      if ((tx as any).listingModerationHistory?.create) {
+        const isResubmission =
+          listing.moderationStatus === ModerationStatus.REJECTED ||
+          listing.moderationStatus === ModerationStatus.CHANGES_REQUIRED;
+        await (tx as any).listingModerationHistory.create({
+          data: {
+            listingId: id,
+            reviewerId: null,
+            decision: isResubmission ? 'RESUBMITTED' : 'SUBMITTED',
+            rejectionReason: null,
+            adminNotes: null,
+            previousStatus: listing.moderationStatus,
+            newStatus: ModerationStatus.PENDING,
+          },
+        });
+      }
+
+      if ((tx as any).notification?.create) {
+        await (tx as any).notification.create({
+          data: {
+            userId,
+            type: 'listing_submitted',
+            title: 'تم إرسال إعلانك للمراجعة',
+            body: `تم استلام إعلانك "${listing.title}" وجاري مراجعته من الإدارة.`,
+            payload: {
+              listingId: id,
+              route: '/seller-center?tab=1&filter=pending',
+            },
+          },
+        });
+      }
+
       if ((tx as any).outboxEvent?.create) {
         await (tx as any).outboxEvent.create({
           data: {
@@ -1338,6 +1368,48 @@ export class ListingsService {
 
     await this.redis?.set(cacheKey, payload, 15);
     return payload;
+  }
+
+  /**
+   * Records a deduplicated daily view per unique viewer (hashed userId or IP+UA)
+   * so page refreshes never inflate viewsCount and 7d/30d charts reflect real reach.
+   */
+  private async recordDeduplicatedView(
+    listingId: string,
+    viewer?: { userId?: string; ip?: string; userAgent?: string },
+  ): Promise<void> {
+    const rawKey = viewer?.userId
+      ? `u:${viewer.userId}`
+      : `g:${viewer?.ip || 'anon'}:${(viewer?.userAgent || '').slice(0, 80)}`;
+    const viewerHash = crypto
+      .createHash('sha256')
+      .update(`${listingId}:${rawKey}`)
+      .digest('hex');
+
+    const now = new Date();
+    const viewDay = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+
+    const viewModel = (this.prisma as any).listingViewEvent;
+    if (viewModel?.createMany) {
+      const inserted = await viewModel.createMany({
+        data: [{ listingId, viewerHash, viewDay }],
+        skipDuplicates: true,
+      });
+      if ((inserted?.count ?? 0) > 0) {
+        await this.prisma.listing.update({
+          where: { id: listingId },
+          data: { viewsCount: { increment: 1 } },
+        });
+      }
+      return;
+    }
+
+    await this.prisma.listing.update({
+      where: { id: listingId },
+      data: { viewsCount: { increment: 1 } },
+    });
   }
 
   private async invalidateFeedCache(): Promise<void> {

@@ -115,9 +115,14 @@ export class ModerationService {
     const newModerationStatus = isApprove
       ? 'approved'
       : isRequestChanges
-        ? 'pending'
+        ? 'changes_required'
         : 'rejected';
     const newPublicationStatus = isApprove ? 'published' : 'unpublished';
+    const decisionCode = isApprove
+      ? 'APPROVED'
+      : isRequestChanges
+        ? 'CHANGES_REQUIRED'
+        : 'REJECTED';
 
     const updatedListing = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.listing.update({
@@ -126,10 +131,33 @@ export class ModerationService {
           moderationStatus: newModerationStatus,
           publicationStatus: newPublicationStatus,
           ...(isApprove
-            ? { approvedAt: listing.approvedAt ?? new Date() }
-            : {}),
+            ? {
+                approvedAt: listing.approvedAt ?? new Date(),
+                rejectionReason: null,
+                moderationNotes: dto.notes?.trim() || null,
+              }
+            : {
+                rejectionReason: dto.reasonCode?.trim() || dto.notes?.trim() || null,
+                moderationNotes: dto.notes?.trim() || null,
+              }),
         },
       });
+
+      if ((tx as any).listingModerationHistory?.create) {
+        await (tx as any).listingModerationHistory.create({
+          data: {
+            listingId,
+            reviewerId: resolvedStaffId ?? null,
+            decision: decisionCode,
+            rejectionReason: isApprove
+              ? null
+              : (dto.reasonCode?.trim() || null),
+            adminNotes: dto.notes?.trim() || null,
+            previousStatus: listing.moderationStatus,
+            newStatus: newModerationStatus,
+          },
+        });
+      }
 
       await tx.moderationLog.create({
         data: {
@@ -161,6 +189,47 @@ export class ModerationService {
           },
         },
       });
+
+      // Persist in-app notification for the seller after decision
+      if ((tx as any).account?.findUnique && (tx as any).notification?.create) {
+        const account = await (tx as any).account.findUnique({
+          where: { id: listing.accountId },
+          select: { ownerUserId: true },
+        });
+        if (account?.ownerUserId) {
+          const notifType = isApprove
+            ? 'listing_approved'
+            : isRequestChanges
+              ? 'listing_changes_required'
+              : 'listing_rejected';
+          const notifTitle = isApprove
+            ? 'تمت الموافقة على إعلانك ونشره'
+            : isRequestChanges
+              ? 'مطلوب تعديلات على إعلانك'
+              : 'تم رفض إعلانك';
+          const notifBody = isApprove
+            ? `أصبح إعلانك "${listing.title}" متاحاً الآن للعامة.`
+            : (dto.notes?.trim() ||
+                dto.reasonCode?.trim() ||
+                `يرجى مراجعة إعلانك "${listing.title}" وتعديله ثم إعادة الإرسال.`);
+          await (tx as any).notification.create({
+            data: {
+              userId: account.ownerUserId,
+              type: notifType,
+              title: notifTitle,
+              body: notifBody,
+              payload: {
+                listingId,
+                decision: decisionCode,
+                rejectionReason: dto.reasonCode ?? null,
+                route: isApprove
+                  ? `/listings/${listingId}`
+                  : '/seller-center?tab=1&filter=rejected',
+              },
+            },
+          });
+        }
+      }
 
       return updated;
     });

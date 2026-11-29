@@ -1,3 +1,4 @@
+import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 
 abstract class SellerCenterRepository {
@@ -8,8 +9,18 @@ abstract class SellerCenterRepository {
     String? status,
     String? availability,
     String? search,
+    String? sort,
     int page = 1,
     int limit = 20,
+  });
+
+  Future<MyAdsStatusCounts> getSellerListingsStats();
+  Future<ListingAnalyticsEntity> getListingAnalytics(String listingId);
+  Future<String> duplicateListingAsDraft(String listingId);
+  Future<void> renewListing(String listingId);
+  Future<({int succeeded, int failed})> bulkListingAction({
+    required String action,
+    required List<String> listingIds,
   });
 
   Future<void> updateListingPublicationStatus(String listingId, String status);

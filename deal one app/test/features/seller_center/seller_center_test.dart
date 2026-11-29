@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
+import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 import 'package:market_space/features/seller_center/domain/repositories/seller_center_repository.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
@@ -36,10 +37,41 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
     String? status,
     String? availability,
     String? search,
+    String? sort,
     int page = 1,
     int limit = 20,
   }) async =>
           (items: const <SellerListingItemEntity>[], total: 0, totalPages: 1);
+
+  @override
+  Future<MyAdsStatusCounts> getSellerListingsStats() async =>
+      const MyAdsStatusCounts(isLoaded: true);
+
+  @override
+  Future<ListingAnalyticsEntity> getListingAnalytics(String listingId) async =>
+      ListingAnalyticsEntity(
+        listingId: listingId,
+        totalViews: 0,
+        uniqueViews: 0,
+        viewsLast7Days: 0,
+        viewsLast30Days: 0,
+        favoritesCount: 0,
+        inquiriesCount: 0,
+        contactRevealsCount: 0,
+      );
+
+  @override
+  Future<String> duplicateListingAsDraft(String listingId) async => 'new-draft';
+
+  @override
+  Future<void> renewListing(String listingId) async {}
+
+  @override
+  Future<({int succeeded, int failed})> bulkListingAction({
+    required String action,
+    required List<String> listingIds,
+  }) async =>
+      (succeeded: listingIds.length, failed: 0);
 
   @override
   Future<void> updateListingPublicationStatus(

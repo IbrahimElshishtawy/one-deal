@@ -66,8 +66,18 @@ export class ListingsController {
   @ApiOperation({ summary: 'Get detailed listing by ID' })
   @ApiResponse({ status: 200, description: 'Listing details returned' })
   @ApiResponse({ status: 404, description: 'Listing not found' })
-  async getById(@Param('id', ParseUUIDPipe) id: string) {
-    return this.listingsService.getListingById(id);
+  async getById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: FastifyRequest,
+  ) {
+    const ip = req.ip || 'unknown';
+    const ua = (req.headers['user-agent'] as string) || '';
+    const authUserId = (req as any).user?.id as string | undefined;
+    return this.listingsService.getListingById(id, {
+      userId: authUserId,
+      ip,
+      userAgent: ua,
+    });
   }
 
   @Post()
