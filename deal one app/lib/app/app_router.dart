@@ -11,7 +11,6 @@ import 'package:market_space/features/activity_hub/domain/entities/activity_hub_
 import 'package:market_space/features/activity_hub/presentation/pages/activity_hub_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
-import 'package:market_space/features/auth/presentation/pages/legal/legal_document_page.dart';
 import 'package:market_space/features/auth/presentation/pages/login/login_page.dart';
 import 'package:market_space/features/auth/presentation/pages/onboarding/onboarding_page.dart';
 import 'package:market_space/features/auth/presentation/pages/otp_verification/otp_verification_page.dart';
@@ -65,6 +64,16 @@ import 'package:market_space/features/seller_verification/presentation/pages/ver
 import 'package:market_space/features/seller_verification/presentation/pages/verification_tracking_page.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/verified_seller_profile_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/services_engineering_home_page.dart';
+import 'package:market_space/features/settings/presentation/pages/account_settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/appearance_settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/delete_account_page.dart';
+import 'package:market_space/features/settings/presentation/pages/help_center_page.dart';
+import 'package:market_space/features/settings/presentation/pages/language_settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/legal_content_page.dart';
+import 'package:market_space/features/settings/presentation/pages/my_requests_page.dart';
+import 'package:market_space/features/settings/presentation/pages/notification_settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/support_ticket_page.dart';
 
 class AppRouter {
   static GoRouter createRouter({
@@ -691,9 +700,7 @@ class AppRouter {
                 context: context,
                 state: state,
                 style: CinematicTransitionStyle.verticalLift,
-                child: const LegalDocumentPage(
-                  documentType: LegalDocumentType.termsOfService,
-                ),
+                child: const TermsPage(),
               ),
         ),
         GoRoute(
@@ -704,8 +711,121 @@ class AppRouter {
                 context: context,
                 state: state,
                 style: CinematicTransitionStyle.verticalLift,
-                child: const LegalDocumentPage(
-                  documentType: LegalDocumentType.privacyPolicy,
+                child: const PrivacyPolicyPage(),
+              ),
+        ),
+        // Complete Settings, Requests & Support Center Routes
+        GoRoute(
+          path: RouteNames.settings,
+          name: RouteNames.settingsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const SettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.accountSettings,
+          name: RouteNames.accountSettingsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const AccountSettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.languageSettings,
+          name: RouteNames.languageSettingsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const LanguageSettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appearanceSettings,
+          name: RouteNames.appearanceSettingsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const AppearanceSettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.notificationSettings,
+          name: RouteNames.notificationSettingsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const NotificationSettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.deleteAccount,
+          name: RouteNames.deleteAccountName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const DeleteAccountPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.myRequests,
+          name: RouteNames.myRequestsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const MyRequestsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.inspectionAppointments,
+          name: RouteNames.inspectionAppointmentsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const InspectionAppointmentsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.helpCenter,
+          name: RouteNames.helpCenterName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const HelpCenterPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.supportTicket,
+          name: RouteNames.supportTicketName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: SupportTicketPage(
+                  initialCategory:
+                      state.uri.queryParameters['category'] ?? 'general',
+                  initialListingId: state.uri.queryParameters['listingId'],
                 ),
               ),
         ),

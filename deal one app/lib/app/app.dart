@@ -9,6 +9,7 @@ import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_guards.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_theme_data.dart';
+import 'package:market_space/features/settings/application/providers/user_settings_providers.dart';
 import 'package:market_space/app/app_dependencies.dart';
 import 'package:market_space/app/app_localization.dart';
 import 'package:market_space/app/app_router.dart';
@@ -65,6 +66,24 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
       await ref.read(sessionProvider.notifier).restoreSession();
       if (!mounted) return;
       final isAuthenticated = ref.read(sessionProvider).isAuthenticated;
+      if (isAuthenticated) {
+        try {
+          final remote = await ref
+              .read(userSettingsRepositoryProvider)
+              .getUserSettings();
+          if (mounted) {
+            await ref
+                .read(appLocaleProvider.notifier)
+                .applyFromBackend(remote.preferredLanguage);
+            await ref
+                .read(appThemeModeProvider.notifier)
+                .applyFromBackend(remote.preferredTheme);
+          }
+        } catch (_) {
+          // Keep locally persisted preferences when offline.
+        }
+      }
+      if (!mounted) return;
       if (isAuthenticated && initialRoute != RouteNames.root) {
         _router.go(RouteNames.root);
       } else if (!isAuthenticated &&

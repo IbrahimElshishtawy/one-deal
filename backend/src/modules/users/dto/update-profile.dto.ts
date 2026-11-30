@@ -21,6 +21,11 @@ export class UpdateProfileDto {
   @IsIn(['ar', 'en'])
   preferredLanguage?: string;
 
+  @ApiPropertyOptional({ example: 'system', enum: ['system', 'light', 'dark'] })
+  @IsOptional()
+  @IsIn(['system', 'light', 'dark'])
+  preferredTheme?: 'system' | 'light' | 'dark';
+
   @ApiPropertyOptional({ example: 1 })
   @IsOptional()
   @IsInt()

@@ -376,6 +376,8 @@ export class SellerSettingsService {
       'adActivity',
       'verificationUpdates',
       'categoryPermissionUpdates',
+      'appointmentUpdates',
+      'promotionalNotifications',
       'systemAnnouncements',
     ];
 

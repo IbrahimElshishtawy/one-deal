@@ -16,7 +16,6 @@ import 'package:market_space/features/accounts/presentation/widgets/profile_bott
 import 'package:market_space/features/accounts/presentation/widgets/profile_business_banner.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_menu_card.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_quick_stats_row.dart';
-import 'package:market_space/features/accounts/presentation/widgets/profile_settings_sheet.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_user_card.dart';
 import 'package:market_space/features/activity_hub/application/providers/bookings_provider.dart';
 import 'package:market_space/features/auth/presentation/l10n/auth_l10n_extension.dart';
@@ -73,7 +72,7 @@ class ProfileScreen extends ConsumerWidget {
                   vertical: AppSpacing.sm,
                 ),
                 child: TextButton.icon(
-                  onPressed: () => showProfileSettingsSheet(context),
+                  onPressed: () => context.push(RouteNames.settings),
                   icon: const Icon(Icons.tune_rounded),
                   label: Text(
                     isArabic
@@ -226,7 +225,8 @@ class ProfileScreen extends ConsumerWidget {
                                   onTrackTap: () => context.push(
                                     RouteNames.sellerVerificationTracking,
                                   ),
-                                  onSupportTap: () => _showHelpDialog(context),
+                                  onSupportTap: () =>
+                                      context.push(RouteNames.helpCenter),
                                 );
                               }
                               if (vSnap != null &&
@@ -303,12 +303,13 @@ class ProfileScreen extends ConsumerWidget {
                           ProfileMenuCard(
                             primaryItems: [
                               ProfileMenuRowItem(
+                                tileKey: const Key('profile_my_requests_tile'),
                                 title: isArabic
                                     ? 'طلباتي ومعايناتي'
                                     : 'My Orders & Viewings',
                                 icon: Icons.assignment_outlined,
                                 onTap: () =>
-                                    context.go(RouteNames.activityHub),
+                                    context.push(RouteNames.myRequests),
                               ),
                               ProfileMenuRowItem(
                                 tileKey: const Key('profile_settings_tile'),
@@ -316,16 +317,19 @@ class ProfileScreen extends ConsumerWidget {
                                     ? 'الإعدادات (اللغة، المظهر، الإشعارات)'
                                     : 'Settings (Language, Theme, Notifications)',
                                 icon: Icons.tune_rounded,
-                                onTap: () => showProfileSettingsSheet(context),
+                                onTap: () => context.push(RouteNames.settings),
                               ),
                               ProfileMenuRowItem(
+                                tileKey: const Key('profile_help_center_tile'),
                                 title: isArabic
                                     ? 'مركز المساعدة والدعم'
                                     : 'Help & Support Center',
                                 icon: Icons.support_agent_rounded,
-                                onTap: () => _showHelpDialog(context),
+                                onTap: () =>
+                                    context.push(RouteNames.helpCenter),
                               ),
                               ProfileMenuRowItem(
+                                tileKey: const Key('profile_terms_tile'),
                                 title: isArabic
                                     ? 'الشروط وسياسة الخصوصية'
                                     : 'Terms & Privacy Policy',
@@ -350,27 +354,6 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  void _showHelpDialog(BuildContext context) {
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'مركز المساعدة والدعم' : 'Help & Support'),
-        content: Text(
-          isArabic
-              ? 'فريق دعم Deal One متاح لمساعدتك في جميع استفسارات العقارات والحسابات.'
-              : 'Deal One support is available to assist you with listings and account questions.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(isArabic ? 'حسناً' : 'OK'),
-          ),
-        ],
       ),
     );
   }

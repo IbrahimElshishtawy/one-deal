@@ -28,6 +28,19 @@ class ApiEndpoints {
 
   // Users
   static const String userMe = '/users/me';
+  static const String userSettings = '/users/me/settings';
+  static const String userNotificationPreferences =
+      '/users/me/notifications/preferences';
+  static const String userDeletionEligibility =
+      '/users/me/deletion-eligibility';
+  static const String userDeleteAccount = '/users/me/delete-account';
+
+  // Support & Legal
+  static const String supportFaq = '/support/faq';
+  static const String supportTickets = '/support/tickets';
+  static String supportTicketById(String id) => '/support/tickets/$id';
+  static const String legalTerms = '/legal/terms';
+  static const String legalPrivacy = '/legal/privacy';
 
   // Accounts & Multi-tenancy
   static const String accounts = '/accounts';

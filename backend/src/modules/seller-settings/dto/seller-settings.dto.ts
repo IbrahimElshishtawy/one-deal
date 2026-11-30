@@ -123,6 +123,8 @@ export class UpdateNotificationPreferencesDto {
   @IsOptional() @IsBoolean() adActivity?: boolean;
   @IsOptional() @IsBoolean() verificationUpdates?: boolean;
   @IsOptional() @IsBoolean() categoryPermissionUpdates?: boolean;
+  @IsOptional() @IsBoolean() appointmentUpdates?: boolean;
+  @IsOptional() @IsBoolean() promotionalNotifications?: boolean;
   @IsOptional() @IsBoolean() systemAnnouncements?: boolean;
 }
 

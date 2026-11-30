@@ -71,6 +71,7 @@ model User {
   isEmailVerified   Boolean        @default(false) @map("is_email_verified")
   isActive          Boolean        @default(true) @map("is_active")
   preferredLanguage String         @default("ar") @map("preferred_language") @db.VarChar(5)
+  preferredTheme    String         @default("system") @map("preferred_theme") @db.VarChar(15)
   isDemo            Boolean        @default(false) @map("is_demo")
   moderationStatus  String         @default("active") @map("moderation_status") @db.VarChar(20)
   suspendedUntil    DateTime?      @map("suspended_until") @db.Timestamptz
@@ -108,6 +109,7 @@ model User {
   cartItems                   CartItem[]
   sectionMemberships          SectionMembership[]          @relation("UserSectionMemberships")
   membershipApplications      MembershipApplication[]      @relation("UserMembershipApplications")
+  supportTickets              SupportTicket[]
 
   @@index([isDemo])
   @@index([sellerStatus])
@@ -636,6 +638,7 @@ model Listing {
   sellerDeals       SellerDeal[]
   moderationHistory ListingModerationHistory[]
   viewEvents        ListingViewEvent[]
+  supportTickets    SupportTicket[]
 
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([accountId])
@@ -1431,6 +1434,8 @@ model UserNotificationPreference {
   adActivity                Boolean  @default(true) @map("ad_activity")
   verificationUpdates       Boolean  @default(true) @map("verification_updates")
   categoryPermissionUpdates Boolean  @default(true) @map("category_permission_updates")
+  appointmentUpdates        Boolean  @default(true) @map("appointment_updates")
+  promotionalNotifications  Boolean  @default(true) @map("promotional_notifications")
   securityAlerts            Boolean  @default(true) @map("security_alerts")
   systemAnnouncements       Boolean  @default(true) @map("system_announcements")
   createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz
@@ -1661,4 +1666,29 @@ model MembershipAuditLog {
   @@index([membershipId, createdAt(sort: Desc)])
   @@index([sectionSlug, createdAt(sort: Desc)])
   @@map("membership_audit_logs")
+}
+
+// -------------------------------------------------------------
+// MODULE 18: SUPPORT TICKETS & HELP CENTER
+// -------------------------------------------------------------
+
+model SupportTicket {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  subject          String   @db.VarChar(200)
+  description      String   @db.Text
+  category         String   @default("general") @db.VarChar(30) // general, complaint, technical, listing, account, verification
+  relatedListingId String?  @map("related_listing_id") @db.Uuid
+  attachments      Json     @default("[]")
+  status           String   @default("OPEN") @db.VarChar(20) // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  adminNotes       String?  @map("admin_notes") @db.Text
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  relatedListing Listing? @relation(fields: [relatedListingId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)], name: "idx_support_tickets_user_created")
+  @@index([status, category], name: "idx_support_tickets_status_category")
+  @@map("support_tickets")
 }

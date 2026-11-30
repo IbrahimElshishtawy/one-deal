@@ -40,6 +40,12 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.sellerVerificationTracking,
     RouteNames.sellerVerificationProfile,
     RouteNames.sellerVerificationUpgrade,
+    RouteNames.accountSettings,
+    RouteNames.notificationSettings,
+    RouteNames.deleteAccount,
+    RouteNames.myRequests,
+    RouteNames.inspectionAppointments,
+    RouteNames.supportTicket,
   };
 
   /// Authentication entry routes redirected away once authenticated.
