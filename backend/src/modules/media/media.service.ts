@@ -4,6 +4,7 @@ import {
   NotFoundException,
   InternalServerErrorException,
   Logger,
+  BadRequestException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
@@ -13,6 +14,11 @@ import {
   AllowedImageMime,
 } from './dto/presigned-upload.dto';
 import { ConfirmUploadDto } from './dto/confirm-upload.dto';
+import {
+  verifyMagicBytes,
+  sha256Hex,
+  MAX_IMAGE_BYTES,
+} from './media-integrity.util';
 
 export interface PresignedTarget {
   key: string;
@@ -287,7 +293,8 @@ export class MediaService {
 
   /**
    * Strictly validates storage key structure, resource type, owner identity, and blocks path traversal.
-   * Canonical format: uploads/images/YYYY-MM/<userId>/<filename>.<jpg|jpeg|png|webp>
+   * Supports both image keys:  uploads/images/YYYY-MM/<userId>/<uuid>.<ext>
+   * and video keys:            uploads/videos/YYYY-MM/<userId>/<uuid>.<ext>
    */
   validateStorageKeyOwnership(userId: string, storageKey: string): void {
     if (!storageKey || typeof storageKey !== 'string') {
@@ -318,7 +325,7 @@ export class MediaService {
 
     const [root, resourceType, datePrefix, ownerSegment, fileName] = segments;
 
-    if (root !== 'uploads' || resourceType !== 'images') {
+    if (root !== 'uploads' || !['images', 'videos'].includes(resourceType)) {
       throw new ForbiddenException('Unsupported media resource path');
     }
 
@@ -332,9 +339,123 @@ export class MediaService {
       );
     }
 
-    if (!/^[a-zA-Z0-9_-]{1,128}\.(jpg|jpeg|png|webp)$/i.test(fileName)) {
+    const allowedExt =
+      resourceType === 'videos'
+        ? /^[a-zA-Z0-9_-]{1,128}\.(mp4|webm|mov)$/i
+        : /^[a-zA-Z0-9_-]{1,128}\.(jpg|jpeg|png|webp)$/i;
+
+    if (!allowedExt.test(fileName)) {
       throw new ForbiddenException('Invalid media filename or extension');
     }
+  }
+
+  /**
+   * Generates a Cloudflare Stream direct-upload token so the mobile client can
+   * upload a compressed video without routing binary data through the API server.
+   * Falls back to a mock response in development (no Stream credentials).
+   */
+  async generateVideoUploadToken(userId: string): Promise<{
+    streamUid: string;
+    uploadUrl: string;
+    storageKey: string;
+  }> {
+    const streamAccountId = this.configService.get<string>(
+      'CLOUDFLARE_ACCOUNT_ID',
+      '',
+    );
+    const streamToken = this.configService.get<string>(
+      'CLOUDFLARE_STREAM_API_TOKEN',
+      '',
+    );
+
+    const datePrefix = new Date().toISOString().slice(0, 7);
+    const uid = crypto.randomUUID();
+    const storageKey = `uploads/videos/${datePrefix}/${userId}/${uid}.mp4`;
+
+    const hasStreamCredentials =
+      !!streamAccountId &&
+      !!streamToken &&
+      !streamAccountId.startsWith('placeholder');
+
+    if (!hasStreamCredentials) {
+      this.logger.warn(
+        '[MediaService] Cloudflare Stream credentials not configured — returning mock video upload token',
+      );
+      return {
+        streamUid: `mock-stream-${uid}`,
+        uploadUrl: `https://upload.videodelivery.net/mock/${uid}`,
+        storageKey,
+      };
+    }
+
+    // Cloudflare Stream: request a direct upload URL (TUS protocol)
+    const streamRes = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${streamAccountId}/stream/direct_upload`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${streamToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          maxDurationSeconds: 120,
+          creator: userId,
+          meta: { storageKey },
+        }),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+
+    if (!streamRes.ok) {
+      this.logger.error(
+        `[MediaService] Cloudflare Stream direct upload request failed: ${streamRes.status}`,
+      );
+      throw new InternalServerErrorException(
+        'Failed to request video upload token from Cloudflare Stream',
+      );
+    }
+
+    const body = (await streamRes.json()) as {
+      result: { uid: string; uploadURL: string };
+    };
+
+    return {
+      streamUid: body.result.uid,
+      uploadUrl: body.result.uploadURL,
+      storageKey,
+    };
+  }
+
+  /**
+   * Verifies the sha256 checksum of a confirmed upload against the declared value.
+   * Called only when the client includes an x-sha256 header on the presigned PUT.
+   */
+  verifyUploadChecksum(
+    buffer: Buffer,
+    declaredChecksum: string | undefined,
+  ): void {
+    if (!declaredChecksum) return;
+    const actual = sha256Hex(buffer);
+    if (actual !== declaredChecksum.toLowerCase()) {
+      throw new BadRequestException(
+        'Upload integrity check failed: SHA-256 mismatch',
+      );
+    }
+  }
+
+  /**
+   * Returns whether the buffer passes magic-bytes verification for the declared MIME type.
+   * Used during confirm-upload to reject MIME-spoofed files.
+   * Note: the backend receives the storageKey (not the binary), so this is called
+   * only when the client sends a sample header buffer via x-file-header (optional fast path).
+   */
+  checkMagicBytes(headerBytes: Buffer | undefined, mime: string): boolean {
+    if (!headerBytes || headerBytes.length < 12) return true; // tolerate missing header
+    return verifyMagicBytes(headerBytes, mime);
+  }
+
+  get maxImageBytes(): number {
+    return MAX_IMAGE_BYTES;
   }
 
   /**

@@ -16,6 +16,8 @@ import 'package:market_space/features/listings/presentation/providers/listings_p
 import 'package:market_space/features/listings/presentation/providers/seller_management_providers.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
+import 'package:market_space/features/media/presentation/providers/media_upload_provider.dart';
+import 'package:market_space/features/media/presentation/widgets/media_picker_upload_section.dart';
 
 /// Advertisement Creation Flow enforcing:
 /// 1. Backend-verified independent seller category authorization (never hardcoded).
@@ -61,7 +63,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
   String? _errorMessage;
 
   static const Map<String, ({String ar, String en, IconData icon})>
-      _listingKindMeta = {
+  _listingKindMeta = {
     'sale': (ar: 'للبيع', en: 'For Sale', icon: Icons.sell_outlined),
     'rent': (ar: 'للإيجار', en: 'For Rent', icon: Icons.key_outlined),
     'product': (ar: 'منتج', en: 'Product', icon: Icons.inventory_2_outlined),
@@ -114,12 +116,16 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
       _selectedListingKind = availableKinds.first;
     }
 
-    final compatibleSections =
-        summary.approvedForListingKind(_selectedListingKind!);
+    final compatibleSections = summary.approvedForListingKind(
+      _selectedListingKind!,
+    );
     if (compatibleSections.isEmpty) return;
 
-    final preferredSlug = MapCategoryRegistry.normalizeSlug(widget.categorySlug);
-    final currentStillValid = _selectedSectionSlug != null &&
+    final preferredSlug = MapCategoryRegistry.normalizeSlug(
+      widget.categorySlug,
+    );
+    final currentStillValid =
+        _selectedSectionSlug != null &&
         compatibleSections.any((s) => s.categorySlug == _selectedSectionSlug);
 
     if (!currentStillValid) {
@@ -173,9 +179,18 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
 
     try {
       final price = double.tryParse(_priceController.text.trim()) ?? 0;
-      final sectionSlug = _selectedSectionSlug ??
+      final sectionSlug =
+          _selectedSectionSlug ??
           MapCategoryRegistry.normalizeSlug(widget.categorySlug);
-      await ref.read(listingsRepositoryProvider).createListing(
+
+      // Collect confirmed media keys from the upload provider
+      final mediaState = ref.read(mediaUploadProvider);
+      final mediaKeys = mediaState.confirmedImageStorageKeys;
+      final videoStreamUid = mediaState.confirmedVideoStreamUid;
+
+      await ref
+          .read(listingsRepositoryProvider)
+          .createListing(
             CreateListingDto(
               categoryId: _selectedSubcategoryId!,
               cityId: _selectedCityId!,
@@ -184,10 +199,11 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
               price: price,
               listingKind: _selectedListingKind ?? 'sale',
               saveAsDraft: saveAsDraft,
-              mediaKeys: const [],
+              mediaKeys: mediaKeys,
               attributes: {
                 ..._dynamicValues,
                 'listingKind': _selectedListingKind ?? 'sale',
+                'videoStreamUid': ?videoStreamUid,
               },
             ),
           );
@@ -198,11 +214,11 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
           content: Text(
             saveAsDraft
                 ? (isArabic
-                    ? 'تم حفظ الإعلان كمسودة بنجاح'
-                    : 'Advertisement saved as draft')
+                      ? 'تم حفظ الإعلان كمسودة بنجاح'
+                      : 'Advertisement saved as draft')
                 : (isArabic
-                    ? 'تم إرسال الإعلان لمراجعة الإدارة قبل النشر'
-                    : 'Advertisement submitted for administrator review'),
+                      ? 'تم إرسال الإعلان لمراجعة الإدارة قبل النشر'
+                      : 'Advertisement submitted for administrator review'),
           ),
         ),
       );
@@ -250,10 +266,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.visibility_outlined,
-                      color: DealOneTokens.navy,
-                    ),
+                    Icon(Icons.visibility_outlined, color: DealOneTokens.navy),
                     const SizedBox(width: 8),
                     Text(
                       isArabic ? 'معاينة الإعلان قبل الإرسال' : 'Ad Preview',
@@ -568,8 +581,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: DropdownButtonFormField<String>(
-            initialValue:
-                field.options.contains(current) ? current : null,
+            initialValue: field.options.contains(current) ? current : null,
             decoration: InputDecoration(labelText: requiredLabel),
             items: field.options
                 .map((opt) => DropdownMenuItem(value: opt, child: Text(opt)))
@@ -672,9 +684,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
             ),
             Expanded(
               child: permissionsAsync.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(),
-                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (err, _) => Center(
                   child: _GateMessageCard(
                     icon: Icons.cloud_off_rounded,
@@ -701,8 +711,9 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                         subtitle: isArabic
                             ? 'يجب توثيق حسابك كبائع واعتماد قسم واحد على الأقل من الإدارة قبل إضافة إعلان.'
                             : 'Your seller account must be verified and have at least one approved category before creating ads.',
-                        actionLabel:
-                            isArabic ? 'التوجه للتوثيق' : 'Verify Account',
+                        actionLabel: isArabic
+                            ? 'التوجه للتوثيق'
+                            : 'Verify Account',
                         onAction: () =>
                             context.push(RouteNames.sellerVerification),
                       ),
@@ -750,12 +761,14 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                     _selectedListingKind!,
                   );
                   final activeSectionSlug = _selectedSectionSlug!;
-                  final categoryAsync =
-                      ref.watch(categoryBySlugProvider(activeSectionSlug));
+                  final categoryAsync = ref.watch(
+                    categoryBySlugProvider(activeSectionSlug),
+                  );
                   final fieldsSlug =
                       _selectedSubcategorySlug ?? activeSectionSlug;
-                  final fieldsAsync =
-                      ref.watch(categoryFieldsProvider(fieldsSlug));
+                  final fieldsAsync = ref.watch(
+                    categoryFieldsProvider(fieldsSlug),
+                  );
                   final govAsync = ref.watch(governoratesProvider);
 
                   return Form(
@@ -821,9 +834,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                             Align(
                               alignment: AlignmentDirectional.centerStart,
                               child: Text(
-                                isArabic
-                                    ? 'نوع الإعلان'
-                                    : 'Advertisement Type',
+                                isArabic ? 'نوع الإعلان' : 'Advertisement Type',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
@@ -977,10 +988,10 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                               ),
                               validator: (v) =>
                                   (v == null || v.trim().length < 10)
-                                      ? (isArabic
-                                          ? 'العنوان يجب ألا يقل عن 10 أحرف'
-                                          : 'Title must be at least 10 characters')
-                                      : null,
+                                  ? (isArabic
+                                        ? 'العنوان يجب ألا يقل عن 10 أحرف'
+                                        : 'Title must be at least 10 characters')
+                                  : null,
                             ),
                             const SizedBox(height: AppSpacing.md),
                             TextFormField(
@@ -993,10 +1004,10 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                               ),
                               validator: (v) =>
                                   (v == null || v.trim().length < 20)
-                                      ? (isArabic
-                                          ? 'الوصف يجب ألا يقل عن 20 حرفاً'
-                                          : 'Description must be at least 20 characters')
-                                      : null,
+                                  ? (isArabic
+                                        ? 'الوصف يجب ألا يقل عن 20 حرفاً'
+                                        : 'Description must be at least 20 characters')
+                                  : null,
                             ),
                             const SizedBox(height: AppSpacing.md),
                             TextFormField(
@@ -1022,8 +1033,9 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                               loading: () => const LinearProgressIndicator(),
                               error: (_, _) => const SizedBox.shrink(),
                               data: (govs) {
-                                final cities =
-                                    govs.expand((g) => g.cities).toList();
+                                final cities = govs
+                                    .expand((g) => g.cities)
+                                    .toList();
                                 if (cities.isEmpty) {
                                   return const SizedBox.shrink();
                                 }
@@ -1036,7 +1048,9 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                                 return DropdownButtonFormField<int>(
                                   initialValue: _selectedCityId,
                                   decoration: InputDecoration(
-                                    labelText: isArabic ? 'المدينة *' : 'City *',
+                                    labelText: isArabic
+                                        ? 'المدينة *'
+                                        : 'City *',
                                   ),
                                   items: cities
                                       .map(
@@ -1076,9 +1090,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                             fieldsAsync.when(
                               loading: () => const LinearProgressIndicator(),
                               error: (_, _) => Text(
-                                isArabic
-                                    ? 'لا توجد مواصفات إضافية لهذا القسم'
-                                    : 'No additional specifications for this category',
+                                isArabic ? 'لا توجد مواصفات إضافية لهذا القسم' : 'No additional specifications for this category',
                               ),
                               data: (fields) {
                                 if (fields.isEmpty) {
@@ -1090,12 +1102,23 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                                 }
                                 return Column(
                                   children: fields
-                                      .map((f) => _buildDynamicField(f, isArabic))
+                                      .map(
+                                        (f) => _buildDynamicField(f, isArabic),
+                                      )
                                       .toList(),
                                 );
                               },
                             ),
                           ],
+                        ),
+
+                        // Section 4: Media (Images & Video)
+                        _buildCollapsibleSection(
+                          title: isArabic
+                              ? '4. الصور والفيديو'
+                              : '4. Photos & Video',
+                          icon: Icons.perm_media_outlined,
+                          children: const [MediaPickerUploadSection()],
                         ),
 
                         const SizedBox(height: AppSpacing.sm),

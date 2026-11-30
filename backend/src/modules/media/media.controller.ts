@@ -13,7 +13,10 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { MediaService } from './media.service';
-import { PresignedUploadDto } from './dto/presigned-upload.dto';
+import {
+  PresignedUploadDto,
+  PresignedVideoUploadDto,
+} from './dto/presigned-upload.dto';
 import { ConfirmUploadDto } from './dto/confirm-upload.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
@@ -27,6 +30,8 @@ import {
 @Controller('media')
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
+
+  // ─── Image Upload ──────────────────────────────────────────────────────────
 
   @Post('images/upload-url')
   @HttpCode(HttpStatus.OK)
@@ -66,6 +71,37 @@ export class MediaController {
   ) {
     return this.mediaService.generateImageUploadUrls(user.id, dto);
   }
+
+  // ─── Video Upload ──────────────────────────────────────────────────────────
+
+  @Post('video/upload-token')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Request a Cloudflare Stream direct-upload token for a listing video',
+    description:
+      'Returns a TUS upload URL and stream UID. The client compresses the video ' +
+      'locally (720p H.264) and uploads directly to Cloudflare Stream — the binary ' +
+      'never passes through the API server. Rate limited to 5 tokens per minute per user.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Video upload token generated',
+    schema: {
+      example: {
+        streamUid: 'abc-123',
+        uploadUrl: 'https://upload.videodelivery.net/...',
+        storageKey: 'uploads/videos/2026-12/userId/uuid.mp4',
+      },
+    },
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 503, description: 'Stream service unavailable' })
+  async requestVideoUploadToken(@CurrentUser() user: AuthenticatedUser) {
+    return this.mediaService.generateVideoUploadToken(user.id);
+  }
+
+  // ─── Confirm Upload ────────────────────────────────────────────────────────
 
   @Post('confirm-upload')
   @HttpCode(HttpStatus.OK)
