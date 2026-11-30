@@ -13,10 +13,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { MediaService } from './media.service';
-import {
-  PresignedUploadDto,
-  PresignedVideoUploadDto,
-} from './dto/presigned-upload.dto';
+import { PresignedUploadDto } from './dto/presigned-upload.dto';
 import { ConfirmUploadDto } from './dto/confirm-upload.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {

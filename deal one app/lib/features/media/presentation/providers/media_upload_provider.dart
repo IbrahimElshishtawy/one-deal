@@ -268,7 +268,7 @@ class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
 
       final CompressionResult result;
       try {
-        result = await _compressionService.compressImage(file);
+        result = await compressionService.compressImage(file);
       } on MediaCompressionException catch (e) {
         _markError(itemId, e.message);
         return;
@@ -283,7 +283,7 @@ class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
           ));
 
       // 2 — Request presigned URL
-      final targets = await _repository.requestUploadUrls(
+      final targets = await repository.requestUploadUrls(
         [result.contentType],
       );
       if (targets.isEmpty) {
@@ -293,7 +293,7 @@ class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
       final target = targets.first;
 
       // 3 — Upload binary to R2
-      await _repository.uploadBinary(
+      await repository.uploadBinary(
         target.uploadUrl,
         result.bytes,
         result.contentType,
@@ -314,7 +314,7 @@ class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
 
       // 4 — Confirm with backend (including SHA-256 integrity digest)
       final digest = sha256.convert(result.bytes).toString();
-      final confirmed = await _repository.confirmUpload(
+      final confirmed = await repository.confirmUpload(
         storageKey: target.storageKey,
         sortOrder: state.images.indexWhere((i) => i.id == itemId),
         isPrimary: state.images.firstOrNull?.id == itemId,
@@ -342,7 +342,7 @@ class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
 
       final CompressionResult result;
       try {
-        result = await _compressionService.compressVideo(file);
+        result = await compressionService.compressVideo(file);
       } on MediaCompressionException catch (e) {
         _markError(itemId, e.message);
         return;
@@ -356,14 +356,14 @@ class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
           ));
 
       // 2 — Request Cloudflare Stream token
-      final token = await _repository.requestVideoUploadToken();
+      final token = await repository.requestVideoUploadToken();
       if (token.uploadUrl.isEmpty) {
         _markError(itemId, 'No video upload token received from server');
         return;
       }
 
       // 3 — Upload binary to Cloudflare Stream (simple PUT for small files)
-      await _repository.uploadBinary(
+      await repository.uploadBinary(
         token.uploadUrl,
         result.bytes,
         result.contentType,
