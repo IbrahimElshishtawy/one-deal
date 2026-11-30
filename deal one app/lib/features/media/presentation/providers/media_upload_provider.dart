@@ -146,15 +146,13 @@ class MediaUploadState {
 // ─── Notifier ─────────────────────────────────────────────────────────────────
 
 class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
-  final MediaRepository _repository;
-  final MediaCompressionService _compressionService;
+  final MediaRepository repository;
+  final MediaCompressionService compressionService;
 
   MediaUploadNotifier({
-    required MediaRepository repository,
-    required MediaCompressionService compressionService,
-  })  : _repository = repository,
-        _compressionService = compressionService,
-        super(const MediaUploadState());
+    required this.repository,
+    required this.compressionService,
+  }) : super(const MediaUploadState());
 
   // ── Public API ──────────────────────────────────────────────────────────────
 
