@@ -331,10 +331,18 @@ class ProfileScreen extends ConsumerWidget {
                               ProfileMenuRowItem(
                                 tileKey: const Key('profile_terms_tile'),
                                 title: isArabic
-                                    ? 'الشروط وسياسة الخصوصية'
-                                    : 'Terms & Privacy Policy',
-                                icon: Icons.verified_user_outlined,
+                                    ? 'الشروط والأحكام'
+                                    : 'Terms & Conditions',
+                                icon: Icons.description_outlined,
                                 onTap: () => context.push(RouteNames.terms),
+                              ),
+                              ProfileMenuRowItem(
+                                tileKey: const Key('profile_privacy_tile'),
+                                title: isArabic
+                                    ? 'سياسة الخصوصية'
+                                    : 'Privacy Policy',
+                                icon: Icons.privacy_tip_outlined,
+                                onTap: () => context.push(RouteNames.privacy),
                               ),
                             ],
                             logoutItem: ProfileMenuRowItem(

@@ -20,6 +20,7 @@ describe('SupportService (FAQ, Support Tickets & Legal Content)', () => {
         count: jest.fn(),
         findUnique: jest.fn(),
         create: jest.fn(),
+        update: jest.fn(),
       },
       listing: {
         findFirst: jest.fn(),
@@ -33,26 +34,40 @@ describe('SupportService (FAQ, Support Tickets & Legal Content)', () => {
     service = new SupportService(prisma);
   });
 
-  it('creates a support ticket linked to the authenticated user', async () => {
-    prisma.supportTicket.create.mockResolvedValue({
+  it('creates a support ticket linked to the authenticated user with reference number and status history', async () => {
+    prisma.supportTicket.create.mockImplementation(async ({ data }: any) => ({
       id: 't-1',
-      userId: 'u-1',
-      subject: 'Login issue',
-      description: 'Cannot refresh session on Android.',
-      category: 'technical',
-      status: 'OPEN',
-    });
+      ...data,
+    }));
 
     const ticket = await service.createTicket('u-1', {
       subject: 'Login issue',
       description: 'Cannot refresh session on Android.',
       category: 'technical',
+      subCategory: 'login_auth',
+      stepsToReproduce: 'Open app and wait 15m',
+      expectedBehavior: 'Session refreshes',
+      actualBehavior: 'Logs out',
+      deviceInfo: {
+        appVersion: '1.0.0',
+        buildNumber: '1',
+        os: 'android',
+        deviceModel: 'Pixel 8',
+        locale: 'ar',
+      },
     });
 
     expect(ticket.id).toBe('t-1');
+    expect(ticket.referenceNumber).toMatch(/^DL1-TEC-\d{8}-[A-F0-9]{6}$/);
+    expect(ticket.statusHistory).toHaveLength(1);
+    expect(ticket.statusHistory[0].status).toBe('OPEN');
     expect(prisma.supportTicket.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ userId: 'u-1', category: 'technical' }),
+        data: expect.objectContaining({
+          userId: 'u-1',
+          category: 'technical',
+          subCategory: 'login_auth',
+        }),
       }),
     );
   });
@@ -88,6 +103,97 @@ describe('SupportService (FAQ, Support Tickets & Legal Content)', () => {
     );
   });
 
+  it('allows ticket owner to add a follow-up message and rejects closed tickets', async () => {
+    prisma.supportTicket.findUnique.mockResolvedValue({
+      id: 't-1',
+      userId: 'u-1',
+      status: 'OPEN',
+      responses: [],
+    });
+    prisma.supportTicket.update.mockImplementation(async ({ data }: any) => ({
+      id: 't-1',
+      userId: 'u-1',
+      status: 'OPEN',
+      responses: data.responses,
+    }));
+
+    const updated = await service.addUserMessage('u-1', 't-1', {
+      message: 'Adding more details here',
+    });
+    expect(updated.responses).toHaveLength(1);
+    expect(updated.responses[0].senderType).toBe('user');
+
+    prisma.supportTicket.findUnique.mockResolvedValue({
+      id: 't-1',
+      userId: 'u-1',
+      status: 'CLOSED',
+      responses: [],
+    });
+    await expect(
+      service.addUserMessage('u-1', 't-1', { message: 'Still closed' }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('allows ticket owner to close their ticket and records status history', async () => {
+    prisma.supportTicket.findUnique.mockResolvedValue({
+      id: 't-1',
+      userId: 'u-1',
+      status: 'OPEN',
+      statusHistory: [{ status: 'OPEN', changedAt: '2026-11-30T00:00:00Z', actorType: 'user' }],
+    });
+    prisma.supportTicket.update.mockImplementation(async ({ data }: any) => ({
+      id: 't-1',
+      userId: 'u-1',
+      ...data,
+    }));
+
+    const closed = await service.closeTicketByUser('u-1', 't-1');
+    expect(closed.status).toBe('CLOSED');
+    expect(closed.statusHistory).toHaveLength(2);
+    expect(closed.statusHistory[1].status).toBe('CLOSED');
+  });
+
+  it('allows admin to update ticket status and post official response', async () => {
+    prisma.supportTicket.findUnique.mockResolvedValue({
+      id: 't-1',
+      userId: 'u-1',
+      status: 'OPEN',
+      statusHistory: [],
+      responses: [],
+    });
+    prisma.supportTicket.update.mockImplementation(async ({ data }: any) => ({
+      id: 't-1',
+      userId: 'u-1',
+      ...data,
+    }));
+
+    const updated = await service.updateTicketByAdmin(
+      'staff-1',
+      'Support Lead',
+      't-1',
+      {
+        status: 'RESOLVED',
+        responseMessage: 'Issue resolved.',
+      },
+    );
+
+    expect(updated.status).toBe('RESOLVED');
+    expect(updated.statusHistory).toHaveLength(1);
+    expect(updated.responses).toHaveLength(1);
+    expect(updated.responses[0].senderType).toBe('staff');
+  });
+
+  it('filters FAQ items by category and search query', async () => {
+    prisma.cmsItem.findMany.mockResolvedValue([]);
+
+    const byCat = await service.getFaq({ category: 'security' });
+    expect(byCat.items.length).toBeGreaterThan(0);
+    expect(byCat.items.every((i: any) => i.category === 'security')).toBe(true);
+
+    const byQuery = await service.getFaq({ q: 'password' });
+    expect(byQuery.items.length).toBeGreaterThan(0);
+  });
+
   it('returns official CMS legal content when published', async () => {
     prisma.cmsItem.findFirst.mockResolvedValue({
       slug: 'terms',
@@ -105,12 +211,13 @@ describe('SupportService (FAQ, Support Tickets & Legal Content)', () => {
     expect(doc.version).toBe('v2.0');
   });
 
-  it('flags requiresLegalApproval when no published legal CMS item exists', async () => {
+  it('flags requiresLegalApproval and returns draftSections when no published legal CMS item exists', async () => {
     prisma.cmsItem.findFirst.mockResolvedValue(null);
 
     const doc = await service.getLegalDocument('privacy');
     expect(doc.isOfficialContent).toBe(false);
     expect(doc.requiresLegalApproval).toBe(true);
     expect(doc.bodyAr).toBeNull();
+    expect(doc.draftSections.length).toBeGreaterThan(0);
   });
 });

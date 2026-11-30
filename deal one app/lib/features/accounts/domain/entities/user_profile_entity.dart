@@ -10,6 +10,7 @@ class UserProfileEntity {
   final String preferredLanguage;
   final String role;
   final String status;
+  final String sellerStatus;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -25,6 +26,7 @@ class UserProfileEntity {
     this.preferredLanguage = 'ar',
     this.role = 'USER',
     this.status = 'ACTIVE',
+    this.sellerStatus = 'NOT_REQUESTED',
     this.createdAt,
     this.updatedAt,
   });

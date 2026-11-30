@@ -78,13 +78,24 @@ class SettingsPage extends ConsumerWidget {
                                 SettingsTile(
                                   icon: Icons.security_rounded,
                                   title: isArabic
-                                      ? 'الأمان والجلسات النشطة'
-                                      : 'Security & Active Sessions',
+                                      ? 'أمان الحساب وكلمة المرور'
+                                      : 'Account Security & Password',
                                   subtitle: isArabic
-                                      ? 'تغيير كلمة المرور وإدارة الأجهزة المتصلة'
-                                      : 'Change password & manage connected devices',
+                                      ? 'تعيين أو تغيير كلمة المرور وحالة الأمان'
+                                      : 'Set or change password and security status',
                                   onTap: () => context
-                                      .push(RouteNames.sellerSettingsSecurity),
+                                      .push(RouteNames.accountSecurity),
+                                ),
+                                SettingsTile(
+                                  icon: Icons.devices_other_rounded,
+                                  title: isArabic
+                                      ? 'الجلسات النشطة'
+                                      : 'Active Sessions',
+                                  subtitle: isArabic
+                                      ? 'إدارة الأجهزة المسجل الدخول منها'
+                                      : 'Manage signed-in devices and revoke access',
+                                  onTap: () => context
+                                      .push(RouteNames.activeSessions),
                                 ),
                                 SettingsTile(
                                   key: const Key('settings_delete_account_tile'),
@@ -151,37 +162,45 @@ class SettingsPage extends ConsumerWidget {
                                 key: const Key('settings_help_center_tile'),
                                 icon: Icons.support_agent_rounded,
                                 title: isArabic
-                                    ? 'مركز المساعدة والأسئلة الشائعة'
-                                    : 'Help Center & FAQ',
+                                    ? 'مركز المساعدة'
+                                    : 'Help Center',
                                 onTap: () =>
                                     context.push(RouteNames.helpCenter),
                               ),
+                              SettingsTile(
+                                icon: Icons.quiz_outlined,
+                                title: isArabic
+                                    ? 'الأسئلة الشائعة'
+                                    : 'Frequently Asked Questions',
+                                onTap: () =>
+                                    context.push(RouteNames.supportFaq),
+                              ),
                               if (isAuthenticated) ...[
-                                SettingsTile(
-                                  icon: Icons.chat_outlined,
-                                  title: isArabic
-                                      ? 'تواصل مع الدعم'
-                                      : 'Contact Support',
-                                  onTap: () => context.push(
-                                    '${RouteNames.supportTicket}?category=general',
-                                  ),
-                                ),
                                 SettingsTile(
                                   icon: Icons.report_problem_outlined,
                                   title: isArabic
                                       ? 'تقديم شكوى'
                                       : 'Submit a Complaint',
                                   onTap: () => context.push(
-                                    '${RouteNames.supportTicket}?category=complaint',
+                                    RouteNames.submitComplaint,
                                   ),
                                 ),
                                 SettingsTile(
                                   icon: Icons.bug_report_outlined,
                                   title: isArabic
                                       ? 'الإبلاغ عن مشكلة تقنية'
-                                      : 'Report a Technical Issue',
+                                      : 'Report a Technical Problem',
                                   onTap: () => context.push(
-                                    '${RouteNames.supportTicket}?category=technical',
+                                    RouteNames.reportTechnicalProblem,
+                                  ),
+                                ),
+                                SettingsTile(
+                                  icon: Icons.confirmation_number_outlined,
+                                  title: isArabic
+                                      ? 'طلبات الدعم الخاصة بي'
+                                      : 'My Support Requests',
+                                  onTap: () => context.push(
+                                    RouteNames.mySupportRequests,
                                   ),
                                 ),
                               ],

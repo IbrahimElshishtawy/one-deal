@@ -3,17 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/settings/application/providers/user_settings_providers.dart';
 import 'package:market_space/features/settings/domain/entities/user_settings_entities.dart';
-import 'package:market_space/features/settings/presentation/widgets/settings_section_card.dart';
+import 'package:market_space/features/settings/presentation/widgets/notifications/notification_category_card.dart';
+import 'package:market_space/features/settings/presentation/widgets/notifications/notification_permission_status_card.dart';
+import 'package:market_space/features/settings/presentation/widgets/notifications/notification_preference_switch_tile.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
-/// User Notification Preferences page backed by
-/// `GET /users/me/notifications/preferences` & `PATCH /users/me/notifications/preferences`.
+/// Notification Preferences page connected to `GET /users/me/notifications/preferences`
+/// and `PATCH /users/me/notifications/preferences`.
 class NotificationSettingsPage extends ConsumerStatefulWidget {
   const NotificationSettingsPage({super.key});
 
@@ -25,19 +25,18 @@ class NotificationSettingsPage extends ConsumerStatefulWidget {
 class _NotificationSettingsPageState
     extends ConsumerState<NotificationSettingsPage> {
   UserNotificationPreferencesEntity? _local;
-  bool _isSaving = false;
-  String? _lastError;
+  bool _saving = false;
 
-  Future<void> _updatePref(
+  Future<void> _updatePatch(
+    UserNotificationPreferencesEntity current,
     UserNotificationPreferencesEntity next,
     Map<String, dynamic> patch,
   ) async {
-    if (_isSaving) return; // Prevent duplicate concurrent requests
-    final previous = _local;
+    if (_saving) return;
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
     setState(() {
       _local = next;
-      _isSaving = true;
-      _lastError = null;
+      _saving = true;
     });
 
     try {
@@ -47,26 +46,23 @@ class _NotificationSettingsPageState
       if (!mounted) return;
       setState(() {
         _local = saved;
-        _isSaving = false;
+        _saving = false;
       });
+      ref.invalidate(userNotificationPreferencesProvider);
     } catch (err) {
       if (!mounted) return;
-      final isArabic = Directionality.of(context) == TextDirection.rtl;
-      final msg = ErrorPresenter.present(err, isArabic: isArabic).message;
       setState(() {
-        _local = previous;
-        _isSaving = false;
-        _lastError = msg;
+        _local = current;
+        _saving = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(msg),
           backgroundColor: DealOneTokens.dangerRed,
-          behavior: SnackBarBehavior.floating,
+          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
           action: SnackBarAction(
             label: isArabic ? 'إعادة المحاولة' : 'Retry',
             textColor: Colors.white,
-            onPressed: () => _updatePref(next, patch),
+            onPressed: () => _updatePatch(current, next, patch),
           ),
         ),
       );
@@ -77,7 +73,7 @@ class _NotificationSettingsPageState
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final hPad = context.horizontalScreenPadding;
-    final asyncPrefs = ref.watch(userNotificationPreferencesProvider);
+    final prefsAsync = ref.watch(userNotificationPreferencesProvider);
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
@@ -85,142 +81,100 @@ class _NotificationSettingsPageState
         child: Column(
           children: [
             DealOneSubPageHeader(
-              title: isArabic ? 'إعدادات الإشعارات' : 'Notification Preferences',
+              title: isArabic
+                  ? 'تفضيلات الإشعارات'
+                  : 'Notification Preferences',
               showBackButton: true,
-              trailing: _isSaving
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : null,
             ),
             Expanded(
-              child: asyncPrefs.when(
-                loading: () => const Center(child: DealOneDotLoader()),
-                error: (err, _) => DealOneErrorStateView(
-                  error: err,
-                  onRetry: () =>
-                      ref.invalidate(userNotificationPreferencesProvider),
-                ),
-                data: (fetched) {
-                  final prefs = _local ?? fetched;
-                  return RefreshIndicator(
-                    color: DealOneTokens.navy,
-                    onRefresh: () async {
-                      _local = null;
-                      ref.invalidate(userNotificationPreferencesProvider);
-                    },
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        hPad,
-                        AppSpacing.md,
-                        hPad,
-                        AppSpacing.xxxl,
-                      ),
-                      children: [
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 640),
-                            child: Column(
+              child: RefreshIndicator(
+                color: DealOneTokens.navy,
+                onRefresh: () async {
+                  setState(() => _local = null);
+                  ref.invalidate(userNotificationPreferencesProvider);
+                },
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    hPad,
+                    AppSpacing.md,
+                    hPad,
+                    AppSpacing.xxxl,
+                  ),
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: prefsAsync.when(
+                          loading: () => const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: Center(child: DealOneDotLoader()),
+                          ),
+                          error: (err, _) => DealOneErrorStateView(
+                            error: err,
+                            onRetry: () => ref
+                                .invalidate(userNotificationPreferencesProvider),
+                          ),
+                          data: (loaded) {
+                            final prefs = _local ?? loaded;
+                            return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // Device permission separation notice
-                                Container(
-                                  padding: const EdgeInsets.all(AppSpacing.md),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.isDark(context)
-                                        ? AppColors.darkInfoTint
-                                        : AppColors.infoTint,
-                                    borderRadius: AppRadii.lg,
-                                    border: Border.all(
-                                      color: AppColors.infoOf(context)
-                                          .withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Icon(
-                                        Icons.info_outline_rounded,
-                                        color: AppColors.infoOf(context),
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: AppSpacing.sm),
-                                      Expanded(
-                                        child: Text(
-                                          isArabic
-                                              ? 'هذه التفضيلات تُحفظ في حسابك على الخادم. لتفعيل أو إيقاف إشعارات الجهاز (Push) بشكل كامل، تأكد من أذونات الإشعارات في إعدادات جهازك.'
-                                              : 'These preferences are saved to your account on the server. Device-level push delivery also depends on your OS notification permissions and push gateway configuration.',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            height: 1.45,
-                                            color: DealOneTokens.textPrimaryOf(
-                                              context,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                NotificationPermissionStatusCard(
+                                  pushEnabled: prefs.pushEnabled,
+                                  isSaving: _saving,
                                 ),
-                                if (_lastError != null) ...[
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    _lastError!,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: DealOneTokens.dangerRed,
-                                    ),
-                                  ),
-                                ],
                                 const SizedBox(height: AppSpacing.lg),
 
-                                // 1. Delivery Channels
-                                SettingsSectionCard(
+                                // Channels
+                                NotificationCategoryCard(
                                   title: isArabic
                                       ? 'قنوات الإشعارات'
                                       : 'Notification Channels',
                                   children: [
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.notifications_none_rounded,
                                       title: isArabic
                                           ? 'إشعارات داخل التطبيق'
                                           : 'In-App Notifications',
                                       subtitle: isArabic
-                                          ? 'عرض التنبيهات داخل صندوق الإشعارات'
-                                          : 'Show alerts inside your in-app inbox',
+                                          ? 'عرض التنبيهات داخل مركز الإشعارات'
+                                          : 'Show alerts inside the in-app inbox',
                                       value: prefs.inAppEnabled,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(inAppEnabled: v),
                                         {'inAppEnabled': v},
                                       ),
                                     ),
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.phonelink_ring_rounded,
                                       title: isArabic
-                                          ? 'إشعارات الدفع (Push)'
+                                          ? 'الإشعارات الفورية (Push)'
                                           : 'Push Notifications',
                                       subtitle: isArabic
-                                          ? 'استلام تنبيهات فورية عند توفر خدمة Push على الجهاز'
-                                          : 'Receive instant alerts when push delivery is active on your device',
+                                          ? 'تنبيهات فورية على جهازك'
+                                          : 'Instant alerts on your device',
                                       value: prefs.pushEnabled,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(pushEnabled: v),
                                         {'pushEnabled': v},
                                       ),
                                     ),
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.email_outlined,
                                       title: isArabic
                                           ? 'إشعارات البريد الإلكتروني'
                                           : 'Email Notifications',
                                       subtitle: isArabic
-                                          ? 'ملخصات وتحديثات مهمة عبر البريد'
-                                          : 'Important summaries and updates via email',
+                                          ? 'ملخصات وتحديثات عبر بريدك الموثق'
+                                          : 'Updates sent to your verified email',
                                       value: prefs.emailEnabled,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(emailEnabled: v),
                                         {'emailEnabled': v},
                                       ),
@@ -229,22 +183,24 @@ class _NotificationSettingsPageState
                                 ),
                                 const SizedBox(height: AppSpacing.lg),
 
-                                // 2. Notification Categories
-                                SettingsSectionCard(
+                                // Categories
+                                NotificationCategoryCard(
                                   title: isArabic
                                       ? 'فئات الإشعارات'
                                       : 'Notification Categories',
                                   children: [
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.chat_bubble_outline_rounded,
                                       title: isArabic
-                                          ? 'الرسائل والمحادثات'
-                                          : 'Messages & Chats',
+                                          ? 'رسائل المحادثة'
+                                          : 'Chat Messages',
                                       subtitle: isArabic
-                                          ? 'رسائل جديدة وتحديثات المحادثات مع البائعين والمشترين'
-                                          : 'New messages and chat updates',
+                                          ? 'الرسائل والمحادثات الجديدة مع المشترين والبائعين'
+                                          : 'New messages and conversations',
                                       value: prefs.newMessage,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(
                                           newMessage: v,
                                           newConversation: v,
@@ -257,40 +213,52 @@ class _NotificationSettingsPageState
                                         },
                                       ),
                                     ),
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.campaign_outlined,
                                       title: isArabic
                                           ? 'نشاط الإعلانات'
                                           : 'Listing Activity',
                                       subtitle: isArabic
-                                          ? 'الموافقة على الإعلانات، التفاعلات، وتحديثات الحالة'
-                                          : 'Listing approvals, favorites, and status changes',
+                                          ? 'الموافقة، الرفض، التعديلات، المفضلة وانتهاء الصلاحية'
+                                          : 'Approvals, rejections, favorites, and expirations',
                                       value: prefs.adActivity,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(
                                           adActivity: v,
                                           adApproved: v,
                                           adRejected: v,
+                                          adChangesRequired: v,
                                           adExpiring: v,
+                                          adExpired: v,
+                                          newFavorite: v,
+                                          newInteraction: v,
                                         ),
                                         {
                                           'adActivity': v,
                                           'adApproved': v,
                                           'adRejected': v,
+                                          'adChangesRequired': v,
                                           'adExpiring': v,
+                                          'adExpired': v,
+                                          'newFavorite': v,
+                                          'newInteraction': v,
                                         },
                                       ),
                                     ),
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.verified_outlined,
                                       title: isArabic
-                                          ? 'تحديثات توثيق البائع'
-                                          : 'Seller Verification Updates',
+                                          ? 'توثيق البائع وصلاحيات الأقسام'
+                                          : 'Seller Verification',
                                       subtitle: isArabic
-                                          ? 'حالة طلبات التوثيق وترقية الحساب التجاري'
-                                          : 'Verification status and company upgrade decisions',
+                                          ? 'تحديثات طلب التوثيق والمستندات والأقسام'
+                                          : 'Verification review and category permission updates',
                                       value: prefs.verificationUpdates,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(
                                           verificationUpdates: v,
                                           categoryPermissionUpdates: v,
@@ -301,107 +269,82 @@ class _NotificationSettingsPageState
                                         },
                                       ),
                                     ),
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.calendar_month_outlined,
                                       title: isArabic
-                                          ? 'المواعيد والمعاينات'
-                                          : 'Appointments & Inspections',
+                                          ? 'الطلبات ومواعيد المعاينة'
+                                          : 'Requests & Appointments',
                                       subtitle: isArabic
-                                          ? 'تأكيد أو تعديل أو إلغاء مواعيد المعاينات والطلبات'
-                                          : 'Confirmation, changes, and reminders for inspections',
+                                          ? 'تأكيد وتعديل وإلغاء مواعيد المعاينة وطلبات العروض'
+                                          : 'Inspection bookings and RFQ status updates',
                                       value: prefs.appointmentUpdates,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(appointmentUpdates: v),
                                         {'appointmentUpdates': v},
                                       ),
                                     ),
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.security_rounded,
                                       title: isArabic
-                                          ? 'العروض والإشعارات الترويجية'
+                                          ? 'تنبيهات أمان الحساب'
+                                          : 'Account Security Alerts',
+                                      subtitle: isArabic
+                                          ? 'تغيير كلمة المرور وتسجيلات الدخول الجديدة (مفعّلة دائماً)'
+                                          : 'Password changes and new sign-ins (always enabled)',
+                                      value: true,
+                                      locked: true,
+                                    ),
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.local_offer_outlined,
+                                      title: isArabic
+                                          ? 'الإشعارات الترويجية والعروض'
                                           : 'Promotional Notifications',
                                       subtitle: isArabic
-                                          ? 'عروض خاصة وتنبيهات موسمية من ديل ون'
-                                          : 'Special offers and marketplace promotions',
+                                          ? 'العروض الخاصة والباقات المميزة على ديل ون'
+                                          : 'Special offers and promotions on Deal One',
                                       value: prefs.promotionalNotifications,
-                                      enabled: !_isSaving,
-                                      onChanged: (v) => _updatePref(
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
                                         prefs.copyWith(
                                           promotionalNotifications: v,
                                         ),
                                         {'promotionalNotifications': v},
                                       ),
                                     ),
-                                    _SwitchRow(
+                                    NotificationPreferenceSwitchTile(
+                                      icon: Icons.announcement_outlined,
                                       title: isArabic
-                                          ? 'أمان الحساب (مفعّل دائماً)'
-                                          : 'Account Security (Always On)',
+                                          ? 'إعلانات وتحديثات المنصة'
+                                          : 'Platform Announcements',
                                       subtitle: isArabic
-                                          ? 'تنبيهات تسجيل الدخول وتغيير كلمة المرور لحماية حسابك'
-                                          : 'Critical login and password security alerts cannot be disabled',
-                                      value: true,
-                                      enabled: false,
-                                      onChanged: null,
+                                          ? 'المزايا الجديدة وتحديثات الخدمة المهمة'
+                                          : 'New features and important service updates',
+                                      value: prefs.systemAnnouncements,
+                                      busy: _saving,
+                                      onChanged: (v) => _updatePatch(
+                                        prefs,
+                                        prefs.copyWith(systemAnnouncements: v),
+                                        {'systemAnnouncements': v},
+                                      ),
                                     ),
                                   ],
                                 ),
                               ],
-                            ),
-                          ),
+                            );
+                          },
                         ),
-                      ],
+                      ),
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SwitchRow extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final bool value;
-  final bool enabled;
-  final ValueChanged<bool>? onChanged;
-
-  const _SwitchRow({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SwitchListTile.adaptive(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 4,
-      ),
-      activeThumbColor: Colors.white,
-      activeTrackColor: DealOneTokens.navy,
-      title: Text(
-        title,
-        style: TextStyle(
-          fontSize: 14.5,
-          fontWeight: FontWeight.w700,
-          color: DealOneTokens.textPrimaryOf(context),
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(
-          fontSize: 12,
-          color: DealOneTokens.textSecondaryOf(context),
-        ),
-      ),
-      value: value,
-      onChanged: enabled ? onChanged : null,
     );
   }
 }

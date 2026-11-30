@@ -371,6 +371,30 @@ export class AuthController {
     return this.authService.terminateAllSessions(user.id, traceId);
   }
 
+  @Post('sessions/terminate-others')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('BearerAuth')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Revoke all active sessions belonging to the authenticated user except the current device',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Other active sessions revoked',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async terminateOtherSessions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Headers('x-trace-id') traceId?: string,
+  ) {
+    return this.authService.terminateOtherSessions(
+      user.id,
+      user.sessionId,
+      traceId,
+    );
+  }
+
   @Get('sessions')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('BearerAuth')
@@ -384,7 +408,7 @@ export class AuthController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getActiveSessions(@CurrentUser() user: AuthenticatedUser) {
-    return this.authService.getActiveSessions(user.id);
+    return this.authService.getActiveSessions(user.id, user.sessionId);
   }
 
   @Delete('sessions/:sessionId')

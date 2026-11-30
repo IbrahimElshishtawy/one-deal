@@ -46,6 +46,11 @@ class DealOneTokens {
   static Color cardBorderOf(BuildContext context) =>
       AppColors.isDark(context) ? AppColors.darkBorder : cardBorder;
 
+  static Color dividerOf(BuildContext context) => cardBorderOf(context);
+
+  static Color primaryAccentOf(BuildContext context) =>
+      AppColors.isDark(context) ? const Color(0xFF93C5FD) : navy;
+
   static Color textPrimaryOf(BuildContext context) =>
       AppColors.isDark(context) ? AppColors.darkTextPrimary : navy;
 

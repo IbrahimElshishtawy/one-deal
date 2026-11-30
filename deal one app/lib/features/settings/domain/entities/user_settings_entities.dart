@@ -184,6 +184,44 @@ class UserSettingsEntity {
   }
 }
 
+class UserActiveSessionEntity {
+  final String id;
+  final String? userAgent;
+  final String ipAddress;
+  final DateTime createdAt;
+  final DateTime lastUsedAt;
+  final DateTime expiresAt;
+  final bool isCurrent;
+
+  const UserActiveSessionEntity({
+    required this.id,
+    this.userAgent,
+    required this.ipAddress,
+    required this.createdAt,
+    required this.lastUsedAt,
+    required this.expiresAt,
+    this.isCurrent = false,
+  });
+
+  factory UserActiveSessionEntity.fromJson(Map<String, dynamic> json) {
+    return UserActiveSessionEntity(
+      id: json['id']?.toString() ?? '',
+      userAgent: json['userAgent']?.toString(),
+      ipAddress: json['ipAddress']?.toString() ?? '—',
+      createdAt:
+          DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
+      lastUsedAt:
+          DateTime.tryParse(json['lastUsedAt']?.toString() ?? '') ??
+          DateTime.now(),
+      expiresAt:
+          DateTime.tryParse(json['expiresAt']?.toString() ?? '') ??
+          DateTime.now(),
+      isCurrent: json['isCurrent'] == true,
+    );
+  }
+}
+
 class DeletionEligibilityEntity {
   final bool canDeleteImmediately;
   final bool hasPassword;
@@ -265,28 +303,125 @@ class FaqItemEntity {
   }
 }
 
+class SupportStatusHistoryItem {
+  final String status;
+  final DateTime changedAt;
+  final String actorType;
+  final String? note;
+
+  const SupportStatusHistoryItem({
+    required this.status,
+    required this.changedAt,
+    required this.actorType,
+    this.note,
+  });
+
+  factory SupportStatusHistoryItem.fromJson(Map<String, dynamic> json) {
+    return SupportStatusHistoryItem(
+      status: json['status']?.toString() ?? 'OPEN',
+      changedAt:
+          DateTime.tryParse(json['changedAt']?.toString() ?? '') ??
+          DateTime.now(),
+      actorType: json['actorType']?.toString() ?? 'system',
+      note: json['note']?.toString(),
+    );
+  }
+}
+
+class SupportResponseItem {
+  final String id;
+  final String senderType; // 'user' | 'staff'
+  final String? senderName;
+  final String message;
+  final List<String> attachments;
+  final DateTime createdAt;
+
+  const SupportResponseItem({
+    required this.id,
+    required this.senderType,
+    this.senderName,
+    required this.message,
+    this.attachments = const [],
+    required this.createdAt,
+  });
+
+  factory SupportResponseItem.fromJson(Map<String, dynamic> json) {
+    final rawAttachments = json['attachments'];
+    return SupportResponseItem(
+      id: json['id']?.toString() ?? '',
+      senderType: json['senderType']?.toString() ?? 'staff',
+      senderName: json['senderName']?.toString(),
+      message: json['message']?.toString() ?? '',
+      attachments: rawAttachments is List
+          ? rawAttachments.map((e) => e.toString()).toList()
+          : const [],
+      createdAt:
+          DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
+    );
+  }
+}
+
+class SupportTicketsPageEntity {
+  final List<SupportTicketEntity> items;
+  final int page;
+  final int limit;
+  final int total;
+  final int totalPages;
+
+  const SupportTicketsPageEntity({
+    required this.items,
+    required this.page,
+    required this.limit,
+    required this.total,
+    required this.totalPages,
+  });
+
+  bool get hasMore => page < totalPages;
+}
+
 class SupportTicketEntity {
   final String id;
+  final String referenceNumber;
   final String subject;
   final String description;
   final String category;
+  final String? subCategory;
   final String? relatedListingId;
   final String? relatedListingTitle;
+  final String? relatedUserId;
+  final String? relatedConversationId;
+  final String? stepsToReproduce;
+  final String? expectedBehavior;
+  final String? actualBehavior;
+  final Map<String, dynamic>? deviceInfo;
   final List<String> attachments;
   final String status;
+  final List<SupportStatusHistoryItem> statusHistory;
+  final List<SupportResponseItem> responses;
   final String? adminNotes;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   const SupportTicketEntity({
     required this.id,
+    required this.referenceNumber,
     required this.subject,
     required this.description,
     required this.category,
+    this.subCategory,
     this.relatedListingId,
     this.relatedListingTitle,
+    this.relatedUserId,
+    this.relatedConversationId,
+    this.stepsToReproduce,
+    this.expectedBehavior,
+    this.actualBehavior,
+    this.deviceInfo,
     this.attachments = const [],
     required this.status,
+    this.statusHistory = const [],
+    this.responses = const [],
     this.adminNotes,
     required this.createdAt,
     required this.updatedAt,
@@ -298,15 +433,58 @@ class SupportTicketEntity {
     final attachmentsList = rawAttachments is List
         ? rawAttachments.map((e) => e.toString()).toList()
         : const <String>[];
+
+    final rawHistory = json['statusHistory'];
+    final historyList = rawHistory is List
+        ? rawHistory
+            .whereType<Map>()
+            .map(
+              (e) => SupportStatusHistoryItem.fromJson(
+                Map<String, dynamic>.from(e),
+              ),
+            )
+            .toList()
+        : const <SupportStatusHistoryItem>[];
+
+    final rawResponses = json['responses'];
+    final responsesList = rawResponses is List
+        ? rawResponses
+            .whereType<Map>()
+            .map(
+              (e) => SupportResponseItem.fromJson(
+                Map<String, dynamic>.from(e),
+              ),
+            )
+            .toList()
+        : const <SupportResponseItem>[];
+
+    final rawDevice = json['deviceInfo'];
+    final id = json['id']?.toString() ?? '';
+    final ref = json['referenceNumber']?.toString();
+
     return SupportTicketEntity(
-      id: json['id']?.toString() ?? '',
+      id: id,
+      referenceNumber: (ref != null && ref.isNotEmpty)
+          ? ref
+          : 'DL1-${id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase()}',
       subject: json['subject']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       category: json['category']?.toString() ?? 'general',
+      subCategory: json['subCategory']?.toString(),
       relatedListingId: json['relatedListingId']?.toString(),
       relatedListingTitle: listing?['title']?.toString(),
+      relatedUserId: json['relatedUserId']?.toString(),
+      relatedConversationId: json['relatedConversationId']?.toString(),
+      stepsToReproduce: json['stepsToReproduce']?.toString(),
+      expectedBehavior: json['expectedBehavior']?.toString(),
+      actualBehavior: json['actualBehavior']?.toString(),
+      deviceInfo: rawDevice is Map
+          ? Map<String, dynamic>.from(rawDevice)
+          : null,
       attachments: attachmentsList,
       status: json['status']?.toString() ?? 'OPEN',
+      statusHistory: historyList,
+      responses: responsesList,
       adminNotes: json['adminNotes']?.toString(),
       createdAt:
           DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
@@ -314,6 +492,32 @@ class SupportTicketEntity {
       updatedAt:
           DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
           DateTime.now(),
+    );
+  }
+}
+
+class LegalDraftSectionEntity {
+  final String id;
+  final String headingAr;
+  final String headingEn;
+  final String summaryAr;
+  final String summaryEn;
+
+  const LegalDraftSectionEntity({
+    required this.id,
+    required this.headingAr,
+    required this.headingEn,
+    required this.summaryAr,
+    required this.summaryEn,
+  });
+
+  factory LegalDraftSectionEntity.fromJson(Map<String, dynamic> json) {
+    return LegalDraftSectionEntity(
+      id: json['id']?.toString() ?? '',
+      headingAr: json['headingAr']?.toString() ?? '',
+      headingEn: json['headingEn']?.toString() ?? '',
+      summaryAr: json['summaryAr']?.toString() ?? '',
+      summaryEn: json['summaryEn']?.toString() ?? '',
     );
   }
 }
@@ -331,6 +535,7 @@ class LegalDocumentEntity {
   final String? bodyEn;
   final String? noticeAr;
   final String? noticeEn;
+  final List<LegalDraftSectionEntity> draftSections;
 
   const LegalDocumentEntity({
     required this.type,
@@ -345,9 +550,21 @@ class LegalDocumentEntity {
     this.bodyEn,
     this.noticeAr,
     this.noticeEn,
+    this.draftSections = const [],
   });
 
   factory LegalDocumentEntity.fromJson(Map<String, dynamic> json) {
+    final rawDrafts = json['draftSections'];
+    final drafts = rawDrafts is List
+        ? rawDrafts
+            .whereType<Map>()
+            .map(
+              (e) => LegalDraftSectionEntity.fromJson(
+                Map<String, dynamic>.from(e),
+              ),
+            )
+            .toList()
+        : const <LegalDraftSectionEntity>[];
     return LegalDocumentEntity(
       type: json['type']?.toString() ?? 'terms',
       slug: json['slug']?.toString() ?? '',
@@ -363,6 +580,7 @@ class LegalDocumentEntity {
       bodyEn: json['bodyEn']?.toString(),
       noticeAr: json['noticeAr']?.toString(),
       noticeEn: json['noticeEn']?.toString(),
+      draftSections: drafts,
     );
   }
 }

@@ -24,6 +24,9 @@ class ApiEndpoints {
   static const String verifyEmail = '/auth/email/verify';
   static const String devGuestLogin = '/auth/dev-guest';
   static const String activeSessions = '/auth/sessions';
+  static String sessionById(String id) => '/auth/sessions/$id';
+  static const String terminateOtherSessions =
+      '/auth/sessions/terminate-others';
   static const String terminateAllSessions = '/auth/sessions/terminate-all';
 
   // Users
@@ -39,6 +42,9 @@ class ApiEndpoints {
   static const String supportFaq = '/support/faq';
   static const String supportTickets = '/support/tickets';
   static String supportTicketById(String id) => '/support/tickets/$id';
+  static String supportTicketMessages(String id) =>
+      '/support/tickets/$id/messages';
+  static String supportTicketClose(String id) => '/support/tickets/$id/close';
   static const String legalTerms = '/legal/terms';
   static const String legalPrivacy = '/legal/privacy';
 

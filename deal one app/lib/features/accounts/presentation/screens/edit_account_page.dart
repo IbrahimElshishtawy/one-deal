@@ -1,19 +1,25 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/accounts/domain/entities/user_profile_entity.dart';
 import 'package:market_space/features/accounts/presentation/providers/user_profile_providers.dart';
+import 'package:market_space/features/accounts/presentation/widgets/account_verification_summary_card.dart';
 import 'package:market_space/features/accounts/presentation/widgets/edit_account_avatar_section.dart';
 import 'package:market_space/features/accounts/presentation/widgets/edit_account_form_card.dart';
 import 'package:market_space/features/locations/domain/entities/location_entity.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
+import 'package:market_space/features/media/presentation/providers/media_providers.dart';
+import 'package:market_space/features/settings/application/providers/user_settings_providers.dart';
 
-/// Edit Account Details Screen matching `Edit account details.png`.
-/// Connected to `GET /users/me`, `PUT /users/me`, and `GET /locations/governorates`.
+/// Personal Information page connected to `GET /users/me`, `PUT /users/me`,
+/// `POST /media/images/upload-url`, and `POST /auth/email/verification/request`.
 class EditAccountPage extends ConsumerStatefulWidget {
   const EditAccountPage({super.key});
 
@@ -22,12 +28,19 @@ class EditAccountPage extends ConsumerStatefulWidget {
 }
 
 class _EditAccountPageState extends ConsumerState<EditAccountPage> {
+  static const int _maxAvatarBytes = 5 * 1024 * 1024; // 5 MB
+
   final _formKey = GlobalKey<FormState>();
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _imagePicker = ImagePicker();
 
   bool _initialized = false;
+  bool _isUploadingAvatar = false;
+  bool _isSendingEmailVerification = false;
+  String? _initialEmail;
   String? _avatarUrl;
+  Uint8List? _avatarPreviewBytes;
   GovernorateEntity? _selectedGovernorate;
   CityEntity? _selectedCity;
 
@@ -42,51 +55,186 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
     if (_initialized) return;
     _initialized = true;
     _fullNameController.text = profile.fullName;
-    _emailController.text = profile.email ?? '';
+    _initialEmail = (profile.email ?? '').trim();
+    _emailController.text = _initialEmail!;
     _avatarUrl = profile.avatarUrl;
     _selectedGovernorate = ref.read(selectedGovernorateProvider);
     _selectedCity = ref.read(selectedCityProvider);
   }
 
-  Future<void> _showAvatarUrlDialog() async {
+  String _resolveMimeType(String path) {
+    final lower = path.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'image/jpeg';
+  }
+
+  Future<void> _showAvatarPickerSheet() async {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final urlCtrl = TextEditingController(text: _avatarUrl ?? '');
-    final result = await showDialog<String>(
+    final choice = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تحديث الصورة الشخصية' : 'Update Profile Photo'),
-        content: TextField(
-          controller: urlCtrl,
-          keyboardType: TextInputType.url,
-          decoration: InputDecoration(
-            hintText: 'https://...',
-            labelText: isArabic ? 'رابط الصورة (JPG / PNG)' : 'Image URL',
+      backgroundColor: DealOneTokens.cardSurfaceOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(
+                  isArabic ? 'اختيار من المعرض' : 'Choose from Gallery',
+                ),
+                onTap: () => Navigator.of(ctx).pop('gallery'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: Text(isArabic ? 'التقاط صورة' : 'Take a Photo'),
+                onTap: () => Navigator.of(ctx).pop('camera'),
+              ),
+              if (_avatarUrl != null && _avatarUrl!.isNotEmpty)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: DealOneTokens.dangerRed,
+                  ),
+                  title: Text(
+                    isArabic ? 'إزالة الصورة الحالية' : 'Remove Current Photo',
+                    style: const TextStyle(color: DealOneTokens.dangerRed),
+                  ),
+                  onTap: () => Navigator.of(ctx).pop('remove'),
+                ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: DealOneTokens.navy,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(urlCtrl.text.trim()),
-            child: Text(isArabic ? 'تطبيق' : 'Apply'),
-          ),
-        ],
       ),
     );
-    urlCtrl.dispose();
-    if (result != null && mounted) {
-      setState(() => _avatarUrl = result.isEmpty ? null : result);
+
+    if (choice == null || !mounted) return;
+    if (choice == 'remove') {
+      setState(() {
+        _avatarUrl = '';
+        _avatarPreviewBytes = null;
+      });
+      return;
+    }
+
+    final source =
+        choice == 'camera' ? ImageSource.camera : ImageSource.gallery;
+    await _pickAndUploadAvatar(source);
+  }
+
+  Future<void> _pickAndUploadAvatar(ImageSource source) async {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1024,
+        maxHeight: 1024,
+      );
+      if (picked == null || !mounted) return;
+
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+
+      if (bytes.length > _maxAvatarBytes) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: DealOneTokens.dangerRed,
+            content: Text(
+              isArabic
+                  ? 'حجم الصورة يتجاوز 5 ميجابايت. يرجى اختيار صورة أصغر.'
+                  : 'Image exceeds 5 MB limit. Please choose a smaller image.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      final contentType = _resolveMimeType(picked.path);
+      setState(() {
+        _avatarPreviewBytes = bytes;
+        _isUploadingAvatar = true;
+      });
+
+      final mediaRepo = ref.read(mediaRepositoryProvider);
+      final targets = await mediaRepo.requestUploadUrls([contentType]);
+      if (targets.isEmpty) {
+        throw Exception('Upload target unavailable');
+      }
+      final target = targets.first;
+      await mediaRepo.uploadBinary(target.uploadUrl, bytes, contentType);
+
+      if (!mounted) return;
+      setState(() {
+        _avatarUrl = target.publicUrl;
+        _isUploadingAvatar = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم رفع الصورة بنجاح. اضغط حفظ التعديلات للتأكيد.'
+                : 'Photo uploaded. Tap Save Changes to apply.',
+          ),
+        ),
+      );
+    } catch (err) {
+      if (!mounted) return;
+      setState(() {
+        _isUploadingAvatar = false;
+        _avatarPreviewBytes = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: DealOneTokens.dangerRed,
+          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+        ),
+      );
+    }
+  }
+
+  Future<void> _sendEmailVerification(String email) async {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    setState(() => _isSendingEmailVerification = true);
+    try {
+      await ref
+          .read(userSettingsRepositoryProvider)
+          .requestEmailVerification(email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم إرسال رابط تأكيد البريد الإلكتروني إلى $email'
+                : 'Verification link sent to $email',
+          ),
+        ),
+      );
+    } catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: DealOneTokens.dangerRed,
+          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSendingEmailVerification = false);
+      }
     }
   }
 
   Future<void> _saveChanges() async {
+    if (_isUploadingAvatar) return;
     if (!_formKey.currentState!.validate()) return;
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
     final langCode = Localizations.localeOf(context).languageCode;
 
     final ok = await ref.read(editProfileControllerProvider.notifier).submit(
@@ -99,26 +247,51 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
           ),
         );
 
+    if (!mounted || !ok) return;
+
+    ref.read(selectedGovernorateProvider.notifier).state = _selectedGovernorate;
+    ref.read(selectedCityProvider.notifier).state = _selectedCity;
+
+    // Handle email link/change via official verification flow
+    final newEmail = _emailController.text.trim();
+    bool emailVerificationSent = false;
+    if (newEmail.isNotEmpty && newEmail != (_initialEmail ?? '')) {
+      try {
+        await ref
+            .read(userSettingsRepositoryProvider)
+            .requestEmailVerification(newEmail);
+        emailVerificationSent = true;
+      } catch (err) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: DealOneTokens.dangerRed,
+            content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          ),
+        );
+      }
+    }
+
+    ref.invalidate(userProfileProvider);
+    ref.invalidate(userSettingsProvider);
+
     if (!mounted) return;
 
-    if (ok) {
-      ref.read(selectedGovernorateProvider.notifier).state =
-          _selectedGovernorate;
-      ref.read(selectedCityProvider.notifier).state = _selectedCity;
-
-      final isArabic = Directionality.of(context) == TextDirection.rtl;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'تم حفظ التعديلات بنجاح'
-                : 'Account details updated successfully',
-          ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          emailVerificationSent
+              ? (isArabic
+                  ? 'تم حفظ البيانات وإرسال رابط تأكيد البريد الإلكتروني.'
+                  : 'Profile saved and email verification link sent.')
+              : (isArabic
+                  ? 'تم حفظ التعديلات بنجاح'
+                  : 'Personal information updated successfully'),
         ),
-      );
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
-      }
+      ),
+    );
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
     }
   }
 
@@ -136,7 +309,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
         child: Column(
           children: [
             DealOneSubPageHeader(
-              title: isArabic ? 'تعديل بيانات الحساب' : 'Edit Account Details',
+              title: isArabic ? 'البيانات الشخصية' : 'Personal Information',
               onBack: () => Navigator.of(context).maybePop(),
             ),
             Expanded(
@@ -173,7 +346,9 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                     ? _fullNameController.text
                                     : profile.fullName,
                                 avatarUrl: _avatarUrl,
-                                onChangeAvatarTap: _showAvatarUrlDialog,
+                                previewBytes: _avatarPreviewBytes,
+                                isUploading: _isUploadingAvatar,
+                                onChangeAvatarTap: _showAvatarPickerSheet,
                               ),
                               const SizedBox(height: AppSpacing.xl),
                               EditAccountFormCard(
@@ -199,8 +374,19 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                 },
                               ),
                               const SizedBox(height: AppSpacing.lg),
+                              AccountVerificationSummaryCard(
+                                profile: profile,
+                                isSendingEmailVerification:
+                                    _isSendingEmailVerification,
+                                onVerifyEmailTap: profile.email != null &&
+                                        profile.email!.isNotEmpty
+                                    ? () =>
+                                        _sendEmailVerification(profile.email!)
+                                    : null,
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
 
-                              // Encryption notice card matching PNG
+                              // Encryption notice card
                               Container(
                                 padding: const EdgeInsets.all(AppSpacing.md),
                                 decoration: BoxDecoration(
@@ -306,7 +492,8 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                       borderRadius: AppRadii.md,
                                     ),
                                   ),
-                                  onPressed: editState.isSubmitting
+                                  onPressed: (editState.isSubmitting ||
+                                          _isUploadingAvatar)
                                       ? null
                                       : _saveChanges,
                                   icon: editState.isSubmitting
@@ -332,7 +519,6 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                               ),
                               const SizedBox(height: AppSpacing.sm),
 
-                              // Cancel Text Button
                               TextButton(
                                 onPressed: editState.isSubmitting
                                     ? null

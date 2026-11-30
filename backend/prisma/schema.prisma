@@ -1673,22 +1673,33 @@ model MembershipAuditLog {
 // -------------------------------------------------------------
 
 model SupportTicket {
-  id               String   @id @default(uuid()) @db.Uuid
-  userId           String   @map("user_id") @db.Uuid
-  subject          String   @db.VarChar(200)
-  description      String   @db.Text
-  category         String   @default("general") @db.VarChar(30) // general, complaint, technical, listing, account, verification
-  relatedListingId String?  @map("related_listing_id") @db.Uuid
-  attachments      Json     @default("[]")
-  status           String   @default("OPEN") @db.VarChar(20) // OPEN, IN_PROGRESS, RESOLVED, CLOSED
-  adminNotes       String?  @map("admin_notes") @db.Text
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id                    String   @id @default(uuid()) @db.Uuid
+  referenceNumber       String?  @unique @map("reference_number") @db.VarChar(32)
+  userId                String   @map("user_id") @db.Uuid
+  subject               String   @db.VarChar(200)
+  description           String   @db.Text
+  category              String   @default("general") @db.VarChar(30) // general, complaint, technical, listing, account, verification
+  subCategory           String?  @map("sub_category") @db.VarChar(50)
+  relatedListingId      String?  @map("related_listing_id") @db.Uuid
+  relatedUserId         String?  @map("related_user_id") @db.Uuid
+  relatedConversationId String?  @map("related_conversation_id") @db.Uuid
+  stepsToReproduce      String?  @map("steps_to_reproduce") @db.Text
+  expectedBehavior      String?  @map("expected_behavior") @db.Text
+  actualBehavior        String?  @map("actual_behavior") @db.Text
+  deviceInfo            Json?    @map("device_info")
+  attachments           Json     @default("[]")
+  status                String   @default("OPEN") @db.VarChar(20) // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  statusHistory         Json     @default("[]") @map("status_history")
+  responses             Json     @default("[]") @map("responses")
+  adminNotes            String?  @map("admin_notes") @db.Text
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   relatedListing Listing? @relation(fields: [relatedListingId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt(sort: Desc)], name: "idx_support_tickets_user_created")
   @@index([status, category], name: "idx_support_tickets_status_category")
+  @@index([referenceNumber], name: "idx_support_tickets_reference")
   @@map("support_tickets")
 }

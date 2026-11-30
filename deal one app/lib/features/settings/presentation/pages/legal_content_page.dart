@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
-import 'package:market_space/core/theme/app_colors.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/settings/application/providers/user_settings_providers.dart';
+import 'package:market_space/features/settings/presentation/widgets/legal/legal_content_section_card.dart';
+import 'package:market_space/features/settings/presentation/widgets/legal/legal_version_meta_card.dart';
+import 'package:market_space/features/settings/presentation/widgets/legal/related_legal_document_link.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
-/// Terms & Conditions page backed by `GET /legal/terms`.
 class TermsPage extends StatelessWidget {
   const TermsPage({super.key});
 
@@ -19,7 +22,6 @@ class TermsPage extends StatelessWidget {
   }
 }
 
-/// Privacy Policy page backed by `GET /legal/privacy`.
 class PrivacyPolicyPage extends StatelessWidget {
   const PrivacyPolicyPage({super.key});
 
@@ -34,15 +36,48 @@ class _LegalContentView extends ConsumerWidget {
 
   const _LegalContentView({required this.documentType});
 
+  List<(String, String)> _parseOfficialSections(
+    String rawBody,
+    String fallbackHeading,
+  ) {
+    final normalized = rawBody.replaceAll('\r\n', '\n').trim();
+    if (normalized.isEmpty) return const [];
+
+    final lines = normalized.split('\n');
+    final sections = <(String, String)>[];
+    String currentHeading = fallbackHeading;
+    final buffer = StringBuffer();
+
+    void flush() {
+      final text = buffer.toString().trim();
+      if (text.isNotEmpty) {
+        sections.add((currentHeading, text));
+      }
+      buffer.clear();
+    }
+
+    for (final line in lines) {
+      final trimmed = line.trim();
+      if (trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
+        flush();
+        currentHeading = trimmed.replaceFirst(RegExp(r'^#+\s*'), '');
+      } else {
+        buffer.writeln(line);
+      }
+    }
+    flush();
+    return sections;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final hPad = context.horizontalScreenPadding;
     final docAsync = ref.watch(legalDocumentProvider(documentType));
-
-    final fallbackTitle = documentType == 'privacy'
-        ? (isArabic ? 'سياسة الخصوصية' : 'Privacy Policy')
-        : (isArabic ? 'الشروط والأحكام' : 'Terms & Conditions');
+    final isTerms = documentType == 'terms';
+    final fallbackTitle = isTerms
+        ? (isArabic ? 'الشروط والأحكام' : 'Terms & Conditions')
+        : (isArabic ? 'سياسة الخصوصية' : 'Privacy Policy');
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
@@ -54,202 +89,189 @@ class _LegalContentView extends ConsumerWidget {
               showBackButton: true,
             ),
             Expanded(
-              child: docAsync.when(
-                loading: () => const Center(child: DealOneDotLoader()),
-                error: (err, _) => DealOneErrorStateView(
-                  error: err,
-                  onRetry: () =>
-                      ref.invalidate(legalDocumentProvider(documentType)),
-                ),
-                data: (doc) {
-                  final title = isArabic ? doc.titleAr : doc.titleEn;
-                  final body = isArabic ? doc.bodyAr : doc.bodyEn;
-                  final notice = isArabic ? doc.noticeAr : doc.noticeEn;
-                  final updatedStr = doc.updatedAt != null
-                      ? '${doc.updatedAt!.year}-${doc.updatedAt!.month.toString().padLeft(2, '0')}-${doc.updatedAt!.day.toString().padLeft(2, '0')}'
-                      : null;
+              child: RefreshIndicator(
+                color: DealOneTokens.navy,
+                onRefresh: () async {
+                  ref.invalidate(legalDocumentProvider(documentType));
+                },
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    hPad,
+                    AppSpacing.md,
+                    hPad,
+                    AppSpacing.xxxl,
+                  ),
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: docAsync.when(
+                          loading: () => const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: Center(child: DealOneDotLoader()),
+                          ),
+                          error: (err, _) => DealOneErrorStateView(
+                            error: err,
+                            onRetry: () => ref.invalidate(
+                              legalDocumentProvider(documentType),
+                            ),
+                          ),
+                          data: (doc) {
+                            final body = isArabic
+                                ? (doc.bodyAr ?? doc.bodyEn)
+                                : (doc.bodyEn ?? doc.bodyAr);
+                            final notice = isArabic
+                                ? (doc.noticeAr ?? doc.noticeEn)
+                                : (doc.noticeEn ?? doc.noticeAr);
 
-                  return RefreshIndicator(
-                    color: DealOneTokens.navy,
-                    onRefresh: () async =>
-                        ref.invalidate(legalDocumentProvider(documentType)),
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        hPad,
-                        AppSpacing.md,
-                        hPad,
-                        AppSpacing.xxxl,
-                      ),
-                      children: [
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 640),
-                            child: Column(
+                            final officialSections =
+                                (doc.isOfficialContent &&
+                                        body != null &&
+                                        body.trim().isNotEmpty)
+                                    ? _parseOfficialSections(
+                                        body,
+                                        fallbackTitle,
+                                      )
+                                    : const <(String, String)>[];
+
+                            return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // Document Version Header
-                                Container(
-                                  padding: const EdgeInsets.all(AppSpacing.md),
-                                  decoration:
-                                      DealOneTokens.cardDecoration(context),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              title.isNotEmpty
-                                                  ? title
-                                                  : fallbackTitle,
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color:
-                                                    DealOneTokens.textPrimaryOf(
-                                                  context,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              updatedStr != null
-                                                  ? '${isArabic ? 'الإصدار:' : 'Version:'} ${doc.version} • ${isArabic ? 'آخر تحديث:' : 'Updated:'} $updatedStr'
-                                                  : '${isArabic ? 'الإصدار:' : 'Version:'} ${doc.version}',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color:
-                                                    DealOneTokens.textSecondaryOf(
-                                                  context,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: (doc.isOfficialContent
-                                                  ? AppColors.successOf(context)
-                                                  : AppColors.warningOf(
-                                                      context,
-                                                    ))
-                                              .withValues(alpha: 0.14),
-                                          borderRadius: AppRadii.full,
-                                        ),
-                                        child: Text(
-                                          doc.isOfficialContent
-                                              ? (isArabic ? 'معتمد' : 'Official')
-                                              : (isArabic
-                                                  ? 'بانتظار الاعتماد'
-                                                  : 'Pending Approval'),
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: doc.isOfficialContent
-                                                ? AppColors.successOf(context)
-                                                : AppColors.warningOf(context),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
+                                LegalVersionMetaCard(doc: doc),
+                                const SizedBox(height: AppSpacing.lg),
 
-                                if (doc.requiresLegalApproval ||
-                                    body == null ||
-                                    body.trim().isEmpty)
+                                if (!doc.isOfficialContent ||
+                                    officialSections.isEmpty) ...[
                                   Container(
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.lg,
-                                    ),
+                                    padding:
+                                        const EdgeInsets.all(AppSpacing.md),
                                     decoration: BoxDecoration(
-                                      color: AppColors.isDark(context)
-                                          ? AppColors.darkWarningTint
-                                          : AppColors.warningTint,
+                                      color: DealOneTokens.amber
+                                          .withValues(alpha: 0.10),
                                       borderRadius: AppRadii.lg,
                                       border: Border.all(
-                                        color: AppColors.warningOf(context)
-                                            .withValues(alpha: 0.4),
+                                        color: DealOneTokens.amber
+                                            .withValues(alpha: 0.35),
                                       ),
                                     ),
-                                    child: Column(
+                                    child: Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.gavel_rounded,
-                                              color:
-                                                  AppColors.warningOf(context),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                isArabic
-                                                    ? 'المحتوى القانوني الرسمي قيد الاعتماد'
-                                                    : 'Official Legal Content Pending Approval',
-                                                style: TextStyle(
-                                                  fontSize: 14.5,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: DealOneTokens
-                                                      .textPrimaryOf(context),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                                        const Icon(
+                                          Icons.gavel_rounded,
+                                          color: DealOneTokens.amber,
+                                          size: 20,
                                         ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          notice ??
-                                              (isArabic
-                                                  ? 'لم يتم نشر المستند الرسمي في نظام إدارة المحتوى بعد.'
-                                                  : 'Official document has not been published in the CMS yet.'),
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            height: 1.6,
-                                            color:
-                                                DealOneTokens.textSecondaryOf(
-                                              context,
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Expanded(
+                                          child: Text(
+                                            notice ??
+                                                (isArabic
+                                                    ? 'النص الرسمي لهذه الوثيقة قيد المراجعة والاعتماد القانوني عبر لوحة الإدارة.'
+                                                    : 'Official legal copy for this document is pending legal approval and publication via the Admin Console.'),
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              height: 1.5,
+                                              color:
+                                                  DealOneTokens.textPrimaryOf(
+                                                context,
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                  )
-                                else
-                                  Container(
-                                    padding: const EdgeInsets.all(
-                                      AppSpacing.lg,
-                                    ),
-                                    decoration:
-                                        DealOneTokens.cardDecoration(context),
-                                    child: SelectableText(
-                                      body,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        height: 1.75,
-                                        color: DealOneTokens.textPrimaryOf(
-                                          context,
+                                  ),
+                                  const SizedBox(height: AppSpacing.lg),
+                                  if (doc.draftSections.isNotEmpty) ...[
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: AppSpacing.sm,
+                                      ),
+                                      child: Text(
+                                        isArabic
+                                            ? 'هيكل المسودة (بانتظار الاعتماد الرسمي)'
+                                            : 'Draft Outline (Awaiting Official Approval)',
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: DealOneTokens.textSecondaryOf(
+                                            context,
+                                          ),
                                         ),
                                       ),
                                     ),
+                                    ...doc.draftSections.map(
+                                      (section) => LegalContentSectionCard(
+                                        heading: isArabic
+                                            ? section.headingAr
+                                            : section.headingEn,
+                                        body: isArabic
+                                            ? section.summaryAr
+                                            : section.summaryEn,
+                                        isDraft: true,
+                                      ),
+                                    ),
+                                  ],
+                                ] else ...[
+                                  ...officialSections.map(
+                                    (s) => LegalContentSectionCard(
+                                      heading: s.$1,
+                                      body: s.$2,
+                                    ),
                                   ),
+                                ],
+
+                                const SizedBox(height: AppSpacing.md),
+
+                                // Cross-link to the companion legal document
+                                RelatedLegalDocumentLink(
+                                  icon: isTerms
+                                      ? Icons.privacy_tip_outlined
+                                      : Icons.description_outlined,
+                                  title: isTerms
+                                      ? (isArabic
+                                          ? 'سياسة الخصوصية'
+                                          : 'Privacy Policy')
+                                      : (isArabic
+                                          ? 'الشروط والأحكام'
+                                          : 'Terms & Conditions'),
+                                  subtitle: isTerms
+                                      ? (isArabic
+                                          ? 'تعرّف على كيفية حماية بياناتك وخصوصيتك'
+                                          : 'Learn how we collect, use, and protect your data')
+                                      : (isArabic
+                                          ? 'اطّلع على شروط استخدام منصة ديل ون'
+                                          : 'Review the rules for using Deal One'),
+                                  onTap: () => context.push(
+                                    isTerms
+                                        ? RouteNames.privacy
+                                        : RouteNames.terms,
+                                  ),
+                                ),
+                                if (!isTerms) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  RelatedLegalDocumentLink(
+                                    icon: Icons.support_agent_rounded,
+                                    title: isArabic
+                                        ? 'التواصل بشأن الخصوصية والدعم'
+                                        : 'Privacy & Support Contact',
+                                    subtitle: isArabic
+                                        ? 'افتح مركز المساعدة لأي استفسار يتعلق ببياناتك'
+                                        : 'Visit Help Center for any data or privacy inquiries',
+                                    onTap: () =>
+                                        context.push(RouteNames.helpCenter),
+                                  ),
+                                ],
                               ],
-                            ),
-                          ),
+                            );
+                          },
                         ),
-                      ],
+                      ),
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
             ),
           ],

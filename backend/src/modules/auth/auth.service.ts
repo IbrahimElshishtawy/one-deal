@@ -449,9 +449,30 @@ export class AuthService {
   }
 
   /**
-   * Lists active sessions for authenticated user.
+   * Revokes all active sessions except the current session for authenticated user.
    */
-  async getActiveSessions(userId: string) {
+  async terminateOtherSessions(
+    userId: string,
+    currentSessionId?: string,
+    correlationId?: string,
+  ) {
+    return this.sessionService.revokeOtherUserSessions(
+      userId,
+      currentSessionId,
+      correlationId,
+    );
+  }
+
+  /**
+   * Lists active sessions for authenticated user with current-session indicator.
+   */
+  async getActiveSessions(userId: string, currentSessionId?: string) {
+    if (currentSessionId) {
+      return this.sessionService.getUserActiveSessions(
+        userId,
+        currentSessionId,
+      );
+    }
     return this.sessionService.getUserActiveSessions(userId);
   }
 

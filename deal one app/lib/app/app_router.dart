@@ -64,15 +64,22 @@ import 'package:market_space/features/seller_verification/presentation/pages/ver
 import 'package:market_space/features/seller_verification/presentation/pages/verification_tracking_page.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/verified_seller_profile_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/services_engineering_home_page.dart';
+import 'package:market_space/features/settings/presentation/pages/account_security_page.dart';
 import 'package:market_space/features/settings/presentation/pages/account_settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/active_sessions_page.dart';
 import 'package:market_space/features/settings/presentation/pages/appearance_settings_page.dart';
 import 'package:market_space/features/settings/presentation/pages/delete_account_page.dart';
+import 'package:market_space/features/settings/presentation/pages/faq_page.dart';
 import 'package:market_space/features/settings/presentation/pages/help_center_page.dart';
 import 'package:market_space/features/settings/presentation/pages/language_settings_page.dart';
 import 'package:market_space/features/settings/presentation/pages/legal_content_page.dart';
 import 'package:market_space/features/settings/presentation/pages/my_requests_page.dart';
+import 'package:market_space/features/settings/presentation/pages/my_support_requests_page.dart';
 import 'package:market_space/features/settings/presentation/pages/notification_settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/report_technical_problem_page.dart';
 import 'package:market_space/features/settings/presentation/pages/settings_page.dart';
+import 'package:market_space/features/settings/presentation/pages/submit_complaint_page.dart';
+import 'package:market_space/features/settings/presentation/pages/support_request_details_page.dart';
 import 'package:market_space/features/settings/presentation/pages/support_ticket_page.dart';
 
 class AppRouter {
@@ -738,6 +745,28 @@ class AppRouter {
               ),
         ),
         GoRoute(
+          path: RouteNames.accountSecurity,
+          name: RouteNames.accountSecurityName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const AccountSecurityPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.activeSessions,
+          name: RouteNames.activeSessionsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const ActiveSessionsPage(),
+              ),
+        ),
+        GoRoute(
           path: RouteNames.languageSettings,
           name: RouteNames.languageSettingsName,
           pageBuilder: (context, state) =>
@@ -812,6 +841,70 @@ class AppRouter {
                 state: state,
                 style: CinematicTransitionStyle.glide,
                 child: const HelpCenterPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.supportFaq,
+          name: RouteNames.supportFaqName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: FaqPage(
+                  initialCategory: state.uri.queryParameters['category'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.submitComplaint,
+          name: RouteNames.submitComplaintName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: SubmitComplaintPage(
+                  initialListingId: state.uri.queryParameters['listingId'],
+                  initialUserId: state.uri.queryParameters['userId'],
+                  initialConversationId:
+                      state.uri.queryParameters['conversationId'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.reportTechnicalProblem,
+          name: RouteNames.reportTechnicalProblemName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const ReportTechnicalProblemPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.mySupportRequests,
+          name: RouteNames.mySupportRequestsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const MySupportRequestsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.supportRequestDetails,
+          name: RouteNames.supportRequestDetailsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: SupportRequestDetailsPage(
+                  ticketId: state.pathParameters['id'] ?? '',
+                ),
               ),
         ),
         GoRoute(

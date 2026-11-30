@@ -13,6 +13,11 @@ final userSettingsProvider = FutureProvider.autoDispose<UserSettingsEntity>(
   (ref) => ref.watch(userSettingsRepositoryProvider).getUserSettings(),
 );
 
+final userActiveSessionsProvider =
+    FutureProvider.autoDispose<List<UserActiveSessionEntity>>(
+  (ref) => ref.watch(userSettingsRepositoryProvider).getActiveSessions(),
+);
+
 final userNotificationPreferencesProvider =
     FutureProvider.autoDispose<UserNotificationPreferencesEntity>(
   (ref) =>
@@ -31,6 +36,12 @@ final supportFaqProvider = FutureProvider.autoDispose<List<FaqItemEntity>>(
 final supportTicketsProvider =
     FutureProvider.autoDispose<List<SupportTicketEntity>>(
   (ref) => ref.watch(userSettingsRepositoryProvider).getSupportTickets(),
+);
+
+final supportTicketDetailProvider =
+    FutureProvider.autoDispose.family<SupportTicketEntity, String>(
+  (ref, ticketId) =>
+      ref.watch(userSettingsRepositoryProvider).getSupportTicketById(ticketId),
 );
 
 final legalDocumentProvider =

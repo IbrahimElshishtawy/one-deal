@@ -589,7 +589,10 @@ export class SessionService {
   /**
    * Retrieves active, non-expired sessions for the authenticated user.
    */
-  async getUserActiveSessions(userId: string): Promise<ActiveSessionDto[]> {
+  async getUserActiveSessions(
+    userId: string,
+    currentSessionId?: string,
+  ): Promise<ActiveSessionDto[]> {
     const sessions = await this.prisma.userSession.findMany({
       where: {
         userId,
@@ -607,11 +610,14 @@ export class SessionService {
       },
     });
 
-    return sessions;
+    return sessions.map((session) => ({
+      ...session,
+      isCurrent: Boolean(currentSessionId && session.id === currentSessionId),
+    }));
   }
 
   /**
-   * Revokes a single session strictly owned by `userId`.
+   * Revokes a single session strictly owned by `userId` and denylists its access token.
    * Returns false if the session does not exist or belongs to another user.
    */
   async revokeUserSessionById(
@@ -628,6 +634,8 @@ export class SessionService {
       where: { id: sessionId },
       data: { isRevoked: true },
     });
+
+    await this.denylistSessionId(sessionId);
 
     this.securityAudit
       .logEvent({

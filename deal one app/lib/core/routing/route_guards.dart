@@ -40,12 +40,19 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.sellerVerificationTracking,
     RouteNames.sellerVerificationProfile,
     RouteNames.sellerVerificationUpgrade,
+    RouteNames.editAccount,
     RouteNames.accountSettings,
+    RouteNames.accountSecurity,
+    RouteNames.activeSessions,
     RouteNames.notificationSettings,
     RouteNames.deleteAccount,
     RouteNames.myRequests,
     RouteNames.inspectionAppointments,
     RouteNames.supportTicket,
+    RouteNames.submitComplaint,
+    RouteNames.reportTechnicalProblem,
+    RouteNames.mySupportRequests,
+    RouteNames.sellerSettingsSecurity,
   };
 
   /// Authentication entry routes redirected away once authenticated.
@@ -61,7 +68,9 @@ class SessionRouteGuard implements RouteGuard {
     this.isAuthenticatedProvider,
   });
 
-  static bool isProtectedPath(String path) => protectedRoutes.contains(path);
+  static bool isProtectedPath(String path) =>
+      protectedRoutes.contains(path) ||
+      path.startsWith('${RouteNames.mySupportRequests}/');
 
   static bool isAuthEntryPath(String path) => authEntryRoutes.contains(path);
 
