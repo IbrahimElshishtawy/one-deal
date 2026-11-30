@@ -165,6 +165,15 @@ class CategoryDrawerRegistry {
         route: RouteNames.editAccount,
         requiredCapability: NavigationCapability.authenticated,
       ),
+      const DrawerItemConfig(
+        id: 'drawer_account_business_center',
+        labelAr: 'مركز الأنشطة التجارية',
+        labelEn: 'Business Activity Center',
+        icon: Icons.business_center_outlined,
+        routeName: RouteNames.businessCenterName,
+        route: RouteNames.businessCenter,
+        requiredCapability: NavigationCapability.authenticated,
+      ),
       DrawerItemConfig(
         id: 'drawer_account_notifications',
         labelAr: 'الإشعارات',
@@ -184,6 +193,7 @@ class CategoryDrawerRegistry {
           icon: Icons.chat_bubble_outline_rounded,
           routeName: RouteNames.conversationsName,
           route: RouteNames.conversations,
+          queryParameters: {'section': activeSlug},
           requiredCapability: NavigationCapability.authenticated,
           badgeProvider: drawerChatUnreadProvider,
           badgeKey: 'chat_unread',

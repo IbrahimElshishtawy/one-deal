@@ -144,10 +144,27 @@ class _DealOneNavigationShellState
       return;
     }
 
+    if (selected.id == 'add') {
+      final capabilities = ref.read(accountCapabilitiesProvider);
+      final targetSection = capabilities.approvedSectionSlugs?.isNotEmpty == true
+          ? capabilities.approvedSectionSlugs!.first
+          : 'real-estate';
+      context.push('/listings/create?category=$targetSection');
+      return;
+    }
+
     context.push(selected.route);
   }
 
-  int _resolveSellerActiveIndex(int shellBranchIndex) {
+  int _resolveSellerActiveIndex(BuildContext context, int shellBranchIndex) {
+    final location = GoRouter.maybeOf(context)
+        ?.routerDelegate
+        .currentConfiguration
+        .uri
+        .toString();
+    if (location != null && location.isNotEmpty) {
+      return DealOneNavigationRoutes.sellerActiveIndexForLocation(location);
+    }
     if (shellBranchIndex == DealOneNavTab.profile.index) {
       return DealOneNavigationRoutes.sellerPrimaryItems.length - 1;
     }
@@ -164,7 +181,7 @@ class _DealOneNavigationShellState
         ? DealOneNavigationRoutes.sellerPrimaryItems
         : DealOneNavigationRoutes.primaryItems;
     final navActiveIndex = isVerifiedSeller
-        ? _resolveSellerActiveIndex(activeIndex)
+        ? _resolveSellerActiveIndex(context, activeIndex)
         : activeIndex;
 
     return PopScope(
@@ -222,7 +239,15 @@ class DealOneSellerTabBottomBar extends ConsumerWidget {
     }
 
     final items = DealOneNavigationRoutes.sellerPrimaryItems;
-    final safeIndex = activeIndex.clamp(0, items.length - 1);
+    final location = GoRouter.maybeOf(context)
+        ?.routerDelegate
+        .currentConfiguration
+        .uri
+        .toString();
+    final derivedIndex = location != null && location.isNotEmpty
+        ? DealOneNavigationRoutes.sellerActiveIndexForLocation(location)
+        : activeIndex;
+    final safeIndex = derivedIndex.clamp(0, items.length - 1);
 
     return DealOneBottomNavigation(
       items: items,
@@ -235,8 +260,14 @@ class DealOneSellerTabBottomBar extends ConsumerWidget {
         if (selected.id == DealOneNavTab.home.id ||
             selected.id == DealOneNavTab.profile.id) {
           context.go(selected.route);
+        } else if (selected.id == 'add') {
+          final targetSection =
+              capabilities.approvedSectionSlugs?.isNotEmpty == true
+                  ? capabilities.approvedSectionSlugs!.first
+                  : 'real-estate';
+          context.push('/listings/create?category=$targetSection');
         } else {
-          context.pushReplacement(selected.route);
+          context.go(selected.route);
         }
       },
     );

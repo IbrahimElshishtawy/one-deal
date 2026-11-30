@@ -33,6 +33,8 @@ import 'package:market_space/features/main_hub/presentation/pages/main_hub_page.
 import 'package:market_space/features/maps/presentation/pages/category_map_page.dart';
 import 'package:market_space/features/membership/presentation/pages/my_memberships_hub_page.dart';
 import 'package:market_space/features/membership/presentation/pages/section_onboarding_page.dart';
+import 'package:market_space/features/business_center/presentation/pages/business_activity_details_page.dart';
+import 'package:market_space/features/business_center/presentation/pages/business_center_page.dart';
 import 'package:market_space/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
 import 'package:market_space/features/real_estate/presentation/pages/photo_gallery_page.dart';
@@ -489,6 +491,30 @@ class AppRouter {
             style: CinematicTransitionStyle.glide,
             child: const SecurityPrivacyPage(),
           ),
+        ),
+        GoRoute(
+          path: RouteNames.businessCenter,
+          name: RouteNames.businessCenterName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const BusinessCenterPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.businessActivityDetails,
+          name: RouteNames.businessActivityDetailsName,
+          pageBuilder: (context, state) {
+            final activityId = state.pathParameters['activityId'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: BusinessActivityDetailsPage(activityId: activityId),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.myMemberships,

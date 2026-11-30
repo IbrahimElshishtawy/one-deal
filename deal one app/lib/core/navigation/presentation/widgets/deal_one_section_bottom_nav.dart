@@ -49,27 +49,23 @@ class DealOneSectionBottomNav extends ConsumerWidget {
       ref.read(searchActiveQueryDtoProvider.notifier).state = SearchQueryDto(
         categorySlug: item.categoryContext ?? sectionId,
       );
-      context.push(RouteNames.search);
+      context.go(RouteNames.search);
       return;
     }
 
     if (item.id == SectionNavigationRegistry.chatTabId &&
         item.destination == RouteNames.conversations) {
       final ctxSection = item.categoryContext ?? sectionId;
-      context.push(
+      context.go(
         '${RouteNames.conversations}?section=${Uri.encodeComponent(ctxSection)}',
       );
       return;
     }
 
-    if (item.id == SectionNavigationRegistry.homeTabId ||
-        item.id == SectionNavigationRegistry.mapTabId ||
-        RouteNames.isShellBranchLocation(item.destination)) {
-      context.go(item.destination);
-      return;
-    }
-
-    context.push(item.destination);
+    // All primary sibling tabs inside a section bottom nav (Home, Map, Explore,
+    // Chat, My Listings/Services/Products, Categories, Shell branches) use `go`
+    // so switching tabs never stacks duplicate screens or corrupts back history.
+    context.go(item.destination);
   }
 
   @override

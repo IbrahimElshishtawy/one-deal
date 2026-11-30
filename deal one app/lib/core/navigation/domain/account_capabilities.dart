@@ -158,27 +158,32 @@ class AccountCapabilities {
   String get normalizedAccountType =>
       (effectiveAccount?.accountType ?? '').toLowerCase().trim();
 
-  /// Category-specific seller activation derived strictly from existing
-  /// backend `accountType` + `verificationStatus == 'approved'` + `isActive`
-  /// + `AccountTenantGuard` role permissions.
-  ///
-  /// Note (Backend Gap): Backend `accounts` table does not yet persist an
-  /// explicit per-category `activatedCategories[]` array; eligibility is
-  /// derived strictly from existing authoritative backend account types.
+  bool _isSectionAllowedByMembership(String sectionSlug) {
+    if (approvedSectionSlugs == null) return true;
+    return approvedSectionSlugs!.contains(sectionSlug);
+  }
+
+  /// Category-specific seller activation derived strictly from backend
+  /// per-section membership (`approvedSectionSlugs`) when available, with
+  /// backward-compatible fallback to `accountType` + `verificationStatus`.
   bool get canManageRealEstateListings =>
       hasVerifiedListingManagementRole &&
+      _isSectionAllowedByMembership(MapCategoryRegistry.realEstateSlug) &&
       const {'individual', 'office', 'company'}.contains(normalizedAccountType);
 
   bool get canManageEngineeringServices =>
       hasVerifiedListingManagementRole &&
+      _isSectionAllowedByMembership(MapCategoryRegistry.servicesSlug) &&
       const {'individual', 'office', 'company'}.contains(normalizedAccountType);
 
   bool get canManageBuildingMaterialsProducts =>
       hasVerifiedListingManagementRole &&
+      _isSectionAllowedByMembership(MapCategoryRegistry.buildingMaterialsSlug) &&
       const {'company', 'factory', 'store'}.contains(normalizedAccountType);
 
   bool get canManageAppliancesListings =>
       hasVerifiedListingManagementRole &&
+      _isSectionAllowedByMembership(MapCategoryRegistry.homeAppliancesSlug) &&
       const {'individual', 'store', 'company', 'factory'}
           .contains(normalizedAccountType);
 
@@ -186,16 +191,19 @@ class AccountCapabilities {
   /// Strictly separated from [canManageAutomotiveMaintenanceServices].
   bool get canManageAutomotiveListings =>
       hasVerifiedListingManagementRole &&
+      _isSectionAllowedByMembership(MapCategoryRegistry.carsSlug) &&
       const {'individual', 'store', 'company'}.contains(normalizedAccountType);
 
   /// Automotive maintenance & workshop service capability (service offices/centers & companies).
   /// Strictly separated from [canManageAutomotiveListings].
   bool get canManageAutomotiveMaintenanceServices =>
       hasVerifiedListingManagementRole &&
+      _isSectionAllowedByMembership(MapCategoryRegistry.carsSlug) &&
       const {'company', 'office'}.contains(normalizedAccountType);
 
   bool get canManageFashionListings =>
       hasVerifiedListingManagementRole &&
+      _isSectionAllowedByMembership(MapCategoryRegistry.fashionSlug) &&
       const {'individual', 'store', 'company', 'factory'}
           .contains(normalizedAccountType);
 

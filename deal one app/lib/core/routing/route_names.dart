@@ -149,6 +149,14 @@ class RouteNames {
 
   static String sectionOnboardingFor(String sectionSlug) =>
       '/sections/$sectionSlug/onboarding';
+  static const String businessCenter = '/business-center';
+  static const String businessCenterName = 'business_center';
+  static const String businessActivityDetails =
+      '/business-center/activities/:activityId';
+  static const String businessActivityDetailsName = 'business_activity_details';
+
+  static String businessActivityDetailsFor(String activityId) =>
+      '/business-center/activities/$activityId';
 
   static const String searchName = 'search';
   static const String listingDetailName = 'listing_detail';

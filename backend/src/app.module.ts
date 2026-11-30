@@ -33,6 +33,7 @@ import { AdminOperationsModule } from './modules/admin-operations/admin-operatio
 import { SellerCenterModule } from './modules/seller-center/seller-center.module';
 import { SellerSettingsModule } from './modules/seller-settings/seller-settings.module';
 import { SectionMembershipsModule } from './modules/section-memberships/section-memberships.module';
+import { BusinessCenterModule } from './modules/business-center/business-center.module';
 
 import { RedisModule } from './core/redis/redis.module';
 import { MetricsModule } from './core/metrics/metrics.module';
@@ -77,6 +78,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     SellerCenterModule,
     SellerSettingsModule,
     SectionMembershipsModule,
+    BusinessCenterModule,
     ...(isPaymentsEnabled ? [PaymentsModule] : []),
   ],
   controllers: [HealthController],

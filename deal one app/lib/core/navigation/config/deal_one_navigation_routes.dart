@@ -43,8 +43,8 @@ class DealOneNavigationRoutes {
   ];
 
   /// 5-tab primary bottom navigation bar for verified sellers:
-  /// Home | Listings | Add | Chat | Profile
-  /// (Orders & Favorites move into the Navigation Drawer for verified sellers.)
+  /// Home | Listings (Seller Center) | Add | Chat | Profile
+  /// (Orders & Favorites remain accessible from the Navigation Drawer.)
   static const List<DealOneNavigationItem> sellerPrimaryItems = [
     DealOneNavigationItem(
       tab: DealOneNavTab.home,
@@ -61,7 +61,7 @@ class DealOneNavigationRoutes {
       labelEn: 'Listings',
       icon: Icons.real_estate_agent_outlined,
       activeIcon: Icons.real_estate_agent_rounded,
-      route: '/seller/real-estate/listings',
+      route: RouteNames.sellerCenter,
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.favorites,
@@ -70,7 +70,7 @@ class DealOneNavigationRoutes {
       labelEn: 'Add',
       icon: Icons.add_circle_outline_rounded,
       activeIcon: Icons.add_circle_rounded,
-      route: '/listings/create?category=real-estate',
+      route: RouteNames.createListing,
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.orders,
@@ -90,6 +90,23 @@ class DealOneNavigationRoutes {
       route: RouteNames.profile,
     ),
   ];
+
+  /// Authoritative single source of truth mapping a matched GoRouter location
+  /// to the selected index in [sellerPrimaryItems] (never hardcoded per screen).
+  static int sellerActiveIndexForLocation(String location) {
+    final uri = Uri.tryParse(location);
+    final path = uri?.path ?? location;
+
+    if (path == RouteNames.profile) return 4;
+    if (path.startsWith(RouteNames.conversations)) return 3;
+    if (path.startsWith(RouteNames.createListing)) return 2;
+    if (path.startsWith(RouteNames.sellerCenter) ||
+        path.startsWith('/seller/') ||
+        path.startsWith(RouteNames.businessCenter)) {
+      return 1;
+    }
+    return 0;
+  }
 
   /// Resolves a route path/URI (including deep links with query params)
   /// to the corresponding [DealOneNavTab], or `null` if the route is a
