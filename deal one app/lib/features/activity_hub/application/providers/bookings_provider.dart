@@ -96,18 +96,25 @@ class BookingsNotifier extends StateNotifier<BookingsState> {
     }
   }
 
-  Future<bool> createBooking(CreateBookingPayload payload) async {
-    if (state.isMutating) return false;
+  Future<BookingEntity?> createBookingAndReturn(
+    CreateBookingPayload payload,
+  ) async {
+    if (state.isMutating) return null;
     state = state.copyWith(isMutating: true, clearMutationError: true);
     try {
-      await _repository.createBooking(payload);
+      final created = await _repository.createBooking(payload);
       await loadBookings(refresh: true);
       state = state.copyWith(isMutating: false);
-      return true;
+      return created;
     } catch (e) {
       state = state.copyWith(isMutating: false, mutationError: e);
-      return false;
+      return null;
     }
+  }
+
+  Future<bool> createBooking(CreateBookingPayload payload) async {
+    final created = await createBookingAndReturn(payload);
+    return created != null;
   }
 
   Future<bool> cancelBooking(String bookingId) async {

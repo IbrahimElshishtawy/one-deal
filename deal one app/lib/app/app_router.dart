@@ -41,8 +41,10 @@ import 'package:market_space/features/real_estate/presentation/pages/real_estate
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_home_page.dart';
 import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
 import 'package:market_space/features/real_estate/presentation/pages/active_previews_page.dart';
+import 'package:market_space/features/real_estate/presentation/pages/inspection_request_success_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/preview_route_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_map_page.dart';
+import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/business_profile_page.dart';
@@ -393,6 +395,41 @@ class AppRouter {
               style: CinematicTransitionStyle.verticalLift,
               child: PreviewRoutePage(
                 booking: extra is BookingEntity ? extra : null,
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.requestInspection,
+          name: RouteNames.requestInspectionName,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            final args = extra is RequestInspectionArgs
+                ? extra
+                : const RequestInspectionArgs(
+                    title: 'معاينة عقارية',
+                    location: '',
+                    sellerName: 'المعلن',
+                  );
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: RequestInspectionPage(args: args),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.inspectionSuccess,
+          name: RouteNames.inspectionSuccessName,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.reveal,
+              child: InspectionRequestSuccessPage(
+                args: extra is InspectionSuccessArgs ? extra : null,
               ),
             );
           },

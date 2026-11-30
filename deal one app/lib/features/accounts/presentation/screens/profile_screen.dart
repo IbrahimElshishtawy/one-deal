@@ -12,6 +12,7 @@ import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/accounts/presentation/providers/accounts_providers.dart';
 import 'package:market_space/features/accounts/presentation/providers/user_profile_providers.dart';
+import 'package:market_space/features/accounts/presentation/widgets/logout_confirmation_dialog.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_bottom_nav.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_business_banner.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_menu_card.dart';
@@ -367,32 +368,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تسجيل الخروج' : 'Sign Out'),
-        content: Text(
-          isArabic
-              ? 'هل أنت متأكد من تسجيل الخروج من حسابك؟'
-              : 'Are you sure you want to sign out of your account?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: DealOneTokens.dangerRed,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(isArabic ? 'تسجيل الخروج' : 'Sign Out'),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await LogoutConfirmationDialog.show(context);
     if (confirmed == true) {
       await ref.read(authControllerProvider.notifier).logout();
     }

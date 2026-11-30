@@ -31,10 +31,23 @@ class PrivacyPolicyPage extends StatelessWidget {
   }
 }
 
-class _LegalContentView extends ConsumerWidget {
+class _LegalContentView extends ConsumerStatefulWidget {
   final String documentType;
 
   const _LegalContentView({required this.documentType});
+
+  @override
+  ConsumerState<_LegalContentView> createState() => _LegalContentViewState();
+}
+
+class _LegalContentViewState extends ConsumerState<_LegalContentView> {
+  late String _activeDocType;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeDocType = widget.documentType;
+  }
 
   List<(String, String)> _parseOfficialSections(
     String rawBody,
@@ -70,11 +83,11 @@ class _LegalContentView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final hPad = context.horizontalScreenPadding;
-    final docAsync = ref.watch(legalDocumentProvider(documentType));
-    final isTerms = documentType == 'terms';
+    final docAsync = ref.watch(legalDocumentProvider(_activeDocType));
+    final isTerms = _activeDocType == 'terms';
     final fallbackTitle = isTerms
         ? (isArabic ? 'الشروط والأحكام' : 'Terms & Conditions')
         : (isArabic ? 'سياسة الخصوصية' : 'Privacy Policy');
@@ -85,14 +98,136 @@ class _LegalContentView extends ConsumerWidget {
         child: Column(
           children: [
             DealOneSubPageHeader(
-              title: fallbackTitle,
+              title: isArabic ? 'الشروط والخصوصية' : 'Terms & Privacy',
               showBackButton: true,
+            ),
+            // Official Security Banner + Segmented Switcher matching `Terms of Use.png` & `Privacy Policy.png`
+            Padding(
+              padding: EdgeInsets.fromLTRB(hPad, 0, hPad, AppSpacing.sm),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: DealOneTokens.cardDecoration(context),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: const BoxDecoration(
+                                color: DealOneTokens.navy,
+                                borderRadius: AppRadii.md,
+                              ),
+                              child: const Icon(
+                                Icons.verified_user_outlined,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isArabic
+                                        ? 'معايير أمان معتمدة'
+                                        : 'Certified Security Standards',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: DealOneTokens.textPrimaryOf(context),
+                                    ),
+                                  ),
+                                  Text(
+                                    isArabic
+                                        ? 'حماية وتشفير وفق الضوابط المعتمدة'
+                                        : 'Protected & encrypted under platform compliance',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: DealOneTokens.textSecondaryOf(
+                                        context,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: DealOneTokens.navy,
+                                borderRadius: AppRadii.full,
+                              ),
+                              child: Text(
+                                isArabic ? 'رسمي' : 'Official',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: DealOneTokens.softTileBgOf(context),
+                          borderRadius: AppRadii.lg,
+                          border: Border.all(
+                            color: DealOneTokens.cardBorderOf(context),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _LegalSegmentTab(
+                                label: isArabic
+                                    ? 'سياسة الخصوصية'
+                                    : 'Privacy Policy',
+                                icon: Icons.shield_outlined,
+                                selected: !isTerms,
+                                onTap: () =>
+                                    setState(() => _activeDocType = 'privacy'),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _LegalSegmentTab(
+                                label: isArabic
+                                    ? 'شروط الاستخدام'
+                                    : 'Terms of Use',
+                                icon: Icons.gavel_rounded,
+                                selected: isTerms,
+                                onTap: () =>
+                                    setState(() => _activeDocType = 'terms'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
             Expanded(
               child: RefreshIndicator(
                 color: DealOneTokens.navy,
                 onRefresh: () async {
-                  ref.invalidate(legalDocumentProvider(documentType));
+                  ref.invalidate(legalDocumentProvider(_activeDocType));
                 },
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(
@@ -113,7 +248,7 @@ class _LegalContentView extends ConsumerWidget {
                           error: (err, _) => DealOneErrorStateView(
                             error: err,
                             onRetry: () => ref.invalidate(
-                              legalDocumentProvider(documentType),
+                              legalDocumentProvider(_activeDocType),
                             ),
                           ),
                           data: (doc) {
@@ -275,6 +410,62 @@ class _LegalContentView extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LegalSegmentTab extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _LegalSegmentTab({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? DealOneTokens.navy : Colors.transparent,
+      borderRadius: AppRadii.md,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadii.md,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected
+                    ? Colors.white
+                    : DealOneTokens.textSecondaryOf(context),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: selected
+                        ? Colors.white
+                        : DealOneTokens.textPrimaryOf(context),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

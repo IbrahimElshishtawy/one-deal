@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -13,7 +14,9 @@ import 'package:market_space/features/activity_hub/application/providers/booking
 import 'package:market_space/features/activity_hub/application/providers/rfq_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
 import 'package:market_space/features/activity_hub/domain/entities/rfq_entity.dart';
+import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Dedicated "طلباتي ومعايناتي" (My Requests & Inspections) page.
 /// Displays ONLY the authenticated customer's own inspection appointments
@@ -291,6 +294,21 @@ class _MyRequestsPageState extends ConsumerState<MyRequestsPage>
                       onOpenListing: item.listingId != null
                           ? () => context.push('/listings/${item.listingId}')
                           : null,
+                      onOpenRoute: (item.status == BookingStatus.confirmed ||
+                              item.status == BookingStatus.pending)
+                          ? () => context.push(
+                                RouteNames.previewRoute,
+                                extra: item,
+                              )
+                          : null,
+                      onRebook: (item.status == BookingStatus.completed ||
+                              item.status == BookingStatus.cancelled ||
+                              item.status == BookingStatus.rejected)
+                          ? () => context.push(
+                                RouteNames.requestInspection,
+                                extra: RequestInspectionArgs.fromBooking(item),
+                              )
+                          : null,
                       onChat: () => context.push(RouteNames.conversations),
                       onCancel: (item.status == BookingStatus.pending ||
                               item.status == BookingStatus.confirmed)
@@ -356,6 +374,8 @@ class _BookingRequestCard extends StatelessWidget {
   final bool isArabic;
   final String statusLabel;
   final VoidCallback? onOpenListing;
+  final VoidCallback? onOpenRoute;
+  final VoidCallback? onRebook;
   final VoidCallback onChat;
   final VoidCallback? onCancel;
 
@@ -364,6 +384,8 @@ class _BookingRequestCard extends StatelessWidget {
     required this.isArabic,
     required this.statusLabel,
     this.onOpenListing,
+    this.onOpenRoute,
+    this.onRebook,
     required this.onChat,
     this.onCancel,
   });
@@ -381,9 +403,25 @@ class _BookingRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeColor = _statusColor(context);
+    final code = booking.referenceCode?.isNotEmpty == true
+        ? booking.referenceCode!
+        : 'DL-${booking.id.length >= 4 ? booking.id.substring(0, 4).toUpperCase() : '0000'}';
     final dateStr = booking.bookingDate != null
         ? '${booking.bookingDate!.year}-${booking.bookingDate!.month.toString().padLeft(2, '0')}-${booking.bookingDate!.day.toString().padLeft(2, '0')}'
         : null;
+    final priceText = booking.price != null
+        ? formatDealOnePrice(
+            booking.price!,
+            currency: booking.currency,
+            isArabic: isArabic,
+            unitSuffix: (booking.listingKind ?? '').toLowerCase() == 'rent'
+                ? (isArabic ? 'شهرياً' : 'mo')
+                : null,
+          )
+        : null;
+    final isPastOrCancelled = booking.status == BookingStatus.completed ||
+        booking.status == BookingStatus.cancelled ||
+        booking.status == BookingStatus.rejected;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -391,15 +429,37 @@ class _BookingRequestCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Header Row: Reference Code Navy Pill + Type + Status Badge
           Row(
             children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: const BoxDecoration(
+                  color: DealOneTokens.navy,
+                  borderRadius: AppRadii.sm,
+                ),
+                child: Text(
+                  code,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  booking.title,
+                  isArabic ? '• معاينة ميدانية' : '• Field Viewing',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: DealOneTokens.textPrimaryOf(context),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: DealOneTokens.textSecondaryOf(context),
                   ),
                 ),
               ),
@@ -423,99 +483,225 @@ class _BookingRequestCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.md),
+
+          // Property Row: Thumbnail + Title + Location + Price
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.storefront_outlined,
-                size: 16,
-                color: DealOneTokens.textSecondaryOf(context),
+              ClipRRect(
+                borderRadius: AppRadii.md,
+                child: SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: booking.imageUrl != null &&
+                          booking.imageUrl!.isNotEmpty
+                      ? AppNetworkImage(
+                          imageUrl: booking.imageUrl!,
+                          fit: BoxFit.cover,
+                          fallbackIcon: Icons.home_work_outlined,
+                        )
+                      : Container(
+                          color: DealOneTokens.softTileBgOf(context),
+                          child: const Icon(
+                            Icons.home_work_outlined,
+                            size: 28,
+                            color: DealOneTokens.navy,
+                          ),
+                        ),
+                ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  booking.providerName,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: DealOneTokens.textSecondaryOf(context),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      booking.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: DealOneTokens.textPrimaryOf(context),
+                      ),
+                    ),
+                    if (booking.address.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: DealOneTokens.textSecondaryOf(context),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              booking.address,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: DealOneTokens.textSecondaryOf(context),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (priceText != null) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        priceText,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w900,
+                          color: DealOneTokens.amber,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
           ),
+
+          // Schedule Summary Pill matching `Record of previous viewings and requests.png`
           if (dateStr != null) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(
-                  Icons.calendar_today_outlined,
-                  size: 15,
-                  color: DealOneTokens.textSecondaryOf(context),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  booking.bookingTime != null
-                      ? '$dateStr • ${booking.bookingTime}'
-                      : dateStr,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: DealOneTokens.textSecondaryOf(context),
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: DealOneTokens.softTileBgOf(context),
+                borderRadius: AppRadii.md,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.event_available_outlined,
+                    size: 16,
+                    color: DealOneTokens.textPrimaryOf(context),
                   ),
-                ),
-              ],
-            ),
-          ],
-          if (booking.address.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(
-                  Icons.location_on_outlined,
-                  size: 15,
-                  color: DealOneTokens.textSecondaryOf(context),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    booking.address,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: DealOneTokens.textSecondaryOf(context),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      booking.bookingTime != null
+                          ? '$dateStr • ${booking.bookingTime} (${booking.providerName})'
+                          : '$dateStr (${booking.providerName})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: DealOneTokens.textPrimaryOf(context),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (onOpenListing != null)
-                OutlinedButton.icon(
-                  onPressed: onOpenListing,
-                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                  label: Text(isArabic ? 'الإعلان' : 'Listing'),
-                ),
-              OutlinedButton.icon(
-                onPressed: onChat,
-                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
-                label: Text(isArabic ? 'المحادثة' : 'Chat'),
-              ),
-              if (onCancel != null)
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: DealOneTokens.dangerRed,
+
+          // Actions Row
+          if (isPastOrCancelled)
+            Row(
+              children: [
+                if (onRebook != null)
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: DealOneTokens.navy,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadii.md,
+                        ),
+                      ),
+                      onPressed: onRebook,
+                      icon: Icon(
+                        booking.status == BookingStatus.completed
+                            ? Icons.event_repeat_rounded
+                            : Icons.refresh_rounded,
+                        size: 17,
+                      ),
+                      label: Text(
+                        booking.status == BookingStatus.completed
+                            ? (isArabic ? 'حجز معاينة مجدداً' : 'Book Again')
+                            : (isArabic
+                                ? 'إعادة تفعيل الطلب'
+                                : 'Reactivate Request'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   ),
-                  onPressed: onCancel,
-                  icon: const Icon(Icons.cancel_outlined, size: 16),
-                  label: Text(isArabic ? 'إلغاء' : 'Cancel'),
+                if (onOpenListing != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  TextButton.icon(
+                    onPressed: onOpenListing,
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                    label: Text(
+                      isArabic ? 'تفاصيل السجل' : 'Details',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (onOpenRoute != null)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: DealOneTokens.navy,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadii.md,
+                      ),
+                    ),
+                    onPressed: onOpenRoute,
+                    icon: const Icon(Icons.near_me_outlined, size: 16),
+                    label: Text(
+                      isArabic ? 'مسار المعاينة' : 'Preview Route',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                if (onOpenListing != null)
+                  OutlinedButton.icon(
+                    onPressed: onOpenListing,
+                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                    label: Text(isArabic ? 'الإعلان' : 'Listing'),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: onChat,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                  label: Text(isArabic ? 'المحادثة' : 'Chat'),
                 ),
-            ],
-          ),
+                if (onCancel != null)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: DealOneTokens.dangerRed,
+                    ),
+                    onPressed: onCancel,
+                    icon: const Icon(Icons.cancel_outlined, size: 16),
+                    label: Text(isArabic ? 'إلغاء' : 'Cancel'),
+                  ),
+              ],
+            ),
         ],
       ),
     );

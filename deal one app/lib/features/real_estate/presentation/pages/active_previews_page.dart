@@ -10,7 +10,7 @@ import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/activity_hub/application/providers/bookings_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
-import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_request_sheet.dart';
+import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
 enum _PreviewFilter { upcoming, confirmed, pending }
@@ -275,14 +275,14 @@ class _ActivePreviewsPageState extends ConsumerState<ActivePreviewsPage> {
   }
 
   void _openNewPreviewSheet(BuildContext context, {BookingEntity? initial}) {
-    BookingRequestSheet.show(
-      context,
-      listingId: initial?.listingId,
-      title: initial?.title ?? 'معاينة عقارية',
-      providerName: initial?.providerName ?? 'مستشار المعاينة العقارية',
-      category: BookingCategory.realEstate,
-      defaultType: BookingType.propertyViewing,
-    );
+    if (initial != null) {
+      context.push(
+        RouteNames.requestInspection,
+        extra: RequestInspectionArgs.fromBooking(initial),
+      );
+      return;
+    }
+    context.push(RouteNames.realEstate);
   }
 
   Future<void> _confirmCancel(BookingEntity booking, bool isArabic) async {

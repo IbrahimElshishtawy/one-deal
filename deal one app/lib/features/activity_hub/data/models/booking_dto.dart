@@ -17,6 +17,12 @@ class BookingDto {
   final bool canCancel;
   final bool canContactProvider;
   final bool hasTracking;
+  final double? price;
+  final String currency;
+  final String? listingKind;
+  final bool isProviderVerified;
+  final double? latitude;
+  final double? longitude;
 
   const BookingDto({
     required this.id,
@@ -35,7 +41,19 @@ class BookingDto {
     this.canCancel = false,
     this.canContactProvider = true,
     this.hasTracking = false,
+    this.price,
+    this.currency = 'EGP',
+    this.listingKind,
+    this.isProviderVerified = false,
+    this.latitude,
+    this.longitude,
   });
+
+  static double? _parseDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString());
+  }
 
   factory BookingDto.fromJson(Map<String, dynamic> json) {
     String resolvedCategory = '';
@@ -48,6 +66,21 @@ class BookingDto {
     } else if (rawCat != null) {
       resolvedCategory = rawCat.toString();
     }
+
+    final listingMap = json['listing'] is Map
+        ? Map<String, dynamic>.from(json['listing'] as Map)
+        : null;
+    final providerMap = json['providerAccount'] is Map
+        ? Map<String, dynamic>.from(json['providerAccount'] as Map)
+        : null;
+
+    final rawVerified = json['isProviderVerified'] ??
+        json['is_provider_verified'];
+    final providerStatus =
+        providerMap?['verificationStatus']?.toString().toLowerCase() ?? '';
+    final isVerified = rawVerified is bool
+        ? rawVerified
+        : (providerStatus == 'verified' || providerStatus == 'approved');
 
     return BookingDto(
       id: json['id']?.toString() ?? '',
@@ -77,6 +110,17 @@ class BookingDto {
           true,
       hasTracking:
           json['hasTracking'] as bool? ?? json['has_tracking'] as bool? ?? false,
+      price: _parseDouble(json['price'] ?? listingMap?['price']),
+      currency:
+          json['currency']?.toString() ??
+          listingMap?['currency']?.toString() ??
+          'EGP',
+      listingKind:
+          json['listingKind']?.toString() ??
+          listingMap?['listingKind']?.toString(),
+      isProviderVerified: isVerified,
+      latitude: _parseDouble(json['latitude'] ?? listingMap?['latitude']),
+      longitude: _parseDouble(json['longitude'] ?? listingMap?['longitude']),
     );
   }
 
@@ -99,6 +143,12 @@ class BookingDto {
       canCancel: canCancel,
       canContactProvider: canContactProvider,
       hasTracking: hasTracking,
+      price: price,
+      currency: currency,
+      listingKind: listingKind,
+      isProviderVerified: isProviderVerified,
+      latitude: latitude,
+      longitude: longitude,
     );
   }
 }

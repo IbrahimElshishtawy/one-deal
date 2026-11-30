@@ -91,6 +91,12 @@ class BookingEntity {
   final bool canCancel;
   final bool canContactProvider;
   final bool hasTracking;
+  final double? price;
+  final String currency;
+  final String? listingKind;
+  final bool isProviderVerified;
+  final double? latitude;
+  final double? longitude;
 
   const BookingEntity({
     required this.id,
@@ -110,6 +116,12 @@ class BookingEntity {
     this.canCancel = false,
     this.canContactProvider = true,
     this.hasTracking = false,
+    this.price,
+    this.currency = 'EGP',
+    this.listingKind,
+    this.isProviderVerified = false,
+    this.latitude,
+    this.longitude,
   });
 }
 

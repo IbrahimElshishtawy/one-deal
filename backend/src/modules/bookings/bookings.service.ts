@@ -185,6 +185,8 @@ export class BookingsService {
           price: true,
           currency: true,
           listingKind: true,
+          latitude: true,
+          longitude: true,
           media: {
             where: { mediaType: 'image' },
             orderBy: { sortOrder: 'asc' as const },
@@ -237,6 +239,21 @@ export class BookingsService {
         '',
       imageUrl: booking.listing?.media?.[0]?.publicUrl ?? null,
       providerName: booking.providerAccount?.displayName ?? '',
+      isProviderVerified:
+        booking.providerAccount?.verificationStatus === 'verified' ||
+        booking.providerAccount?.verificationStatus === 'approved',
+      price:
+        booking.listing?.price != null ? Number(booking.listing.price) : null,
+      currency: booking.listing?.currency ?? 'EGP',
+      listingKind: booking.listing?.listingKind ?? null,
+      latitude:
+        booking.listing?.latitude != null
+          ? Number(booking.listing.latitude)
+          : null,
+      longitude:
+        booking.listing?.longitude != null
+          ? Number(booking.listing.longitude)
+          : null,
       type: flutterType,
       bookingDate: scheduledIso,
       bookingTime: booking.scheduledTime ?? null,

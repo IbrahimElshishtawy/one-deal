@@ -12,14 +12,12 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
-import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
-import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_request_sheet.dart';
-import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_action_button.dart';
 import 'package:market_space/features/conversations/presentation/providers/conversations_providers.dart';
 import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
 import 'package:market_space/features/real_estate/presentation/pages/photo_gallery_page.dart';
+import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_description_card.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_details_hero.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_location_preview.dart';
@@ -148,9 +146,11 @@ class _RealEstateDetailsBody extends ConsumerWidget {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: hPad,
-            vertical: AppSpacing.md,
+          padding: EdgeInsets.fromLTRB(
+            hPad,
+            AppSpacing.sm,
+            hPad,
+            AppSpacing.md,
           ),
           decoration: BoxDecoration(
             color: DealOneTokens.cardSurfaceOf(context),
@@ -159,83 +159,154 @@ class _RealEstateDetailsBody extends ConsumerWidget {
             ),
             boxShadow: DealOneTokens.cardShadow(context),
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              DealOneAvatar(
-                imageUrl: item.sellerAvatarUrl,
-                fallbackText: item.sellerName,
-                size: 46,
-                isVerified: item.isVerified,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              // Advertiser Row matching `Real Estate Details.png`
+              Row(
+                children: [
+                  DealOneAvatar(
+                    imageUrl: item.sellerAvatarUrl,
+                    fallbackText: item.sellerName,
+                    size: 44,
+                    isVerified: item.isVerified,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flexible(
-                          child: Text(
-                            item.sellerName.isNotEmpty
-                                ? item.sellerName
-                                : (isArabic ? 'المعلن' : 'Advertiser'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: DealOneTokens.textPrimaryOf(context),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                item.sellerName.isNotEmpty
+                                    ? item.sellerName
+                                    : (isArabic ? 'المعلن' : 'Advertiser'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: DealOneTokens.textPrimaryOf(context),
+                                ),
+                              ),
                             ),
-                          ),
+                            if (item.isVerified) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 16,
+                                color: DealOneTokens.successGreen,
+                              ),
+                            ],
+                          ],
                         ),
-                        if (item.isVerified) ...[
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.verified_rounded,
-                            size: 15,
-                            color: DealOneTokens.navy,
+                        const SizedBox(height: 2),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: item.sellerType == 'individual'
+                                    ? (isArabic ? 'مالك مباشر' : 'Direct Owner')
+                                    : (isArabic
+                                        ? 'شركة / مكتب معتمد'
+                                        : 'Verified Agency'),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: DealOneTokens.textSecondaryOf(context),
+                                ),
+                              ),
+                              TextSpan(
+                                text: isArabic ? '  •  متصل الآن' : '  •  Online',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: DealOneTokens.successGreen,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.sellerType == 'individual'
-                          ? (isArabic ? 'مالك مباشر' : 'Direct Owner')
-                          : (isArabic ? 'شركة / مكتب معتمد' : 'Verified Agency'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: DealOneTokens.textSecondaryOf(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Dual Action Row: Primary "طلب معاينة" + Outlined "تحدث مع المعلن"
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      key: const Key('real_estate_request_inspection_button'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: DealOneTokens.navy,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadii.md,
+                        ),
+                      ),
+                      onPressed: () => context.push(
+                        RouteNames.requestInspection,
+                        extra: RequestInspectionArgs.fromListing(
+                          item,
+                          isArabic: isArabic,
+                        ),
+                      ),
+                      icon: const Icon(Icons.event_available_outlined, size: 18),
+                      label: Text(
+                        l10n.actionRequestViewing,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              ElevatedButton.icon(
-                key: const Key('real_estate_chat_seller_button'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DealOneTokens.navy,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
                   ),
-                  shape: const RoundedRectangleBorder(borderRadius: AppRadii.md),
-                ),
-                onPressed: () => _startConversation(context, ref),
-                icon: const Icon(Icons.chat_bubble_rounded, size: 17),
-                label: Text(
-                  isArabic ? 'تحدث مع المعلن' : 'Chat Seller',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('real_estate_chat_seller_button'),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: DealOneTokens.cardSurfaceOf(context),
+                        foregroundColor: DealOneTokens.textPrimaryOf(context),
+                        side: BorderSide(
+                          color: DealOneTokens.cardBorderOf(context),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadii.md,
+                        ),
+                      ),
+                      onPressed: () => _startConversation(context, ref),
+                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                      label: Text(
+                        isArabic ? 'تحدث مع المعلن' : 'Chat Seller',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
@@ -442,25 +513,6 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                         onOpenMap: () => context.push(
                           RouteNames.realEstateMap,
                           extra: item,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xl),
-
-                      // Request Viewing Action Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ActivityActionButton(
-                          label: l10n.actionRequestViewing,
-                          icon: Icons.event_available_outlined,
-                          isOutlined: true,
-                          onPressed: () => BookingRequestSheet.show(
-                            context,
-                            listingId: item.id,
-                            title: item.title,
-                            providerName: item.sellerName,
-                            category: BookingCategory.realEstate,
-                            defaultType: BookingType.propertyViewing,
-                          ),
                         ),
                       ),
                     ],

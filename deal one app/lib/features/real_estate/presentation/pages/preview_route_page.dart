@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -27,14 +28,39 @@ class _PreviewRoutePageState extends State<PreviewRoutePage> {
   bool _satelliteLayer = false;
 
   // Default Tanta coordinates (Gharbia, Egypt) when backend booking omits lat/lng
-  static const LatLng _originPoint = LatLng(30.7865, 30.9985);
-  static const LatLng _destinationPoint = LatLng(30.7990, 31.0072);
-  static const List<LatLng> _routePoints = [
-    _originPoint,
-    LatLng(30.7915, 31.0018),
-    LatLng(30.7942, 31.0068),
-    _destinationPoint,
-  ];
+  static const LatLng _defaultOriginPoint = LatLng(30.7865, 30.9985);
+  static const LatLng _defaultDestinationPoint = LatLng(30.7990, 31.0072);
+
+  LatLng get _destinationPoint {
+    final b = widget.booking;
+    if (b != null && b.latitude != null && b.longitude != null) {
+      return LatLng(b.latitude!, b.longitude!);
+    }
+    return _defaultDestinationPoint;
+  }
+
+  LatLng get _originPoint {
+    final dest = _destinationPoint;
+    if (dest == _defaultDestinationPoint) return _defaultOriginPoint;
+    return LatLng(dest.latitude - 0.012, dest.longitude - 0.008);
+  }
+
+  List<LatLng> get _routePoints {
+    final start = _originPoint;
+    final end = _destinationPoint;
+    return [
+      start,
+      LatLng(
+        start.latitude + (end.latitude - start.latitude) * 0.42,
+        start.longitude + (end.longitude - start.longitude) * 0.35,
+      ),
+      LatLng(
+        start.latitude + (end.latitude - start.latitude) * 0.65,
+        start.longitude + (end.longitude - start.longitude) * 0.92,
+      ),
+      end,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +99,11 @@ class _PreviewRoutePageState extends State<PreviewRoutePage> {
             bottom: 330,
             child: FlutterMap(
               mapController: _mapController,
-              options: const MapOptions(
-                initialCenter: LatLng(30.7932, 31.0032),
+              options: MapOptions(
+                initialCenter: LatLng(
+                  (_originPoint.latitude + _destinationPoint.latitude) / 2,
+                  (_originPoint.longitude + _destinationPoint.longitude) / 2,
+                ),
                 initialZoom: 14.3,
               ),
               children: [
@@ -368,15 +397,42 @@ class _PreviewRoutePageState extends State<PreviewRoutePage> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: DealOneTokens.textPrimaryOf(context),
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: DealOneTokens.textPrimaryOf(context),
+                            ),
+                          ),
+                        ),
+                        if (booking?.price != null) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            formatDealOnePrice(
+                              booking!.price!,
+                              currency: booking.currency,
+                              isArabic: isArabic,
+                              unitSuffix:
+                                  (booking.listingKind ?? '').toLowerCase() ==
+                                          'rent'
+                                      ? (isArabic ? 'شهرياً' : 'mo')
+                                      : null,
+                            ),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: DealOneTokens.amber,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Row(

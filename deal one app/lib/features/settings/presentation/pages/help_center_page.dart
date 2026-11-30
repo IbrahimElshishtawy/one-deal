@@ -5,6 +5,7 @@ import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/settings/application/providers/user_settings_providers.dart';
@@ -82,10 +83,261 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                             HelpSearchField(
                               controller: _searchController,
                               hintText: isArabic
-                                  ? 'ابحث في الأسئلة الشائعة والمساعدة...'
+                                  ? 'ابحث في مركز المساعدة أو المشكلات...'
                                   : 'Search FAQs and help topics...',
                               onChanged: (v) =>
                                   setState(() => _searchQuery = v.trim()),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+
+                            // Instant Advisory Support Hero Card matching `Help and Support Center.png`
+                            Container(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              decoration: DealOneTokens.cardDecoration(context),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  width: 7,
+                                                  height: 7,
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                    color: DealOneTokens.navy,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  isArabic
+                                                      ? 'دعم استشاري فوري'
+                                                      : 'Instant Support',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: DealOneTokens
+                                                        .textSecondaryOf(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              isArabic
+                                                  ? 'كيف يمكننا مساعدتك اليوم؟'
+                                                  : 'How can we help you today?',
+                                              style: TextStyle(
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.w900,
+                                                color:
+                                                    DealOneTokens.textPrimaryOf(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              isArabic
+                                                  ? 'فريق خدمة عملاء ديل ون متاح لمساعدتك طوال أيام الأسبوع من 9 ص وحتى 10 م'
+                                                  : 'Deal One support team is available all week from 9 AM to 10 PM.',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                height: 1.45,
+                                                color: DealOneTokens
+                                                    .textSecondaryOf(context),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.sm),
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          color: DealOneTokens.softTileBgOf(
+                                            context,
+                                          ),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.headset_mic_outlined,
+                                          size: 22,
+                                          color: DealOneTokens.textPrimaryOf(
+                                            context,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                            backgroundColor:
+                                                DealOneTokens.softTileBgOf(
+                                              context,
+                                            ),
+                                            foregroundColor:
+                                                DealOneTokens.textPrimaryOf(
+                                              context,
+                                            ),
+                                            side: BorderSide(
+                                              color: DealOneTokens.cardBorderOf(
+                                                context,
+                                              ),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 11,
+                                            ),
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: AppRadii.md,
+                                            ),
+                                          ),
+                                          onPressed: () => context.push(
+                                            '${RouteNames.supportTicket}?category=general',
+                                          ),
+                                          icon: const Icon(
+                                            Icons.chat_bubble_outline_rounded,
+                                            size: 17,
+                                          ),
+                                          label: Text(
+                                            isArabic
+                                                ? 'تحدث مع الدعم'
+                                                : 'Chat Support',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.sm),
+                                      Expanded(
+                                        child: ElevatedButton.icon(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: DealOneTokens.navy,
+                                            foregroundColor: Colors.white,
+                                            elevation: 0,
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 11,
+                                            ),
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: AppRadii.md,
+                                            ),
+                                          ),
+                                          onPressed: () => context.push(
+                                            RouteNames.submitComplaint,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.support_agent_rounded,
+                                            size: 17,
+                                          ),
+                                          label: Text(
+                                            isArabic
+                                                ? 'تقديم طلب فوري'
+                                                : 'Submit Request',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+
+                            // Working Hours Strip
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: DealOneTokens.softTileBgOf(context),
+                                borderRadius: AppRadii.lg,
+                                border: Border.all(
+                                  color: DealOneTokens.cardBorderOf(context),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.access_time_rounded,
+                                    size: 18,
+                                    color: DealOneTokens.textPrimaryOf(context),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          isArabic
+                                              ? 'أوقات العمل المباشر'
+                                              : 'Live Support Hours',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: DealOneTokens.textPrimaryOf(
+                                              context,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          isArabic
+                                              ? 'السبت - الخميس: 9:00 ص - 10:00 م'
+                                              : 'Sat - Thu: 9:00 AM - 10:00 PM',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color:
+                                                DealOneTokens.textSecondaryOf(
+                                              context,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: const BoxDecoration(
+                                      color: DealOneTokens.navy,
+                                      borderRadius: AppRadii.full,
+                                    ),
+                                    child: Text(
+                                      isArabic ? 'متاحون الآن' : 'Available',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: AppSpacing.md),
 
