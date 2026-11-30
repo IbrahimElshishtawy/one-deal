@@ -53,7 +53,11 @@ void main() {
       expect(find.text('تأكيد الموعد'), findsOneWidget);
       expect(find.text('متاح للمعاينة'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('inspection_calendar_confirm_btn')));
+      final confirmBtn = find.byKey(
+        const Key('inspection_calendar_confirm_btn'),
+      );
+      await tester.ensureVisible(confirmBtn);
+      await tester.tap(confirmBtn);
       await tester.pumpAndSettle();
       expect(find.byType(InspectionCalendarModal), findsNothing);
     },

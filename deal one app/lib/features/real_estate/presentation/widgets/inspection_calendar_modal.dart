@@ -221,7 +221,10 @@ class _InspectionCalendarModalState extends State<InspectionCalendarModal> {
     return Material(
       color: Colors.transparent,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
+        constraints: BoxConstraints(
+          maxWidth: 380,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+        ),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           padding: const EdgeInsets.fromLTRB(
