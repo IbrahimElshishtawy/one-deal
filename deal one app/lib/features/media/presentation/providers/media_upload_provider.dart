@@ -164,14 +164,16 @@ class MediaUploadNotifier extends StateNotifier<MediaUploadState> {
     final toAdd = files.take(allowed).toList();
 
     // Add all as "pending" immediately so the UI shows them
-    final newItems = toAdd.map(
-      (f) => MediaUploadItem(
-        id: _uuid(),
-        localPath: f.path,
-        isVideo: false,
-        status: MediaUploadStatus.pending,
-      ),
-    );
+    final newItems = toAdd
+        .map(
+          (f) => MediaUploadItem(
+            id: _uuid(),
+            localPath: f.path,
+            isVideo: false,
+            status: MediaUploadStatus.pending,
+          ),
+        )
+        .toList();
     state = state.copyWith(
       items: [...state.items, ...newItems],
       isProcessing: true,
