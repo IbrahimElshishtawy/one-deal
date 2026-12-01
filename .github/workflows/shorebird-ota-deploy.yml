@@ -89,7 +89,9 @@ jobs:
           ref: ${{ inputs.commit_sha }}
 
       - name: Setup Shorebird CLI
-        uses: shorebird-tech/setup-shorebird@v1
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
 
       - name: Notify backend (BUILDING / ROLLING_BACK)
         shell: bash

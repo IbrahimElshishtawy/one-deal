@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:market_space/app/app_localization.dart';
+import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -64,6 +65,7 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
   DateTime? _selectedDate;
   String? _selectedTime;
   late BookingType _selectedType;
+  String? _inlineError;
 
   static const List<String> _timeSlots = [
     '10:00 AM',
@@ -77,6 +79,8 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
   void initState() {
     super.initState();
     _selectedType = widget.defaultType;
+    _selectedDate = DateTime.now().add(const Duration(days: 1));
+    _selectedTime = '12:00 PM';
   }
 
   @override
@@ -221,6 +225,32 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                     border: const OutlineInputBorder(borderRadius: AppRadii.md),
                   ),
                 ),
+                if (_inlineError != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.error.withValues(alpha: 0.12),
+                      borderRadius: AppRadii.md,
+                      border: Border.all(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.error.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      _inlineError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.lg),
                 SizedBox(
                   width: double.infinity,
@@ -229,24 +259,19 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                     isLoading: bookingsState.isMutating,
                     onPressed: bookingsState.isBackendSupported
                         ? () async {
+                            setState(() => _inlineError = null);
                             if (!_formKey.currentState!.validate()) return;
                             if (_selectedDate == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
+                              setState(
+                                () => _inlineError =
                                     l10n.bookingsValidationDateRequired,
-                                  ),
-                                ),
                               );
                               return;
                             }
                             if (_selectedTime == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
+                              setState(
+                                () => _inlineError =
                                     l10n.bookingsValidationTimeRequired,
-                                  ),
-                                ),
                               );
                               return;
                             }
@@ -267,8 +292,32 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                                         : _notesController.text.trim(),
                                   ),
                                 );
-                            if (ok && context.mounted) {
+                            if (!context.mounted) return;
+                            if (ok) {
                               Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    locale == 'ar'
+                                        ? 'تم إرسال طلبك بنجاح'
+                                        : 'Your request has been submitted successfully',
+                                  ),
+                                ),
+                              );
+                            } else {
+                              final err = ref
+                                  .read(bookingsProvider)
+                                  .mutationError;
+                              setState(() {
+                                _inlineError = err != null
+                                    ? ErrorPresenter.present(
+                                        err,
+                                        isArabic: locale == 'ar',
+                                      ).message
+                                    : (locale == 'ar'
+                                          ? 'تعذر إرسال الطلب. تأكد من اختيار موعد في المستقبل وحاول مرة أخرى.'
+                                          : 'Could not submit request. Please pick a future slot and try again.');
+                              });
                             }
                           }
                         : null,

@@ -34,7 +34,7 @@ shorebird init
 - `OTA_CICD_WEBHOOK_SECRET`: Strong random secret (>= 32 chars) used to sign/verify CI/CD callbacks.
 
 ### GitHub Actions Secrets
-- `SHOREBIRD_TOKEN`: Generated via `shorebird login:ci` (never store in client code or `shorebird.yaml`).
+- `SHOREBIRD_TOKEN`: Service Account API Key created in Shorebird Console (`https://console.shorebird.dev` -> Service Accounts / API Keys; never store in client code or `shorebird.yaml`).
 - `OTA_CICD_WEBHOOK_SECRET`: Must match the backend `OTA_CICD_WEBHOOK_SECRET`.
 - `OTA_BACKEND_CALLBACK_URL`: Public HTTPS URL of the backend callback endpoint (`https://<api-domain>/api/v1/ota/cicd/callback`).
 
