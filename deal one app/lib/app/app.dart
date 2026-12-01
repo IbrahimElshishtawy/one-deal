@@ -13,6 +13,7 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_theme_data.dart';
 import 'package:market_space/core/ota/ota_restart_banner.dart';
 import 'package:market_space/core/ota/ota_update_controller.dart';
+import 'package:market_space/core/remote_config/remote_config_controller.dart';
 import 'package:market_space/core/update/app_update_controller.dart';
 import 'package:market_space/core/update/mandatory_update_screen.dart';
 import 'package:market_space/core/update/update_dialog.dart';
@@ -63,8 +64,14 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
       tokenProvider: ref.read(tokenProvider),
       isAuthenticatedProvider: () => ref.read(sessionProvider).isAuthenticated,
     );
-    _sessionSubscription = ref.listenManual(sessionProvider, (_, _) {
+    _sessionSubscription = ref.listenManual(sessionProvider, (_, next) {
       _refreshNotifier.notify();
+      unawaited(
+        ref.read(remoteConfigControllerProvider.notifier).refresh(
+          force: true,
+          accountType: next.isAuthenticated ? 'buyer' : 'guest',
+        ),
+      );
     });
     _updateSubscription = ref.listenManual(appUpdateControllerProvider, (
       _,
@@ -87,6 +94,9 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
     Future<void>.microtask(() async {
       unawaited(
         ref.read(otaUpdateControllerProvider.notifier).checkForOtaUpdate(),
+      );
+      unawaited(
+        ref.read(remoteConfigControllerProvider.notifier).refresh(force: true),
       );
       await ref.read(appUpdateControllerProvider.notifier).checkForUpdates();
       if (!mounted) return;
@@ -129,6 +139,9 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(appUpdateControllerProvider.notifier).onAppResumed();
+      unawaited(
+        ref.read(remoteConfigControllerProvider.notifier).refresh(),
+      );
       unawaited(
         ref.read(otaUpdateControllerProvider.notifier).checkForOtaUpdate(),
       );

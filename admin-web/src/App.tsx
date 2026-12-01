@@ -27,6 +27,13 @@ import { FeatureFlagsPage } from './features/feature-flags/FeatureFlagsPage';
 import { PlatformSettingsPage } from './features/settings/PlatformSettingsPage';
 import { AppUpdatesPage } from './features/app-updates/AppUpdatesPage';
 import { OtaUpdatesPage } from './features/ota-updates/OtaUpdatesPage';
+import { MobileAppControlPage } from './features/mobile-config/MobileAppControlPage';
+import { NavigationManagementPage } from './features/mobile-config/NavigationManagementPage';
+import { AdPlacementsPage } from './features/ad-placements/AdPlacementsPage';
+import { CustomerSupportPage } from './features/support-ops/CustomerSupportPage';
+import { CallCenterPage } from './features/support-ops/CallCenterPage';
+import { LiveChatPage } from './features/support-ops/LiveChatPage';
+import { KnowledgeBasePage } from './features/support-ops/KnowledgeBasePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -71,6 +78,22 @@ function ProtectedRoutes() {
           }
         />
         <Route
+          path="/mobile-app"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <MobileAppControlPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/navigation"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <NavigationManagementPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
           path="/users"
           element={
             <PagePermissionGuard permission="users.read">
@@ -83,6 +106,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="listings.read">
               <ListingsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/ad-placements"
+          element={
+            <PagePermissionGuard permission="ad_placements.read">
+              <AdPlacementsPage />
             </PagePermissionGuard>
           }
         />
@@ -115,6 +146,38 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="messaging.complaints.read">
               <MessagingOversightPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/call-center"
+          element={
+            <PagePermissionGuard permission="call_center.read">
+              <CallCenterPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/support-tickets"
+          element={
+            <PagePermissionGuard permission="support.tickets.read">
+              <CustomerSupportPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/live-chat"
+          element={
+            <PagePermissionGuard permission="live_chat.read">
+              <LiveChatPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/knowledge-base"
+          element={
+            <PagePermissionGuard permission="knowledge_base.read">
+              <KnowledgeBasePage />
             </PagePermissionGuard>
           }
         />

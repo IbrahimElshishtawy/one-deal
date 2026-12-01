@@ -5,17 +5,23 @@ import {
   Activity,
   BarChart3,
   Bell,
+  BookOpen,
   ChevronDown,
   FileText,
   Flag,
   FolderTree,
   Globe,
+  Headphones,
   LayoutDashboard,
   Lock,
   LogOut,
+  Megaphone,
   Menu,
+  MessageCircle,
   MessageSquareWarning,
   Moon,
+  Navigation,
+  PhoneCall,
   Search,
   Settings,
   Shield,
@@ -39,6 +45,12 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   permission?: string;
+}
+
+interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
 }
 
 export function AppShell() {
@@ -71,127 +83,225 @@ export function AppShell() {
     alertsQuery.data?.kpis.moderation.pendingVerifications ?? 0;
   const totalAlerts = pendingListings + openReports + pendingVerifications;
 
-  const navItems: NavItem[] = useMemo(
+  const navGroups: NavGroup[] = useMemo(
     () => [
       {
-        to: '/',
-        label: t.nav.overview,
-        icon: <LayoutDashboard className="h-4 w-4" />,
-        permission: 'analytics.read',
+        id: 'overview',
+        label: t.navGroups.overview,
+        items: [
+          {
+            to: '/',
+            label: t.nav.overview,
+            icon: <LayoutDashboard className="h-4 w-4" />,
+            permission: 'analytics.read',
+          },
+        ],
       },
       {
-        to: '/users',
-        label: t.nav.users,
-        icon: <Users className="h-4 w-4" />,
-        permission: 'users.read',
+        id: 'mobileControl',
+        label: t.navGroups.mobileControl,
+        items: [
+          {
+            to: '/mobile-app',
+            label: t.nav.mobileApp,
+            icon: <Smartphone className="h-4 w-4" />,
+            permission: 'mobile_config.read',
+          },
+          {
+            to: '/navigation',
+            label: t.nav.navigation,
+            icon: <Navigation className="h-4 w-4" />,
+            permission: 'mobile_config.read',
+          },
+          {
+            to: '/feature-flags',
+            label: t.nav.featureFlags,
+            icon: <Flag className="h-4 w-4" />,
+            permission: 'feature_flags.read',
+          },
+          {
+            to: '/app-updates',
+            label: t.nav.appUpdates,
+            icon: <Smartphone className="h-4 w-4" />,
+            permission: 'settings.read',
+          },
+          {
+            to: '/ota-updates',
+            label: t.nav.otaUpdates,
+            icon: <Zap className="h-4 w-4" />,
+            permission: 'settings.read',
+          },
+        ],
       },
       {
-        to: '/listings',
-        label: t.nav.listings,
-        icon: <ShoppingBag className="h-4 w-4" />,
-        permission: 'listings.read',
+        id: 'marketplace',
+        label: t.navGroups.marketplace,
+        items: [
+          {
+            to: '/listings',
+            label: t.nav.listings,
+            icon: <ShoppingBag className="h-4 w-4" />,
+            permission: 'listings.read',
+          },
+          {
+            to: '/ad-placements',
+            label: t.nav.adPlacements,
+            icon: <Megaphone className="h-4 w-4" />,
+            permission: 'ad_placements.read',
+          },
+          {
+            to: '/cms',
+            label: t.nav.cms,
+            icon: <FileText className="h-4 w-4" />,
+            permission: 'cms.read',
+          },
+          {
+            to: '/categories',
+            label: t.nav.categories,
+            icon: <FolderTree className="h-4 w-4" />,
+            permission: 'categories.read',
+          },
+          {
+            to: '/reports',
+            label: t.nav.reports,
+            icon: <Flag className="h-4 w-4" />,
+            permission: 'reports.read',
+          },
+        ],
       },
       {
-        to: '/categories',
-        label: t.nav.categories,
-        icon: <FolderTree className="h-4 w-4" />,
-        permission: 'categories.read',
+        id: 'usersSellers',
+        label: t.navGroups.usersSellers,
+        items: [
+          {
+            to: '/users',
+            label: t.nav.users,
+            icon: <Users className="h-4 w-4" />,
+            permission: 'users.read',
+          },
+          {
+            to: '/verification',
+            label: t.nav.verification,
+            icon: <ShieldCheck className="h-4 w-4" />,
+            permission: 'verification.read',
+          },
+        ],
       },
       {
-        to: '/reports',
-        label: t.nav.reports,
-        icon: <Flag className="h-4 w-4" />,
-        permission: 'reports.read',
+        id: 'engagement',
+        label: t.navGroups.engagement,
+        items: [
+          {
+            to: '/notifications',
+            label: t.nav.notifications,
+            icon: <Bell className="h-4 w-4" />,
+            permission: 'notifications.read',
+          },
+          {
+            to: '/messaging',
+            label: t.nav.messaging,
+            icon: <MessageSquareWarning className="h-4 w-4" />,
+            permission: 'messaging.complaints.read',
+          },
+        ],
       },
       {
-        to: '/verification',
-        label: t.nav.verification,
-        icon: <ShieldCheck className="h-4 w-4" />,
-        permission: 'verification.read',
+        id: 'supportOps',
+        label: t.navGroups.supportOps,
+        items: [
+          {
+            to: '/call-center',
+            label: t.nav.callCenter,
+            icon: <PhoneCall className="h-4 w-4" />,
+            permission: 'call_center.read',
+          },
+          {
+            to: '/support-tickets',
+            label: t.nav.supportTickets,
+            icon: <Headphones className="h-4 w-4" />,
+            permission: 'support.tickets.read',
+          },
+          {
+            to: '/live-chat',
+            label: t.nav.liveChat,
+            icon: <MessageCircle className="h-4 w-4" />,
+            permission: 'live_chat.read',
+          },
+          {
+            to: '/knowledge-base',
+            label: t.nav.knowledgeBase,
+            icon: <BookOpen className="h-4 w-4" />,
+            permission: 'knowledge_base.read',
+          },
+        ],
       },
       {
-        to: '/messaging',
-        label: t.nav.messaging,
-        icon: <MessageSquareWarning className="h-4 w-4" />,
-        permission: 'messaging.complaints.read',
-      },
-      {
-        to: '/notifications',
-        label: t.nav.notifications,
-        icon: <Bell className="h-4 w-4" />,
-        permission: 'notifications.read',
-      },
-      {
-        to: '/cms',
-        label: t.nav.cms,
-        icon: <FileText className="h-4 w-4" />,
-        permission: 'cms.read',
-      },
-      {
-        to: '/analytics',
-        label: t.nav.analytics,
-        icon: <BarChart3 className="h-4 w-4" />,
-        permission: 'analytics.read',
-      },
-      {
-        to: '/admins',
-        label: t.nav.admins,
-        icon: <UserCog className="h-4 w-4" />,
-        permission: 'admins.read',
-      },
-      {
-        to: '/roles',
-        label: t.nav.roles,
-        icon: <Shield className="h-4 w-4" />,
-        permission: 'roles.read',
-      },
-      {
-        to: '/audit-logs',
-        label: t.nav.auditLogs,
-        icon: <Lock className="h-4 w-4" />,
-        permission: 'audit_logs.read',
-      },
-      {
-        to: '/system-health',
-        label: t.nav.systemHealth,
-        icon: <Activity className="h-4 w-4" />,
-        permission: 'system_health.read',
-      },
-      {
-        to: '/feature-flags',
-        label: t.nav.featureFlags,
-        icon: <Flag className="h-4 w-4" />,
-        permission: 'feature_flags.read',
-      },
-      {
-        to: '/ota-updates',
-        label: t.nav.otaUpdates,
-        icon: <Zap className="h-4 w-4" />,
-        permission: 'settings.read',
-      },
-      {
-        to: '/app-updates',
-        label: t.nav.appUpdates,
-        icon: <Smartphone className="h-4 w-4" />,
-        permission: 'settings.read',
-      },
-      {
-        to: '/settings',
-        label: t.nav.settings,
-        icon: <Settings className="h-4 w-4" />,
-        permission: 'settings.read',
-      },
-      {
-        to: '/security',
-        label: t.nav.security,
-        icon: <Lock className="h-4 w-4" />,
+        id: 'governance',
+        label: t.navGroups.governance,
+        items: [
+          {
+            to: '/analytics',
+            label: t.nav.analytics,
+            icon: <BarChart3 className="h-4 w-4" />,
+            permission: 'analytics.read',
+          },
+          {
+            to: '/admins',
+            label: t.nav.admins,
+            icon: <UserCog className="h-4 w-4" />,
+            permission: 'admins.read',
+          },
+          {
+            to: '/roles',
+            label: t.nav.roles,
+            icon: <Shield className="h-4 w-4" />,
+            permission: 'roles.read',
+          },
+          {
+            to: '/audit-logs',
+            label: t.nav.auditLogs,
+            icon: <Lock className="h-4 w-4" />,
+            permission: 'audit_logs.read',
+          },
+          {
+            to: '/system-health',
+            label: t.nav.systemHealth,
+            icon: <Activity className="h-4 w-4" />,
+            permission: 'system_health.read',
+          },
+          {
+            to: '/settings',
+            label: t.nav.settings,
+            icon: <Settings className="h-4 w-4" />,
+            permission: 'settings.read',
+          },
+          {
+            to: '/security',
+            label: t.nav.security,
+            icon: <Lock className="h-4 w-4" />,
+          },
+        ],
       },
     ],
     [t],
   );
 
-  const visibleNav = navItems.filter(
-    (item) => !item.permission || hasPermission(item.permission),
+  const visibleGroups = useMemo(
+    () =>
+      navGroups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter(
+            (item) => !item.permission || hasPermission(item.permission),
+          ),
+        }))
+        .filter((group) => group.items.length > 0),
+    [navGroups, hasPermission],
+  );
+
+  const visibleNav = useMemo(
+    () => visibleGroups.flatMap((g) => g.items),
+    [visibleGroups],
   );
 
   const currentNav = visibleNav.find((n) =>
@@ -249,24 +359,31 @@ export function AppShell() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {visibleNav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`
-              }
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </NavLink>
+        <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+          {visibleGroups.map((group) => (
+            <div key={group.id} className="space-y-1">
+              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                {group.label}
+              </p>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  onClick={() => setSidebarOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                      isActive
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`
+                  }
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
 

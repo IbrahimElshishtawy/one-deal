@@ -239,4 +239,16 @@ class ApiEndpoints {
   static const String adminStaffRoles = '/admin/staff/roles';
   static const String adminStaff = '/admin/staff';
   static String adminStaffById(String id) => '/admin/staff/$id';
+
+  // Centralized Mobile Remote Config, Ad Placements, KB & Support Live Chat
+  static const String appConfig = '/app-config';
+  static String adPlacementSlot(String slotKey) => '/ad-placements/$slotKey';
+  static String promotionalAdImpression(String id) =>
+      '/ad-placements/promotional/$id/impression';
+  static String promotionalAdClick(String id) =>
+      '/ad-placements/promotional/$id/click';
+  static const String knowledgeBase = '/knowledge-base';
+  static const String supportChatSession = '/support-chat/session';
+  static String supportChatMessages(String sessionId) =>
+      '/support-chat/session/$sessionId/messages';
 }

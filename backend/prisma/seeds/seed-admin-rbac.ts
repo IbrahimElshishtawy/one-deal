@@ -113,6 +113,34 @@ async function seedAdminRbac() {
         department: 'Information Security',
         jobTitle: 'Security & Compliance Auditor',
       },
+      {
+        email: 'ads.manager@dealone.eg',
+        fullName: 'Advertisement Manager',
+        roleName: 'advertisement_manager',
+        department: 'Marketplace Growth',
+        jobTitle: 'Head of Advertisements',
+      },
+      {
+        email: 'seller.manager@dealone.eg',
+        fullName: 'Seller Manager',
+        roleName: 'seller_manager',
+        department: 'Seller Operations',
+        jobTitle: 'Seller Operations Manager',
+      },
+      {
+        email: 'callcenter@dealone.eg',
+        fullName: 'Call Center Agent',
+        roleName: 'call_center_agent',
+        department: 'Call Center',
+        jobTitle: 'Call Center Specialist',
+      },
+      {
+        email: 'techsupport@dealone.eg',
+        fullName: 'Technical Support Agent',
+        roleName: 'technical_support_agent',
+        department: 'Technical Support',
+        jobTitle: 'Technical Support Engineer',
+      },
     ];
 
     const devPasswordHash = await argon2.hash('AdminStaff!2026');

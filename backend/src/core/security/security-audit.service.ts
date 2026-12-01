@@ -19,6 +19,9 @@ export interface AuditEventPayload {
   ipAddress?: string;
   userAgent?: string;
   correlationId?: string;
+  reason?: string;
+  oldValue?: unknown;
+  newValue?: unknown;
   metadata?: Record<string, unknown>;
 }
 
@@ -123,10 +126,20 @@ export class SecurityAuditService implements OnModuleInit, OnModuleDestroy {
       ipAddress,
       userAgent,
       correlationId,
+      reason,
+      oldValue,
+      newValue,
       metadata = {},
     } = event;
 
-    const sanitizedMetadata = this.sanitizeMetadata(metadata);
+    const mergedMetadata: Record<string, unknown> = {
+      ...metadata,
+      ...(reason !== undefined ? { reason } : {}),
+      ...(oldValue !== undefined ? { oldValue } : {}),
+      ...(newValue !== undefined ? { newValue } : {}),
+    };
+
+    const sanitizedMetadata = this.sanitizeMetadata(mergedMetadata);
     if (correlationId) {
       sanitizedMetadata.correlationId = correlationId;
     }

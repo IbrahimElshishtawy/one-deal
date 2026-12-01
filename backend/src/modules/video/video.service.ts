@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../core/database/prisma.service';
 import { RedisService } from '../../core/redis/redis.service';
+import { MobileConfigService } from '../mobile-config/mobile-config.service';
 
 @Injectable()
 export class VideoService {
@@ -25,6 +26,7 @@ export class VideoService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly mobileConfig?: MobileConfigService,
   ) {
     this.streamApiToken = this.configService.get<string>(
       'CLOUDFLARE_STREAM_API_TOKEN',
@@ -58,6 +60,11 @@ export class VideoService {
    * Requests a direct-creator upload URL from Cloudflare Stream with strict 30s max duration limit.
    */
   async requestDirectUploadToken(userId: string) {
+    await this.mobileConfig?.assertFeatureAllowed({
+      emergencySwitch: 'disableVideoUpload',
+      featureFlagKey: 'video_upload_enabled',
+      userId,
+    });
     if (this.hasRealStreamCredentials()) {
       const endpoint = `https://api.cloudflare.com/client/v4/accounts/${this.streamAccountId}/stream/direct_upload`;
       const response = await fetch(endpoint, {

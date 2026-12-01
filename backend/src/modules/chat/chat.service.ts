@@ -10,6 +10,7 @@ import {
 import { Observable, Subject, Subscription } from 'rxjs';
 import { PrismaService } from '../../core/database/prisma.service';
 import { RedisService } from '../../core/redis/redis.service';
+import { MobileConfigService } from '../mobile-config/mobile-config.service';
 
 @Injectable()
 export class ChatService {
@@ -19,12 +20,18 @@ export class ChatService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly mobileConfig?: MobileConfigService,
   ) {}
 
   /**
    * Starts or returns an existing conversation bound to (listing, buyer, seller).
    */
   async getOrCreateConversation(listingId: string, buyerUserId: string) {
+    await this.mobileConfig?.assertFeatureAllowed({
+      emergencySwitch: 'disableChat',
+      featureFlagKey: 'chat_enabled',
+      userId: buyerUserId,
+    });
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
       include: { account: true },

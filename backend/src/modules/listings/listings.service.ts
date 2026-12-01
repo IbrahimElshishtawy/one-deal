@@ -24,6 +24,7 @@ import {
 } from '../../core/utils/media-url.util';
 import { formatPublicSellerVerification } from '../accounts/verification-tier.helper';
 import { SellerCategoryPermissionsService } from '../accounts/services/seller-category-permissions.service';
+import { MobileConfigService } from '../mobile-config/mobile-config.service';
 import { normalizeArabicText } from '../search/arabic-normalizer';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
@@ -46,6 +47,8 @@ export class ListingsService {
     private readonly securityAudit: SecurityAuditService,
     @Optional()
     private readonly sellerCategoryPermissions?: SellerCategoryPermissionsService,
+    @Optional()
+    private readonly mobileConfig?: MobileConfigService,
   ) {
     this.publicCdnDomain = this.configService.get<string>(
       'R2_PUBLIC_DOMAIN',
@@ -59,6 +62,11 @@ export class ListingsService {
    * ownership-isolated media, and mandatory administrator moderation.
    */
   async createListing(userId: string, dto: CreateListingDto) {
+    await this.mobileConfig?.assertFeatureAllowed({
+      emergencySwitch: 'disableListingCreation',
+      featureFlagKey: 'listing_creation_enabled',
+      userId,
+    });
     const saveAsDraft = dto.saveAsDraft === true;
     const mediaKeys = dto.mediaKeys ?? [];
 

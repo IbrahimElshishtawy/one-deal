@@ -38,6 +38,9 @@ import { SupportModule } from './modules/support/support.module';
 import { AppUpdateModule } from './modules/app-update/app-update.module';
 import { OtaUpdatesModule } from './modules/ota-updates/ota-updates.module';
 import { PurchaseRequestsModule } from './modules/purchase-requests/purchase-requests.module';
+import { MobileConfigModule } from './modules/mobile-config/mobile-config.module';
+import { AdPlacementsModule } from './modules/ad-placements/ad-placements.module';
+import { EnterpriseOpsModule } from './modules/enterprise-ops/enterprise-ops.module';
 
 import { RedisModule } from './core/redis/redis.module';
 import { MetricsModule } from './core/metrics/metrics.module';
@@ -87,6 +90,9 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     AppUpdateModule,
     OtaUpdatesModule,
     PurchaseRequestsModule,
+    MobileConfigModule,
+    AdPlacementsModule,
+    EnterpriseOpsModule,
     ...(isPaymentsEnabled ? [PaymentsModule] : []),
   ],
   controllers: [HealthController],

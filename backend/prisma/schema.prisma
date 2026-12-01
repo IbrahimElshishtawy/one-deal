@@ -627,6 +627,8 @@ model Listing {
   isDemo               Boolean                                 @default(false) @map("is_demo")
   searchNormalizedText String?                                 @map("search_normalized_text") @db.Text
   promotedUntil        DateTime?                               @map("promoted_until") @db.Timestamptz
+  isPinned             Boolean                                 @default(false) @map("is_pinned")
+  priorityScore        Int                                     @default(0) @map("priority_score")
   approvedAt           DateTime?                               @map("approved_at") @db.Timestamptz
   refreshedAt          DateTime                                @default(now()) @map("refreshed_at") @db.Timestamptz
   expiresAt            DateTime                                @map("expires_at") @db.Timestamptz
@@ -1711,8 +1713,12 @@ model SupportTicket {
   actualBehavior        String?  @map("actual_behavior") @db.Text
   deviceInfo            Json?    @map("device_info")
   attachments           Json     @default("[]")
-  status                String   @default("OPEN") @db.VarChar(20) // OPEN, IN_PROGRESS, RESOLVED, CLOSED
-  statusHistory         Json     @default("[]") @map("status_history")
+  status                String    @default("OPEN") @db.VarChar(20) // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  priority              String    @default("medium") @db.VarChar(20)
+  assignedStaffId       String?   @map("assigned_staff_id") @db.Uuid
+  resolvedAt            DateTime? @map("resolved_at") @db.Timestamptz
+  closedAt              DateTime? @map("closed_at") @db.Timestamptz
+  statusHistory         Json      @default("[]") @map("status_history")
   responses             Json     @default("[]") @map("responses")
   adminNotes            String?  @map("admin_notes") @db.Text
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
@@ -1876,4 +1882,262 @@ model PurchaseRequest {
   @@index([buyerUserId, createdAt(sort: Desc)], name: "idx_purchase_requests_buyer_created")
   @@index([sellerAccountId, status, createdAt(sort: Desc)], name: "idx_purchase_requests_seller_status")
   @@map("purchase_requests")
+}
+
+// -------------------------------------------------------------
+// MODULE 21: CENTRALIZED MOBILE APP REMOTE CONFIG & NAVIGATION
+// -------------------------------------------------------------
+
+enum AppConfigStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+  ROLLED_BACK
+}
+
+model AppConfigSnapshot {
+  id                 String          @id @default(uuid()) @db.Uuid
+  version            Int             @unique
+  status             AppConfigStatus @default(DRAFT)
+  environment        String          @default("production") @db.VarChar(32)
+  minAppVersion      String          @default("1.0.0") @map("min_app_version") @db.VarChar(32)
+  maxAppVersion      String?         @map("max_app_version") @db.VarChar(32)
+  etag               String          @db.VarChar(64)
+  changeNote         String?         @map("change_note") @db.VarChar(500)
+  navigationConfig   Json            @default("{}") @map("navigation_config") @db.JsonB
+  screenLayouts      Json            @default("{}") @map("screen_layouts") @db.JsonB
+  pagesConfig        Json            @default("{}") @map("pages_config") @db.JsonB
+  homeConfig         Json            @default("{}") @map("home_config") @db.JsonB
+  themeTokens        Json            @default("{}") @map("theme_tokens") @db.JsonB
+  textsConfig        Json            @default("{}") @map("texts_config") @db.JsonB
+  mediaLimits        Json            @default("{}") @map("media_limits") @db.JsonB
+  emergencySwitches  Json            @default("{}") @map("emergency_switches") @db.JsonB
+  createdByStaffId   String?         @map("created_by_staff_id") @db.Uuid
+  publishedByStaffId String?         @map("published_by_staff_id") @db.Uuid
+  publishedAt        DateTime?       @map("published_at") @db.Timestamptz
+  rolledBackFromId   String?         @map("rolled_back_from_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, environment], name: "idx_app_config_status_env")
+  @@index([version(sort: Desc)], name: "idx_app_config_version")
+  @@map("app_config_snapshots")
+}
+
+// -------------------------------------------------------------
+// MODULE 22: ADVERTISEMENT PLACEMENTS, PROMOTIONAL ADS & RANKING
+// -------------------------------------------------------------
+
+enum AdPlacementMode {
+  ORGANIC
+  PROMOTED
+  MIXED
+}
+
+enum PromotionalAdStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+model AdPlacement {
+  id                  String          @id @default(uuid()) @db.Uuid
+  slotKey             String          @unique @map("slot_key") @db.VarChar(80)
+  nameAr              String          @map("name_ar") @db.VarChar(150)
+  nameEn              String          @map("name_en") @db.VarChar(150)
+  screenKey           String          @map("screen_key") @db.VarChar(80)
+  isActive            Boolean         @default(true) @map("is_active")
+  mode                AdPlacementMode @default(MIXED)
+  allowOrganic        Boolean         @default(true) @map("allow_organic")
+  allowPromoted       Boolean         @default(true) @map("allow_promoted")
+  prioritizeFeatured  Boolean         @default(true) @map("prioritize_featured")
+  allowedCategories   String[]        @default([]) @map("allowed_categories")
+  maxItems            Int             @default(6) @map("max_items")
+  sortOrder           Int             @default(0) @map("sort_order")
+  sortMethod          String          @default("RANKED") @map("sort_method") @db.VarChar(40)
+  targetAudience      String          @default("all") @map("target_audience") @db.VarChar(40)
+  startsAt            DateTime?       @map("starts_at") @db.Timestamptz
+  endsAt              DateTime?       @map("ends_at") @db.Timestamptz
+  maxImpressions      Int?            @map("max_impressions")
+  frequencyCapPerUser Int?            @map("frequency_cap_per_user")
+  targetingRules      Json            @default("{}") @map("targeting_rules") @db.JsonB
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  promotionalAds PromotionalAd[]
+
+  @@index([screenKey, isActive, sortOrder], name: "idx_ad_placements_screen")
+  @@map("ad_placements")
+}
+
+model PromotionalAd {
+  id                String              @id @default(uuid()) @db.Uuid
+  placementId       String              @map("placement_id") @db.Uuid
+  titleAr           String              @map("title_ar") @db.VarChar(200)
+  titleEn           String              @map("title_en") @db.VarChar(200)
+  subtitleAr        String?             @map("subtitle_ar") @db.VarChar(400)
+  subtitleEn        String?             @map("subtitle_en") @db.VarChar(400)
+  imageUrl          String?             @map("image_url") @db.VarChar(500)
+  actionUrl         String?             @map("action_url") @db.VarChar(500)
+  targetSectionSlug String?             @map("target_section_slug") @db.VarChar(80)
+  targetAudience    String              @default("all") @map("target_audience") @db.VarChar(40)
+  priority          Int                 @default(0)
+  status            PromotionalAdStatus @default(DRAFT)
+  startsAt          DateTime?           @map("starts_at") @db.Timestamptz
+  endsAt            DateTime?           @map("ends_at") @db.Timestamptz
+  maxImpressions    Int?                @map("max_impressions")
+  impressionsCount  Int                 @default(0) @map("impressions_count")
+  clicksCount       Int                 @default(0) @map("clicks_count")
+  createdByStaffId  String?             @map("created_by_staff_id") @db.Uuid
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  placement AdPlacement @relation(fields: [placementId], references: [id], onDelete: Cascade)
+
+  @@index([placementId, status, priority(sort: Desc)], name: "idx_promotional_ads_placement_status")
+  @@map("promotional_ads")
+}
+
+model AdRankingRule {
+  id                     String   @id @default(uuid()) @db.Uuid
+  name                   String   @unique @db.VarChar(80)
+  isActive               Boolean  @default(true) @map("is_active")
+  pinnedWeight           Int      @default(100) @map("pinned_weight")
+  featuredWeight         Int      @default(60) @map("featured_weight")
+  recencyWeight          Int      @default(40) @map("recency_weight")
+  priorityWeight         Int      @default(30) @map("priority_weight")
+  categoryAffinityWeight Int      @default(20) @map("category_affinity_weight")
+  geoProximityWeight     Int      @default(25) @map("geo_proximity_weight")
+  userActivityWeight     Int      @default(15) @map("user_activity_weight")
+  updatedByStaffId       String?  @map("updated_by_staff_id") @db.Uuid
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("ad_ranking_rules")
+}
+
+// -------------------------------------------------------------
+// MODULE 23: NOTIFICATION TEMPLATES, ENTERPRISE SUPPORT, CALL CENTER, LIVE CHAT & KB
+// -------------------------------------------------------------
+
+model NotificationTemplate {
+  id                String   @id @default(uuid()) @db.Uuid
+  key               String   @unique @db.VarChar(80)
+  type              String   @db.VarChar(50)
+  titleAr           String   @map("title_ar") @db.VarChar(200)
+  titleEn           String   @map("title_en") @db.VarChar(200)
+  bodyAr            String   @map("body_ar") @db.Text
+  bodyEn            String   @map("body_en") @db.Text
+  defaultActionUrl  String?  @map("default_action_url") @db.VarChar(300)
+  isMandatorySystem Boolean  @default(false) @map("is_mandatory_system")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("notification_templates")
+}
+
+model SupportSlaPolicy {
+  id                   String   @id @default(uuid()) @db.Uuid
+  priority             String   @unique @db.VarChar(20)
+  firstResponseMinutes Int      @map("first_response_minutes")
+  resolutionMinutes    Int      @map("resolution_minutes")
+  escalationMinutes    Int      @map("escalation_minutes")
+  isActive             Boolean  @default(true) @map("is_active")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("support_sla_policies")
+}
+
+model CallCenterLog {
+  id              String    @id @default(uuid()) @db.Uuid
+  ticketId        String?   @map("ticket_id") @db.Uuid
+  userId          String?   @map("user_id") @db.Uuid
+  staffId         String    @map("staff_id") @db.Uuid
+  customerPhone   String?   @map("customer_phone") @db.VarChar(32)
+  channel         String    @default("PHONE") @db.VarChar(30)
+  outcome         String    @db.VarChar(40)
+  notes           String?   @db.Text
+  callbackAt      DateTime? @map("callback_at") @db.Timestamptz
+  callbackDone    Boolean   @default(false) @map("callback_done")
+  startedAt       DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  endedAt         DateTime? @map("ended_at") @db.Timestamptz
+  durationSeconds Int?      @map("duration_seconds")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([staffId, createdAt(sort: Desc)], name: "idx_call_center_staff_created")
+  @@index([callbackDone, callbackAt], name: "idx_call_center_callbacks")
+  @@map("call_center_logs")
+}
+
+model SupportChatSession {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  assignedStaffId String?   @map("assigned_staff_id") @db.Uuid
+  status          String    @default("WAITING") @db.VarChar(30)
+  subject         String?   @db.VarChar(200)
+  linkedTicketId  String?   @map("linked_ticket_id") @db.Uuid
+  firstResponseAt DateTime? @map("first_response_at") @db.Timestamptz
+  closedAt        DateTime? @map("closed_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  messages SupportChatMessage[]
+
+  @@index([status, updatedAt(sort: Desc)], name: "idx_support_chat_status")
+  @@index([assignedStaffId, status], name: "idx_support_chat_staff")
+  @@map("support_chat_sessions")
+}
+
+model SupportChatMessage {
+  id             String   @id @default(uuid()) @db.Uuid
+  sessionId      String   @map("session_id") @db.Uuid
+  senderType     String   @map("sender_type") @db.VarChar(20)
+  senderId       String   @map("sender_id") @db.Uuid
+  body           String   @db.Text
+  attachmentUrl  String?  @map("attachment_url") @db.VarChar(500)
+  isInternalNote Boolean  @default(false) @map("is_internal_note")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session SupportChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt], name: "idx_support_chat_messages_session")
+  @@map("support_chat_messages")
+}
+
+model CannedResponse {
+  id        String   @id @default(uuid()) @db.Uuid
+  shortcut  String   @unique @db.VarChar(40)
+  category  String   @default("general") @db.VarChar(50)
+  titleAr   String   @map("title_ar") @db.VarChar(150)
+  titleEn   String   @map("title_en") @db.VarChar(150)
+  bodyAr    String   @map("body_ar") @db.Text
+  bodyEn    String   @map("body_en") @db.Text
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("canned_responses")
+}
+
+model KnowledgeBaseArticle {
+  id           String   @id @default(uuid()) @db.Uuid
+  slug         String   @unique @db.VarChar(120)
+  category     String   @db.VarChar(50)
+  titleAr      String   @map("title_ar") @db.VarChar(250)
+  titleEn      String   @map("title_en") @db.VarChar(250)
+  bodyAr       String   @map("body_ar") @db.Text
+  bodyEn       String   @map("body_en") @db.Text
+  audience     String   @default("BOTH") @db.VarChar(30)
+  isPublished  Boolean  @default(true) @map("is_published")
+  sortOrder    Int      @default(0) @map("sort_order")
+  viewsCount   Int      @default(0) @map("views_count")
+  helpfulCount Int      @default(0) @map("helpful_count")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([category, audience, isPublished], name: "idx_kb_articles_cat_audience")
+  @@map("knowledge_base_articles")
 }
