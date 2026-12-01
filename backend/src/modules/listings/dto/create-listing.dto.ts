@@ -13,6 +13,7 @@ import {
   IsArray,
   IsBoolean,
   ArrayMaxSize,
+  Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
@@ -53,6 +54,13 @@ export class CreateListingDto {
   @IsNumber()
   @Min(0, { message: 'Price must be greater than or equal to 0' })
   price!: number;
+
+  @ApiPropertyOptional({ example: 1, default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1, { message: 'availableQuantity must be at least 1' })
+  @Max(100000)
+  availableQuantity?: number;
 
   @ApiPropertyOptional({
     enum: ListingCondition,

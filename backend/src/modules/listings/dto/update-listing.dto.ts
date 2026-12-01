@@ -3,7 +3,9 @@ import {
   MinLength,
   MaxLength,
   IsNumber,
+  IsInt,
   Min,
+  Max,
   IsEnum,
   IsOptional,
   IsObject,
@@ -35,6 +37,13 @@ export class UpdateListingDto {
   @IsNumber()
   @Min(0, { message: 'Price must be greater than or equal to 0' })
   price?: number;
+
+  @ApiPropertyOptional({ example: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(0, { message: 'availableQuantity cannot be negative' })
+  @Max(100000)
+  availableQuantity?: number;
 
   @ApiPropertyOptional({ enum: ListingCondition })
   @IsOptional()

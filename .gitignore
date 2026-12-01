@@ -48,9 +48,10 @@ out/
 .cache/
 *.tsbuildinfo
 
-# Test Coverage
+# Test Coverage & Local E2E Test Results
 coverage/
 .nyc_output/
+test-results/
 
 # OS / Editor
 .DS_Store

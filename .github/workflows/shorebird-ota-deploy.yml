@@ -1,0 +1,200 @@
+name: Shorebird OTA Deploy & Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch_id:
+        description: 'Backend OtaPatch UUID'
+        required: true
+        type: string
+      action:
+        description: 'Operation to perform (patch or rollback)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - rollback
+      platform:
+        description: 'Target platform (android or ios)'
+        required: true
+        type: choice
+        options:
+          - android
+          - ios
+      environment:
+        description: 'Target environment (production or staging)'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+      release_version:
+        description: 'Target Shorebird release version (MAJOR.MINOR.PATCH)'
+        required: true
+        type: string
+      build_number:
+        description: 'Target Shorebird release build number'
+        required: true
+        type: string
+      track:
+        description: 'Shorebird track (stable, staging, beta)'
+        required: false
+        default: 'stable'
+        type: string
+      commit_sha:
+        description: 'Exact approved Git commit SHA'
+        required: true
+        type: string
+      patch_number:
+        description: 'Patch number (required for rollback)'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: ota-${{ inputs.platform }}-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  shorebird-ota:
+    name: Shorebird ${{ inputs.action }} (${{ inputs.platform }} / ${{ inputs.environment }})
+    runs-on: ${{ inputs.platform == 'ios' && 'macos-latest' || 'ubuntu-latest' }}
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 25
+
+    steps:
+      - name: Validate branch & inputs
+        shell: bash
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            if [[ "${{ github.ref_name }}" != "main" && "${{ github.ref_name }}" != "master" && "${{ github.ref_name }}" != release/* ]]; then
+              echo "::error::Production OTA deployments are restricted to main, master, or release/* branches."
+              exit 1
+            fi
+          fi
+          if [ -z "${{ secrets.SHOREBIRD_TOKEN }}" ]; then
+            echo "::error::SHOREBIRD_TOKEN secret is missing."
+            exit 1
+          fi
+          if [ -z "${{ secrets.OTA_CICD_WEBHOOK_SECRET }}" ] || [ -z "${{ secrets.OTA_BACKEND_CALLBACK_URL }}" ]; then
+            echo "::error::OTA_CICD_WEBHOOK_SECRET or OTA_BACKEND_CALLBACK_URL secret is missing."
+            exit 1
+          fi
+
+      - name: Checkout exact approved commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit_sha }}
+
+      - name: Setup Shorebird CLI
+        uses: shorebird-tech/setup-shorebird@v1
+
+      - name: Notify backend (BUILDING / ROLLING_BACK)
+        shell: bash
+        env:
+          WEBHOOK_SECRET: ${{ secrets.OTA_CICD_WEBHOOK_SECRET }}
+          CALLBACK_URL: ${{ secrets.OTA_BACKEND_CALLBACK_URL }}
+        run: |
+          STATUS="BUILDING"
+          if [ "${{ inputs.action }}" = "rollback" ]; then
+            STATUS="ROLLING_BACK"
+          fi
+          PAYLOAD=$(jq -n \
+            --arg patchId "${{ inputs.patch_id }}" \
+            --arg action "${{ inputs.action }}" \
+            --arg status "$STATUS" \
+            --arg runId "${{ github.run_id }}" \
+            --arg runUrl "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{patchId:$patchId, action:$action, status:$status, cicdRunId:$runId, cicdWorkflowUrl:$runUrl}')
+          SIG=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')
+          curl -fsS -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-OTA-Signature: sha256=$SIG" \
+            -d "$PAYLOAD"
+
+      - name: Execute Shorebird CLI
+        id: shorebird_exec
+        working-directory: deal one app
+        shell: bash
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          set -o pipefail
+          LOG_FILE="/tmp/shorebird_ota.log"
+          RELEASE_VER="${{ inputs.release_version }}+${{ inputs.build_number }}"
+
+          if [ "${{ inputs.action }}" = "patch" ]; then
+            TRACK_FLAG=""
+            if [ "${{ inputs.track }}" != "stable" ]; then
+              TRACK_FLAG="--track=${{ inputs.track }}"
+            fi
+            shorebird patch "${{ inputs.platform }}" \
+              --release-version="$RELEASE_VER" \
+              $TRACK_FLAG \
+              --no-confirm 2>&1 | tee "$LOG_FILE"
+          else
+            if [ -z "${{ inputs.patch_number }}" ]; then
+              echo "::error::patch_number is required for rollback"
+              exit 1
+            fi
+            # Unpublish/rollback the patch in Shorebird
+            shorebird patches unpublish \
+              --release-version="$RELEASE_VER" \
+              --platforms="${{ inputs.platform }}" \
+              --patch-number="${{ inputs.patch_number }}" \
+              --no-confirm 2>&1 | tee "$LOG_FILE"
+          fi
+
+      - name: Notify backend on success
+        if: success()
+        shell: bash
+        env:
+          WEBHOOK_SECRET: ${{ secrets.OTA_CICD_WEBHOOK_SECRET }}
+          CALLBACK_URL: ${{ secrets.OTA_BACKEND_CALLBACK_URL }}
+        run: |
+          LOGS=$(tail -c 20000 /tmp/shorebird_ota.log 2>/dev/null || echo "Completed")
+          PATCH_NUM=$(grep -oE 'Patch #[0-9]+|patch [0-9]+' /tmp/shorebird_ota.log | grep -oE '[0-9]+' | tail -n 1 || true)
+          FINAL_STATUS="PUBLISHED"
+          if [ "${{ inputs.action }}" = "rollback" ]; then
+            FINAL_STATUS="ROLLED_BACK"
+          fi
+          PAYLOAD=$(jq -n \
+            --arg patchId "${{ inputs.patch_id }}" \
+            --arg action "${{ inputs.action }}" \
+            --arg status "$FINAL_STATUS" \
+            --arg patchNum "$PATCH_NUM" \
+            --arg logs "$LOGS" \
+            --arg runId "${{ github.run_id }}" \
+            --arg runUrl "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{patchId:$patchId, action:$action, status:$status, cicdRunId:$runId, cicdWorkflowUrl:$runUrl, logs:$logs}
+             + (if ($patchNum | length) > 0 then {patchNumber: ($patchNum | tonumber)} else {} end)')
+          SIG=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')
+          curl -fsS -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-OTA-Signature: sha256=$SIG" \
+            -d "$PAYLOAD"
+
+      - name: Notify backend on failure
+        if: failure()
+        shell: bash
+        env:
+          WEBHOOK_SECRET: ${{ secrets.OTA_CICD_WEBHOOK_SECRET }}
+          CALLBACK_URL: ${{ secrets.OTA_BACKEND_CALLBACK_URL }}
+        run: |
+          LOGS=$(tail -c 20000 /tmp/shorebird_ota.log 2>/dev/null || echo "Workflow failed before Shorebird CLI output")
+          PAYLOAD=$(jq -n \
+            --arg patchId "${{ inputs.patch_id }}" \
+            --arg action "${{ inputs.action }}" \
+            --arg status "FAILED" \
+            --arg logs "$LOGS" \
+            --arg err "Shorebird CI/CD job failed (run ${{ github.run_id }})" \
+            --arg runId "${{ github.run_id }}" \
+            --arg runUrl "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{patchId:$patchId, action:$action, status:$status, errorMessage:$err, cicdRunId:$runId, cicdWorkflowUrl:$runUrl, logs:$logs}')
+          SIG=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | awk '{print $2}')
+          curl -fsS -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-OTA-Signature: sha256=$SIG" \
+            -d "$PAYLOAD"

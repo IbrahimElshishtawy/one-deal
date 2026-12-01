@@ -110,6 +110,7 @@ model User {
   sectionMemberships          SectionMembership[]          @relation("UserSectionMemberships")
   membershipApplications      MembershipApplication[]      @relation("UserMembershipApplications")
   supportTickets              SupportTicket[]
+  purchaseRequests            PurchaseRequest[]     @relation("BuyerPurchaseRequests")
 
   @@index([isDemo])
   @@index([sellerStatus])
@@ -213,6 +214,7 @@ model Account {
   providerBookings       Booking[]             @relation("ProviderBookings")
   supplierQuotations     Quotation[]           @relation("SupplierQuotations")
   sellerDeals            SellerDeal[]          @relation("AccountSellerDeals")
+  purchaseRequests       PurchaseRequest[]     @relation("SellerPurchaseRequests")
   sectionMemberships     SectionMembership[]   @relation("AccountSectionMemberships")
 
   @@index([isDemo])
@@ -605,6 +607,7 @@ model Listing {
   moderationStatus    String                                  @default("draft") @map("moderation_status") @db.VarChar(25) // draft, pending, changes_required, approved, rejected
   publicationStatus   String                                  @default("unpublished") @map("publication_status") @db.VarChar(20) // unpublished, published, hidden, archived, expired
   availabilityStatus  String                                  @default("available") @map("availability_status") @db.VarChar(20) // available, reserved, sold, rented, out_of_stock, discontinued
+  availableQuantity   Int                                     @default(1) @map("available_quantity")
   rejectionReason     String?                                 @map("rejection_reason") @db.Text
   moderationNotes     String?                                 @map("moderation_notes") @db.Text
   physicalLocation    Unsupported("geometry(Point, 4326)")   @default(dbgenerated("ST_SetSRID(ST_MakePoint(31.2357, 30.0444), 4326)")) @map("physical_location")
@@ -639,6 +642,7 @@ model Listing {
   moderationHistory ListingModerationHistory[]
   viewEvents        ListingViewEvent[]
   supportTickets    SupportTicket[]
+  purchaseRequests  PurchaseRequest[]
 
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([accountId])
@@ -1811,4 +1815,49 @@ model OtaTelemetryEvent {
   @@index([platform, appVersion, patchNumber], name: "idx_ota_telemetry_platform_ver_patch")
   @@index([eventType, createdAt(sort: Desc)], name: "idx_ota_telemetry_event_created")
   @@map("ota_telemetry_events")
+}
+
+// -------------------------------------------------------------
+// MODULE 20: PURCHASE & RESERVATION REQUESTS (CONCURRENCY SAFE)
+// -------------------------------------------------------------
+
+enum PurchaseRequestStatus {
+  PENDING_SELLER
+  CONFIRMED
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+model PurchaseRequest {
+  id              String                @id @default(uuid()) @db.Uuid
+  reference       String                @unique @db.VarChar(32)
+  listingId       String                @map("listing_id") @db.Uuid
+  buyerUserId     String                @map("buyer_user_id") @db.Uuid
+  sellerAccountId String                @map("seller_account_id") @db.Uuid
+  quantity        Int                   @default(1)
+  unitPrice       Decimal               @map("unit_price") @db.Decimal(14, 2)
+  totalAmount     Decimal               @map("total_amount") @db.Decimal(14, 2)
+  currency        String                @default("EGP") @db.VarChar(3)
+  status          PurchaseRequestStatus @default(PENDING_SELLER)
+  idempotencyKey  String                @map("idempotency_key") @db.VarChar(120)
+  buyerNotes      String?               @map("buyer_notes") @db.Text
+  sellerNotes     String?               @map("seller_notes") @db.Text
+  rejectionReason String?               @map("rejection_reason") @db.Text
+  confirmedAt     DateTime?             @map("confirmed_at") @db.Timestamptz
+  completedAt     DateTime?             @map("completed_at") @db.Timestamptz
+  cancelledAt     DateTime?             @map("cancelled_at") @db.Timestamptz
+  rejectedAt      DateTime?             @map("rejected_at") @db.Timestamptz
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  listing       Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer         User    @relation("BuyerPurchaseRequests", fields: [buyerUserId], references: [id], onDelete: Cascade)
+  sellerAccount Account @relation("SellerPurchaseRequests", fields: [sellerAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([buyerUserId, idempotencyKey], name: "uq_purchase_request_buyer_idempotency")
+  @@index([listingId, status], name: "idx_purchase_requests_listing_status")
+  @@index([buyerUserId, createdAt(sort: Desc)], name: "idx_purchase_requests_buyer_created")
+  @@index([sellerAccountId, status, createdAt(sort: Desc)], name: "idx_purchase_requests_seller_status")
+  @@map("purchase_requests")
 }

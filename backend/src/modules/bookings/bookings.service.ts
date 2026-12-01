@@ -398,6 +398,9 @@ export class BookingsService {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
+          // Serialize concurrent slot checks for the same provider account
+          await tx.$executeRaw`SELECT id FROM accounts WHERE id = ${providerAccountId}::uuid FOR UPDATE`;
+
           // Prevent duplicate active booking by same user for same slot/listing
           const duplicateByUser = await tx.booking.findFirst({
             where: {
