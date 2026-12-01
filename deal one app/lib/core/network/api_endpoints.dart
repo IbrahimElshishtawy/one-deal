@@ -8,6 +8,15 @@ class ApiEndpoints {
   // App Update Policy (Public, pre-auth)
   static const String appUpdatePolicy = '/app-update/policy';
 
+  // Purchase & Reservation Requests
+  static const String purchaseRequests = '/purchase-requests';
+  static const String myPurchaseRequests = '/purchase-requests/my';
+  static const String sellerPurchaseRequests = '/purchase-requests/seller';
+  static String respondPurchaseRequest(String id) =>
+      '/purchase-requests/$id/respond';
+  static String cancelPurchaseRequest(String id) =>
+      '/purchase-requests/$id/cancel';
+
   // Authentication & Sessions
   static const String sendOtp = '/auth/otp/send';
   static const String resendOtp = '/auth/otp/resend';

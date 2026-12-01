@@ -37,6 +37,7 @@ import { BusinessCenterModule } from './modules/business-center/business-center.
 import { SupportModule } from './modules/support/support.module';
 import { AppUpdateModule } from './modules/app-update/app-update.module';
 import { OtaUpdatesModule } from './modules/ota-updates/ota-updates.module';
+import { PurchaseRequestsModule } from './modules/purchase-requests/purchase-requests.module';
 
 import { RedisModule } from './core/redis/redis.module';
 import { MetricsModule } from './core/metrics/metrics.module';
@@ -85,6 +86,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     SupportModule,
     AppUpdateModule,
     OtaUpdatesModule,
+    PurchaseRequestsModule,
     ...(isPaymentsEnabled ? [PaymentsModule] : []),
   ],
   controllers: [HealthController],
