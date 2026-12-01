@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
@@ -20,40 +21,51 @@ class SellerCrmTab extends ConsumerWidget {
     return Column(
       children: [
         // V1 CRM Disclaimer Banner (No fake payment/order transactions)
-        Container(
-          margin: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xs,
-          ),
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEF3C7),
-            borderRadius: AppRadii.md,
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.info_outline_rounded,
-                size: 18,
-                color: Color(0xFFB45309),
+        Builder(
+          builder: (context) {
+            final isDark = AppColors.isDark(context);
+            final bannerBg =
+                isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7);
+            final bannerFg =
+                isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
+            final bannerIcon =
+                isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+            return Container(
+              margin: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.xs,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isArabic
-                      ? 'سجل المبيعات (CRM) يُدار يدوياً بواسطة البائع ولا يُعد معاملة مالية موثقة عبر المنصة.'
-                      : 'Sales CRM records are seller-managed and are not independently verified platform payment transactions.',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF92400E),
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: bannerBg,
+                borderRadius: AppRadii.md,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: bannerIcon,
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isArabic
+                          ? 'سجل المبيعات (CRM) يُدار يدوياً بواسطة البائع ولا يُعد معاملة مالية موثقة عبر المنصة.'
+                          : 'Sales CRM records are seller-managed and are not independently verified platform payment transactions.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: bannerFg,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
 
         // Status Filter + Add Deal button

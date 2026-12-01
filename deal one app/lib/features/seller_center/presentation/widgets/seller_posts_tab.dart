@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 
 /// Posts Management Tab.
@@ -37,7 +38,12 @@ class SellerPostsTab extends StatelessWidget {
           decoration: DealOneTokens.cardDecoration(context),
           child: Row(
             children: [
-              const Icon(Icons.info_outline_rounded, color: DealOneTokens.navy),
+              Icon(
+                Icons.info_outline_rounded,
+                color: AppColors.isDark(context)
+                    ? Colors.white70
+                    : DealOneTokens.navy,
+              ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

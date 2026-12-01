@@ -434,13 +434,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Authenticated user returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCurrentIdentity(@CurrentUser() user: AuthenticatedUser) {
-    return {
-      id: user.id,
-      phone: user.phone,
-      fullName: user.fullName,
-      role: user.role,
-      status: user.status,
-    };
+    return this.authService.getCurrentIdentity(user.id);
   }
 
   @Post('dev-guest')

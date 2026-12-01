@@ -78,14 +78,16 @@ class SellerDashboardTab extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
 
-              // KPI Summary Grid
-              GridView.count(
+              // KPI Summary Grid (fixed mainAxisExtent prevents overflow on narrow/scaled screens)
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: AppSpacing.sm,
-                crossAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 1.65,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: AppSpacing.sm,
+                  crossAxisSpacing: AppSpacing.sm,
+                  mainAxisExtent: 108,
+                ),
                 children: [
                   _KpiCard(
                     title: isArabic ? 'الإعلانات النشطة' : 'Active Ads',
@@ -164,7 +166,12 @@ class SellerDashboardTab extends ConsumerWidget {
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right_rounded),
+                          Icon(
+                            isArabic
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                            color: DealOneTokens.textSecondaryOf(context),
+                          ),
                         ],
                       ),
                     ),
@@ -325,12 +332,17 @@ class _KpiCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: DealOneTokens.textPrimaryOf(context),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: DealOneTokens.textPrimaryOf(context),
+                  ),
                 ),
               ),
             ],
@@ -357,12 +369,16 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: DealOneTokens.textPrimaryOf(context),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: DealOneTokens.textPrimaryOf(context),
+            ),
           ),
         ),
         TextButton(onPressed: onAction, child: Text(actionLabel)),

@@ -365,12 +365,18 @@ export class AuthService {
       metadata: { sessionId: tokens.sessionId },
     });
 
+    const sellerStatus = user.sellerStatus ?? 'NOT_REQUESTED';
+    const isApprovedSeller = sellerStatus === 'APPROVED';
+
     return {
       user: {
         id: user.id,
         phone: user.phone,
         fullName: user.fullName,
         role: 'USER',
+        roles: isApprovedSeller ? ['BUYER', 'SELLER'] : ['BUYER'],
+        sellerStatus,
+        canSell: isApprovedSeller,
         avatarUrl: user.avatarUrl,
         isPhoneVerified: user.isPhoneVerified,
       },
@@ -379,10 +385,43 @@ export class AuthService {
             id: ownedMembership.accountId,
             accountType: ownedMembership.account.accountType,
             displayName: ownedMembership.account.displayName,
+            verificationStatus: ownedMembership.account.verificationStatus,
             role: ownedMembership.role,
           }
         : null,
       tokens,
+    };
+  }
+
+  /**
+   * Returns authoritative current identity including live sellerStatus and roles from DB.
+   */
+  async getCurrentIdentity(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        phone: true,
+        fullName: true,
+        isActive: true,
+        moderationStatus: true,
+        sellerStatus: true,
+      },
+    });
+    if (!user) {
+      throw new UnauthorizedException('User not found.');
+    }
+    const sellerStatus = user.sellerStatus ?? 'NOT_REQUESTED';
+    const isApprovedSeller = sellerStatus === 'APPROVED';
+    return {
+      id: user.id,
+      phone: user.phone,
+      fullName: user.fullName,
+      role: 'USER',
+      roles: isApprovedSeller ? ['BUYER', 'SELLER'] : ['BUYER'],
+      sellerStatus,
+      canSell: isApprovedSeller,
+      status: user.moderationStatus,
     };
   }
 

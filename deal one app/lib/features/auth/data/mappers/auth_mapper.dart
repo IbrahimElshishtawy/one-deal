@@ -14,6 +14,9 @@ class AuthMapper {
       isEmailVerified: dto.isEmailVerified,
       preferredLanguage: dto.preferredLanguage,
       role: dto.role,
+      roles: dto.roles,
+      sellerStatus: dto.sellerStatus,
+      canSell: dto.canSell,
     );
   }
 

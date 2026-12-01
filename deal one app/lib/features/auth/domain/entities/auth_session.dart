@@ -18,6 +18,9 @@ class AuthUser {
   final bool isEmailVerified;
   final String? preferredLanguage;
   final String? role;
+  final List<String> roles;
+  final String? sellerStatus;
+  final bool? canSell;
 
   const AuthUser({
     required this.id,
@@ -29,7 +32,15 @@ class AuthUser {
     this.isEmailVerified = false,
     this.preferredLanguage,
     this.role,
+    this.roles = const [],
+    this.sellerStatus,
+    this.canSell,
   });
+
+  bool get isApprovedSeller =>
+      canSell == true ||
+      sellerStatus?.toUpperCase() == 'APPROVED' ||
+      roles.contains('SELLER');
 
   AuthUser copyWith({
     String? id,
@@ -41,6 +52,9 @@ class AuthUser {
     bool? isEmailVerified,
     String? preferredLanguage,
     String? role,
+    List<String>? roles,
+    String? sellerStatus,
+    bool? canSell,
   }) {
     return AuthUser(
       id: id ?? this.id,
@@ -52,6 +66,9 @@ class AuthUser {
       isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       role: role ?? this.role,
+      roles: roles ?? this.roles,
+      sellerStatus: sellerStatus ?? this.sellerStatus,
+      canSell: canSell ?? this.canSell,
     );
   }
 }

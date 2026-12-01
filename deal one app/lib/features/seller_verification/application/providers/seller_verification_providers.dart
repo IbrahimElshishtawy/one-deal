@@ -42,38 +42,45 @@ final documentUploadServiceProvider = Provider<DocumentUploadService>((ref) {
 // FEATURE STATE NOTIFIER PROVIDERS
 // ============================================================================
 
-final sellerOnboardingProvider =
-    StateNotifierProvider<SellerOnboardingNotifier, SellerOnboardingState>(
+final sellerOnboardingProvider = StateNotifierProvider.autoDispose<
+    SellerOnboardingNotifier, SellerOnboardingState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final repository = ref.watch(sellerVerificationRepositoryProvider);
     return SellerOnboardingNotifier(repository: repository);
   },
 );
 
-final sellerTypeSelectionProvider = StateNotifierProvider<
+final sellerTypeSelectionProvider = StateNotifierProvider.autoDispose<
     SellerTypeSelectionNotifier, SellerTypeSelectionState>(
-  (ref) => SellerTypeSelectionNotifier(),
+  (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+    return SellerTypeSelectionNotifier();
+  },
 );
 
-final sellerInformationProvider =
-    StateNotifierProvider<SellerInformationNotifier, SellerInformationState>(
+final sellerInformationProvider = StateNotifierProvider.autoDispose<
+    SellerInformationNotifier, SellerInformationState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final repository = ref.watch(sellerVerificationRepositoryProvider);
     return SellerInformationNotifier(repository: repository);
   },
 );
 
-final verificationRequirementsProvider = StateNotifierProvider<
+final verificationRequirementsProvider = StateNotifierProvider.autoDispose<
     VerificationRequirementsNotifier, VerificationRequirementsState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final repository = ref.watch(sellerVerificationRepositoryProvider);
     return VerificationRequirementsNotifier(repository: repository);
   },
 );
 
-final documentUploadProvider =
-    StateNotifierProvider<DocumentUploadNotifier, DocumentUploadState>(
+final documentUploadProvider = StateNotifierProvider.autoDispose<
+    DocumentUploadNotifier, DocumentUploadState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final picker = ref.watch(documentPickerServiceProvider);
     final upload = ref.watch(documentUploadServiceProvider);
     final repository = ref.watch(sellerVerificationRepositoryProvider);
@@ -85,25 +92,28 @@ final documentUploadProvider =
   },
 );
 
-final verificationSubmissionProvider = StateNotifierProvider<
+final verificationSubmissionProvider = StateNotifierProvider.autoDispose<
     VerificationSubmissionNotifier, VerificationSubmissionState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final repository = ref.watch(sellerVerificationRepositoryProvider);
     return VerificationSubmissionNotifier(repository: repository);
   },
 );
 
-final verificationTrackingProvider = StateNotifierProvider<
+final verificationTrackingProvider = StateNotifierProvider.autoDispose<
     VerificationTrackingNotifier, VerificationTrackingState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final repository = ref.watch(sellerVerificationRepositoryProvider);
     return VerificationTrackingNotifier(repository: repository);
   },
 );
 
-final businessUpgradeProvider =
-    StateNotifierProvider<BusinessUpgradeNotifier, BusinessUpgradeState>(
+final businessUpgradeProvider = StateNotifierProvider.autoDispose<
+    BusinessUpgradeNotifier, BusinessUpgradeState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final repository = ref.watch(sellerVerificationRepositoryProvider);
     return BusinessUpgradeNotifier(repository: repository);
   },
@@ -111,10 +121,13 @@ final businessUpgradeProvider =
 
 /// Authoritative live Seller Verification Badge provider for the authenticated user.
 /// Always reflects server-side `verificationStatus`, `verificationTier`, and `verificationBadge`.
+/// Isolated per authenticated userId so account switching never leaks cached seller state.
 final sellerVerificationBadgeProvider =
     FutureProvider.autoDispose<VerificationStatusSnapshot?>((ref) async {
-  final session = ref.watch(sessionProvider);
-  if (!session.isAuthenticated) return null;
+  final authKey = ref.watch(
+    sessionProvider.select((s) => (s.isAuthenticated, s.userId)),
+  );
+  if (!authKey.$1) return null;
   final repository = ref.watch(sellerVerificationRepositoryProvider);
   return repository.getMyVerificationStatus(forceRefresh: true);
 });
@@ -123,6 +136,7 @@ final sellerVerificationBadgeProvider =
 final sellerVerificationWizardProvider = StateNotifierProvider.autoDispose<
     SellerVerificationWizardNotifier, SellerVerificationWizardState>(
   (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final repository = ref.watch(sellerVerificationRepositoryProvider);
     final picker = ref.watch(documentPickerServiceProvider);
     final upload = ref.watch(documentUploadServiceProvider);

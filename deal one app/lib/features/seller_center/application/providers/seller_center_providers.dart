@@ -23,6 +23,7 @@ final hasSellerCenterAccessProvider = Provider<bool>((ref) {
 
 final sellerDashboardProvider =
     FutureProvider.autoDispose<SellerDashboardEntity>((ref) async {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   return ref.watch(sellerCenterRepositoryProvider).getDashboard();
 });
 
@@ -30,6 +31,7 @@ final sellerAnalyticsRangeProvider = StateProvider<String>((ref) => '30d');
 
 final sellerAnalyticsProvider =
     FutureProvider.autoDispose<SellerAnalyticsEntity>((ref) async {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final range = ref.watch(sellerAnalyticsRangeProvider);
   return ref.watch(sellerCenterRepositoryProvider).getAnalytics(range: range);
 });
@@ -39,6 +41,7 @@ final sellerInteractionsTypeFilterProvider =
 
 final sellerInteractionsProvider =
     FutureProvider.autoDispose<SellerInteractionsResultEntity>((ref) async {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final type = ref.watch(sellerInteractionsTypeFilterProvider);
   return ref.watch(sellerCenterRepositoryProvider).getInteractions(type: type);
 });
@@ -48,6 +51,7 @@ final sellerInboxSearchProvider = StateProvider<String>((ref) => '');
 
 final sellerInboxConversationsProvider =
     FutureProvider.autoDispose<List<SellerInboxConversationEntity>>((ref) async {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final unreadOnly = ref.watch(sellerInboxUnreadOnlyProvider);
   final search = ref.watch(sellerInboxSearchProvider);
   return ref.watch(sellerCenterRepositoryProvider).getSellerConversations(
@@ -61,6 +65,7 @@ final sellerDealsStatusFilterProvider =
 
 final sellerDealsProvider =
     FutureProvider.autoDispose<List<SellerDealEntity>>((ref) async {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final status = ref.watch(sellerDealsStatusFilterProvider);
   return ref.watch(sellerCenterRepositoryProvider).getDeals(status: status);
 });
@@ -71,6 +76,7 @@ final sellerAdsSearchProvider = StateProvider<String>((ref) => '');
 final sellerCenterListingsProvider = FutureProvider.autoDispose<
     ({List<SellerListingItemEntity> items, int total, int totalPages})>(
   (ref) async {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final status = ref.watch(sellerAdsStatusFilterProvider);
     final search = ref.watch(sellerAdsSearchProvider);
     return ref.watch(sellerCenterRepositoryProvider).getSellerListings(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
@@ -60,13 +61,15 @@ class SellerAnalyticsTab extends ConsumerWidget {
               data: (data) => ListView(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
-                  GridView.count(
+                  GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    crossAxisCount: 2,
-                    mainAxisSpacing: AppSpacing.sm,
-                    crossAxisSpacing: AppSpacing.sm,
-                    childAspectRatio: 1.75,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: AppSpacing.sm,
+                      crossAxisSpacing: AppSpacing.sm,
+                      mainAxisExtent: 98,
+                    ),
                     children: [
                       _MetricTile(
                         label: isArabic ? 'إجمالي الإعلانات' : 'Total Ads',
@@ -151,6 +154,9 @@ class SellerAnalyticsTab extends ConsumerWidget {
                       child: Text(
                         isArabic ? 'لا توجد إعلانات بعد.' : 'No ads yet.',
                         textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: DealOneTokens.textSecondaryOf(context),
+                        ),
                       ),
                     )
                   else
@@ -167,11 +173,13 @@ class SellerAnalyticsTab extends ConsumerWidget {
                                 ad.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
+                                  color: DealOneTokens.textPrimaryOf(context),
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               '${ad.viewsCount} ${isArabic ? 'مشاهدة' : 'views'}',
                               style: const TextStyle(
@@ -260,9 +268,10 @@ class _RealActivityBarChart extends StatelessWidget {
                 children: [
                   Text(
                     '$total',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
+                      color: DealOneTokens.textSecondaryOf(context),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -270,8 +279,10 @@ class _RealActivityBarChart extends StatelessWidget {
                     child: FractionallySizedBox(
                       heightFactor: ratio,
                       child: Container(
-                        decoration: const BoxDecoration(
-                          color: DealOneTokens.navy,
+                        decoration: BoxDecoration(
+                          color: AppColors.isDark(context)
+                              ? const Color(0xFF60A5FA)
+                              : DealOneTokens.navy,
                           borderRadius: AppRadii.sm,
                         ),
                       ),
@@ -280,7 +291,10 @@ class _RealActivityBarChart extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     p.date.length >= 10 ? p.date.substring(5) : p.date,
-                    style: const TextStyle(fontSize: 9.5),
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: DealOneTokens.textSecondaryOf(context),
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

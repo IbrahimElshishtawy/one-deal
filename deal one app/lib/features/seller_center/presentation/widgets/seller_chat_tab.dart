@@ -95,7 +95,10 @@ class SellerChatTab extends ConsumerWidget {
                         ),
                         title: Text(
                           conv.customerName,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: DealOneTokens.textPrimaryOf(context),
+                          ),
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,6 +117,9 @@ class SellerChatTab extends ConsumerWidget {
                               conv.lastMessageText,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: DealOneTokens.textSecondaryOf(context),
+                              ),
                             ),
                           ],
                         ),

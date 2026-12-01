@@ -104,6 +104,9 @@ class AuthUserDto {
   final bool isEmailVerified;
   final String? preferredLanguage;
   final String? role;
+  final List<String> roles;
+  final String? sellerStatus;
+  final bool? canSell;
 
   const AuthUserDto({
     required this.id,
@@ -115,9 +118,16 @@ class AuthUserDto {
     this.isEmailVerified = false,
     this.preferredLanguage,
     this.role,
+    this.roles = const [],
+    this.sellerStatus,
+    this.canSell,
   });
 
   factory AuthUserDto.fromJson(Map<String, dynamic> json) {
+    final rawRoles = json['roles'];
+    final parsedRoles = rawRoles is List
+        ? rawRoles.map((e) => e.toString().toUpperCase()).toList()
+        : const <String>[];
     return AuthUserDto(
       id: json['id']?.toString() ?? '',
       phone: json['phone']?.toString() ?? '',
@@ -134,6 +144,12 @@ class AuthUserDto {
           json['preferredLanguage']?.toString() ??
           json['preferred_language']?.toString(),
       role: json['role']?.toString(),
+      roles: parsedRoles,
+      sellerStatus:
+          json['sellerStatus']?.toString() ?? json['seller_status']?.toString(),
+      canSell: json['canSell'] is bool
+          ? json['canSell'] as bool
+          : (json['can_sell'] is bool ? json['can_sell'] as bool : null),
     );
   }
 }

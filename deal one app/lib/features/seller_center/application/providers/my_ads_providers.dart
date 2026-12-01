@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
@@ -440,6 +441,7 @@ class MyAdsController extends StateNotifier<MyAdsState> {
 
 final myAdsControllerProvider =
     StateNotifierProvider.autoDispose<MyAdsController, MyAdsState>((ref) {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final repo = ref.watch(sellerCenterRepositoryProvider);
   return MyAdsController(repository: repo);
 });

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_ads_tab.dart';
@@ -90,10 +91,15 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
           );
         }
 
+        final isDark = AppColors.isDark(context);
+        final tabAccent = isDark ? Colors.white : DealOneTokens.navy;
+
         return Scaffold(
           backgroundColor: DealOneTokens.pageBgOf(context),
           appBar: AppBar(
             backgroundColor: DealOneTokens.cardSurfaceOf(context),
+            foregroundColor: DealOneTokens.textPrimaryOf(context),
+            iconTheme: IconThemeData(color: DealOneTokens.textPrimaryOf(context)),
             elevation: 0,
             title: Text(
               isArabic ? 'مركز البائع' : 'Seller Center',
@@ -125,8 +131,19 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
             bottom: TabBar(
               controller: _tabController,
               isScrollable: true,
-              labelColor: DealOneTokens.navy,
-              indicatorColor: DealOneTokens.navy,
+              tabAlignment: TabAlignment.start,
+              labelColor: tabAccent,
+              unselectedLabelColor: DealOneTokens.textSecondaryOf(context),
+              labelStyle: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13.5,
+              ),
+              unselectedLabelStyle: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+              ),
+              indicatorColor: tabAccent,
+              indicatorWeight: 2.5,
               tabs: [
                 Tab(text: isArabic ? 'لوحة التحكم' : 'Dashboard'),
                 Tab(text: isArabic ? 'إعلاناتي' : 'My Ads'),
@@ -229,7 +246,17 @@ class _SellerAccessGateView extends StatelessWidget {
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
       appBar: AppBar(
-        title: Text(isArabic ? 'مركز البائع' : 'Seller Center'),
+        backgroundColor: DealOneTokens.cardSurfaceOf(context),
+        foregroundColor: DealOneTokens.textPrimaryOf(context),
+        iconTheme: IconThemeData(color: DealOneTokens.textPrimaryOf(context)),
+        elevation: 0,
+        title: Text(
+          isArabic ? 'مركز البائع' : 'Seller Center',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: DealOneTokens.textPrimaryOf(context),
+          ),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
