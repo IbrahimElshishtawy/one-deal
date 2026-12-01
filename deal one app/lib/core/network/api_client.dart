@@ -218,7 +218,8 @@ class DioApiClient implements ApiClient {
       try {
         return await dio.post<T>(
           path,
-          data: data,
+          // Fastify rejects empty bodies when Content-Type is application/json.
+          data: data ?? const <String, dynamic>{},
           queryParameters: queryParameters,
           options: options,
           cancelToken: cancelToken,
@@ -242,7 +243,7 @@ class DioApiClient implements ApiClient {
       try {
         return await dio.put<T>(
           path,
-          data: data,
+          data: data ?? const <String, dynamic>{},
           queryParameters: queryParameters,
           options: options,
           cancelToken: cancelToken,
@@ -266,7 +267,7 @@ class DioApiClient implements ApiClient {
       try {
         return await dio.patch<T>(
           path,
-          data: data,
+          data: data ?? const <String, dynamic>{},
           queryParameters: queryParameters,
           options: options,
           cancelToken: cancelToken,
@@ -290,7 +291,7 @@ class DioApiClient implements ApiClient {
       try {
         return await dio.delete<T>(
           path,
-          data: data,
+          data: data ?? const <String, dynamic>{},
           queryParameters: queryParameters,
           options: options,
           cancelToken: cancelToken,
