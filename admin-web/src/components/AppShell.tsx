@@ -21,7 +21,9 @@ import {
   Shield,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sun,
+  Zap,
   UserCog,
   Users,
   X,
@@ -160,6 +162,18 @@ export function AppShell() {
         label: t.nav.featureFlags,
         icon: <Flag className="h-4 w-4" />,
         permission: 'feature_flags.read',
+      },
+      {
+        to: '/ota-updates',
+        label: t.nav.otaUpdates,
+        icon: <Zap className="h-4 w-4" />,
+        permission: 'settings.read',
+      },
+      {
+        to: '/app-updates',
+        label: t.nav.appUpdates,
+        icon: <Smartphone className="h-4 w-4" />,
+        permission: 'settings.read',
       },
       {
         to: '/settings',

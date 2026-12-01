@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/core/storage/secure_storage_service.dart';
 import 'package:market_space/core/theme/app_theme_data.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
@@ -12,6 +13,25 @@ import 'package:market_space/features/seller_verification/application/providers/
 import 'package:market_space/features/seller_verification/domain/entities/seller_verification_entities.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
 
+class _FakeSecureStorageService implements SecureStorageService {
+  final Map<String, String> _store = {};
+
+  @override
+  Future<bool> containsKey(String key) async => _store.containsKey(key);
+
+  @override
+  Future<void> delete(String key) async => _store.remove(key);
+
+  @override
+  Future<void> deleteAll() async => _store.clear();
+
+  @override
+  Future<String?> read(String key) async => _store[key];
+
+  @override
+  Future<void> write(String key, String value) async => _store[key] = value;
+}
+
 class _FakeSellerCenterRepository implements SellerCenterRepository {
   final String sellerLabel;
   int dashboardCalls = 0;
@@ -21,33 +41,39 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   @override
   Future<SellerDashboardEntity> getDashboard() async {
     dashboardCalls++;
-    return SellerDashboardEntity(
-      summary: const SellerDashboardSummary(
-        totalAds: 5,
-        activeAds: 3,
-        pendingAds: 1,
-        rejectedAds: 0,
-        totalViews: 420,
-        totalFavorites: 18,
-        pendingInquiries: 2,
-        completedDealsCount: 4,
-      ),
-      topListings: [
-        SellerListingItemEntity(
-          id: 'listing-1',
-          title: '$sellerLabel Luxury Villa',
-          price: 4500000,
-          currency: 'EGP',
-          status: 'published',
-          availabilityStatus: 'available',
-          viewsCount: 210,
-          favoritesCount: 12,
-          inquiriesCount: 3,
-          createdAt: DateTime(2026, 11, 1),
-        ),
+    return SellerDashboardEntity.fromJson({
+      'summary': {
+        'totalAds': 5,
+        'activeAds': 3,
+        'pendingAds': 1,
+        'rejectedAds': 0,
+        'totalViews': 420,
+        'totalFavorites': 18,
+        'pendingInquiries': 2,
+        'completedDealsCount': 4,
+      },
+      'topListings': [
+        {
+          'id': 'listing-1',
+          'title': '$sellerLabel Luxury Villa',
+          'price': 4500000,
+          'currency': 'EGP',
+          'listingKind': 'sale',
+          'moderationStatus': 'approved',
+          'publicationStatus': 'published',
+          'availabilityStatus': 'available',
+          'categorySlug': 'real-estate',
+          'categoryNameAr': 'العقارات',
+          'categoryNameEn': 'Real Estate',
+          'viewsCount': 210,
+          'favoritesCount': 12,
+          'contactRevealsCount': 5,
+          'inquiriesCount': 3,
+        },
       ],
-      recentConversations: const [],
-    );
+      'recentConversations': <dynamic>[],
+      'recentActivities': <dynamic>[],
+    });
   }
 
   @override
@@ -59,6 +85,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
       totalViews: 420,
       totalFavorites: 18,
       customerInquiries: 6,
+      conversationsCount: 4,
       completedSellerReportedDeals: 4,
       responseRatePercent: 95,
       dailySeries: [
@@ -81,7 +108,9 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
       favorites: 18,
       inquiries: 6,
       contactRequests: 4,
+      bookings: 1,
       items: [],
+      total: 0,
     );
   }
 
@@ -239,6 +268,7 @@ void main() {
         for (final brightness in [Brightness.light, Brightness.dark]) {
           await tester.pumpWidget(
             ProviderScope(
+              key: ValueKey(brightness),
               overrides: [
                 sellerCenterRepositoryProvider.overrideWithValue(repo),
                 sellerVerificationBadgeProvider.overrideWith((ref) async {
@@ -247,8 +277,8 @@ void main() {
                 }),
               ],
               child: MaterialApp(
-                theme: AppThemeData.light(),
-                darkTheme: AppThemeData.dark(),
+                theme: AppThemeData.lightTheme,
+                darkTheme: AppThemeData.darkTheme,
                 themeMode: brightness == Brightness.dark
                     ? ThemeMode.dark
                     : ThemeMode.light,
@@ -265,17 +295,35 @@ void main() {
           expect(find.text('مركز البائع'), findsOneWidget);
           expect(find.text('لوحة التحكم'), findsOneWidget);
           expect(find.text('إعلاناتي'), findsOneWidget);
+          expect(find.text('3 / 5'), findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('Seller 01 Luxury Villa'),
+            150,
+            scrollable: find.byType(Scrollable).last,
+          );
           expect(find.text('Seller 01 Luxury Villa'), findsOneWidget);
 
           // Navigate to Sales CRM & Analytics tabs without crashes or overflow
-          await tester.tap(find.text('سجل المبيعات'));
+          final crmTab = find.descendant(
+            of: find.byType(TabBar),
+            matching: find.text('سجل المبيعات'),
+          );
+          await tester.ensureVisible(crmTab);
+          await tester.pumpAndSettle();
+          await tester.tap(crmTab);
           await tester.pumpAndSettle();
           expect(
             find.textContaining('سجل المبيعات (CRM) يُدار يدوياً'),
             findsOneWidget,
           );
 
-          await tester.tap(find.text('التحليلات'));
+          final analyticsTab = find.descendant(
+            of: find.byType(TabBar),
+            matching: find.text('التحليلات'),
+          );
+          await tester.ensureVisible(analyticsTab);
+          await tester.pumpAndSettle();
+          await tester.tap(analyticsTab);
           await tester.pumpAndSettle();
           expect(find.text('نشاط الاستفسارات والصفقات اليومي'), findsOneWidget);
         }
@@ -284,12 +332,15 @@ void main() {
       },
     );
 
-    testWidgets(
+    test(
       'Test D: Account switching isolates seller data and gates Buyer 01',
-      (tester) async {
+      () async {
         final sellerRepo = _FakeSellerCenterRepository(sellerLabel: 'Seller 01');
         final container = ProviderContainer(
           overrides: [
+            secureStorageServiceProvider.overrideWithValue(
+              _FakeSecureStorageService(),
+            ),
             sellerCenterRepositoryProvider.overrideWithValue(sellerRepo),
             sellerVerificationBadgeProvider.overrideWith((ref) async {
               final s = ref.watch(sessionProvider);

@@ -13,6 +13,7 @@ import 'package:market_space/core/marketplace/section_home_repository.dart';
 import 'package:market_space/core/network/api_client.dart';
 import 'package:market_space/core/network/api_endpoints.dart';
 import 'package:market_space/core/network/network_info.dart';
+import 'package:market_space/core/platform/platform_info.dart';
 import 'package:market_space/core/security/secure_token_provider.dart';
 import 'package:market_space/core/security/session_state.dart';
 import 'package:market_space/core/security/token_provider.dart';
@@ -38,6 +39,11 @@ final networkInfoProvider = Provider<NetworkInfo>((ref) {
   throw UnimplementedError(
     'networkInfoProvider must be overridden in ProviderScope',
   );
+});
+
+/// Provides current runtime platform detection.
+final platformInfoProvider = Provider<PlatformInfo>((ref) {
+  return const PlatformInfoImpl();
 });
 
 /// Provides persistent key-value preferences.

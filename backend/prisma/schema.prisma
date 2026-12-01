@@ -861,6 +861,9 @@ model StaffUser {
   resolvedReports                Report[]                    @relation("ResolvedReports")
   assignedReports         Report[]                  @relation("AssignedReports")
   platformSettingsUpdates PlatformSetting[]         @relation("StaffPlatformSettings")
+  otaReleasesCreated      OtaRelease[]              @relation("StaffOtaReleases")
+  otaPatchesCreated       OtaPatch[]                @relation("StaffOtaPatchesCreated")
+  otaPatchesApproved      OtaPatch[]                @relation("StaffOtaPatchesApproved")
   moderationActions       ModerationLog[]
   reviewedMembershipApps  MembershipApplication[]   @relation("StaffReviewedMembershipApplications")
 
@@ -1702,4 +1705,110 @@ model SupportTicket {
   @@index([status, category], name: "idx_support_tickets_status_category")
   @@index([referenceNumber], name: "idx_support_tickets_reference")
   @@map("support_tickets")
+}
+
+// -------------------------------------------------------------
+// MODULE 19: SHOREBIRD OTA RELEASE & PATCH MANAGEMENT
+// -------------------------------------------------------------
+
+enum OtaPlatform {
+  ANDROID
+  IOS
+}
+
+enum OtaTrack {
+  STABLE
+  STAGING
+  BETA
+}
+
+enum OtaDeploymentStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  QUEUED
+  BUILDING
+  UPLOADING
+  PUBLISHED
+  FAILED
+  ROLLING_BACK
+  ROLLED_BACK
+  CANCELLED
+}
+
+model OtaRelease {
+  id                 String              @id @default(uuid()) @db.Uuid
+  platform           OtaPlatform
+  version            String              @db.VarChar(32)
+  buildNumber        Int                 @map("build_number")
+  shorebirdReleaseId String              @map("shorebird_release_id") @db.VarChar(120)
+  shorebirdAppId     String              @map("shorebird_app_id") @db.VarChar(120)
+  channel            String              @default("production") @db.VarChar(40)
+  gitCommitSha       String              @map("git_commit_sha") @db.VarChar(64)
+  status             OtaDeploymentStatus @default(PUBLISHED)
+  createdByStaffId   String?             @map("created_by_staff_id") @db.Uuid
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  deployedAt         DateTime?           @map("deployed_at") @db.Timestamptz
+  updatedAt          DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  createdBy StaffUser? @relation("StaffOtaReleases", fields: [createdByStaffId], references: [id], onDelete: SetNull)
+  patches   OtaPatch[]
+
+  @@unique([platform, version, buildNumber, channel], name: "uq_ota_release_platform_ver_build_channel")
+  @@index([platform, status], name: "idx_ota_releases_platform_status")
+  @@index([deployedAt(sort: Desc)], name: "idx_ota_releases_deployed_at")
+  @@map("ota_releases")
+}
+
+model OtaPatch {
+  id                 String               @id @default(uuid()) @db.Uuid
+  releaseId          String               @map("release_id") @db.Uuid
+  patchNumber        Int?                 @map("patch_number")
+  platform           OtaPlatform
+  track              OtaTrack             @default(STABLE)
+  environment        String               @default("production") @db.VarChar(32)
+  description        String               @db.VarChar(500)
+  releaseNotes       String?              @map("release_notes") @db.Text
+  sourceBranch       String               @map("source_branch") @db.VarChar(120)
+  gitCommitSha       String               @map("git_commit_sha") @db.VarChar(64)
+  rolloutPercentage  Int                  @default(100) @map("rollout_percentage")
+  deploymentStatus   OtaDeploymentStatus  @default(DRAFT) @map("deployment_status")
+  rollbackStatus     OtaDeploymentStatus? @map("rollback_status")
+  idempotencyKey     String               @unique @map("idempotency_key") @db.VarChar(120)
+  cicdRunId          String?              @map("cicd_run_id") @db.VarChar(120)
+  cicdWorkflowUrl    String?              @map("cicd_workflow_url") @db.VarChar(500)
+  deploymentLogs     String?              @map("deployment_logs") @db.Text
+  rollbackLogs       String?              @map("rollback_logs") @db.Text
+  errorMessage       String?              @map("error_message") @db.Text
+  createdByStaffId   String?              @map("created_by_staff_id") @db.Uuid
+  approvedByStaffId  String?              @map("approved_by_staff_id") @db.Uuid
+  publishedAt        DateTime?            @map("published_at") @db.Timestamptz
+  rolledBackAt       DateTime?            @map("rolled_back_at") @db.Timestamptz
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  release    OtaRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  createdBy  StaffUser? @relation("StaffOtaPatchesCreated", fields: [createdByStaffId], references: [id], onDelete: SetNull)
+  approvedBy StaffUser? @relation("StaffOtaPatchesApproved", fields: [approvedByStaffId], references: [id], onDelete: SetNull)
+
+  @@index([releaseId, patchNumber], name: "idx_ota_patches_release_patch")
+  @@index([platform, deploymentStatus], name: "idx_ota_patches_platform_status")
+  @@index([createdAt(sort: Desc)], name: "idx_ota_patches_created_at")
+  @@map("ota_patches")
+}
+
+model OtaTelemetryEvent {
+  id           String      @id @default(uuid()) @db.Uuid
+  platform     OtaPlatform
+  appVersion   String      @map("app_version") @db.VarChar(32)
+  buildNumber  Int         @map("build_number")
+  patchNumber  Int?        @map("patch_number")
+  eventType    String      @map("event_type") @db.VarChar(40)
+  deviceHash   String?     @map("device_hash") @db.VarChar(64)
+  errorMessage String?     @map("error_message") @db.VarChar(500)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([platform, appVersion, patchNumber], name: "idx_ota_telemetry_platform_ver_patch")
+  @@index([eventType, createdAt(sort: Desc)], name: "idx_ota_telemetry_event_created")
+  @@map("ota_telemetry_events")
 }

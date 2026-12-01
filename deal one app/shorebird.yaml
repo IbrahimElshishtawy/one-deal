@@ -1,0 +1,11 @@
+# Shorebird Code Push Configuration for Deal One
+# Run `shorebird init` locally with your authenticated Shorebird account
+# to populate the real `app_id` (and flavor IDs for staging/production).
+#
+# Never store SHOREBIRD_TOKEN or signing credentials in this file.
+app_id: 00000000-0000-0000-0000-000000000000
+
+# We manage update checks & background downloads via OtaUpdateController
+# (using shorebird_code_push) to support retry, duplicate-check prevention,
+# and non-intrusive user restart notifications.
+auto_update: false

@@ -25,6 +25,8 @@ import { AuditLogsPage } from './features/audit-logs/AuditLogsPage';
 import { SystemHealthPage } from './features/system-health/SystemHealthPage';
 import { FeatureFlagsPage } from './features/feature-flags/FeatureFlagsPage';
 import { PlatformSettingsPage } from './features/settings/PlatformSettingsPage';
+import { AppUpdatesPage } from './features/app-updates/AppUpdatesPage';
+import { OtaUpdatesPage } from './features/ota-updates/OtaUpdatesPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -177,6 +179,22 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="feature_flags.read">
               <FeatureFlagsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/ota-updates"
+          element={
+            <PagePermissionGuard permission="settings.read">
+              <OtaUpdatesPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/app-updates"
+          element={
+            <PagePermissionGuard permission="settings.read">
+              <AppUpdatesPage />
             </PagePermissionGuard>
           }
         />

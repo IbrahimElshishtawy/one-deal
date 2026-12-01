@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,11 @@ import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_guards.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_theme_data.dart';
+import 'package:market_space/core/ota/ota_restart_banner.dart';
+import 'package:market_space/core/ota/ota_update_controller.dart';
+import 'package:market_space/core/update/app_update_controller.dart';
+import 'package:market_space/core/update/mandatory_update_screen.dart';
+import 'package:market_space/core/update/update_dialog.dart';
 import 'package:market_space/features/settings/application/providers/user_settings_providers.dart';
 import 'package:market_space/app/app_dependencies.dart';
 import 'package:market_space/app/app_localization.dart';
@@ -33,14 +40,18 @@ class _SessionRefreshNotifier extends ChangeNotifier {
   void notify() => notifyListeners();
 }
 
-class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
+class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
+    with WidgetsBindingObserver {
   late final GoRouter _router;
   final _SessionRefreshNotifier _refreshNotifier = _SessionRefreshNotifier();
   ProviderSubscription<dynamic>? _sessionSubscription;
+  ProviderSubscription<AppUpdateState>? _updateSubscription;
+  bool _isOptionalDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final appConfig = ref.read(appConfigProvider);
     final initialRoute =
         (appConfig.startOnHome || widget.dependencies.hasStoredSession)
@@ -55,6 +66,17 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
     _sessionSubscription = ref.listenManual(sessionProvider, (_, _) {
       _refreshNotifier.notify();
     });
+    _updateSubscription = ref.listenManual(appUpdateControllerProvider, (
+      _,
+      next,
+    ) {
+      if (next.shouldPresentOptionalDialog &&
+          !next.isBlocking &&
+          !_isOptionalDialogOpen &&
+          next.policy != null) {
+        _presentOptionalUpdateDialog(next);
+      }
+    });
     _router =
         widget.customRouter ??
         AppRouter.createRouter(
@@ -63,6 +85,11 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
           initialLocation: initialRoute,
         );
     Future<void>.microtask(() async {
+      unawaited(
+        ref.read(otaUpdateControllerProvider.notifier).checkForOtaUpdate(),
+      );
+      await ref.read(appUpdateControllerProvider.notifier).checkForUpdates();
+      if (!mounted) return;
       await ref.read(sessionProvider.notifier).restoreSession();
       if (!mounted) return;
       final isAuthenticated = ref.read(sessionProvider).isAuthenticated;
@@ -99,7 +126,51 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(appUpdateControllerProvider.notifier).onAppResumed();
+      unawaited(
+        ref.read(otaUpdateControllerProvider.notifier).checkForOtaUpdate(),
+      );
+    }
+  }
+
+  void _presentOptionalUpdateDialog(AppUpdateState updateState) {
+    final policy = updateState.policy;
+    if (policy == null) return;
+    _isOptionalDialogOpen = true;
+    ref.read(appUpdateControllerProvider.notifier).markOptionalDialogShown();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final navContext = _router.routerDelegate.navigatorKey.currentContext;
+      if (!mounted || navContext == null) {
+        _isOptionalDialogOpen = false;
+        return;
+      }
+      try {
+        await showDialog<void>(
+          context: navContext,
+          barrierDismissible: true,
+          builder: (_) => UpdateDialog(
+            policy: policy,
+            installedVersion: updateState.installedVersion,
+            onUpdateNow: () =>
+                ref.read(appUpdateControllerProvider.notifier).startUpdate(),
+            onLater: () => ref
+                .read(appUpdateControllerProvider.notifier)
+                .snoozeOptionalUpdate(),
+          ),
+        );
+      } finally {
+        _isOptionalDialogOpen = false;
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _updateSubscription?.close();
     _sessionSubscription?.close();
     _refreshNotifier.dispose();
     super.dispose();
@@ -109,6 +180,8 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
   Widget build(BuildContext context) {
     final currentLocale = ref.watch(appLocaleProvider);
     final currentThemeMode = ref.watch(appThemeModeProvider);
+    final updateState = ref.watch(appUpdateControllerProvider);
+    final otaState = ref.watch(otaUpdateControllerProvider);
 
     return AppDependenciesScope(
       dependencies: widget.dependencies,
@@ -137,7 +210,34 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp> {
                   : Brightness.dark,
             ),
             child: SafeVerticalCaretActions(
-              child: child ?? const SizedBox.shrink(),
+              child: updateState.isBlocking && updateState.policy != null
+                  ? MandatoryUpdateScreen(
+                      policy: updateState.policy!,
+                      installedVersion: updateState.installedVersion,
+                      isMaintenance:
+                          updateState.status == AppUpdateStatus.maintenance,
+                      isUpdating: updateState.isUpdating,
+                      lastFlowResult: updateState.lastFlowResult,
+                      onUpdateNow: () => ref
+                          .read(appUpdateControllerProvider.notifier)
+                          .startUpdate(),
+                      onRecheck: () => ref
+                          .read(appUpdateControllerProvider.notifier)
+                          .checkForUpdates(force: true),
+                    )
+                  : Stack(
+                      children: [
+                        child ?? const SizedBox.shrink(),
+                        if (otaState.shouldShowRestartBanner)
+                          OtaRestartBanner(
+                            nextPatchNumber: otaState.nextPatchNumber,
+                            onDismiss: () => ref
+                                .read(otaUpdateControllerProvider.notifier)
+                                .dismissRestartBanner(),
+                            onCloseToApply: OtaRestartBanner.closeAppForRestart,
+                          ),
+                      ],
+                    ),
             ),
           );
         },

@@ -5,6 +5,9 @@ class ApiEndpoints {
   static const String healthLive = '/health/live';
   static const String healthReady = '/health/ready';
 
+  // App Update Policy (Public, pre-auth)
+  static const String appUpdatePolicy = '/app-update/policy';
+
   // Authentication & Sessions
   static const String sendOtp = '/auth/otp/send';
   static const String resendOtp = '/auth/otp/resend';

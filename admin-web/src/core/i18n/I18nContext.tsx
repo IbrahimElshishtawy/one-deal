@@ -23,6 +23,8 @@ const dictionaries = {
       systemHealth: 'System Health',
       featureFlags: 'Feature Flags',
       settings: 'Platform Settings',
+      appUpdates: 'App Updates',
+      otaUpdates: 'OTA Patches (Shorebird)',
       security: 'My Security & Sessions',
     },
     common: {
@@ -114,6 +116,8 @@ const dictionaries = {
       systemHealth: 'صحة النظام',
       featureFlags: 'أعلام الميزات',
       settings: 'إعدادات المنصة',
+      appUpdates: 'تحديثات التطبيق',
+      otaUpdates: 'التحديثات الفورية (OTA)',
       security: 'الأمان والجلسات',
     },
     common: {

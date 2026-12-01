@@ -5,6 +5,9 @@ class StorageKeys {
   static const String cachedUser = 'app_cached_user';
   static const String selectedSector = 'app_selected_sector';
   static const String chatSettings = 'app_chat_settings';
+  static const String cachedUpdatePolicy = 'app_update_cached_policy';
+  static const String updateSnoozeVersion = 'app_update_snooze_version';
+  static const String updateSnoozeTimestamp = 'app_update_snooze_timestamp';
 
   static const String accessToken = 'secure_access_token';
   static const String refreshToken = 'secure_refresh_token';
