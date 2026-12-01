@@ -66,4 +66,65 @@ export class UpdateListingDto {
   @ArrayMaxSize(10, { message: 'Maximum 10 images allowed' })
   @IsString({ each: true })
   mediaKeys?: string[];
+
+  @ApiPropertyOptional({ example: 1 })
+  @IsOptional()
+  @IsInt()
+  cityId?: number;
+
+  @ApiPropertyOptional({ example: 'Egypt' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  country?: string;
+
+  @ApiPropertyOptional({ example: 'Cairo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  governorate?: string;
+
+  @ApiPropertyOptional({ example: 'New Cairo' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  city?: string;
+
+  @ApiPropertyOptional({ example: 'Fifth Settlement' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  district?: string;
+
+  @ApiPropertyOptional({ example: '90th Street' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  street?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  fullAddress?: string;
+
+  @ApiPropertyOptional({ example: 30.0292 })
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  latitude?: number;
+
+  @ApiPropertyOptional({ example: 31.4913 })
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  longitude?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  placeId?: string;
 }

@@ -612,6 +612,15 @@ model Listing {
   moderationNotes     String?                                 @map("moderation_notes") @db.Text
   physicalLocation    Unsupported("geometry(Point, 4326)")   @default(dbgenerated("ST_SetSRID(ST_MakePoint(31.2357, 30.0444), 4326)")) @map("physical_location")
   displayLocation     Unsupported("geometry(Point, 4326)")   @default(dbgenerated("ST_SetSRID(ST_MakePoint(31.2357, 30.0444), 4326)")) @map("display_location")
+  country             String?                                 @default("Egypt") @db.VarChar(80)
+  governorateName     String?                                 @map("governorate_name") @db.VarChar(120)
+  cityName            String?                                 @map("city_name") @db.VarChar(120)
+  districtName        String?                                 @map("district_name") @db.VarChar(120)
+  street              String?                                 @db.VarChar(255)
+  fullAddress         String?                                 @map("full_address") @db.Text
+  latitude            Float?
+  longitude           Float?
+  placeId             String?                                 @map("place_id") @db.VarChar(200)
   attributes          Json                                    @default("{}")
   viewsCount           Int                                     @default(0) @map("views_count")
   contactRevealsCount  Int                                     @default(0) @map("contact_reveals_count")
@@ -1111,6 +1120,13 @@ model Booking {
   scheduledTime      String    @map("scheduled_time") @db.VarChar(10)
   scheduledAt        DateTime  @map("scheduled_at") @db.Timestamptz
   location           String?   @db.Text
+  governorateName    String?   @map("governorate_name") @db.VarChar(120)
+  cityName           String?   @map("city_name") @db.VarChar(120)
+  districtName       String?   @map("district_name") @db.VarChar(120)
+  street             String?   @db.VarChar(255)
+  latitude           Float?
+  longitude          Float?
+  placeId            String?   @map("place_id") @db.VarChar(200)
   notes              String?   @db.Text
   status             String    @default("PENDING") @db.VarChar(20)
   cancellationReason String?   @map("cancellation_reason") @db.Text

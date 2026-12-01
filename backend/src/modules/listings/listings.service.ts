@@ -210,10 +210,32 @@ export class ListingsService {
           publicationStatus,
           availabilityStatus: 'available',
           availableQuantity: dto.availableQuantity ?? 1,
+          country: dto.country?.trim() || 'Egypt',
+          governorateName: dto.governorate?.trim() || null,
+          cityName: dto.city?.trim() || null,
+          districtName: dto.district?.trim() || null,
+          street: dto.street?.trim() || null,
+          fullAddress: dto.fullAddress?.trim() || null,
+          latitude: dto.latitude ?? null,
+          longitude: dto.longitude ?? null,
+          placeId: dto.placeId?.trim() || null,
           attributes: (dynamicAttrs as any) ?? {},
           expiresAt,
         },
       });
+
+      if (
+        dto.latitude != null &&
+        dto.longitude != null &&
+        typeof (tx as any).$executeRaw === 'function'
+      ) {
+        await tx.$executeRaw`
+          UPDATE listings
+          SET physical_location = ST_SetSRID(ST_MakePoint(${dto.longitude}, ${dto.latitude}), 4326),
+              display_location = ST_SetSRID(ST_MakePoint(${dto.longitude}, ${dto.latitude}), 4326)
+          WHERE id = ${listing.id}::uuid
+        `;
+      }
 
       if ((tx as any).outboxEvent?.create) {
         await (tx as any).outboxEvent.create({
@@ -640,6 +662,13 @@ export class ListingsService {
         publicationStatus: item.publicationStatus,
         availabilityStatus: item.availabilityStatus,
         availableQuantity: (item as any).availableQuantity ?? 1,
+        country: (item as any).country ?? 'Egypt',
+        districtName: (item as any).districtName ?? null,
+        street: (item as any).street ?? null,
+        fullAddress: (item as any).fullAddress ?? null,
+        latitude: (item as any).latitude ?? null,
+        longitude: (item as any).longitude ?? null,
+        placeId: (item as any).placeId ?? null,
         isDemo: item.isDemo,
         isFeatured: Boolean(item.promotedUntil && item.promotedUntil > now),
         categoryId: item.categoryId,
@@ -1106,6 +1135,31 @@ export class ListingsService {
         await tx.listingMedia.createMany({ data: mediaRecords });
       }
 
+      if (dto.country !== undefined) updateData.country = dto.country.trim();
+      if (dto.governorate !== undefined) {
+        updateData.governorateName = dto.governorate.trim() || null;
+      }
+      if (dto.city !== undefined) {
+        updateData.cityName = dto.city.trim() || null;
+      }
+      if (dto.district !== undefined) {
+        updateData.districtName = dto.district.trim() || null;
+      }
+      if (dto.street !== undefined) {
+        updateData.street = dto.street.trim() || null;
+      }
+      if (dto.fullAddress !== undefined) {
+        updateData.fullAddress = dto.fullAddress.trim() || null;
+      }
+      if (dto.latitude !== undefined) updateData.latitude = dto.latitude;
+      if (dto.longitude !== undefined) updateData.longitude = dto.longitude;
+      if (dto.placeId !== undefined) {
+        updateData.placeId = dto.placeId.trim() || null;
+      }
+      if (dto.availableQuantity !== undefined) {
+        updateData.availableQuantity = dto.availableQuantity;
+      }
+
       const updated = await tx.listing.update({
         where: { id },
         data: updateData,
@@ -1121,6 +1175,19 @@ export class ListingsService {
           },
         },
       });
+
+      if (
+        dto.latitude != null &&
+        dto.longitude != null &&
+        typeof (tx as any).$executeRaw === 'function'
+      ) {
+        await tx.$executeRaw`
+          UPDATE listings
+          SET physical_location = ST_SetSRID(ST_MakePoint(${dto.longitude}, ${dto.latitude}), 4326),
+              display_location = ST_SetSRID(ST_MakePoint(${dto.longitude}, ${dto.latitude}), 4326)
+          WHERE id = ${id}::uuid
+        `;
+      }
 
       await this.securityAudit.logEvent({
         action: 'LISTING_UPDATED',

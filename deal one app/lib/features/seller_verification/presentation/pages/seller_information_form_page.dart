@@ -6,6 +6,7 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/locations/domain/entities/location_entity.dart';
+import 'package:market_space/features/locations/presentation/pages/map_picker_page.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/seller_verification/application/providers/seller_verification_providers.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
@@ -185,6 +186,28 @@ class SellerInformationFormPage extends ConsumerWidget {
                           ),
                         ],
                         const SizedBox(height: AppSpacing.md),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final picked = await MapPickerPage.open(context);
+                              if (picked != null &&
+                                  picked.displayAddress.isNotEmpty) {
+                                formNotifier.updateField(
+                                  address: picked.displayAddress,
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.add_location_alt_rounded),
+                            label: Text(
+                              Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? 'حدد الموقع على الخريطة'
+                                  : 'Select Location on Map',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
                         SellerAddressField(
                           value: formState.address,
                           errorText: formState.fieldErrors['address'],

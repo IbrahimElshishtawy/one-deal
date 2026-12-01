@@ -5,6 +5,8 @@ import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
+import 'package:market_space/features/locations/domain/models/location_model.dart';
+import 'package:market_space/features/locations/presentation/widgets/location_picker_widget.dart';
 import 'package:market_space/features/seller_settings/application/providers/seller_settings_providers.dart';
 import 'package:market_space/features/seller_settings/domain/entities/seller_settings_entities.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
@@ -29,6 +31,7 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
   final _cityCtrl = TextEditingController();
   final _districtCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
+  LocationModel _selectedLocation = const LocationModel();
   final _websiteCtrl = TextEditingController();
   final _logoCtrl = TextEditingController();
   final _coverCtrl = TextEditingController();
@@ -101,6 +104,10 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
         'city': _cityCtrl.text.trim(),
         'district': _districtCtrl.text.trim(),
         'address': _addressCtrl.text.trim(),
+        if (_selectedLocation.hasValidCoordinates)
+          'latitude': _selectedLocation.latitude,
+        if (_selectedLocation.hasValidCoordinates)
+          'longitude': _selectedLocation.longitude,
         'websiteUrl': _websiteCtrl.text.trim(),
         'logoUrl': _logoCtrl.text.trim(),
         'coverImageUrl': _coverCtrl.text.trim(),
@@ -475,12 +482,24 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _addressCtrl,
-                  decoration: InputDecoration(
-                    labelText: isArabic ? 'العنوان التفصيلي' : 'Address',
-                    border: const OutlineInputBorder(borderRadius: AppRadii.md),
-                  ),
+                LocationPickerWidget(
+                  title: isArabic ? 'موقع النشاط التجاري' : 'Business Location',
+                  value: _selectedLocation,
+                  showGovernorateCityDropdowns: false,
+                  onChanged: (loc) {
+                    setState(() {
+                      _selectedLocation = loc;
+                      if (loc.city != null && loc.city!.isNotEmpty) {
+                        _cityCtrl.text = loc.city!;
+                      }
+                      if (loc.district != null && loc.district!.isNotEmpty) {
+                        _districtCtrl.text = loc.district!;
+                      }
+                      if (loc.displayAddress.isNotEmpty) {
+                        _addressCtrl.text = loc.displayAddress;
+                      }
+                    });
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(

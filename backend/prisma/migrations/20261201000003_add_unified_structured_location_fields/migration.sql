@@ -1,0 +1,21 @@
+-- Add unified structured location columns to listings and bookings (backward-compatible)
+
+ALTER TABLE "listings"
+  ADD COLUMN IF NOT EXISTS "country" VARCHAR(80) DEFAULT 'Egypt',
+  ADD COLUMN IF NOT EXISTS "governorate_name" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "city_name" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "district_name" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "street" VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS "full_address" TEXT,
+  ADD COLUMN IF NOT EXISTS "latitude" DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS "longitude" DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS "place_id" VARCHAR(200);
+
+ALTER TABLE "bookings"
+  ADD COLUMN IF NOT EXISTS "governorate_name" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "city_name" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "district_name" VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS "street" VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS "latitude" DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS "longitude" DOUBLE PRECISION,
+  ADD COLUMN IF NOT EXISTS "place_id" VARCHAR(200);

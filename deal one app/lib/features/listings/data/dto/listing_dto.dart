@@ -1,3 +1,5 @@
+import 'package:market_space/features/locations/domain/models/location_model.dart';
+
 class ListingMediaDto {
   final String id;
   final String mediaType;
@@ -322,6 +324,7 @@ class CreateListingDto {
   final Map<String, dynamic> attributes;
   final List<String> mediaKeys;
   final String? videoStreamUid;
+  final LocationModel? location;
 
   const CreateListingDto({
     required this.categoryId,
@@ -335,6 +338,7 @@ class CreateListingDto {
     this.attributes = const {},
     this.mediaKeys = const [],
     this.videoStreamUid,
+    this.location,
   });
 
   Map<String, dynamic> toJson() {
@@ -350,6 +354,7 @@ class CreateListingDto {
       'attributes': attributes,
       'mediaKeys': mediaKeys,
       if (videoStreamUid != null) 'videoStreamUid': videoStreamUid,
+      ...?location?.toApiJson(),
     };
   }
 }

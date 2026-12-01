@@ -87,6 +87,25 @@ class BookingsRepositoryImpl implements BookingsRepository {
             '${payload.date.year.toString().padLeft(4, '0')}-${payload.date.month.toString().padLeft(2, '0')}-${payload.date.day.toString().padLeft(2, '0')}',
         'scheduledTime': payload.timeSlot,
         'location': payload.address,
+        if (payload.location?.governorate != null &&
+            payload.location!.governorate!.isNotEmpty)
+          'governorate': payload.location!.governorate,
+        if (payload.location?.city != null &&
+            payload.location!.city!.isNotEmpty)
+          'city': payload.location!.city,
+        if (payload.location?.district != null &&
+            payload.location!.district!.isNotEmpty)
+          'district': payload.location!.district,
+        if (payload.location?.street != null &&
+            payload.location!.street!.isNotEmpty)
+          'street': payload.location!.street,
+        if (payload.location?.hasValidCoordinates == true)
+          'latitude': payload.location!.latitude,
+        if (payload.location?.hasValidCoordinates == true)
+          'longitude': payload.location!.longitude,
+        if (payload.location?.placeId != null &&
+            payload.location!.placeId!.isNotEmpty)
+          'placeId': payload.location!.placeId,
         if (payload.notes != null && payload.notes!.isNotEmpty)
           'notes': payload.notes,
       },

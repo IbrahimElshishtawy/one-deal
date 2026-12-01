@@ -12,6 +12,8 @@ import 'package:market_space/features/activity_hub/domain/entities/booking_entit
 import 'package:market_space/features/activity_hub/presentation/utils/activity_hub_l10n.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_action_button.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_backend_notice_banner.dart';
+import 'package:market_space/features/locations/domain/models/location_model.dart';
+import 'package:market_space/features/locations/presentation/widgets/location_picker_widget.dart';
 
 /// Modal bottom sheet for scheduling a Property Viewing, Vehicle Inspection,
 /// or Home/Engineering Service appointment.
@@ -65,6 +67,7 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
   DateTime? _selectedDate;
   String? _selectedTime;
   late BookingType _selectedType;
+  LocationModel _selectedLocation = const LocationModel();
   String? _inlineError;
 
   static const List<String> _timeSlots = [
@@ -205,16 +208,16 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                   }).toList(),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _addressController,
-                  decoration: InputDecoration(
-                    labelText: l10n.bookingsAddressLabel,
-                    hintText: l10n.bookingsAddressHint,
-                    border: const OutlineInputBorder(borderRadius: AppRadii.md),
-                  ),
-                  validator: (val) => (val == null || val.trim().isEmpty)
-                      ? l10n.bookingsValidationAddressRequired
-                      : null,
+                LocationPickerWidget(
+                  title: l10n.bookingsAddressLabel,
+                  value: _selectedLocation,
+                  isAddressRequired: true,
+                  onChanged: (loc) {
+                    setState(() {
+                      _selectedLocation = loc;
+                      _addressController.text = loc.displayAddress;
+                    });
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(
@@ -286,7 +289,11 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                                     type: _selectedType,
                                     date: _selectedDate!,
                                     timeSlot: _selectedTime!,
-                                    address: _addressController.text.trim(),
+                                    address:
+                                        _selectedLocation.displayAddress.isNotEmpty
+                                        ? _selectedLocation.displayAddress
+                                        : _addressController.text.trim(),
+                                    location: _selectedLocation,
                                     notes: _notesController.text.trim().isEmpty
                                         ? null
                                         : _notesController.text.trim(),

@@ -9,6 +9,8 @@ import 'package:market_space/features/activity_hub/application/providers/rfq_pro
 import 'package:market_space/features/activity_hub/domain/entities/rfq_entity.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_action_button.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_backend_notice_banner.dart';
+import 'package:market_space/features/locations/domain/models/location_model.dart';
+import 'package:market_space/features/locations/presentation/widgets/location_picker_widget.dart';
 
 class RfqCreateSheet extends ConsumerStatefulWidget {
   final String? initialMaterials;
@@ -38,6 +40,7 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
   final _quantityController = TextEditingController();
   final _locationController = TextEditingController();
   final _descriptionController = TextEditingController();
+  LocationModel _selectedLocation = const LocationModel();
 
   @override
   void initState() {
@@ -131,16 +134,16 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                       : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _locationController,
-                  decoration: InputDecoration(
-                    labelText: l10n.rfqDeliveryLocationLabel,
-                    hintText: l10n.rfqDeliveryLocationHint,
-                    border: const OutlineInputBorder(borderRadius: AppRadii.md),
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? l10n.rfqValidationLocationRequired
-                      : null,
+                LocationPickerWidget(
+                  title: l10n.rfqDeliveryLocationLabel,
+                  value: _selectedLocation,
+                  isAddressRequired: true,
+                  onChanged: (loc) {
+                    setState(() {
+                      _selectedLocation = loc;
+                      _locationController.text = loc.displayAddress;
+                    });
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(

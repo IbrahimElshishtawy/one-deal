@@ -1,3 +1,5 @@
+import 'package:market_space/features/locations/domain/models/location_model.dart';
+
 /// Supported marketplace categories for Bookings & Appointments.
 enum BookingCategory {
   realEstate,
@@ -135,6 +137,7 @@ class CreateBookingPayload {
   final DateTime date;
   final String timeSlot;
   final String address;
+  final LocationModel? location;
   final String? notes;
 
   const CreateBookingPayload({
@@ -146,6 +149,7 @@ class CreateBookingPayload {
     required this.date,
     required this.timeSlot,
     required this.address,
+    this.location,
     this.notes,
   });
 }

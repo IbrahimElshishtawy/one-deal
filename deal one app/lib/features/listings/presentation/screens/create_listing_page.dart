@@ -14,7 +14,9 @@ import 'package:market_space/features/categories/presentation/providers/categori
 import 'package:market_space/features/listings/data/dto/listing_dto.dart';
 import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
 import 'package:market_space/features/listings/presentation/providers/seller_management_providers.dart';
+import 'package:market_space/features/locations/domain/models/location_model.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
+import 'package:market_space/features/locations/presentation/widgets/location_picker_widget.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/media/presentation/providers/media_upload_provider.dart';
 import 'package:market_space/features/media/presentation/widgets/media_picker_upload_section.dart';
@@ -55,6 +57,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
   String? _selectedSubcategoryLabel;
   int? _selectedCityId;
   String? _selectedCityLabel;
+  LocationModel _selectedLocation = const LocationModel();
 
   final Map<String, dynamic> _dynamicValues = <String, dynamic>{};
 
@@ -200,6 +203,7 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
               listingKind: _selectedListingKind ?? 'sale',
               saveAsDraft: saveAsDraft,
               mediaKeys: mediaKeys,
+              location: _selectedLocation,
               attributes: {
                 ..._dynamicValues,
                 'listingKind': _selectedListingKind ?? 'sale',
@@ -1045,33 +1049,24 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
                                       ? cities.first.nameAr
                                       : cities.first.nameEn;
                                 }
-                                return DropdownButtonFormField<int>(
-                                  initialValue: _selectedCityId,
-                                  decoration: InputDecoration(
-                                    labelText: isArabic
-                                        ? 'المدينة *'
-                                        : 'City *',
-                                  ),
-                                  items: cities
-                                      .map(
-                                        (c) => DropdownMenuItem(
-                                          value: c.id,
-                                          child: Text(
-                                            isArabic ? c.nameAr : c.nameEn,
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                                  onChanged: (v) {
-                                    if (v == null) return;
-                                    final city = cities.firstWhere(
-                                      (c) => c.id == v,
-                                    );
+                                return LocationPickerWidget(
+                                  title: isArabic
+                                      ? 'موقع الإعلان *'
+                                      : 'Listing Location *',
+                                  value: _selectedLocation.cityId == null &&
+                                          _selectedCityId != null
+                                      ? _selectedLocation.copyWith(
+                                          cityId: _selectedCityId,
+                                          city: _selectedCityLabel,
+                                        )
+                                      : _selectedLocation,
+                                  onChanged: (loc) {
                                     setState(() {
-                                      _selectedCityId = city.id;
-                                      _selectedCityLabel = isArabic
-                                          ? city.nameAr
-                                          : city.nameEn;
+                                      _selectedLocation = loc;
+                                      if (loc.cityId != null) {
+                                        _selectedCityId = loc.cityId;
+                                        _selectedCityLabel = loc.city;
+                                      }
                                     });
                                   },
                                 );
