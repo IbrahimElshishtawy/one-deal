@@ -271,6 +271,27 @@ class AccountCapabilities {
     return hasCapability(cap);
   }
 
+  /// Resolves the best default category slug for this seller when creating
+  /// a listing from a global entry point (never blindly hardcoding real-estate).
+  String get preferredSellerSectionSlug {
+    if (approvedSectionSlugs != null && approvedSectionSlugs!.isNotEmpty) {
+      return approvedSectionSlugs!.first;
+    }
+    if (canManageRealEstateListings) return MapCategoryRegistry.realEstateSlug;
+    if (canManageEngineeringServices) return MapCategoryRegistry.servicesSlug;
+    if (canManageBuildingMaterialsProducts) {
+      return MapCategoryRegistry.buildingMaterialsSlug;
+    }
+    if (canManageAppliancesListings) {
+      return MapCategoryRegistry.homeAppliancesSlug;
+    }
+    if (canManageAutomotiveListings || canManageAutomotiveMaintenanceServices) {
+      return MapCategoryRegistry.carsSlug;
+    }
+    if (canManageFashionListings) return MapCategoryRegistry.fashionSlug;
+    return MapCategoryRegistry.realEstateSlug;
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -278,6 +299,8 @@ class AccountCapabilities {
         other.isAuthenticated == isAuthenticated &&
         other.isLoading == isLoading &&
         other.isCartSupported == isCartSupported &&
+        other.accounts.length == accounts.length &&
+        setEquals(other.approvedSectionSlugs, approvedSectionSlugs) &&
         other.effectiveAccount?.id == effectiveAccount?.id &&
         other.effectiveAccount?.accountType == effectiveAccount?.accountType &&
         other.effectiveAccount?.verificationStatus ==
@@ -291,6 +314,10 @@ class AccountCapabilities {
         isAuthenticated,
         isLoading,
         isCartSupported,
+        accounts.length,
+        approvedSectionSlugs == null
+            ? null
+            : Object.hashAllUnordered(approvedSectionSlugs!),
         effectiveAccount?.id,
         effectiveAccount?.accountType,
         effectiveAccount?.verificationStatus,

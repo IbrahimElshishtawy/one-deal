@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/navigation/drawer/config/category_drawer_registry.dart';
 import 'package:market_space/core/navigation/drawer/models/drawer_item_config.dart';
 import 'package:market_space/core/navigation/drawer/providers/drawer_providers.dart';
 import 'package:market_space/core/navigation/drawer/widgets/category_switcher_widget.dart';
@@ -21,7 +22,6 @@ import 'package:market_space/features/accounts/presentation/providers/accounts_p
 import 'package:market_space/features/accounts/presentation/providers/user_profile_providers.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_settings_sheet.dart';
 import 'package:market_space/features/auth/presentation/providers/auth_providers.dart';
-import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 
@@ -47,16 +47,30 @@ class DealOneNavigationDrawer extends ConsumerWidget {
     }
   }
 
+  void _openSettingsSheetSafely(BuildContext context) {
+    final hostContext = Scaffold.maybeOf(context)?.context ?? context;
+    _closeDrawer(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (hostContext.mounted) {
+        showProfileSettingsSheet(hostContext);
+      }
+    });
+  }
+
   void _handleItemTap(
     BuildContext context,
     WidgetRef ref,
     DrawerItemConfig item,
   ) {
+    if (item.action == DrawerItemAction.openSettingsSheet) {
+      _openSettingsSheetSafely(context);
+      return;
+    }
+
     _closeDrawer(context);
 
     switch (item.action) {
       case DrawerItemAction.openSettingsSheet:
-        showProfileSettingsSheet(context);
         return;
       case DrawerItemAction.logout:
         ref.read(authControllerProvider.notifier).logout();
@@ -107,7 +121,10 @@ class DealOneNavigationDrawer extends ConsumerWidget {
     DrawerCategoryEntry entry,
   ) {
     _closeDrawer(context);
-    if (entry.slug == MapCategoryRegistry.normalizeSlug(activeCategorySlug)) {
+    final currentSlug = CategoryDrawerRegistry.normalizeDrawerSlug(
+      activeCategorySlug,
+    );
+    if (entry.slug == currentSlug) {
       return;
     }
     if (onRouteSelected != null) {
@@ -129,7 +146,11 @@ class DealOneNavigationDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final normalizedSlug = MapCategoryRegistry.normalizeSlug(activeCategorySlug);
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final normalizedSlug = CategoryDrawerRegistry.normalizeDrawerSlug(
+      activeCategorySlug,
+    );
     final capabilities = ref.watch(accountCapabilitiesProvider);
     final accountsAsync = ref.watch(myAccountsProvider);
     final config = ref.watch(drawerConfigProvider(normalizedSlug));
@@ -188,50 +209,51 @@ class DealOneNavigationDrawer extends ConsumerWidget {
             const DrawerDividerWidget(),
 
             // 3. Current Category Actions (Capability-Gated)
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: capabilities.isLoading
-                  ? _CategoryActionsLoadingSkeleton(
-                      key: const Key('drawer_actions_loading'),
-                      isArabic: isArabic,
-                    )
-                  : config.categoryActions.isEmpty
-                      ? _CategoryActionsEmptyState(
-                          key: const Key('drawer_actions_empty'),
-                          isArabic: isArabic,
-                        )
-                      : DrawerSectionWidget(
-                          key: ValueKey<String>(
-                            'actions_${normalizedSlug}_${config.categoryActions.length}',
+            if (normalizedSlug != CategoryDrawerRegistry.mainHubSlug) ...[
+              AnimatedSwitcher(
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                child: capabilities.isLoading
+                    ? _CategoryActionsLoadingSkeleton(
+                        key: const Key('drawer_actions_loading'),
+                        isArabic: isArabic,
+                      )
+                    : config.categoryActions.isEmpty
+                        ? _CategoryActionsEmptyState(
+                            key: const Key('drawer_actions_empty'),
+                            isArabic: isArabic,
+                          )
+                        : DrawerSectionWidget(
+                            key: ValueKey<String>(
+                              'actions_${normalizedSlug}_${config.categoryActions.length}',
+                            ),
+                            title: isArabic
+                                ? 'إجراءات القسم الحالي'
+                                : 'Current Category Actions',
+                            icon: Icons.bolt_rounded,
+                            children: config.categoryActions
+                                .map(
+                                  (item) => DrawerItemWidget(
+                                    item: item,
+                                    isArabic: isArabic,
+                                    onTap: () =>
+                                        _handleItemTap(context, ref, item),
+                                  ),
+                                )
+                                .toList(),
                           ),
-                          title: isArabic
-                              ? 'إجراءات القسم الحالي'
-                              : 'Current Category Actions',
-                          icon: Icons.bolt_rounded,
-                          children: config.categoryActions
-                              .map(
-                                (item) => DrawerItemWidget(
-                                  item: item,
-                                  isArabic: isArabic,
-                                  onTap: () =>
-                                      _handleItemTap(context, ref, item),
-                                ),
-                              )
-                              .toList(),
-                        ),
-            ),
+              ),
 
-            const DrawerDividerWidget(),
+              const DrawerDividerWidget(),
+            ],
 
             // 4. Account Management
             DrawerAccountWidget(
               items: config.accountManagementItems,
               isArabic: isArabic,
               onItemTap: (item) => _handleItemTap(context, ref, item),
-              onSettingsTap: () {
-                _closeDrawer(context);
-                showProfileSettingsSheet(context);
-              },
+              onSettingsTap: () => _openSettingsSheetSafely(context),
             ),
 
             const DrawerDividerWidget(),

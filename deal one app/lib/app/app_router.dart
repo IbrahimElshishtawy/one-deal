@@ -101,7 +101,12 @@ class AppRouter {
           : (context, state) =>
                 routeGuard.evaluateRedirect(context, state.uri.toString()),
       routes: [
-        StatefulShellRoute.indexedStack(
+        StatefulShellRoute(
+          navigatorContainerBuilder: (context, navigationShell, children) =>
+              DealOneAnimatedBranchContainer(
+                currentIndex: navigationShell.currentIndex,
+                children: children,
+              ),
           builder: (context, state, navigationShell) =>
               DealOneNavigationShell(navigationShell: navigationShell),
           branches: [
@@ -493,6 +498,7 @@ class AppRouter {
         ),
         GoRoute(
           path: RouteNames.sellerSettings,
+          name: 'seller_settings',
           pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
             context: context,
             state: state,
@@ -502,6 +508,7 @@ class AppRouter {
         ),
         GoRoute(
           path: RouteNames.sellerSettingsBusinessProfile,
+          name: 'seller_settings_business_profile',
           pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
             context: context,
             state: state,
@@ -511,6 +518,7 @@ class AppRouter {
         ),
         GoRoute(
           path: RouteNames.sellerSettingsPermissions,
+          name: 'seller_settings_permissions',
           pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
             context: context,
             state: state,
@@ -520,6 +528,7 @@ class AppRouter {
         ),
         GoRoute(
           path: RouteNames.sellerSettingsNotifications,
+          name: 'seller_settings_notifications',
           pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
             context: context,
             state: state,
@@ -529,6 +538,7 @@ class AppRouter {
         ),
         GoRoute(
           path: RouteNames.sellerSettingsCommunication,
+          name: 'seller_settings_communication',
           pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
             context: context,
             state: state,
@@ -538,6 +548,7 @@ class AppRouter {
         ),
         GoRoute(
           path: RouteNames.sellerSettingsSecurity,
+          name: 'seller_settings_security',
           pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
             context: context,
             state: state,

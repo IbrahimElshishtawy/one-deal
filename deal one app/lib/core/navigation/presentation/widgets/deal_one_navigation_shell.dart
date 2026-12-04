@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_bottom_navigation.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 
@@ -26,7 +28,13 @@ class DealOneNavigationShellScope extends InheritedWidget {
         .dependOnInheritedWidgetOfExactType<DealOneNavigationShellScope>();
   }
 
-  static bool isInsideShell(BuildContext context) => maybeOf(context) != null;
+  /// Checks whether [context] is hosted inside [DealOneNavigationShell]
+  /// WITHOUT registering an inherited dependency on [activeIndex], so
+  /// descendants do not rebuild on every tab switch.
+  static bool isInsideShell(BuildContext context) =>
+      context.getElementForInheritedWidgetOfExactType<
+          DealOneNavigationShellScope>() !=
+      null;
 
   @override
   bool updateShouldNotify(DealOneNavigationShellScope oldWidget) {
@@ -34,11 +42,104 @@ class DealOneNavigationShellScope extends InheritedWidget {
   }
 }
 
+/// Smooth, state-preserving animated container for [StatefulShellRoute] branches.
+///
+/// - Keeps every branch mounted in a [Stack] to preserve scroll positions and
+///   widget state across tab switches (zero reconstruction, zero white flash).
+/// - Pauses offstage tickers via [TickerMode] and blocks pointer events on
+///   inactive branches via [IgnorePointer] so rapid switching stays at 60+ FPS.
+/// - Applies a subtle RTL/LTR-aware fade + slide transition, collapsing cleanly
+///   to [Duration.zero] when system Reduce Motion is enabled.
+class DealOneAnimatedBranchContainer extends StatefulWidget {
+  final int currentIndex;
+  final List<Widget> children;
+
+  const DealOneAnimatedBranchContainer({
+    super.key,
+    required this.currentIndex,
+    required this.children,
+  });
+
+  @override
+  State<DealOneAnimatedBranchContainer> createState() =>
+      _DealOneAnimatedBranchContainerState();
+}
+
+class _DealOneAnimatedBranchContainerState
+    extends State<DealOneAnimatedBranchContainer> {
+  late int _previousIndex;
+  int? _exitingIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _previousIndex = widget.currentIndex;
+  }
+
+  @override
+  void didUpdateWidget(covariant DealOneAnimatedBranchContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentIndex != widget.currentIndex) {
+      _previousIndex = oldWidget.currentIndex;
+      _exitingIndex = oldWidget.currentIndex;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final duration = disableAnimations
+        ? Duration.zero
+        : DealOneBottomNavTokens.tabContentDuration;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final movingForward = widget.currentIndex >= _previousIndex;
+    final slideSign = (movingForward ? 1.0 : -1.0) * (isRtl ? -1.0 : 1.0);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: List<Widget>.generate(widget.children.length, (index) {
+        final isActive = index == widget.currentIndex;
+        final isExiting = !disableAnimations && index == _exitingIndex;
+        final isOffstage = !isActive && !isExiting;
+
+        return Offstage(
+          offstage: isOffstage,
+          child: IgnorePointer(
+            ignoring: !isActive,
+            child: TickerMode(
+              enabled: isActive,
+              child: AnimatedOpacity(
+                opacity: isActive ? 1.0 : 0.0,
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                onEnd: () {
+                  if (mounted && _exitingIndex == index && !isActive) {
+                    setState(() => _exitingIndex = null);
+                  }
+                },
+                child: AnimatedSlide(
+                  offset: isActive
+                      ? Offset.zero
+                      : Offset(0.018 * slideSign, 0.0),
+                  duration: duration,
+                  curve: DealOneBottomNavTokens.transitionCurve,
+                  child: widget.children[index],
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
 /// Root navigation shell hosting the 4 primary tabs of Deal One
 /// (Home, Favorites, Orders, Profile) via GoRouter's [StatefulNavigationShell].
 ///
-/// - Preserves per-tab widget state and scroll positions via IndexedStack.
-/// - Synchronizes active tab with GoRouter location & deep links.
+/// - Preserves per-tab widget state and scroll positions via animated branch stack.
+/// - Synchronizes active tab & query parameters with GoRouter location & deep links.
 /// - Handles Android back button cleanly (non-home tabs return to Home first).
 /// - Hides the floating navigation bar automatically when the soft keyboard opens.
 class DealOneNavigationShell extends ConsumerStatefulWidget {
@@ -58,6 +159,7 @@ class _DealOneNavigationShellState
     extends ConsumerState<DealOneNavigationShell> {
   ActivityHubTab _lastOrdersTab = ActivityHubTab.cart;
   int? _lastSyncedBranchIndex;
+  String? _lastSyncedLocation;
 
   @override
   void initState() {
@@ -72,7 +174,9 @@ class _DealOneNavigationShellState
   void didUpdateWidget(covariant DealOneNavigationShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     final currentIndex = widget.navigationShell.currentIndex;
-    if (currentIndex != _lastSyncedBranchIndex) {
+    final currentLocation = GoRouterState.of(context).uri.toString();
+    if (currentIndex != _lastSyncedBranchIndex ||
+        currentLocation != _lastSyncedLocation) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _syncActivityHubTabForBranch(currentIndex);
@@ -82,6 +186,8 @@ class _DealOneNavigationShellState
 
   void _syncActivityHubTabForBranch(int branchIndex) {
     _lastSyncedBranchIndex = branchIndex;
+    final uri = GoRouterState.of(context).uri;
+    _lastSyncedLocation = uri.toString();
     final currentTab = ref.read(activityHubControllerProvider).selectedTab;
     if (currentTab != ActivityHubTab.favorites) {
       _lastOrdersTab = currentTab;
@@ -94,7 +200,6 @@ class _DealOneNavigationShellState
             .selectTab(ActivityHubTab.favorites);
       }
     } else if (branchIndex == DealOneNavTab.orders.index) {
-      final uri = GoRouterState.of(context).uri;
       final tabParam = uri.queryParameters['tab'];
       final targetTab = tabParam != null
           ? ActivityHubTab.fromQuery(tabParam)
@@ -144,15 +249,22 @@ class _DealOneNavigationShellState
       return;
     }
 
+    final currentPath = GoRouter.maybeOf(context)
+        ?.routerDelegate
+        .currentConfiguration
+        .uri
+        .path;
+
     if (selected.id == 'add') {
+      if (currentPath == RouteNames.createListing) return;
       final capabilities = ref.read(accountCapabilitiesProvider);
-      final targetSection = capabilities.approvedSectionSlugs?.isNotEmpty == true
-          ? capabilities.approvedSectionSlugs!.first
-          : 'real-estate';
-      context.push('/listings/create?category=$targetSection');
+      context.push(
+        RouteNames.createListingFor(capabilities.preferredSellerSectionSlug),
+      );
       return;
     }
 
+    if (currentPath == selected.route) return;
     context.push(selected.route);
   }
 
@@ -213,7 +325,7 @@ class _DealOneNavigationShellState
 }
 
 /// Reusable floating seller bottom navigation bar for seller tab screens
-/// hosted outside [DealOneNavigationShell] (such as Create Listing & Chat).
+/// hosted outside [DealOneNavigationShell] (such as Seller Center & Chat).
 ///
 /// Automatically hides when the soft keyboard opens or for non-seller accounts.
 class DealOneSellerTabBottomBar extends ConsumerWidget {
@@ -261,11 +373,9 @@ class DealOneSellerTabBottomBar extends ConsumerWidget {
             selected.id == DealOneNavTab.profile.id) {
           context.go(selected.route);
         } else if (selected.id == 'add') {
-          final targetSection =
-              capabilities.approvedSectionSlugs?.isNotEmpty == true
-                  ? capabilities.approvedSectionSlugs!.first
-                  : 'real-estate';
-          context.push('/listings/create?category=$targetSection');
+          context.push(
+            RouteNames.createListingFor(capabilities.preferredSellerSectionSlug),
+          );
         } else {
           context.go(selected.route);
         }

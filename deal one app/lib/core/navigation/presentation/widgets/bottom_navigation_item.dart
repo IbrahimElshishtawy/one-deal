@@ -22,6 +22,14 @@ class BottomNavigationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isSmall = context.isSmallPhone;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final transitionDuration = disableAnimations
+        ? Duration.zero
+        : DealOneBottomNavTokens.transitionDuration;
+    final iconSwitchDuration = disableAnimations
+        ? Duration.zero
+        : DealOneBottomNavTokens.iconSwitchDuration;
     final label = item.labelFor(context);
     final targetColor = isActive
         ? DealOneBottomNavTokens.activeForegroundOf(context)
@@ -59,7 +67,7 @@ class BottomNavigationItem extends StatelessWidget {
                 vertical: DealOneBottomNavTokens.pillVerticalPadding,
               ),
               child: TweenAnimationBuilder<Color?>(
-                duration: DealOneBottomNavTokens.transitionDuration,
+                duration: transitionDuration,
                 curve: DealOneBottomNavTokens.transitionCurve,
                 tween: ColorTween(end: targetColor),
                 builder: (context, animatedColor, _) {
@@ -68,24 +76,39 @@ class BottomNavigationItem extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      AnimatedSwitcher(
-                        duration: DealOneBottomNavTokens.iconSwitchDuration,
-                        switchInCurve: Curves.easeOut,
-                        switchOutCurve: Curves.easeIn,
-                        child: Icon(
-                          isActive ? item.activeIcon : item.icon,
-                          key: ValueKey<bool>(isActive),
-                          size: iconSize,
-                          color: color,
+                      AnimatedScale(
+                        scale: isActive
+                            ? DealOneBottomNavTokens.activeIconScale
+                            : 1.0,
+                        duration: transitionDuration,
+                        curve: DealOneBottomNavTokens.transitionCurve,
+                        child: AnimatedSwitcher(
+                          duration: iconSwitchDuration,
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                            opacity: animation,
+                            child: ScaleTransition(
+                              scale: Tween<double>(
+                                begin: 0.88,
+                                end: 1.0,
+                              ).animate(animation),
+                              child: child,
+                            ),
+                          ),
+                          child: Icon(
+                            isActive ? item.activeIcon : item.icon,
+                            key: ValueKey<bool>(isActive),
+                            size: iconSize,
+                            color: color,
+                          ),
                         ),
                       ),
                       const SizedBox(height: DealOneBottomNavTokens.iconLabelGap),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
+                      AnimatedDefaultTextStyle(
+                        duration: transitionDuration,
+                        curve: DealOneBottomNavTokens.transitionCurve,
                         style: TextStyle(
                           fontFamily: DealOneBottomNavTokens.fontFamily,
                           fontSize: fontSize,
@@ -94,6 +117,13 @@ class BottomNavigationItem extends StatelessWidget {
                               ? DealOneBottomNavTokens.activeFontWeight
                               : DealOneBottomNavTokens.inactiveFontWeight,
                           color: color,
+                        ),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],

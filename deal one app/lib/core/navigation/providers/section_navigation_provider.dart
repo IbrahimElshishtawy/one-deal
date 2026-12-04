@@ -25,6 +25,7 @@ final accountCapabilitiesProvider = Provider<AccountCapabilities>((ref) {
 
   final accountsAsync = ref.watch(myAccountsProvider);
   final selectedAccount = ref.watch(activeAccountProvider);
+  final membershipsAsync = ref.watch(mySectionMembershipsProvider);
 
   // While initial account verification data is loading (and no cached value exists),
   // expose `isLoading = true` so the navigation bar renders a clean loading slot
@@ -34,12 +35,22 @@ final accountCapabilitiesProvider = Provider<AccountCapabilities>((ref) {
   }
 
   final accounts = accountsAsync.valueOrNull ?? const [];
+  // Keep `activeAccount` null when the user has not explicitly selected one so
+  // `AccountCapabilities.effectiveAccount` can prefer an active, verified account
+  // instead of locking out sellers whose first account is pending/unverified.
   final effectiveSelected = selectedAccount != null &&
           accounts.any((a) => a.id == selectedAccount.id)
       ? accounts.firstWhere((a) => a.id == selectedAccount.id)
-      : (accounts.isNotEmpty ? accounts.first : null);
+      : null;
 
-  final membershipsSnapshot = ref.watch(mySectionMembershipsProvider).valueOrNull;
+  final hasVerifiedAccount = accounts.any((a) => a.isActive && a.isVerified);
+  if (hasVerifiedAccount &&
+      membershipsAsync.isLoading &&
+      !membershipsAsync.hasValue) {
+    return AccountCapabilities.loading(isCartSupported: cartSupported);
+  }
+
+  final membershipsSnapshot = membershipsAsync.valueOrNull;
   final approvedSectionSlugs =
       (membershipsSnapshot != null && membershipsSnapshot.items.isNotEmpty)
           ? membershipsSnapshot.approvedSections.toSet()

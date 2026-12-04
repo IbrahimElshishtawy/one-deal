@@ -248,14 +248,9 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
   }
 
   void _openPlaceDetails(MapPlaceEntity place) {
-    if (_normalizedSlug == MapCategoryRegistry.realEstateSlug &&
-        place.sourceListing != null) {
-      context.push(
-        '${RouteNames.realEstateDetail}?id=${place.id}',
-        extra: place.sourceListing,
-      );
-      return;
-    }
+    // Route all listings (including Real Estate) through `/listings/:id` so
+    // `ListingDetailScreen` consistently records views in recently-viewed & cache
+    // before delegating real estate items to `RealEstateDetailsPage`.
     context.push('/listings/${place.id}');
   }
 

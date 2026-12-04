@@ -8,8 +8,8 @@ import 'package:market_space/core/routing/app_page_transitions.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/storage/preferences_service.dart';
 import 'package:market_space/core/storage/secure_storage_service.dart';
-import 'package:market_space/features/auth/presentation/pages/legal/legal_document_page.dart';
 import 'package:market_space/features/auth/presentation/providers/auth_providers.dart';
+import 'package:market_space/features/settings/presentation/pages/legal_content_page.dart';
 
 import '../../features/auth/auth_controllers_test.dart';
 
@@ -67,11 +67,13 @@ void main() {
       final router = AppRouter.createRouter(initialLocation: RouteNames.terms);
 
       await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: MaterialApp.router(
-            locale: const Locale('ar'),
-            routerConfig: router,
+        ProviderScope(
+          child: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: MaterialApp.router(
+              locale: const Locale('ar'),
+              routerConfig: router,
+            ),
           ),
         ),
       );
@@ -81,7 +83,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      final pageElement = tester.element(find.byType(LegalDocumentPage));
+      final pageElement = tester.element(find.byType(PrivacyPolicyPage));
       final route = ModalRoute.of(pageElement);
       expect(route, isNotNull);
       expect(route!.settings, isA<CustomTransitionPage<dynamic>>());

@@ -78,7 +78,7 @@ class DrawerHeaderWidget extends StatelessWidget {
               ),
             ),
           ],
-          if (accountsError != null) ...[
+          if (capabilities.isAuthenticated && accountsError != null) ...[
             const SizedBox(height: 10),
             Container(
               key: const Key('drawer_accounts_error_banner'),

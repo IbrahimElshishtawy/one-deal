@@ -24,27 +24,43 @@ class ActiveNavigationIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isVisible = activeIndex >= 0 && activeIndex < itemCount;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final duration = disableAnimations
+        ? Duration.zero
+        : DealOneBottomNavTokens.transitionDuration;
+
     return Positioned.fill(
       child: IgnorePointer(
-        child: AnimatedAlign(
-          duration: DealOneBottomNavTokens.transitionDuration,
-          curve: DealOneBottomNavTokens.transitionCurve,
-          alignment: AlignmentDirectional(_directionalAlignmentX(), 0.0),
-          child: FractionallySizedBox(
-            widthFactor: 1.0 / itemCount,
-            heightFactor: 1.0,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: DealOneBottomNavTokens.pillHorizontalInset,
-              ),
-              child: DecoratedBox(
-                key: const Key('deal_one_nav_active_pill'),
-                decoration: BoxDecoration(
-                  color: DealOneBottomNavTokens.activeBackgroundOf(context),
-                  borderRadius: BorderRadius.circular(
-                    DealOneBottomNavTokens.activePillRadius,
+        child: AnimatedOpacity(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          opacity: isVisible ? 1.0 : 0.0,
+          child: AnimatedAlign(
+            duration: duration,
+            curve: DealOneBottomNavTokens.transitionCurve,
+            alignment: AlignmentDirectional(
+              isVisible ? _directionalAlignmentX() : 0.0,
+              0.0,
+            ),
+            child: FractionallySizedBox(
+              widthFactor: 1.0 / itemCount,
+              heightFactor: 1.0,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: DealOneBottomNavTokens.pillHorizontalInset,
+                ),
+                child: DecoratedBox(
+                  key: const Key('deal_one_nav_active_pill'),
+                  decoration: BoxDecoration(
+                    color: DealOneBottomNavTokens.activeBackgroundOf(context),
+                    borderRadius: BorderRadius.circular(
+                      DealOneBottomNavTokens.activePillRadius,
+                    ),
+                    boxShadow:
+                        DealOneBottomNavTokens.activePillShadowOf(context),
                   ),
-                  boxShadow: DealOneBottomNavTokens.activePillShadowOf(context),
                 ),
               ),
             ),

@@ -67,9 +67,22 @@ class CategoryDrawerRegistry {
     ),
   ];
 
+  static const String mainHubSlug = 'deal_one';
+
+  static String normalizeDrawerSlug(String categorySlug) {
+    final trimmed = categorySlug.trim().toLowerCase();
+    if (trimmed.isEmpty || trimmed == mainHubSlug) {
+      return mainHubSlug;
+    }
+    return MapCategoryRegistry.normalizeSlug(categorySlug);
+  }
+
   /// Returns all declared items for [categorySlug] from its dedicated category file.
   static List<DrawerItemConfig> declaredItemsForCategory(String categorySlug) {
-    final normalized = MapCategoryRegistry.normalizeSlug(categorySlug);
+    final normalized = normalizeDrawerSlug(categorySlug);
+    if (normalized == mainHubSlug) {
+      return const [];
+    }
     switch (normalized) {
       case MapCategoryRegistry.realEstateSlug:
         return RealEstateDrawer.items();
@@ -93,7 +106,7 @@ class CategoryDrawerRegistry {
     String categorySlug,
     AccountCapabilities capabilities,
   ) {
-    final normalized = MapCategoryRegistry.normalizeSlug(categorySlug);
+    final normalized = normalizeDrawerSlug(categorySlug);
     final declared = declaredItemsForCategory(normalized);
     final visibleCategoryActions =
         declared.where((item) => item.isVisibleFor(capabilities)).toList();
@@ -193,7 +206,9 @@ class CategoryDrawerRegistry {
           icon: Icons.chat_bubble_outline_rounded,
           routeName: RouteNames.conversationsName,
           route: RouteNames.conversations,
-          queryParameters: {'section': activeSlug},
+          queryParameters: activeSlug == mainHubSlug
+              ? const {}
+              : {'section': activeSlug},
           requiredCapability: NavigationCapability.authenticated,
           badgeProvider: drawerChatUnreadProvider,
           badgeKey: 'chat_unread',

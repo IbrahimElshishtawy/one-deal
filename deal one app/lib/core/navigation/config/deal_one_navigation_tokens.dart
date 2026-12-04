@@ -43,8 +43,10 @@ class DealOneBottomNavTokens {
 
   // Animation
   static const Duration transitionDuration = Duration(milliseconds: 260);
-  static const Duration iconSwitchDuration = Duration(milliseconds: 180);
-  static const Curve transitionCurve = Curves.easeInOutCubic;
+  static const Duration iconSwitchDuration = Duration(milliseconds: 190);
+  static const Duration tabContentDuration = Duration(milliseconds: 220);
+  static const Curve transitionCurve = Cubic(0.22, 1.0, 0.36, 1.0);
+  static const double activeIconScale = 1.06;
 
   // Adaptive Color Helpers
   static Color activeBackgroundOf(BuildContext context) =>

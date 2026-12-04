@@ -47,7 +47,7 @@ class SectionNavigationRegistry {
         labelEn: 'Categories',
         activeIcon: Icons.grid_view_rounded,
         inactiveIcon: Icons.grid_view_outlined,
-        destination: RouteNames.root,
+        destination: RouteNames.search,
       ),
       NavigationItemConfig(
         id: favoritesTabId,
@@ -362,6 +362,9 @@ class SectionNavigationRegistry {
   ) {
     const slug = MapCategoryRegistry.homeAppliancesSlug;
     final isActivated = capabilities.canManageAppliancesListings;
+    final showCart = capabilities.hasCapability(
+      NavigationCapability.useSavedCart,
+    );
 
     return SectionNavigationConfig(
       sectionId: slug,
@@ -394,21 +397,22 @@ class SectionNavigationRegistry {
           destination: RouteNames.categoryMapFor(slug),
           categoryContext: slug,
         ),
-        NavigationItemConfig(
-          id: cartTabId,
-          label: 'السلة',
-          labelEn: 'Cart',
-          activeIcon: Icons.shopping_bag_rounded,
-          inactiveIcon: Icons.shopping_bag_outlined,
-          destination: RouteNames.activityHubFor(
-            tab: 'cart',
-            categorySlug: slug,
+        if (showCart)
+          NavigationItemConfig(
+            id: cartTabId,
+            label: 'السلة',
+            labelEn: 'Cart',
+            activeIcon: Icons.shopping_bag_rounded,
+            inactiveIcon: Icons.shopping_bag_outlined,
+            destination: RouteNames.activityHubFor(
+              tab: 'cart',
+              categorySlug: slug,
+            ),
+            requiredCapability: NavigationCapability.useSavedCart,
+            visibilityRule: NavigationVisibilityRule.whenSupported,
+            badgeKey: 'cart_count',
+            categoryContext: slug,
           ),
-          requiredCapability: NavigationCapability.useSavedCart,
-          visibilityRule: NavigationVisibilityRule.whenSupported,
-          badgeKey: 'cart_count',
-          categoryContext: slug,
-        ),
         if (isActivated)
           NavigationItemConfig(
             id: myListingsTabId,
@@ -437,12 +441,14 @@ class SectionNavigationRegistry {
   }
 
   /// E. Cars & Maintenance:
-  /// 1. Home | 2. Explore | 3. Map | 4. Maintenance | 5. My Services (activated) / Favorites (buyer)
+  /// 1. Home | 2. Explore | 3. Map | 4. Maintenance | 5. My Services / My Listings (activated) / Favorites (buyer)
   static SectionNavigationConfig _buildCarsConfig(
     AccountCapabilities capabilities,
   ) {
     const slug = MapCategoryRegistry.carsSlug;
-    final isActivated = capabilities.canManageAutomotiveMaintenanceServices;
+    final isMaintenanceProvider =
+        capabilities.canManageAutomotiveMaintenanceServices;
+    final isCarSeller = capabilities.canManageAutomotiveListings;
 
     return SectionNavigationConfig(
       sectionId: slug,
@@ -487,7 +493,7 @@ class SectionNavigationRegistry {
           ),
           categoryContext: slug,
         ),
-        if (isActivated)
+        if (isMaintenanceProvider)
           NavigationItemConfig(
             id: myServicesTabId,
             label: 'خدماتي',
@@ -501,10 +507,23 @@ class SectionNavigationRegistry {
             categoryContext: slug,
             requiresPermission: true,
           )
+        else if (isCarSeller)
+          NavigationItemConfig(
+            id: myListingsTabId,
+            label: 'إعلاناتي',
+            labelEn: 'My Listings',
+            activeIcon: Icons.directions_car_rounded,
+            inactiveIcon: Icons.directions_car_outlined,
+            destination: RouteNames.sellerManagementFor(slug, 'listings'),
+            requiredCapability: NavigationCapability.manageAutomotiveListings,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          )
         else
           _favoritesItem(slug),
       ],
-      floatingAction: isActivated
+      floatingAction: isMaintenanceProvider
           ? FloatingActionConfig(
               id: 'create_maintenance_service',
               label: 'أضف خدمة صيانة',
@@ -514,7 +533,14 @@ class SectionNavigationRegistry {
                 listingKind: 'service',
               ),
             )
-          : null,
+          : (isCarSeller
+              ? FloatingActionConfig(
+                  id: 'create_car_listing',
+                  label: 'أضف سيارتك',
+                  icon: Icons.add,
+                  onPressedRoute: RouteNames.createListingFor(slug),
+                )
+              : null),
     );
   }
 

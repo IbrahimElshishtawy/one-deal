@@ -19,6 +19,7 @@ class AccountAvatarWidget extends StatelessWidget {
       radius: radius,
       backgroundColor: Colors.white.withValues(alpha: 0.16),
       backgroundImage: hasImage ? NetworkImage(imageUrl!) : null,
+      onBackgroundImageError: hasImage ? (_, _) {} : null,
       child: hasImage
           ? null
           : const Icon(Icons.person_rounded, color: Colors.white),

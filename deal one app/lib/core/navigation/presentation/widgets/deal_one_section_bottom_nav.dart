@@ -74,10 +74,17 @@ class DealOneSectionBottomNav extends ConsumerWidget {
     final config = ref.watch(sectionNavigationConfigProvider(sectionId));
     final items = config.items;
     final activeIndex = items.indexWhere((i) => i.id == activeTabId);
-    final safeIndex = activeIndex < 0 ? 0 : activeIndex;
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isSmall = context.isSmallPhone;
     final hPad = context.horizontalScreenPadding;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final transitionDuration = disableAnimations
+        ? Duration.zero
+        : DealOneBottomNavTokens.transitionDuration;
+    final iconSwitchDuration = disableAnimations
+        ? Duration.zero
+        : DealOneBottomNavTokens.iconSwitchDuration;
 
     // Hide cleanly when software keyboard is open.
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
@@ -121,7 +128,7 @@ class DealOneSectionBottomNav extends ConsumerWidget {
                   child: Stack(
                     children: [
                       ActiveNavigationIndicator(
-                        activeIndex: safeIndex,
+                        activeIndex: activeIndex,
                         itemCount: items.length,
                       ),
                       Row(
@@ -144,11 +151,8 @@ class DealOneSectionBottomNav extends ConsumerWidget {
                             );
                           }
 
-                          final isActive = index == safeIndex;
+                          final isActive = activeIndex >= 0 && index == activeIndex;
                           final label = item.localizedLabel(isArabic);
-                          final badgeCount = ref.watch(
-                            navigationBadgeCountProvider(item.badgeKey),
-                          );
                           final fgColor = isActive
                               ? DealOneBottomNavTokens.activeForegroundOf(
                                   context,
@@ -158,63 +162,80 @@ class DealOneSectionBottomNav extends ConsumerWidget {
                                 );
 
                           return Expanded(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 220),
-                              switchInCurve: Curves.easeOutCubic,
-                              switchOutCurve: Curves.easeInCubic,
-                              child: Semantics(
-                                key: ValueKey<String>(
-                                  '${item.id}_${isActive ? 1 : 0}',
+                            child: Semantics(
+                              button: true,
+                              selected: isActive,
+                              label: label,
+                              child: InkWell(
+                                key: Key('section_nav_tab_${item.id}'),
+                                onTap: () =>
+                                    _navigateToItem(context, ref, item),
+                                borderRadius: BorderRadius.circular(
+                                  DealOneBottomNavTokens.activePillRadius,
                                 ),
-                                button: true,
-                                selected: isActive,
-                                label: label,
-                                child: InkWell(
-                                  key: Key('section_nav_tab_${item.id}'),
-                                  onTap: () =>
-                                      _navigateToItem(context, ref, item),
-                                  borderRadius: BorderRadius.circular(
-                                    DealOneBottomNavTokens.activePillRadius,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                    vertical: 6,
                                   ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 6,
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        _NavIconWithBadge(
-                                          icon: isActive
-                                              ? item.activeIcon
-                                              : item.inactiveIcon,
-                                          size: isSmall ? 20 : 22,
-                                          color: fgColor,
-                                          badgeCount: badgeCount,
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontFamily: DealOneBottomNavTokens
-                                                .fontFamily,
-                                            fontSize: isSmall ? 10.5 : 11.5,
-                                            fontWeight: isActive
+                                  child: TweenAnimationBuilder<Color?>(
+                                    duration: transitionDuration,
+                                    curve: DealOneBottomNavTokens.transitionCurve,
+                                    tween: ColorTween(end: fgColor),
+                                    builder: (context, animatedColor, _) {
+                                      final color = animatedColor ?? fgColor;
+                                      return Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          AnimatedScale(
+                                            scale: isActive
                                                 ? DealOneBottomNavTokens
-                                                    .activeFontWeight
-                                                : DealOneBottomNavTokens
-                                                    .inactiveFontWeight,
-                                            color: fgColor,
-                                            height: 1.15,
+                                                    .activeIconScale
+                                                : 1.0,
+                                            duration: transitionDuration,
+                                            curve: DealOneBottomNavTokens
+                                                .transitionCurve,
+                                            child: _SectionNavIconWithBadge(
+                                              icon: isActive
+                                                  ? item.activeIcon
+                                                  : item.inactiveIcon,
+                                              isActive: isActive,
+                                              size: isSmall ? 20 : 22,
+                                              color: color,
+                                              badgeKey: item.badgeKey,
+                                              iconSwitchDuration:
+                                                  iconSwitchDuration,
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
+                                          const SizedBox(height: 3),
+                                          AnimatedDefaultTextStyle(
+                                            duration: transitionDuration,
+                                            curve: DealOneBottomNavTokens
+                                                .transitionCurve,
+                                            style: TextStyle(
+                                              fontFamily: DealOneBottomNavTokens
+                                                  .fontFamily,
+                                              fontSize: isSmall ? 10.5 : 11.5,
+                                              fontWeight: isActive
+                                                  ? DealOneBottomNavTokens
+                                                      .activeFontWeight
+                                                  : DealOneBottomNavTokens
+                                                      .inactiveFontWeight,
+                                              color: color,
+                                              height: 1.15,
+                                            ),
+                                            child: Text(
+                                              label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
@@ -234,30 +255,57 @@ class DealOneSectionBottomNav extends ConsumerWidget {
   }
 }
 
-class _NavIconWithBadge extends StatelessWidget {
+class _SectionNavIconWithBadge extends ConsumerWidget {
   final IconData icon;
+  final bool isActive;
   final double size;
   final Color color;
-  final int badgeCount;
+  final String? badgeKey;
+  final Duration iconSwitchDuration;
 
-  const _NavIconWithBadge({
+  const _SectionNavIconWithBadge({
     required this.icon,
+    required this.isActive,
     required this.size,
     required this.color,
-    required this.badgeCount,
+    required this.badgeKey,
+    required this.iconSwitchDuration,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final badgeCount = badgeKey == null || badgeKey!.isEmpty
+        ? 0
+        : ref.watch(navigationBadgeCountProvider(badgeKey));
+
+    final iconWidget = AnimatedSwitcher(
+      duration: iconSwitchDuration,
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.88, end: 1.0).animate(animation),
+          child: child,
+        ),
+      ),
+      child: Icon(
+        icon,
+        key: ValueKey<bool>(isActive),
+        size: size,
+        color: color,
+      ),
+    );
+
     if (badgeCount <= 0) {
-      return Icon(icon, size: size, color: color);
+      return iconWidget;
     }
 
     final badgeText = badgeCount > 99 ? '99+' : '$badgeCount';
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Icon(icon, size: size, color: color),
+        iconWidget,
         PositionedDirectional(
           top: -5,
           end: -9,

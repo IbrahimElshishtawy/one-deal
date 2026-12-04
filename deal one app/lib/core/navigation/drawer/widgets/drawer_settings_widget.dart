@@ -14,14 +14,17 @@ class DrawerSettingsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = isDark ? const Color(0xFF93C5FD) : DealOneTokens.navy;
+
     return ListTile(
       key: const Key('drawer_item_drawer_account_settings'),
       dense: true,
       minVerticalPadding: 10,
-      leading: const Icon(
+      leading: Icon(
         Icons.settings_outlined,
         size: 20,
-        color: DealOneTokens.navy,
+        color: iconColor,
       ),
       title: Text(
         isArabic ? 'الإعدادات واللغة والمظهر' : 'Settings, Language & Theme',

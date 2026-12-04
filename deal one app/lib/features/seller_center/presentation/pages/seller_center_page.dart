@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -96,11 +97,20 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
 
         return Scaffold(
           backgroundColor: DealOneTokens.pageBgOf(context),
+          bottomNavigationBar: const DealOneSellerTabBottomBar(activeIndex: 1),
           appBar: AppBar(
             backgroundColor: DealOneTokens.cardSurfaceOf(context),
             foregroundColor: DealOneTokens.textPrimaryOf(context),
             iconTheme: IconThemeData(color: DealOneTokens.textPrimaryOf(context)),
             elevation: 0,
+            leading: (GoRouter.maybeOf(context)?.canPop() ??
+                    Navigator.of(context).canPop())
+                ? null
+                : IconButton(
+                    tooltip: isArabic ? 'الرئيسية' : 'Home',
+                    icon: const Icon(Icons.home_outlined),
+                    onPressed: () => GoRouter.maybeOf(context)?.go(RouteNames.root),
+                  ),
             title: Text(
               isArabic ? 'مركز البائع' : 'Seller Center',
               style: TextStyle(

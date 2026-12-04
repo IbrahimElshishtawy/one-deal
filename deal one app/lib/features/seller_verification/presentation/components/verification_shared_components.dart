@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -30,16 +32,23 @@ class VerificationAppBar extends StatelessWidget
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: false,
-      leading: Navigator.of(context).canPop()
-          ? IconButton(
-              icon: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 20,
-                color: DealOneTokens.textPrimaryOf(context),
-              ),
-              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-            )
-          : null,
+      leading: IconButton(
+        icon: Icon(
+          Navigator.of(context).canPop()
+              ? Icons.arrow_back_ios_new_rounded
+              : Icons.home_outlined,
+          size: 20,
+          color: DealOneTokens.textPrimaryOf(context),
+        ),
+        onPressed: onBack ??
+            () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).maybePop();
+              } else {
+                GoRouter.maybeOf(context)?.go(RouteNames.root);
+              }
+            },
+      ),
       title: Text(
         title,
         style: TextStyle(

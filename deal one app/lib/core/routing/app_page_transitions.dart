@@ -40,14 +40,14 @@ class AppPageTransitions {
     }
 
     final forwardDuration = switch (style) {
-      CinematicTransitionStyle.glide => const Duration(milliseconds: 450),
-      CinematicTransitionStyle.reveal => const Duration(milliseconds: 520),
+      CinematicTransitionStyle.glide => const Duration(milliseconds: 320),
+      CinematicTransitionStyle.reveal => const Duration(milliseconds: 360),
       CinematicTransitionStyle.verticalLift => const Duration(
-        milliseconds: 420,
+        milliseconds: 300,
       ),
     };
 
-    const reverseDuration = Duration(milliseconds: 350);
+    const reverseDuration = Duration(milliseconds: 240);
 
     return CustomTransitionPage<T>(
       key: state.pageKey,

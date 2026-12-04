@@ -210,7 +210,13 @@ class _PreviewRoutePageState extends State<PreviewRoutePage> {
                       children: [
                         _MapSquareButton(
                           icon: Icons.arrow_back_rounded,
-                          onTap: () => context.pop(),
+                          onTap: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(RouteNames.realEstate);
+                            }
+                          },
                         ),
                         Expanded(
                           child: Text(

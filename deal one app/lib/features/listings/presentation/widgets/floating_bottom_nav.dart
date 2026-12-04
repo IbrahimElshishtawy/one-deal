@@ -78,18 +78,23 @@ class DealOneFloatingBottomNav extends StatelessWidget {
                   final item = items[index];
                   final isSelected = index == activeIndex;
 
+                  final disableAnimations =
+                      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
                   final pill = GestureDetector(
                     onTap: () {
                       if (isSelected) return;
-                      if (item.route == RouteNames.root) {
-                        context.go(RouteNames.root);
+                      if (RouteNames.isShellBranchLocation(item.route)) {
+                        context.go(item.route);
                       } else {
                         context.push(item.route);
                       }
                     },
                     behavior: HitTestBehavior.opaque,
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
                       padding: EdgeInsets.symmetric(
                         horizontal: isSelected
                             ? (isSmall ? 14 : 20)

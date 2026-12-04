@@ -51,7 +51,7 @@ class AutomotiveDrawer extends StatelessWidget {
           pathParameters: const {'categorySlug': slug, 'mode': 'listings'},
           route: RouteNames.sellerManagementFor(slug, 'listings'),
           categoryContext: slug,
-          requiredCapability: NavigationCapability.manageAppliancesListings,
+          requiredCapability: NavigationCapability.manageAutomotiveListings,
           visibilityRule: NavigationVisibilityRule.sellerOnly,
           featureAvailable: true,
         ),

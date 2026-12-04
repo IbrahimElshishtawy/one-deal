@@ -41,6 +41,17 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.sellerVerificationProfile,
     RouteNames.sellerVerificationUpgrade,
     RouteNames.sellerCenter,
+    RouteNames.sellerSettings,
+    RouteNames.sellerSettingsBusinessProfile,
+    RouteNames.sellerSettingsPermissions,
+    RouteNames.sellerSettingsNotifications,
+    RouteNames.sellerSettingsCommunication,
+    RouteNames.sellerSettingsSecurity,
+    RouteNames.createListing,
+    RouteNames.businessCenter,
+    RouteNames.myMemberships,
+    RouteNames.conversations,
+    RouteNames.chatSettings,
     RouteNames.editAccount,
     RouteNames.accountSettings,
     RouteNames.accountSecurity,
@@ -53,7 +64,6 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.submitComplaint,
     RouteNames.reportTechnicalProblem,
     RouteNames.mySupportRequests,
-    RouteNames.sellerSettingsSecurity,
   };
 
   /// Authentication entry routes redirected away once authenticated.
@@ -71,7 +81,11 @@ class SessionRouteGuard implements RouteGuard {
 
   static bool isProtectedPath(String path) =>
       protectedRoutes.contains(path) ||
-      path.startsWith('${RouteNames.mySupportRequests}/');
+      path.startsWith('${RouteNames.mySupportRequests}/') ||
+      path.startsWith('/seller/') ||
+      path.startsWith('${RouteNames.businessCenter}/') ||
+      path.startsWith('${RouteNames.conversations}/') ||
+      path.startsWith('/sections/');
 
   static bool isAuthEntryPath(String path) => authEntryRoutes.contains(path);
 

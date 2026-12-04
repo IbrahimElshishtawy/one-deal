@@ -35,6 +35,11 @@ class NotificationsPage extends ConsumerWidget {
       context.push('${RouteNames.sellerCenter}?tab=1&filter=expired');
       return;
     }
+    if (rawType.contains('listing_approved') ||
+        rawType.contains('listing_published')) {
+      context.push('${RouteNames.sellerCenter}?tab=1&filter=published');
+      return;
+    }
     if (item.conversationId != null && item.conversationId!.isNotEmpty) {
       context.push('/conversations/${item.conversationId}');
       return;
@@ -43,20 +48,19 @@ class NotificationsPage extends ConsumerWidget {
       context.push('/listings/${item.listingId}');
       return;
     }
-    if (rawType.contains('listing_approved') ||
-        rawType.contains('listing_published')) {
-      context.push('${RouteNames.sellerCenter}?tab=1&filter=published');
-      return;
-    }
     if (item.bookingId != null && item.bookingId!.isNotEmpty) {
       context.go('${RouteNames.activityHub}?tab=bookings');
       return;
     }
-    if (item.targetRoute != null && item.targetRoute!.startsWith('/')) {
-      if (RouteNames.isShellBranchLocation(item.targetRoute!)) {
-        context.go(item.targetRoute!);
+    final target = item.targetRoute?.trim();
+    if (target != null &&
+        target.startsWith('/') &&
+        !target.startsWith('//') &&
+        Uri.tryParse(target) != null) {
+      if (RouteNames.isShellBranchLocation(target)) {
+        context.go(target);
       } else {
-        context.push(item.targetRoute!);
+        context.push(target);
       }
     }
   }
