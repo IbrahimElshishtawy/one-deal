@@ -195,7 +195,9 @@ class _ServicesEngineeringHomePageState
                         ? 'الأقسام والخدمات'
                         : 'Service Categories',
                     actionLabel: isArabic ? 'عرض الكل' : 'View All',
-                    onActionTap: () => controller.clearFilters(),
+                    onActionTap: () => context.push(
+                      RouteNames.sectionCategoriesFor('services'),
+                    ),
                   ),
                 ),
                 if (subs.isNotEmpty)

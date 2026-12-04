@@ -91,9 +91,27 @@ class DealOneSectionBottomNav extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    return SafeArea(
-      top: false,
-      child: Padding(
+    final router = GoRouter.maybeOf(context);
+    final canPopRoute = router?.canPop() ?? Navigator.of(context).canPop();
+    final sectionHomeDestination = items.isNotEmpty
+        ? items.first.destination
+        : RouteNames.root;
+
+    return PopScope(
+      canPop: canPopRoute,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || router == null) return;
+        if (activeTabId != SectionNavigationRegistry.homeTabId &&
+            sectionId != 'deal_one' &&
+            sectionHomeDestination != RouteNames.root) {
+          router.go(sectionHomeDestination);
+        } else {
+          router.go(RouteNames.root);
+        }
+      },
+      child: SafeArea(
+        top: false,
+        child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(hPad, 6, hPad, 10),
         child: Align(
           alignment: Alignment.bottomCenter,
@@ -251,6 +269,7 @@ class DealOneSectionBottomNav extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

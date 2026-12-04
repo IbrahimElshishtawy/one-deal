@@ -51,6 +51,16 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
   }
 
   @override
+  void didUpdateWidget(covariant SellerCenterPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextIndex = widget.initialTabIndex.clamp(0, 6);
+    if (oldWidget.initialTabIndex != widget.initialTabIndex &&
+        _tabController.index != nextIndex) {
+      _tabController.animateTo(nextIndex);
+    }
+  }
+
+  @override
   void dispose() {
     _tabController.dispose();
     super.dispose();

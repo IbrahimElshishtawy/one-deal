@@ -88,7 +88,11 @@ class BusinessConversationsSummaryWidget extends ConsumerWidget {
                               ),
                             )
                           : null,
-                      onTap: () => context.push(RouteNames.conversations),
+                      onTap: () => context.push(
+                        c.id.isNotEmpty
+                            ? '/conversations/${c.id}'
+                            : RouteNames.conversations,
+                      ),
                     ),
                   ),
             ],

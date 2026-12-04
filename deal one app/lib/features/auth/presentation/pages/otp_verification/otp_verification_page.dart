@@ -123,11 +123,14 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go(
-          pending.flowMode == AuthFlowMode.signUp
-              ? RouteNames.signUp
-              : RouteNames.login,
-        );
+        final baseRoute = pending.flowMode == AuthFlowMode.signUp
+            ? RouteNames.signUp
+            : RouteNames.login;
+        final redirect = pending.redirectTo;
+        final target = (redirect != null && redirect.isNotEmpty)
+            ? '$baseRoute?redirect=${Uri.encodeComponent(redirect)}'
+            : baseRoute;
+        context.go(target);
       }
     }
 

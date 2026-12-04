@@ -315,7 +315,7 @@ class _CarsMaintenanceHomePageState
                                 ? 'وقودك يوصلك لحد عندك فوراً'
                                 : 'Emergency fuel delivery',
                             ctaLabel: isArabic ? 'اطلب وقود' : 'Order Fuel',
-                            onTap: () => _openSearch(query: 'صيانة'),
+                            onTap: () => _openSearch(query: 'وقود'),
                           ),
                         ),
                         const SizedBox(width: 10),

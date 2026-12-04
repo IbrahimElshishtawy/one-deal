@@ -37,13 +37,13 @@ class BusinessCenterQuickActions extends ConsumerWidget {
       case 'add_service':
         context.push(RouteNames.createListingFor(slug, listingKind: 'service'));
       case 'manage_listings':
-        context.push(RouteNames.sellerCenter);
+        context.push('${RouteNames.sellerCenter}?tab=1');
       case 'view_inquiries':
         context.push(RouteNames.conversations);
       case 'manage_activities':
         context.push(RouteNames.myMemberships);
       case 'view_analytics':
-        context.push(RouteNames.sellerCenter);
+        context.push('${RouteNames.sellerCenter}?tab=6');
       default:
         context.push(RouteNames.myMemberships);
     }

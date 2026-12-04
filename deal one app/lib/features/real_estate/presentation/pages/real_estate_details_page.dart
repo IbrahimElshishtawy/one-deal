@@ -319,7 +319,11 @@ class _RealEstateDetailsBody extends ConsumerWidget {
               item: item,
               isFavorite: isFav,
               onBack: () {
-                if (context.canPop()) context.pop();
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(RouteNames.realEstate);
+                }
               },
               onToggleFavorite: () => ref
                   .read(favoritesControllerProvider.notifier)

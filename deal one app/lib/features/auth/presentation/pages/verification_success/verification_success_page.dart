@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_logo.dart';
+import 'package:market_space/core/routing/route_guards.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
 import 'package:market_space/features/auth/presentation/l10n/auth_l10n_extension.dart';
@@ -52,12 +53,8 @@ class _VerificationSuccessPageState
         activeUser.fullName.trim().isNotEmpty &&
         !activeUser.fullName.trim().startsWith('مستخدم ');
 
-    final targetRoute =
-        (widget.redirectTo != null &&
-            widget.redirectTo!.startsWith('/') &&
-            widget.redirectTo != RouteNames.login &&
-            widget.redirectTo != RouteNames.signUp)
-        ? widget.redirectTo!
+    final targetRoute = SessionRouteGuard.isSafeRedirectTarget(widget.redirectTo)
+        ? widget.redirectTo!.trim()
         : RouteNames.root;
 
     return AuthScaffoldShell(

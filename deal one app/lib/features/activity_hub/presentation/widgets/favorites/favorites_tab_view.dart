@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/app/app_localization.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
@@ -97,7 +98,14 @@ class FavoritesTabView extends ConsumerWidget {
                       favorite: fav,
                       onOpenListing: () =>
                           context.push('/listings/${fav.listing.id}'),
-                      onOpenSection: () => context.push(sector.sectionRoute),
+                      onOpenSection: () {
+                        final target = sector.sectionRoute;
+                        if (RouteNames.isShellBranchLocation(target)) {
+                          context.go(target);
+                        } else {
+                          context.push(target);
+                        }
+                      },
                       onRemoveFavorite: () async {
                         await ref
                             .read(favoritesProvider.notifier)

@@ -812,7 +812,9 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                         content: Text(l10n.cartAddedSuccess),
                         action: SnackBarAction(
                           label: l10n.activityTabCart,
-                          onPressed: () => context.go(RouteNames.activityHub),
+                          onPressed: () => context.go(
+                            RouteNames.activityHubFor(tab: 'cart'),
+                          ),
                         ),
                       ),
                     );
@@ -851,7 +853,9 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                     content: Text(l10n.cartAddedSuccess),
                     action: SnackBarAction(
                       label: l10n.activityTabCart,
-                      onPressed: () => context.go(RouteNames.activityHub),
+                      onPressed: () => context.go(
+                        RouteNames.activityHubFor(tab: 'cart'),
+                      ),
                     ),
                   ),
                 );
@@ -878,7 +882,9 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                     content: Text(l10n.cartAddedSuccess),
                     action: SnackBarAction(
                       label: l10n.activityTabCart,
-                      onPressed: () => context.go(RouteNames.activityHub),
+                      onPressed: () => context.go(
+                        RouteNames.activityHubFor(tab: 'cart'),
+                      ),
                     ),
                   ),
                 );

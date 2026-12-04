@@ -251,7 +251,11 @@ class _ConversationChatPageState extends ConsumerState<ConversationChatPage> {
               hasListing: listingId.isNotEmpty,
               colorTheme: settings.colorTheme,
               onBack: () {
-                if (context.canPop()) context.pop();
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(RouteNames.conversations);
+                }
               },
               onSearchTap: () {
                 setState(() {

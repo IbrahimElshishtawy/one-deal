@@ -64,7 +64,9 @@ class ProfileScreen extends ConsumerWidget {
                       : 'Sign in to manage your account, chats, viewings, and saved properties.',
                   actionLabel: l10n.profileLoginWithPhone,
                   actionIcon: Icons.login_rounded,
-                  onAction: () => context.push(RouteNames.login),
+                  onAction: () => context.push(
+                    '${RouteNames.login}?redirect=${Uri.encodeComponent(RouteNames.profile)}',
+                  ),
                 ),
               ),
               Padding(

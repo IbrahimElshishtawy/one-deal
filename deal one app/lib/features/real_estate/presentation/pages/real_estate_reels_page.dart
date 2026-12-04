@@ -322,7 +322,11 @@ class _RealEstateReelsPageState extends ConsumerState<RealEstateReelsPage>
                     isFavorite: isFav,
                     onClose: () {
                       _pausePlayback();
-                      if (context.canPop()) context.pop();
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(RouteNames.realEstate);
+                      }
                     },
                     onToggleMute: () => setState(() => _isMuted = !_isMuted),
                     onTogglePlay: _togglePlayback,

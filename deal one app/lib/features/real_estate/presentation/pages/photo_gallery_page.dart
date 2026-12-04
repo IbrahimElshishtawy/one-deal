@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -220,7 +221,11 @@ class _PhotoGalleryPageState extends ConsumerState<PhotoGalleryPage> {
                 DealOneSubPageHeader(
                   title: isArabic ? 'جميع صور العقار' : 'Property Photos',
                   onBack: () {
-                    if (context.canPop()) context.pop();
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go(RouteNames.realEstate);
+                    }
                   },
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,

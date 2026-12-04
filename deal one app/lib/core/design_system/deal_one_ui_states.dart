@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -39,7 +41,19 @@ class DealOneSubPageHeader extends StatelessWidget {
         children: [
           if (showBackButton) ...[
             _HeaderBackButton(
-              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+              onPressed: onBack ??
+                  () {
+                    final router = GoRouter.maybeOf(context);
+                    if (router != null) {
+                      if (router.canPop()) {
+                        router.pop();
+                      } else {
+                        router.go(RouteNames.root);
+                      }
+                      return;
+                    }
+                    Navigator.of(context).maybePop();
+                  },
             ),
             const SizedBox(width: AppSpacing.sm),
           ],

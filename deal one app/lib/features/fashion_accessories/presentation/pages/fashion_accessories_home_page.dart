@@ -192,7 +192,9 @@ class _FashionAccessoriesHomePageState
                   child: DealOneSectionHeader(
                     title: isArabic ? 'الأقسام والفئات' : 'Categories',
                     actionLabel: isArabic ? 'عرض الكل' : 'View All',
-                    onActionTap: () => controller.clearFilters(),
+                    onActionTap: () => context.push(
+                      RouteNames.sectionCategoriesFor('fashion'),
+                    ),
                   ),
                 ),
                 if (subs.isNotEmpty)

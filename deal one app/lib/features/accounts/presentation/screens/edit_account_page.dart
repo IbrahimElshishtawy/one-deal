@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -292,6 +294,16 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
     );
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
+    } else {
+      GoRouter.maybeOf(context)?.go(RouteNames.profile);
+    }
+  }
+
+  void _navigateBackOrProfile() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).maybePop();
+    } else {
+      GoRouter.maybeOf(context)?.go(RouteNames.profile);
     }
   }
 
@@ -310,7 +322,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
           children: [
             DealOneSubPageHeader(
               title: isArabic ? 'البيانات الشخصية' : 'Personal Information',
-              onBack: () => Navigator.of(context).maybePop(),
+              onBack: _navigateBackOrProfile,
             ),
             Expanded(
               child: profileAsync.when(

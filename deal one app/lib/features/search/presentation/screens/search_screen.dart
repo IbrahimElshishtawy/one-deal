@@ -14,7 +14,9 @@ import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key});
+  final bool initialOpenFilters;
+
+  const SearchScreen({super.key, this.initialOpenFilters = false});
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -30,6 +32,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final initial = ref.read(searchActiveQueryDtoProvider).query;
     if (initial.isNotEmpty) {
       _controller.text = initial;
+    }
+    if (widget.initialOpenFilters) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _openDynamicFilterSheet(context, null);
+      });
     }
   }
 

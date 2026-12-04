@@ -74,6 +74,14 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.signUp,
   };
 
+  /// All auth-flow routes that must never be used as post-login redirect targets.
+  static const Set<String> _excludedRedirectPaths = {
+    RouteNames.login,
+    RouteNames.signUp,
+    RouteNames.otpVerification,
+    RouteNames.verificationSuccess,
+  };
+
   SessionRouteGuard({
     required this.tokenProvider,
     this.isAuthenticatedProvider,
@@ -88,6 +96,16 @@ class SessionRouteGuard implements RouteGuard {
       path.startsWith('/sections/');
 
   static bool isAuthEntryPath(String path) => authEntryRoutes.contains(path);
+
+  /// Validates that [target] is a safe in-app redirect path and not an auth loop.
+  static bool isSafeRedirectTarget(String? target) {
+    if (target == null) return false;
+    final trimmed = target.trim();
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return false;
+    final parsed = Uri.tryParse(trimmed);
+    if (parsed == null || parsed.path.isEmpty) return false;
+    return !_excludedRedirectPaths.contains(parsed.path);
+  }
 
   @override
   Future<String?> evaluateRedirect(
@@ -106,10 +124,8 @@ class SessionRouteGuard implements RouteGuard {
 
     if (hasValidSession && isAuthEntryPath(path)) {
       final redirectParam = uri?.queryParameters['redirect'];
-      if (redirectParam != null &&
-          redirectParam.startsWith('/') &&
-          !isAuthEntryPath(redirectParam)) {
-        return redirectParam;
+      if (isSafeRedirectTarget(redirectParam)) {
+        return redirectParam!;
       }
       return RouteNames.root;
     }

@@ -252,7 +252,10 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const SearchScreen(),
+                child: SearchScreen(
+                  initialOpenFilters:
+                      state.uri.queryParameters['filters'] == '1',
+                ),
               ),
         ),
         // Static route MUST precede parameterized `/listings/:id` so

@@ -123,7 +123,14 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final session = ref.watch(sessionProvider);
 
     if (!session.isAuthenticated) {
-      return InboxGuestGate(onSignIn: () => context.push(RouteNames.login));
+      final redirect = Uri.encodeComponent(
+        widget.sectionSlug != null && widget.sectionSlug!.trim().isNotEmpty
+            ? '${RouteNames.conversations}?section=${Uri.encodeComponent(widget.sectionSlug!.trim())}'
+            : RouteNames.conversations,
+      );
+      return InboxGuestGate(
+        onSignIn: () => context.push('${RouteNames.login}?redirect=$redirect'),
+      );
     }
 
     final conversationsAsync = ref.watch(conversationsListProvider);
@@ -148,6 +155,12 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
 
     final hasSectionContext =
         widget.sectionSlug != null && widget.sectionSlug!.trim().isNotEmpty;
+    final browseTarget = hasSectionContext
+        ? SectionNavigationRegistry.getConfig(widget.sectionSlug!)
+            .items
+            .first
+            .destination
+        : RouteNames.root;
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
@@ -162,7 +175,13 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
           ? null
           : InboxNewChatFab(
               colorTheme: settings.colorTheme,
-              onPressed: () => context.push(RouteNames.realEstate),
+              onPressed: () {
+                if (RouteNames.isShellBranchLocation(browseTarget)) {
+                  context.go(browseTarget);
+                } else {
+                  context.push(browseTarget);
+                }
+              },
             ),
       body: SafeArea(
         bottom: !hasSectionContext,
@@ -172,13 +191,15 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               unreadCount: totalUnreadCount,
               pinnedCount: totalPinnedCount,
               viewingArchived: _viewingArchived,
-              showBackButton: canPopRoute,
+              showBackButton: canPopRoute || !hasSectionContext,
               colorTheme: settings.colorTheme,
               onBack: () {
                 if (_viewingArchived) {
                   setState(() => _viewingArchived = false);
                 } else if (canPopRoute) {
                   Navigator.of(context).maybePop();
+                } else {
+                  context.go(RouteNames.root);
                 }
               },
               onSettingsTap: () => context.push(RouteNames.chatSettings),
@@ -353,7 +374,15 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                                   : Icons.home_work_outlined,
                               onAction: _viewingArchived
                                   ? () => setState(() => _viewingArchived = false)
-                                  : () => context.push(RouteNames.realEstate),
+                                  : () {
+                                      if (RouteNames.isShellBranchLocation(
+                                        browseTarget,
+                                      )) {
+                                        context.go(browseTarget);
+                                      } else {
+                                        context.push(browseTarget);
+                                      }
+                                    },
                             ),
                           )
                         else

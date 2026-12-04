@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:market_space/app/app_localization.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
@@ -101,6 +104,20 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
     }
   }
 
+  void _selectHubTab(ActivityHubTab tab) {
+    ref.read(activityHubControllerProvider.notifier).selectTab(tab);
+    if (!DealOneNavigationShellScope.isInsideShell(context)) return;
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final target = tab == ActivityHubTab.favorites
+        ? RouteNames.favorites
+        : RouteNames.activityHubFor(tab: tab.name);
+    final currentUri = router.routerDelegate.currentConfiguration.uri.toString();
+    if (currentUri != target) {
+      router.go(target);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hubState = ref.watch(activityHubControllerProvider);
@@ -120,14 +137,12 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
             ),
             ActivitySummarySection(
               counts: summary,
-              onQuickTap: (tab) =>
-                  ref.read(activityHubControllerProvider.notifier).selectTab(tab),
+              onQuickTap: _selectHubTab,
             ),
             const SizedBox(height: AppSpacing.sm),
             ActivityHubTabBar(
               selectedTab: hubState.selectedTab,
-              onTabSelected: (tab) =>
-                  ref.read(activityHubControllerProvider.notifier).selectTab(tab),
+              onTabSelected: _selectHubTab,
               badgeCounts: {
                 ActivityHubTab.cart: summary.cartCount,
                 ActivityHubTab.bookings: summary.bookingsCount,

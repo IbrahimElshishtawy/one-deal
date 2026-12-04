@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/automotive_drawer.dart';
@@ -385,6 +386,51 @@ void main() {
 
       expect(lastLocation, RouteNames.root);
       expect(find.text('Root Home'), findsOneWidget);
+    });
+
+    test('SessionRouteGuard.isSafeRedirectTarget blocks auth loops & malformed paths', () {
+      expect(SessionRouteGuard.isSafeRedirectTarget('/seller-center?tab=1'), isTrue);
+      expect(SessionRouteGuard.isSafeRedirectTarget('/profile'), isTrue);
+      expect(SessionRouteGuard.isSafeRedirectTarget('/login'), isFalse);
+      expect(SessionRouteGuard.isSafeRedirectTarget('/login?foo=1'), isFalse);
+      expect(SessionRouteGuard.isSafeRedirectTarget('/sign-up'), isFalse);
+      expect(SessionRouteGuard.isSafeRedirectTarget('/otp-verification'), isFalse);
+      expect(SessionRouteGuard.isSafeRedirectTarget('/verification-success'), isFalse);
+      expect(SessionRouteGuard.isSafeRedirectTarget('//evil.com'), isFalse);
+      expect(SessionRouteGuard.isSafeRedirectTarget('https://evil.com'), isFalse);
+      expect(SessionRouteGuard.isSafeRedirectTarget(null), isFalse);
+    });
+
+    testWidgets('DealOneSubPageHeader falls back to RouteNames.root when stack cannot pop', (tester) async {
+      final router = GoRouter(
+        initialLocation: RouteNames.settings,
+        routes: [
+          GoRoute(
+            path: RouteNames.root,
+            builder: (_, _) => const Scaffold(body: Text('Root Landing')),
+          ),
+          GoRoute(
+            path: RouteNames.settings,
+            builder: (_, _) => const Scaffold(
+              body: SafeArea(
+                child: Column(
+                  children: [
+                    DealOneSubPageHeader(title: 'Settings'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(InkWell).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Root Landing'), findsOneWidget);
     });
   });
 }

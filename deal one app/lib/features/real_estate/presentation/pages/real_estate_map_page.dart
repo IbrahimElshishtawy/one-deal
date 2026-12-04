@@ -273,7 +273,11 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
                       children: [
                         InkWell(
                           onTap: () {
-                            if (context.canPop()) context.pop();
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(RouteNames.realEstate);
+                            }
                           },
                           borderRadius: AppRadii.md,
                           child: Container(
