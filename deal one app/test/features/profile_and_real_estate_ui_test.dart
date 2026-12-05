@@ -2,8 +2,10 @@
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     hide GlobalCupertinoLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
+import 'package:material_ui/material_ui.dart' as material_ui;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -216,9 +218,9 @@ Widget _wrapApp({
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
+        material_ui.GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        cupertino_ui.GlobalCupertinoLocalizations.delegate,
       ],
       home: child,
     ),

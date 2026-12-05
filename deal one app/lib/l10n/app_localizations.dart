@@ -2,8 +2,7 @@
 
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart'
-    hide GlobalCupertinoLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,7 +10,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'package:market_space/l10n/app_localizations_ar.dart';
 import 'package:market_space/l10n/app_localizations_en.dart';
-import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
+import 'package:material_ui/material_ui.dart' as material_ui;
 
 // ignore_for_file: type=lint
 
@@ -92,8 +91,8 @@ abstract class AppLocalizations {
   static final List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        material_ui.GlobalMaterialLocalizations.delegate,
+        cupertino_ui.GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ];
 

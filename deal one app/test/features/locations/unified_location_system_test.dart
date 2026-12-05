@@ -1,7 +1,8 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' as material_ui;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -172,7 +173,10 @@ void main() {
           child: MaterialApp(
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar'), Locale('en')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            localizationsDelegates: [
+              ...material_ui.GlobalMaterialLocalizations.delegates,
+              cupertino_ui.GlobalCupertinoLocalizations.delegate,
+            ],
             home: Scaffold(
               body: StatefulBuilder(
                 builder: (context, setState) => SingleChildScrollView(
