@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/features/business_center/domain/entities/business_center_entities.dart';
@@ -102,225 +102,226 @@ Widget _wrap(Widget child, List<Override> overrides) {
 }
 
 void main() {
-  testWidgets('BusinessCenterHeader & Stats & QuickActions render independently', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(
-        const Column(
-          children: [
-            BusinessCenterHeader(),
-            BusinessCenterStatsWidget(),
-            BusinessCenterQuickActions(),
+  testWidgets(
+    'BusinessCenterHeader & Stats & QuickActions render independently',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            children: [
+              BusinessCenterHeader(),
+              BusinessCenterStatsWidget(),
+              BusinessCenterQuickActions(),
+            ],
+          ),
+          [
+            businessCenterOverviewProvider.overrideWith(
+              (ref) async => _sampleOverview,
+            ),
           ],
         ),
-        [
-          businessCenterOverviewProvider.overrideWith(
-            (ref) async => _sampleOverview,
-          ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('إبراهيم للعقارات'), findsOneWidget);
-    expect(find.text('الأنشطة المعتمدة: 1'), findsOneWidget);
-    expect(find.text('250'), findsOneWidget);
-    expect(find.byKey(const Key('quick_action_add_listing')), findsOneWidget);
-    expect(find.byKey(const Key('quick_action_add_product')), findsNothing);
-  });
+      expect(find.text('إبراهيم للعقارات'), findsOneWidget);
+      expect(find.text('الأنشطة المعتمدة: 1'), findsOneWidget);
+      expect(find.text('250'), findsOneWidget);
+      expect(find.byKey(const Key('quick_action_add_listing')), findsOneWidget);
+      expect(find.byKey(const Key('quick_action_add_product')), findsNothing);
+    },
+  );
 
-  testWidgets('BusinessActivitiesSection renders approved and pending cards independently', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(
-        const BusinessActivitiesSection(),
-        [
+  testWidgets(
+    'BusinessActivitiesSection renders approved and pending cards independently',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(const BusinessActivitiesSection(), [
           businessActivitiesProvider.overrideWith(
             (ref) async => _sampleActivities,
           ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
+        ]),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('activity_open_dashboard_real-estate')),
-      findsOneWidget,
-    );
-    expect(find.text('عضوية مفعّلة'), findsOneWidget);
-    expect(find.text('قيد الانتظار'), findsOneWidget);
-  });
+      expect(
+        find.byKey(const Key('activity_open_dashboard_real-estate')),
+        findsOneWidget,
+      );
+      expect(find.text('عضوية مفعّلة'), findsOneWidget);
+      expect(find.text('قيد الانتظار'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Listings, Inquiries, Conversations, Analytics, Applications & Settings widgets render', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(
-        const Column(
-          children: [
-            BusinessListingsSummaryWidget(),
-            BusinessInquiriesWidget(),
-            BusinessConversationsSummaryWidget(),
-            BusinessAnalyticsSummaryWidget(),
-            BusinessApplicationsSummaryWidget(),
-            BusinessSettingsWidget(),
+  testWidgets(
+    'Listings, Inquiries, Conversations, Analytics, Applications & Settings widgets render',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const Column(
+            children: [
+              BusinessListingsSummaryWidget(),
+              BusinessInquiriesWidget(),
+              BusinessConversationsSummaryWidget(),
+              BusinessAnalyticsSummaryWidget(),
+              BusinessApplicationsSummaryWidget(),
+              BusinessSettingsWidget(),
+            ],
+          ),
+          [
+            businessListingsProvider.overrideWith(
+              (ref) async => const BusinessListingsSummaryEntity(
+                total: 3,
+                active: 2,
+                pending: 1,
+                rejected: 0,
+                draft: 0,
+                expired: 0,
+                items: [
+                  BusinessListingItemEntity(
+                    id: 'l1',
+                    title: 'شقة بالتجمع',
+                    price: 3500000,
+                    currency: 'EGP',
+                    sectionSlug: 'real-estate',
+                    moderationStatus: 'approved',
+                    publicationStatus: 'published',
+                    viewsCount: 90,
+                  ),
+                ],
+              ),
+            ),
+            businessInquiriesProvider.overrideWith(
+              (ref) async => const BusinessInquiriesSummaryEntity(
+                newCount: 1,
+                pending: 0,
+                responded: 1,
+                closed: 0,
+                total: 2,
+                items: [
+                  BusinessInquiryItemEntity(
+                    id: 'inq-1',
+                    reference: 'BK-01',
+                    sectionSlug: 'real-estate',
+                    relatedTitle: 'معاينة شقة',
+                    customerName: 'أحمد علي',
+                    status: 'new',
+                  ),
+                ],
+              ),
+            ),
+            businessConversationsProvider.overrideWith(
+              (ref) async => const BusinessConversationsSummaryEntity(
+                unreadCount: 1,
+                total: 1,
+                items: [
+                  BusinessConversationItemEntity(
+                    id: 'c-1',
+                    sectionSlug: 'real-estate',
+                    listingTitle: 'شقة بالتجمع',
+                    customerName: 'سارة محمد',
+                    lastMessageText: 'هل السعر قابل للتفاوض؟',
+                    unreadMessagesCount: 2,
+                  ),
+                ],
+              ),
+            ),
+            businessAnalyticsProvider.overrideWith(
+              (ref) async => const BusinessAnalyticsEntity(
+                dateRange: '30d',
+                totalViews: 400,
+                totalContactClicks: 45,
+                totalFavorites: 18,
+                totalInquiries: 20,
+                inquiryConversionRate: 5.0,
+                topViewedListings: [
+                  BusinessTopListingMetric(
+                    id: 'l1',
+                    title: 'شقة بالتجمع',
+                    sectionSlug: 'real-estate',
+                    viewsCount: 200,
+                    contactClicks: 20,
+                  ),
+                ],
+              ),
+            ),
+            businessApplicationsProvider.overrideWith((ref) async => const []),
           ],
         ),
-        [
-          businessListingsProvider.overrideWith(
-            (ref) async => const BusinessListingsSummaryEntity(
-              total: 3,
-              active: 2,
-              pending: 1,
-              rejected: 0,
-              draft: 0,
-              expired: 0,
-              items: [
-                BusinessListingItemEntity(
-                  id: 'l1',
-                  title: 'شقة بالتجمع',
-                  price: 3500000,
-                  currency: 'EGP',
-                  sectionSlug: 'real-estate',
-                  moderationStatus: 'approved',
-                  publicationStatus: 'published',
-                  viewsCount: 90,
-                ),
-              ],
-            ),
-          ),
-          businessInquiriesProvider.overrideWith(
-            (ref) async => const BusinessInquiriesSummaryEntity(
-              newCount: 1,
-              pending: 0,
-              responded: 1,
-              closed: 0,
-              total: 2,
-              items: [
-                BusinessInquiryItemEntity(
-                  id: 'inq-1',
-                  reference: 'BK-01',
-                  sectionSlug: 'real-estate',
-                  relatedTitle: 'معاينة شقة',
-                  customerName: 'أحمد علي',
-                  status: 'new',
-                ),
-              ],
-            ),
-          ),
-          businessConversationsProvider.overrideWith(
-            (ref) async => const BusinessConversationsSummaryEntity(
-              unreadCount: 1,
-              total: 1,
-              items: [
-                BusinessConversationItemEntity(
-                  id: 'c-1',
-                  sectionSlug: 'real-estate',
-                  listingTitle: 'شقة بالتجمع',
-                  customerName: 'سارة محمد',
-                  lastMessageText: 'هل السعر قابل للتفاوض؟',
-                  unreadMessagesCount: 2,
-                ),
-              ],
-            ),
-          ),
-          businessAnalyticsProvider.overrideWith(
-            (ref) async => const BusinessAnalyticsEntity(
-              dateRange: '30d',
-              totalViews: 400,
-              totalContactClicks: 45,
-              totalFavorites: 18,
-              totalInquiries: 20,
-              inquiryConversionRate: 5.0,
-              topViewedListings: [
-                BusinessTopListingMetric(
-                  id: 'l1',
-                  title: 'شقة بالتجمع',
-                  sectionSlug: 'real-estate',
-                  viewsCount: 200,
-                  contactClicks: 20,
-                ),
-              ],
-            ),
-          ),
-          businessApplicationsProvider.overrideWith((ref) async => const []),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('شقة بالتجمع'), findsAtLeastNWidgets(1));
-    expect(find.text('أحمد علي • real-estate'), findsOneWidget);
-    expect(find.text('سارة محمد'), findsOneWidget);
-    expect(find.text('المشاهدات: 400'), findsOneWidget);
-    expect(find.text('الملف التجاري وبيانات التواصل'), findsOneWidget);
-  });
+      expect(find.text('شقة بالتجمع'), findsAtLeastNWidgets(1));
+      expect(find.text('أحمد علي • real-estate'), findsOneWidget);
+      expect(find.text('سارة محمد'), findsOneWidget);
+      expect(find.text('المشاهدات: 400'), findsOneWidget);
+      expect(find.text('الملف التجاري وبيانات التواصل'), findsOneWidget);
+    },
+  );
 
-  testWidgets('Failure in Analytics does NOT break BusinessCenterPage or Activities', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          businessCenterOverviewProvider.overrideWith(
-            (ref) async => _sampleOverview,
-          ),
-          businessActivitiesProvider.overrideWith(
-            (ref) async => _sampleActivities,
-          ),
-          businessListingsProvider.overrideWith(
-            (ref) async => const BusinessListingsSummaryEntity(
-              total: 0,
-              active: 0,
-              pending: 0,
-              rejected: 0,
-              draft: 0,
-              expired: 0,
-              items: [],
+  testWidgets(
+    'Failure in Analytics does NOT break BusinessCenterPage or Activities',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            businessCenterOverviewProvider.overrideWith(
+              (ref) async => _sampleOverview,
             ),
-          ),
-          businessInquiriesProvider.overrideWith(
-            (ref) async => const BusinessInquiriesSummaryEntity(
-              newCount: 0,
-              pending: 0,
-              responded: 0,
-              closed: 0,
-              total: 0,
-              items: [],
+            businessActivitiesProvider.overrideWith(
+              (ref) async => _sampleActivities,
             ),
-          ),
-          businessConversationsProvider.overrideWith(
-            (ref) async => const BusinessConversationsSummaryEntity(
-              unreadCount: 0,
-              total: 0,
-              items: [],
+            businessListingsProvider.overrideWith(
+              (ref) async => const BusinessListingsSummaryEntity(
+                total: 0,
+                active: 0,
+                pending: 0,
+                rejected: 0,
+                draft: 0,
+                expired: 0,
+                items: [],
+              ),
             ),
-          ),
-          // Intentionally fail analytics only!
-          businessAnalyticsProvider.overrideWith(
-            (ref) async => throw Exception('Analytics timeout'),
-          ),
-          businessApplicationsProvider.overrideWith((ref) async => const []),
-        ],
-        child: const MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: BusinessCenterPage(),
+            businessInquiriesProvider.overrideWith(
+              (ref) async => const BusinessInquiriesSummaryEntity(
+                newCount: 0,
+                pending: 0,
+                responded: 0,
+                closed: 0,
+                total: 0,
+                items: [],
+              ),
+            ),
+            businessConversationsProvider.overrideWith(
+              (ref) async => const BusinessConversationsSummaryEntity(
+                unreadCount: 0,
+                total: 0,
+                items: [],
+              ),
+            ),
+            // Intentionally fail analytics only!
+            businessAnalyticsProvider.overrideWith(
+              (ref) async => throw Exception('Analytics timeout'),
+            ),
+            businessApplicationsProvider.overrideWith((ref) async => const []),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: BusinessCenterPage(),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // Header & Activities still work cleanly!
-    expect(find.byKey(const Key('business_center_header')), findsOneWidget);
-    expect(find.text('إبراهيم للعقارات'), findsOneWidget);
+      // Header & Activities still work cleanly!
+      expect(find.byKey(const Key('business_center_header')), findsOneWidget);
+      expect(find.text('إبراهيم للعقارات'), findsOneWidget);
 
-    // Scroll down to Analytics widget and verify graceful error state with Retry
-    await tester.drag(find.byType(ListView), const Offset(0, -1400));
-    await tester.pumpAndSettle();
-    expect(find.text('فشل تحميل التحليلات'), findsOneWidget);
-  });
+      // Scroll down to Analytics widget and verify graceful error state with Retry
+      await tester.drag(find.byType(ListView), const Offset(0, -1400));
+      await tester.pumpAndSettle();
+      expect(find.text('فشل تحميل التحليلات'), findsOneWidget);
+    },
+  );
 }

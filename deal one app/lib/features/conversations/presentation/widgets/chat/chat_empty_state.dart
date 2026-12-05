@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -44,9 +44,8 @@ class ChatEmptyState extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 340),
           padding: const EdgeInsets.all(AppSpacing.xl),
           decoration: BoxDecoration(
-            color: DealOneTokens.cardSurfaceOf(context).withValues(
-              alpha: isDark ? 0.88 : 0.94,
-            ),
+            color: DealOneTokens.cardSurfaceOf(context)
+                .withValues(alpha: isDark ? 0.88 : 0.94),
             borderRadius: AppRadii.xl,
             border: Border.all(color: DealOneTokens.cardBorderOf(context)),
             boxShadow: DealOneTokens.cardShadow(context),

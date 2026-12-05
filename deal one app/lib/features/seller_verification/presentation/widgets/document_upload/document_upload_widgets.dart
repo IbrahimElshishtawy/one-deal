@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -25,10 +25,7 @@ class DocumentFormatInfo extends StatelessWidget {
         .join(' • ');
     return Text(
       '$formats (${s.maxSizePrefix} ${requirement.maxFileSizeMb.toStringAsFixed(0)} MB)',
-      style: TextStyle(
-        fontSize: 11.5,
-        color: AppColors.textMutedOf(context),
-      ),
+      style: TextStyle(fontSize: 11.5, color: AppColors.textMutedOf(context)),
     );
   }
 }
@@ -219,11 +216,7 @@ class DocumentUploadError extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
 
-  const DocumentUploadError({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const DocumentUploadError({super.key, required this.message, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -240,16 +233,10 @@ class DocumentUploadError extends StatelessWidget {
           Icon(Icons.error_outline_rounded, color: red, size: 18),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              message,
-              style: TextStyle(fontSize: 12, color: red),
-            ),
+            child: Text(message, style: TextStyle(fontSize: 12, color: red)),
           ),
           if (onRetry != null)
-            TextButton(
-              onPressed: onRetry,
-              child: Text(s.retryLabel),
-            ),
+            TextButton(onPressed: onRetry, child: Text(s.retryLabel)),
         ],
       ),
     );
@@ -375,17 +362,22 @@ class DocumentUploadCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = SellerVerificationStrings.of(context);
     final isUploading = itemState.status == DocumentUploadSlotStatus.uploading;
-    final isUploaded = itemState.status == DocumentUploadSlotStatus.uploaded &&
+    final isUploaded =
+        itemState.status == DocumentUploadSlotStatus.uploaded &&
         itemState.confirmedDocument != null;
-    final hasError = itemState.status == DocumentUploadSlotStatus.error &&
+    final hasError =
+        itemState.status == DocumentUploadSlotStatus.error &&
         itemState.errorMessage != null;
 
-    final fileName = itemState.confirmedDocument?.originalFileName ??
+    final fileName =
+        itemState.confirmedDocument?.originalFileName ??
         itemState.localPreviewFile?.fileName;
-    final fileSize = itemState.confirmedDocument?.fileSizeBytes ??
+    final fileSize =
+        itemState.confirmedDocument?.fileSizeBytes ??
         itemState.localPreviewFile?.sizeBytes ??
         0;
-    final isPdf = itemState.confirmedDocument?.isPdf ??
+    final isPdf =
+        itemState.confirmedDocument?.isPdf ??
         itemState.localPreviewFile?.isPdf ??
         false;
 
@@ -394,8 +386,8 @@ class DocumentUploadCard extends StatelessWidget {
       borderColor: isUploaded
           ? AppColors.successOf(context).withValues(alpha: 0.45)
           : hasError
-              ? AppColors.errorOf(context).withValues(alpha: 0.45)
-              : null,
+          ? AppColors.errorOf(context).withValues(alpha: 0.45)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

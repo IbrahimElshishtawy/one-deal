@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 
 /// Shared adaptive colors and decorations for the 3-step Seller Verification Wizard.

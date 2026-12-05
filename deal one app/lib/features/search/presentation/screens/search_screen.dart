@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
@@ -114,17 +114,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     final rootSlug = (activeRootCategory?.slug ?? current.categorySlug ?? '')
         .toLowerCase();
-    final isRealEstate = rootSlug.contains('real') ||
+    final isRealEstate =
+        rootSlug.contains('real') ||
         rootSlug.contains('apartment') ||
         rootSlug.contains('villa') ||
         rootSlug.contains('land');
-    final isCars = rootSlug.contains('car') ||
+    final isCars =
+        rootSlug.contains('car') ||
         rootSlug.contains('sedan') ||
         rootSlug.contains('suv');
-    final isFashion = rootSlug.contains('fashion') ||
+    final isFashion =
+        rootSlug.contains('fashion') ||
         rootSlug.contains('cloth') ||
         rootSlug.contains('shoe');
-    final isAppliances = rootSlug.contains('appliance') ||
+    final isAppliances =
+        rootSlug.contains('appliance') ||
         rootSlug.contains('decor') ||
         rootSlug.contains('furniture');
 
@@ -161,7 +165,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ),
                         TextButton(
                           onPressed: () {
-                            ref.read(searchActiveQueryDtoProvider.notifier)
+                            ref
+                                .read(searchActiveQueryDtoProvider.notifier)
                                 .state = SearchQueryDto(
                               query: current.query,
                               categorySlug: current.categorySlug,
@@ -280,7 +285,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       TextField(
                         controller: brandCtrl,
                         decoration: InputDecoration(
-                          labelText: isArabic ? 'الماركة (مثال: تويوتا)' : 'Brand',
+                          labelText: isArabic
+                              ? 'الماركة (مثال: تويوتا)'
+                              : 'Brand',
                           border: const OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -343,7 +350,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ],
 
                     // Appliances / General condition filter
-                    if (isAppliances || (!isRealEstate && !isCars && !isFashion)) ...[
+                    if (isAppliances ||
+                        (!isRealEstate && !isCars && !isFashion)) ...[
                       if (isAppliances) ...[
                         TextField(
                           controller: brandCtrl,
@@ -398,10 +406,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           ),
                         ),
                         onPressed: () {
-                          final minP = double.tryParse(minPriceCtrl.text.trim());
-                          final maxP = double.tryParse(maxPriceCtrl.text.trim());
+                          final minP = double.tryParse(
+                            minPriceCtrl.text.trim(),
+                          );
+                          final maxP = double.tryParse(
+                            maxPriceCtrl.text.trim(),
+                          );
                           final yr = int.tryParse(yearCtrl.text.trim());
-                          ref.read(searchActiveQueryDtoProvider.notifier)
+                          ref
+                              .read(searchActiveQueryDtoProvider.notifier)
                               .state = current.copyWith(
                             minPrice: minP,
                             clearMinPrice: minP == null,
@@ -682,7 +695,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   children: [
                     Expanded(
                       child: GridView.builder(
-                        padding: EdgeInsets.all(context.horizontalScreenPadding),
+                        padding: EdgeInsets.all(
+                          context.horizontalScreenPadding,
+                        ),
                         gridDelegate: context.responsiveProductGridDelegate(
                           baseMainAxisExtent: 256,
                         ),
@@ -705,7 +720,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               Flexible(
                                 child: OutlinedButton(
                                   onPressed: result.currentPage > 1
-                                      ? () => _changePage(result.currentPage - 1)
+                                      ? () =>
+                                            _changePage(result.currentPage - 1)
                                       : null,
                                   child: Text(
                                     isArabic ? 'السابق' : 'Previous',
@@ -729,9 +745,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 child: OutlinedButton(
                                   onPressed:
                                       result.currentPage < result.totalPages
-                                          ? () =>
-                                              _changePage(result.currentPage + 1)
-                                          : null,
+                                      ? () =>
+                                            _changePage(result.currentPage + 1)
+                                      : null,
                                   child: Text(
                                     isArabic ? 'التالي' : 'Next',
                                     maxLines: 1,
@@ -746,9 +762,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ],
                 );
               },
-              loading: () => const Center(
-                child: CircularProgressIndicator.adaptive(),
-              ),
+              loading: () =>
+                  const Center(child: CircularProgressIndicator.adaptive()),
               error: (err, _) {
                 final presented = ErrorPresenter.present(
                   err,
@@ -775,11 +790,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         Text(
                           presented.message,
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textMutedOf(context)),
+                          style: TextStyle(
+                            color: AppColors.textMutedOf(context),
+                          ),
                         ),
                         const SizedBox(height: 10),
                         ElevatedButton(
-                          onPressed: () => ref.invalidate(searchResultsProvider),
+                          onPressed: () =>
+                              ref.invalidate(searchResultsProvider),
                           child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
                         ),
                       ],

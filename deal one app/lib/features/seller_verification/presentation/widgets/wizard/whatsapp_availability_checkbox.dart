@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
 /// Independent checkbox toggle (`هذا الرقم متاح للتواصل عبر واتساب`).

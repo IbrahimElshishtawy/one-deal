@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -19,7 +19,9 @@ class BusinessCenterStatsWidget extends ConsumerWidget {
       icon: Icons.bar_chart_rounded,
       child: overviewAsync.when(
         loading: () => BusinessCenterLoadingWidget(
-          label: isArabic ? 'جاري تحميل الإحصائيات...' : 'Loading statistics...',
+          label: isArabic
+              ? 'جاري تحميل الإحصائيات...'
+              : 'Loading statistics...',
         ),
         error: (_, _) => BusinessCenterErrorWidget(
           message: isArabic

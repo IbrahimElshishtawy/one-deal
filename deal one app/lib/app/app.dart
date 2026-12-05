@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -67,10 +67,12 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
     _sessionSubscription = ref.listenManual(sessionProvider, (_, next) {
       _refreshNotifier.notify();
       unawaited(
-        ref.read(remoteConfigControllerProvider.notifier).refresh(
-          force: true,
-          accountType: next.isAuthenticated ? 'buyer' : 'guest',
-        ),
+        ref
+            .read(remoteConfigControllerProvider.notifier)
+            .refresh(
+              force: true,
+              accountType: next.isAuthenticated ? 'buyer' : 'guest',
+            ),
       );
     });
     _updateSubscription = ref.listenManual(appUpdateControllerProvider, (
@@ -139,9 +141,7 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(appUpdateControllerProvider.notifier).onAppResumed();
-      unawaited(
-        ref.read(remoteConfigControllerProvider.notifier).refresh(),
-      );
+      unawaited(ref.read(remoteConfigControllerProvider.notifier).refresh());
       unawaited(
         ref.read(otaUpdateControllerProvider.notifier).checkForOtaUpdate(),
       );

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Crisp WhatsApp speech-bubble + handset glyph matching `login.png` and `انشاء حساب.png`.
 class WhatsAppGlyphIcon extends StatelessWidget {

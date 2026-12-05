@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Telegram-inspired color themes for chat bubbles and accent controls.
 enum ChatColorTheme {
@@ -275,8 +275,7 @@ class ChatSettingsEntity {
       compactMode: compactMode ?? this.compactMode,
       hapticFeedback: hapticFeedback ?? this.hapticFeedback,
       autoScrollToBottom: autoScrollToBottom ?? this.autoScrollToBottom,
-      mutedConversationIds:
-          mutedConversationIds ?? this.mutedConversationIds,
+      mutedConversationIds: mutedConversationIds ?? this.mutedConversationIds,
       pinnedConversationIds:
           pinnedConversationIds ?? this.pinnedConversationIds,
       archivedConversationIds:

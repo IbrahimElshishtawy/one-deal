@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
@@ -44,8 +44,10 @@ class _EmptyCartRepo implements CartRepository {
   Future<List<CartItemEntity>> removeItem(String itemId) async => const [];
 
   @override
-  Future<List<CartItemEntity>> updateQuantity(String itemId, int quantity) async =>
-      const [];
+  Future<List<CartItemEntity>> updateQuantity(
+    String itemId,
+    int quantity,
+  ) async => const [];
 }
 
 class _FakeListingsRepo implements ListingsRepository {
@@ -65,8 +67,7 @@ class _FakeListingsRepo implements ListingsRepository {
     int? cityId,
     String? categorySlug,
     int limit = 10,
-  }) async =>
-      items;
+  }) async => items;
 
   @override
   Future<List<HomePromotion>> getHomePromotions() async => const [];
@@ -84,8 +85,7 @@ class _FakeListingsRepo implements ListingsRepository {
     int? cityId,
     String? categorySlug,
     int limit = 10,
-  }) async =>
-      items;
+  }) async => items;
 
   @override
   Future<ContactRevealResult> revealContact(String listingId) =>
@@ -138,17 +138,37 @@ void main() {
         ),
         AccountCapabilities(
           isAuthenticated: true,
-          activeAccount: _account(type: 'company', verification: 'approved', isActive: false),
+          activeAccount: _account(
+            type: 'company',
+            verification: 'approved',
+            isActive: false,
+          ),
         ),
         AccountCapabilities(
           isAuthenticated: true,
-          activeAccount: _account(type: 'company', verification: 'approved', role: 'responder'),
+          activeAccount: _account(
+            type: 'company',
+            verification: 'approved',
+            role: 'responder',
+          ),
         ),
       ];
 
       final expectedBuyerTabs = <String, List<String>>{
-        MapCategoryRegistry.realEstateSlug: ['home', 'explore', 'map', 'chat', 'favorites'],
-        MapCategoryRegistry.servicesSlug: ['home', 'explore', 'map', 'my_bookings', 'favorites'],
+        MapCategoryRegistry.realEstateSlug: [
+          'home',
+          'explore',
+          'map',
+          'chat',
+          'favorites',
+        ],
+        MapCategoryRegistry.servicesSlug: [
+          'home',
+          'explore',
+          'map',
+          'my_bookings',
+          'favorites',
+        ],
         MapCategoryRegistry.buildingMaterialsSlug: [
           'home',
           'categories',
@@ -156,9 +176,27 @@ void main() {
           'price_requests',
           'favorites',
         ],
-        MapCategoryRegistry.homeAppliancesSlug: ['home', 'categories', 'map', 'cart', 'favorites'],
-        MapCategoryRegistry.carsSlug: ['home', 'explore', 'map', 'maintenance', 'favorites'],
-        MapCategoryRegistry.fashionSlug: ['home', 'categories', 'map', 'cart', 'favorites'],
+        MapCategoryRegistry.homeAppliancesSlug: [
+          'home',
+          'categories',
+          'map',
+          'cart',
+          'favorites',
+        ],
+        MapCategoryRegistry.carsSlug: [
+          'home',
+          'explore',
+          'map',
+          'maintenance',
+          'favorites',
+        ],
+        MapCategoryRegistry.fashionSlug: [
+          'home',
+          'categories',
+          'map',
+          'cart',
+          'favorites',
+        ],
       };
 
       for (final caps in nonActivatedCases) {
@@ -179,21 +217,25 @@ void main() {
     test('Activated Company seller receives exact category-specific seller actions across all 6 categories', () {
       final companyCaps = AccountCapabilities(
         isAuthenticated: true,
-        activeAccount: _account(type: 'company', verification: 'approved', role: 'owner'),
+        activeAccount: _account(
+          type: 'company',
+          verification: 'approved',
+          role: 'owner',
+        ),
       );
 
       expect(
-        SectionNavigationRegistry.resolveConfig(MapCategoryRegistry.realEstateSlug, companyCaps)
-            .items
-            .map((e) => e.id)
-            .toList(),
+        SectionNavigationRegistry.resolveConfig(
+          MapCategoryRegistry.realEstateSlug,
+          companyCaps,
+        ).items.map((e) => e.id).toList(),
         ['home', 'explore', 'map', 'chat', 'my_listings'],
       );
       expect(
-        SectionNavigationRegistry.resolveConfig(MapCategoryRegistry.servicesSlug, companyCaps)
-            .items
-            .map((e) => e.id)
-            .toList(),
+        SectionNavigationRegistry.resolveConfig(
+          MapCategoryRegistry.servicesSlug,
+          companyCaps,
+        ).items.map((e) => e.id).toList(),
         ['home', 'explore', 'map', 'my_bookings', 'my_services'],
       );
       expect(
@@ -204,24 +246,24 @@ void main() {
         ['home', 'categories', 'map', 'price_requests', 'my_products'],
       );
       expect(
-        SectionNavigationRegistry.resolveConfig(MapCategoryRegistry.homeAppliancesSlug, companyCaps)
-            .items
-            .map((e) => e.id)
-            .toList(),
+        SectionNavigationRegistry.resolveConfig(
+          MapCategoryRegistry.homeAppliancesSlug,
+          companyCaps,
+        ).items.map((e) => e.id).toList(),
         ['home', 'categories', 'map', 'cart', 'my_listings'],
       );
       expect(
-        SectionNavigationRegistry.resolveConfig(MapCategoryRegistry.carsSlug, companyCaps)
-            .items
-            .map((e) => e.id)
-            .toList(),
+        SectionNavigationRegistry.resolveConfig(
+          MapCategoryRegistry.carsSlug,
+          companyCaps,
+        ).items.map((e) => e.id).toList(),
         ['home', 'explore', 'map', 'maintenance', 'my_services'],
       );
       expect(
-        SectionNavigationRegistry.resolveConfig(MapCategoryRegistry.fashionSlug, companyCaps)
-            .items
-            .map((e) => e.id)
-            .toList(),
+        SectionNavigationRegistry.resolveConfig(
+          MapCategoryRegistry.fashionSlug,
+          companyCaps,
+        ).items.map((e) => e.id).toList(),
         ['home', 'categories', 'map', 'cart', 'my_listings'],
       );
     });
@@ -229,7 +271,11 @@ void main() {
     test('Cross-category isolation: Factory & Office accounts only see seller actions in permitted sectors', () {
       final factoryCaps = AccountCapabilities(
         isAuthenticated: true,
-        activeAccount: _account(type: 'factory', verification: 'approved', role: 'owner'),
+        activeAccount: _account(
+          type: 'factory',
+          verification: 'approved',
+          role: 'owner',
+        ),
       );
       expect(factoryCaps.canManageBuildingMaterialsProducts, isTrue);
       expect(factoryCaps.canManageAppliancesListings, isTrue);
@@ -240,16 +286,20 @@ void main() {
 
       // Real Estate must keep Favorites for a factory account.
       expect(
-        SectionNavigationRegistry.resolveConfig(MapCategoryRegistry.realEstateSlug, factoryCaps)
-            .items
-            .last
-            .id,
+        SectionNavigationRegistry.resolveConfig(
+          MapCategoryRegistry.realEstateSlug,
+          factoryCaps,
+        ).items.last.id,
         'favorites',
       );
 
       final officeCaps = AccountCapabilities(
         isAuthenticated: true,
-        activeAccount: _account(type: 'office', verification: 'approved', role: 'manager'),
+        activeAccount: _account(
+          type: 'office',
+          verification: 'approved',
+          role: 'manager',
+        ),
       );
       expect(officeCaps.canManageRealEstateListings, isTrue);
       expect(officeCaps.canManageEngineeringServices, isTrue);
@@ -287,197 +337,267 @@ void main() {
   });
 
   group('DealOneSectionBottomNav Widget Behavior', () {
-    testWidgets('Prevents Favorites flicker while account capabilities are loading', (tester) async {
-      final completer = Completer<List<UserAccountEntity>>();
+    testWidgets(
+      'Prevents Favorites flicker while account capabilities are loading',
+      (tester) async {
+        final completer = Completer<List<UserAccountEntity>>();
 
-      await tester.pumpWidget(
-        ProviderScope(
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sessionProvider.overrideWith(
+                () => _TestSessionNotifier(
+                  const SessionState(
+                    status: SessionStatus.authenticated,
+                    userId: 'u1',
+                  ),
+                ),
+              ),
+              myAccountsProvider.overrideWith((ref) => completer.future),
+              cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
+              conversationsListProvider.overrideWith((ref) async => const []),
+            ],
+            child: const MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Scaffold(
+                  bottomNavigationBar: DealOneSectionBottomNav(
+                    sectionId: MapCategoryRegistry.realEstateSlug,
+                    activeTabId: 'home',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // While loading: loading slot shown, NEITHER Favorites NOR My Listings flashes!
+        expect(
+          find.byKey(const Key('section_nav_role_slot_loading')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('section_nav_tab_favorites')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('section_nav_tab_my_listings')),
+          findsNothing,
+        );
+
+        // Complete backend fetch with verified Real Estate office account.
+        completer.complete([
+          _account(type: 'office', verification: 'approved'),
+        ]);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('section_nav_role_slot_loading')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('section_nav_tab_my_listings')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('section_nav_tab_chat')), findsOneWidget);
+        expect(
+          find.byKey(const Key('section_nav_tab_favorites')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'Real Estate Chat tab shows unread message badge and updates live on account switch',
+      (tester) async {
+        final pendingBuyer = _account(
+          id: 'acc-buyer',
+          type: 'individual',
+          verification: 'pending',
+        );
+        final verifiedOffice = _account(
+          id: 'acc-office',
+          type: 'office',
+          verification: 'approved',
+        );
+
+        final container = ProviderContainer(
           overrides: [
             sessionProvider.overrideWith(
               () => _TestSessionNotifier(
-                const SessionState(status: SessionStatus.authenticated, userId: 'u1'),
+                const SessionState(
+                  status: SessionStatus.authenticated,
+                  userId: 'u1',
+                ),
               ),
             ),
-            myAccountsProvider.overrideWith((ref) => completer.future),
+            myAccountsProvider.overrideWith(
+              (ref) async => [pendingBuyer, verifiedOffice],
+            ),
+            activeAccountProvider.overrideWith((ref) => pendingBuyer),
             cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
-            conversationsListProvider.overrideWith((ref) async => const []),
-          ],
-          child: const MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Scaffold(
-                bottomNavigationBar: DealOneSectionBottomNav(
-                  sectionId: MapCategoryRegistry.realEstateSlug,
-                  activeTabId: 'home',
+            conversationsListProvider.overrideWith(
+              (ref) async => [
+                ConversationEntity(
+                  id: 'c1',
+                  listingId: 'l1',
+                  buyerUserId: 'u1',
+                  sellerAccountId: 'acc-office',
+                  counterpartName: 'Ahmed',
+                  unreadCount: 3,
+                  lastMessageAt: DateTime(2026, 11, 20),
                 ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      // While loading: loading slot shown, NEITHER Favorites NOR My Listings flashes!
-      expect(find.byKey(const Key('section_nav_role_slot_loading')), findsOneWidget);
-      expect(find.byKey(const Key('section_nav_tab_favorites')), findsNothing);
-      expect(find.byKey(const Key('section_nav_tab_my_listings')), findsNothing);
-
-      // Complete backend fetch with verified Real Estate office account.
-      completer.complete([_account(type: 'office', verification: 'approved')]);
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('section_nav_role_slot_loading')), findsNothing);
-      expect(find.byKey(const Key('section_nav_tab_my_listings')), findsOneWidget);
-      expect(find.byKey(const Key('section_nav_tab_chat')), findsOneWidget);
-      expect(find.byKey(const Key('section_nav_tab_favorites')), findsNothing);
-    });
-
-    testWidgets('Real Estate Chat tab shows unread message badge and updates live on account switch',
-        (tester) async {
-      final pendingBuyer = _account(
-        id: 'acc-buyer',
-        type: 'individual',
-        verification: 'pending',
-      );
-      final verifiedOffice = _account(
-        id: 'acc-office',
-        type: 'office',
-        verification: 'approved',
-      );
-
-      final container = ProviderContainer(
-        overrides: [
-          sessionProvider.overrideWith(
-            () => _TestSessionNotifier(
-              const SessionState(status: SessionStatus.authenticated, userId: 'u1'),
-            ),
-          ),
-          myAccountsProvider.overrideWith((ref) async => [pendingBuyer, verifiedOffice]),
-          activeAccountProvider.overrideWith((ref) => pendingBuyer),
-          cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
-          conversationsListProvider.overrideWith(
-            (ref) async => [
-              ConversationEntity(
-                id: 'c1',
-                listingId: 'l1',
-                buyerUserId: 'u1',
-                sellerAccountId: 'acc-office',
-                counterpartName: 'Ahmed',
-                unreadCount: 3,
-                lastMessageAt: DateTime(2026, 11, 20),
-              ),
-            ],
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Scaffold(
-                bottomNavigationBar: DealOneSectionBottomNav(
-                  sectionId: MapCategoryRegistry.realEstateSlug,
-                  activeTabId: 'home',
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Starts as non-activated buyer -> Favorites visible + unread badge "3" on Chat.
-      expect(find.byKey(const Key('section_nav_tab_favorites')), findsOneWidget);
-      expect(find.byKey(const Key('section_nav_tab_chat')), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
-
-      // Activate/switch to verified office account WITHOUT logging out!
-      container.read(activeAccountProvider.notifier).state = verifiedOffice;
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('section_nav_tab_my_listings')), findsOneWidget);
-      expect(find.byKey(const Key('section_nav_tab_favorites')), findsNothing);
-
-      // Deactivate/switch back to pending account -> Seller action hidden immediately.
-      container.read(activeAccountProvider.notifier).state = pendingBuyer;
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('section_nav_tab_favorites')), findsOneWidget);
-      expect(find.byKey(const Key('section_nav_tab_my_listings')), findsNothing);
-    });
-
-    testWidgets('Zero overflow across RTL/LTR and 320px/393px/768px with 2.0x text scale',
-        (tester) async {
-      final sizes = [const Size(320, 568), const Size(393, 873), const Size(768, 1024)];
-      final directions = [TextDirection.rtl, TextDirection.ltr];
-
-      for (final size in sizes) {
-        for (final dir in directions) {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1.0;
-
-          await tester.pumpWidget(
-            ProviderScope(
-              overrides: [
-                sessionProvider.overrideWith(
-                  () => _TestSessionNotifier(
-                    const SessionState(status: SessionStatus.authenticated, userId: 'u1'),
-                  ),
-                ),
-                myAccountsProvider.overrideWith(
-                  (ref) async => [_account(type: 'company', verification: 'approved')],
-                ),
-                cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
-                conversationsListProvider.overrideWith((ref) async => const []),
               ],
-              child: MaterialApp(
-                home: MediaQuery(
-                  data: MediaQueryData(
-                    size: size,
-                    textScaler: const TextScaler.linear(2.0),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Scaffold(
+                  bottomNavigationBar: DealOneSectionBottomNav(
+                    sectionId: MapCategoryRegistry.realEstateSlug,
+                    activeTabId: 'home',
                   ),
-                  child: Directionality(
-                    textDirection: dir,
-                    child: const Scaffold(
-                      bottomNavigationBar: DealOneSectionBottomNav(
-                        sectionId: MapCategoryRegistry.buildingMaterialsSlug,
-                        activeTabId: 'home',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Starts as non-activated buyer -> Favorites visible + unread badge "3" on Chat.
+        expect(
+          find.byKey(const Key('section_nav_tab_favorites')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('section_nav_tab_chat')), findsOneWidget);
+        expect(find.text('3'), findsOneWidget);
+
+        // Activate/switch to verified office account WITHOUT logging out!
+        container.read(activeAccountProvider.notifier).state = verifiedOffice;
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('section_nav_tab_my_listings')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('section_nav_tab_favorites')),
+          findsNothing,
+        );
+
+        // Deactivate/switch back to pending account -> Seller action hidden immediately.
+        container.read(activeAccountProvider.notifier).state = pendingBuyer;
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('section_nav_tab_favorites')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('section_nav_tab_my_listings')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'Zero overflow across RTL/LTR and 320px/393px/768px with 2.0x text scale',
+      (tester) async {
+        final sizes = [
+          const Size(320, 568),
+          const Size(393, 873),
+          const Size(768, 1024),
+        ];
+        final directions = [TextDirection.rtl, TextDirection.ltr];
+
+        for (final size in sizes) {
+          for (final dir in directions) {
+            tester.view.physicalSize = size;
+            tester.view.devicePixelRatio = 1.0;
+
+            await tester.pumpWidget(
+              ProviderScope(
+                overrides: [
+                  sessionProvider.overrideWith(
+                    () => _TestSessionNotifier(
+                      const SessionState(
+                        status: SessionStatus.authenticated,
+                        userId: 'u1',
+                      ),
+                    ),
+                  ),
+                  myAccountsProvider.overrideWith(
+                    (ref) async => [
+                      _account(type: 'company', verification: 'approved'),
+                    ],
+                  ),
+                  cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
+                  conversationsListProvider.overrideWith(
+                    (ref) async => const [],
+                  ),
+                ],
+                child: MaterialApp(
+                  home: MediaQuery(
+                    data: MediaQueryData(
+                      size: size,
+                      textScaler: const TextScaler.linear(2.0),
+                    ),
+                    child: Directionality(
+                      textDirection: dir,
+                      child: const Scaffold(
+                        bottomNavigationBar: DealOneSectionBottomNav(
+                          sectionId: MapCategoryRegistry.buildingMaterialsSlug,
+                          activeTabId: 'home',
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
         }
-      }
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-    });
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+      },
+    );
   });
 
   group('SellerManagementPage Authorization & Mode Separation', () {
-    testWidgets('Blocks non-activated user and hides Create button', (tester) async {
+    testWidgets('Blocks non-activated user and hides Create button', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sessionProvider.overrideWith(
               () => _TestSessionNotifier(
-                const SessionState(status: SessionStatus.authenticated, userId: 'u1'),
+                const SessionState(
+                  status: SessionStatus.authenticated,
+                  userId: 'u1',
+                ),
               ),
             ),
             myAccountsProvider.overrideWith(
-              (ref) async => [_account(type: 'individual', verification: 'pending')],
+              (ref) async => [
+                _account(type: 'individual', verification: 'pending'),
+              ],
             ),
             cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
             conversationsListProvider.overrideWith((ref) async => const []),
-            listingsRepositoryProvider.overrideWithValue(_FakeListingsRepo(const [])),
+            listingsRepositoryProvider.overrideWithValue(
+              _FakeListingsRepo(const []),
+            ),
           ],
           child: const MaterialApp(
             home: SellerManagementPage(
@@ -493,36 +613,51 @@ void main() {
       expect(find.text('Activated Seller Account Required'), findsOneWidget);
     });
 
-    testWidgets('Activated provider in Services sees separated My Services & Incoming Requests tabs',
-        (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sessionProvider.overrideWith(
-              () => _TestSessionNotifier(
-                const SessionState(status: SessionStatus.authenticated, userId: 'u1'),
+    testWidgets(
+      'Activated provider in Services sees separated My Services & Incoming Requests tabs',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sessionProvider.overrideWith(
+                () => _TestSessionNotifier(
+                  const SessionState(
+                    status: SessionStatus.authenticated,
+                    userId: 'u1',
+                  ),
+                ),
+              ),
+              myAccountsProvider.overrideWith(
+                (ref) async => [
+                  _account(type: 'office', verification: 'approved'),
+                ],
+              ),
+              cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
+              conversationsListProvider.overrideWith((ref) async => const []),
+              listingsRepositoryProvider.overrideWithValue(
+                _FakeListingsRepo(const []),
+              ),
+            ],
+            child: const MaterialApp(
+              home: SellerManagementPage(
+                categorySlug: MapCategoryRegistry.servicesSlug,
+                mode: 'services',
               ),
             ),
-            myAccountsProvider.overrideWith(
-              (ref) async => [_account(type: 'office', verification: 'approved')],
-            ),
-            cartRepositoryProvider.overrideWithValue(_EmptyCartRepo()),
-            conversationsListProvider.overrideWith((ref) async => const []),
-            listingsRepositoryProvider.overrideWithValue(_FakeListingsRepo(const [])),
-          ],
-          child: const MaterialApp(
-            home: SellerManagementPage(
-              categorySlug: MapCategoryRegistry.servicesSlug,
-              mode: 'services',
-            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('seller_create_btn_services')), findsNothing);
-      expect(find.text('Incoming Requests'), findsOneWidget);
-      expect(find.byKey(const Key('seller_owner_endpoint_gap_banner')), findsNothing);
-    });
+        expect(
+          find.byKey(const Key('seller_create_btn_services')),
+          findsNothing,
+        );
+        expect(find.text('Incoming Requests'), findsOneWidget);
+        expect(
+          find.byKey(const Key('seller_owner_endpoint_gap_banner')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

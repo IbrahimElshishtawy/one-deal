@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -21,10 +21,7 @@ import 'package:market_space/features/search/presentation/providers/search_provi
 class SectionCategoriesPage extends ConsumerWidget {
   final String categorySlug;
 
-  const SectionCategoriesPage({
-    super.key,
-    required this.categorySlug,
-  });
+  const SectionCategoriesPage({super.key, required this.categorySlug});
 
   String _sectionTitle(String slug, bool isArabic) {
     switch (MapCategoryRegistry.normalizeSlug(slug)) {
@@ -81,9 +78,8 @@ class SectionCategoriesPage extends ConsumerWidget {
             ),
             Expanded(
               child: categoryAsync.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator.adaptive(),
-                ),
+                loading: () =>
+                    const Center(child: CircularProgressIndicator.adaptive()),
                 error: (err, _) => DealOneErrorStateView(
                   error: err,
                   onRetry: () =>
@@ -105,11 +101,8 @@ class SectionCategoriesPage extends ConsumerWidget {
                         _AllCategoryBannerCard(
                           category: category,
                           isArabic: isArabic,
-                          onTap: () => _openCategorySearch(
-                            context,
-                            ref,
-                            normalizedSlug,
-                          ),
+                          onTap: () =>
+                              _openCategorySearch(context, ref, normalizedSlug),
                         ),
                         const SizedBox(height: AppSpacing.md),
                         if (children.isEmpty)
@@ -137,11 +130,11 @@ class SectionCategoriesPage extends ConsumerWidget {
                             itemCount: children.length,
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: context.isTablet ? 3 : 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: 1.45,
-                            ),
+                                  crossAxisCount: context.isTablet ? 3 : 2,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  childAspectRatio: 1.45,
+                                ),
                             itemBuilder: (context, index) {
                               final sub = children[index];
                               return _SubcategoryTile(
@@ -200,10 +193,7 @@ class _AllCategoryBannerCard extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.14),
                   borderRadius: AppRadii.md,
                 ),
-                child: const Icon(
-                  Icons.grid_view_rounded,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.grid_view_rounded, color: Colors.white),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -277,11 +267,7 @@ class _SubcategoryTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(
-                Icons.category_rounded,
-                color: DealOneTokens.navy,
-                size: 22,
-              ),
+              Icon(Icons.category_rounded, color: DealOneTokens.navy, size: 22),
               Text(
                 isArabic ? category.nameAr : category.nameEn,
                 maxLines: 2,

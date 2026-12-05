@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/appliances_drawer.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/automotive_drawer.dart';
@@ -108,8 +108,9 @@ class CategoryDrawerRegistry {
   ) {
     final normalized = normalizeDrawerSlug(categorySlug);
     final declared = declaredItemsForCategory(normalized);
-    final visibleCategoryActions =
-        declared.where((item) => item.isVisibleFor(capabilities)).toList();
+    final visibleCategoryActions = declared
+        .where((item) => item.isVisibleFor(capabilities))
+        .toList();
     final hasFavoritesInCategory = visibleCategoryActions.any(
       (item) =>
           item.routeName == RouteNames.favoritesName ||

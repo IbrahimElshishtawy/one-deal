@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -82,11 +82,7 @@ class ChatListingContextBanner extends StatelessWidget {
                             color: accent,
                           ),
                         )
-                      : Icon(
-                          Icons.home_work_outlined,
-                          size: 20,
-                          color: accent,
-                        ),
+                      : Icon(Icons.home_work_outlined, size: 20, color: accent),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),

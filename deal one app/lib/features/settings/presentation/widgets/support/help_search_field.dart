@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 
@@ -35,7 +35,10 @@ class HelpSearchField extends StatelessWidget {
         ),
         filled: true,
         fillColor: DealOneTokens.cardSurfaceOf(context),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         prefixIcon: Icon(
           Icons.search_rounded,
           color: DealOneTokens.textSecondaryOf(context),

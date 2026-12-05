@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,7 +53,8 @@ class _VerificationSuccessPageState
         activeUser.fullName.trim().isNotEmpty &&
         !activeUser.fullName.trim().startsWith('مستخدم ');
 
-    final targetRoute = SessionRouteGuard.isSafeRedirectTarget(widget.redirectTo)
+    final targetRoute =
+        SessionRouteGuard.isSafeRedirectTarget(widget.redirectTo)
         ? widget.redirectTo!.trim()
         : RouteNames.root;
 
@@ -64,10 +65,7 @@ class _VerificationSuccessPageState
         children: [
           Column(
             children: [
-              const DealOneLogo(
-                height: 68,
-                showDarkModeGlow: true,
-              ),
+              const DealOneLogo(height: 68, showDarkModeGlow: true),
               const SizedBox(height: AuthDesignTokens.spaceXs),
               Text(
                 l10n.brandNameAr,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 
@@ -21,12 +21,12 @@ class AccountVerificationWidget extends StatelessWidget {
     final String label = !capabilities.isAuthenticated
         ? (isArabic ? 'غير مسجّل' : 'Guest')
         : capabilities.isLoading
-            ? (isArabic ? 'جارٍ التحقق...' : 'Verifying...')
-            : activeAcc == null
-                ? (isArabic ? 'مشتري' : 'Buyer')
-                : isVerified
-                    ? '${activeAcc.accountType} • ${isArabic ? 'موثّق' : 'Verified'}'
-                    : '${activeAcc.accountType} • ${activeAcc.verificationStatus}';
+        ? (isArabic ? 'جارٍ التحقق...' : 'Verifying...')
+        : activeAcc == null
+        ? (isArabic ? 'مشتري' : 'Buyer')
+        : isVerified
+        ? '${activeAcc.accountType} • ${isArabic ? 'موثّق' : 'Verified'}'
+        : '${activeAcc.accountType} • ${activeAcc.verificationStatus}';
 
     return Container(
       key: const Key('drawer_account_verification_badge'),

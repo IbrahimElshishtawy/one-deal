@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -58,7 +58,9 @@ class _NotificationSettingsPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
           action: SnackBarAction(
             label: isArabic ? 'إعادة المحاولة' : 'Retry',
             textColor: Colors.white,
@@ -111,8 +113,9 @@ class _NotificationSettingsPageState
                           ),
                           error: (err, _) => DealOneErrorStateView(
                             error: err,
-                            onRetry: () => ref
-                                .invalidate(userNotificationPreferencesProvider),
+                            onRetry: () => ref.invalidate(
+                              userNotificationPreferencesProvider,
+                            ),
                           ),
                           data: (loaded) {
                             final prefs = _local ?? loaded;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/config/floating_action_config.dart';
 import 'package:market_space/core/navigation/config/navigation_item_config.dart';
 import 'package:market_space/core/navigation/config/section_navigation_config.dart';
@@ -534,13 +534,13 @@ class SectionNavigationRegistry {
               ),
             )
           : (isCarSeller
-              ? FloatingActionConfig(
-                  id: 'create_car_listing',
-                  label: 'أضف سيارتك',
-                  icon: Icons.add,
-                  onPressedRoute: RouteNames.createListingFor(slug),
-                )
-              : null),
+                ? FloatingActionConfig(
+                    id: 'create_car_listing',
+                    label: 'أضف سيارتك',
+                    icon: Icons.add,
+                    onPressedRoute: RouteNames.createListingFor(slug),
+                  )
+                : null),
     );
   }
 
@@ -630,23 +630,35 @@ class SectionNavigationRegistry {
   }
 
   /// Default (buyer-safe) static getters preserved for backward compatibility.
-  static SectionNavigationConfig get realEstateConfig =>
-      resolveConfig(MapCategoryRegistry.realEstateSlug, const AccountCapabilities.guest());
+  static SectionNavigationConfig get realEstateConfig => resolveConfig(
+    MapCategoryRegistry.realEstateSlug,
+    const AccountCapabilities.guest(),
+  );
 
-  static SectionNavigationConfig get servicesConfig =>
-      resolveConfig(MapCategoryRegistry.servicesSlug, const AccountCapabilities.guest());
+  static SectionNavigationConfig get servicesConfig => resolveConfig(
+    MapCategoryRegistry.servicesSlug,
+    const AccountCapabilities.guest(),
+  );
 
-  static SectionNavigationConfig get buildingMaterialsConfig =>
-      resolveConfig(MapCategoryRegistry.buildingMaterialsSlug, const AccountCapabilities.guest());
+  static SectionNavigationConfig get buildingMaterialsConfig => resolveConfig(
+    MapCategoryRegistry.buildingMaterialsSlug,
+    const AccountCapabilities.guest(),
+  );
 
-  static SectionNavigationConfig get homeAppliancesConfig =>
-      resolveConfig(MapCategoryRegistry.homeAppliancesSlug, const AccountCapabilities.guest());
+  static SectionNavigationConfig get homeAppliancesConfig => resolveConfig(
+    MapCategoryRegistry.homeAppliancesSlug,
+    const AccountCapabilities.guest(),
+  );
 
-  static SectionNavigationConfig get carsConfig =>
-      resolveConfig(MapCategoryRegistry.carsSlug, const AccountCapabilities.guest());
+  static SectionNavigationConfig get carsConfig => resolveConfig(
+    MapCategoryRegistry.carsSlug,
+    const AccountCapabilities.guest(),
+  );
 
-  static SectionNavigationConfig get fashionConfig =>
-      resolveConfig(MapCategoryRegistry.fashionSlug, const AccountCapabilities.guest());
+  static SectionNavigationConfig get fashionConfig => resolveConfig(
+    MapCategoryRegistry.fashionSlug,
+    const AccountCapabilities.guest(),
+  );
 
   static SectionNavigationConfig getConfig(
     String sectionId, {
@@ -656,16 +668,16 @@ class SectionNavigationRegistry {
   }
 
   static List<SectionNavigationConfig> get sixCategoryConfigs => [
-        realEstateConfig,
-        servicesConfig,
-        buildingMaterialsConfig,
-        homeAppliancesConfig,
-        carsConfig,
-        fashionConfig,
-      ];
+    realEstateConfig,
+    servicesConfig,
+    buildingMaterialsConfig,
+    homeAppliancesConfig,
+    carsConfig,
+    fashionConfig,
+  ];
 
   static List<SectionNavigationConfig> get allConfigs => [
-        defaultConfig,
-        ...sixCategoryConfigs,
-      ];
+    defaultConfig,
+    ...sixCategoryConfigs,
+  ];
 }

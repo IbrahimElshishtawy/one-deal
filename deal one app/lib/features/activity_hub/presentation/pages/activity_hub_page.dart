@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -112,7 +112,8 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
     final target = tab == ActivityHubTab.favorites
         ? RouteNames.favorites
         : RouteNames.activityHubFor(tab: tab.name);
-    final currentUri = router.routerDelegate.currentConfiguration.uri.toString();
+    final currentUri = router.routerDelegate.currentConfiguration.uri
+        .toString();
     if (currentUri != target) {
       router.go(target);
     }
@@ -135,10 +136,7 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
                   summary.cartCount > 0,
               onClearCartTap: _confirmClearCart,
             ),
-            ActivitySummarySection(
-              counts: summary,
-              onQuickTap: _selectHubTab,
-            ),
+            ActivitySummarySection(counts: summary, onQuickTap: _selectHubTab),
             const SizedBox(height: AppSpacing.sm),
             ActivityHubTabBar(
               selectedTab: hubState.selectedTab,

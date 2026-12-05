@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -135,11 +135,7 @@ class ChatAttachmentSheet extends StatelessWidget {
                         CircleAvatar(
                           radius: 17,
                           backgroundColor: item.color,
-                          child: Icon(
-                            item.icon,
-                            size: 18,
-                            color: Colors.white,
-                          ),
+                          child: Icon(item.icon, size: 18, color: Colors.white),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(

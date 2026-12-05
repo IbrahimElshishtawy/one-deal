@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -24,8 +24,9 @@ class SettingsPage extends ConsumerWidget {
     final currentTheme = ref.watch(appThemeModeProvider);
     final hPad = context.horizontalScreenPadding;
 
-    final languageLabel =
-        currentLocale.languageCode == 'ar' ? 'العربية' : 'English';
+    final languageLabel = currentLocale.languageCode == 'ar'
+        ? 'العربية'
+        : 'English';
     final themeLabel = switch (currentTheme) {
       ThemeMode.dark => isArabic ? 'الوضع الداكن' : 'Dark',
       ThemeMode.light => isArabic ? 'الوضع الفاتح' : 'Light',
@@ -83,8 +84,8 @@ class SettingsPage extends ConsumerWidget {
                                   subtitle: isArabic
                                       ? 'تعيين أو تغيير كلمة المرور وحالة الأمان'
                                       : 'Set or change password and security status',
-                                  onTap: () => context
-                                      .push(RouteNames.accountSecurity),
+                                  onTap: () =>
+                                      context.push(RouteNames.accountSecurity),
                                 ),
                                 SettingsTile(
                                   icon: Icons.devices_other_rounded,
@@ -94,11 +95,13 @@ class SettingsPage extends ConsumerWidget {
                                   subtitle: isArabic
                                       ? 'إدارة الأجهزة المسجل الدخول منها'
                                       : 'Manage signed-in devices and revoke access',
-                                  onTap: () => context
-                                      .push(RouteNames.activeSessions),
+                                  onTap: () =>
+                                      context.push(RouteNames.activeSessions),
                                 ),
                                 SettingsTile(
-                                  key: const Key('settings_delete_account_tile'),
+                                  key: const Key(
+                                    'settings_delete_account_tile',
+                                  ),
                                   icon: Icons.delete_forever_outlined,
                                   title: isArabic
                                       ? 'حذف الحساب'
@@ -147,8 +150,9 @@ class SettingsPage extends ConsumerWidget {
                                   subtitle: isArabic
                                       ? 'الرسائل، الإعلانات، المعاينات، التوثيق'
                                       : 'Messages, listings, viewings, verification',
-                                  onTap: () => context
-                                      .push(RouteNames.notificationSettings),
+                                  onTap: () => context.push(
+                                    RouteNames.notificationSettings,
+                                  ),
                                 ),
                             ],
                           ),
@@ -181,9 +185,8 @@ class SettingsPage extends ConsumerWidget {
                                   title: isArabic
                                       ? 'تقديم شكوى'
                                       : 'Submit a Complaint',
-                                  onTap: () => context.push(
-                                    RouteNames.submitComplaint,
-                                  ),
+                                  onTap: () =>
+                                      context.push(RouteNames.submitComplaint),
                                 ),
                                 SettingsTile(
                                   icon: Icons.bug_report_outlined,
@@ -248,7 +251,9 @@ class SettingsPage extends ConsumerWidget {
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
-                                    color: DealOneTokens.textSecondaryOf(context),
+                                    color: DealOneTokens.textSecondaryOf(
+                                      context,
+                                    ),
                                   ),
                                 ),
                               ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/storage/preferences_service.dart';
 import 'package:market_space/core/storage/storage_keys.dart';

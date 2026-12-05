@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 import 'package:market_space/features/seller_verification/services/document_picker/document_picker_service.dart';
 
@@ -7,10 +7,7 @@ import 'package:market_space/features/seller_verification/services/document_pick
 class DocumentUploadSourceSheet extends StatelessWidget {
   final bool includePdfOption;
 
-  const DocumentUploadSourceSheet({
-    super.key,
-    this.includePdfOption = true,
-  });
+  const DocumentUploadSourceSheet({super.key, this.includePdfOption = true});
 
   static Future<DocumentPickSource?> show(
     BuildContext context, {
@@ -81,7 +78,9 @@ class DocumentUploadSourceSheet extends StatelessWidget {
               _SourceTile(
                 key: const Key('picker_source_file'),
                 icon: Icons.picture_as_pdf_outlined,
-                title: isArabic ? 'اختيار ملف (PDF / صورة)' : 'Pick File (PDF / Image)',
+                title: isArabic
+                    ? 'اختيار ملف (PDF / صورة)'
+                    : 'Pick File (PDF / Image)',
                 subtitle: isArabic
                     ? 'ملفات رسمية بحد أقصى 10 ميجابايت'
                     : 'Official documents up to 10 MB',

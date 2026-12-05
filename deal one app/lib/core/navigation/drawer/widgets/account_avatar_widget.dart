@@ -1,15 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Displays the user's or business account's circular avatar inside the Drawer header.
 class AccountAvatarWidget extends StatelessWidget {
   final String? imageUrl;
   final double radius;
 
-  const AccountAvatarWidget({
-    super.key,
-    this.imageUrl,
-    this.radius = 22,
-  });
+  const AccountAvatarWidget({super.key, this.imageUrl, this.radius = 22});
 
   @override
   Widget build(BuildContext context) {

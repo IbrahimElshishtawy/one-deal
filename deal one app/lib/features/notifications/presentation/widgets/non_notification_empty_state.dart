@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 
 /// Empty state widget matching `Non Notification.png`.

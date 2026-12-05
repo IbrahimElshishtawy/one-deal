@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -155,9 +155,7 @@ class ChatMessageBubble extends StatelessWidget {
                 ? Border.all(color: DealOneTokens.amber, width: 2)
                 : (isMine
                       ? null
-                      : Border.all(
-                          color: DealOneTokens.cardBorderOf(context),
-                        )),
+                      : Border.all(color: DealOneTokens.cardBorderOf(context))),
             boxShadow: isMine
                 ? [
                     BoxShadow(
@@ -240,9 +238,7 @@ class ChatMessageBubble extends StatelessWidget {
                             ? Icons.done_all_rounded
                             : Icons.done_rounded,
                         size: 14,
-                        color: isRead
-                            ? const Color(0xFF7DD3FC)
-                            : metaColor,
+                        color: isRead ? const Color(0xFF7DD3FC) : metaColor,
                       ),
                     ],
                   ],

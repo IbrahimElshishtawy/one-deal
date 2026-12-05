@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -294,23 +294,26 @@ class _MyRequestsPageState extends ConsumerState<MyRequestsPage>
                       onOpenListing: item.listingId != null
                           ? () => context.push('/listings/${item.listingId}')
                           : null,
-                      onOpenRoute: (item.status == BookingStatus.confirmed ||
+                      onOpenRoute:
+                          (item.status == BookingStatus.confirmed ||
                               item.status == BookingStatus.pending)
                           ? () => context.push(
-                                RouteNames.previewRoute,
-                                extra: item,
-                              )
+                              RouteNames.previewRoute,
+                              extra: item,
+                            )
                           : null,
-                      onRebook: (item.status == BookingStatus.completed ||
+                      onRebook:
+                          (item.status == BookingStatus.completed ||
                               item.status == BookingStatus.cancelled ||
                               item.status == BookingStatus.rejected)
                           ? () => context.push(
-                                RouteNames.requestInspection,
-                                extra: RequestInspectionArgs.fromBooking(item),
-                              )
+                              RouteNames.requestInspection,
+                              extra: RequestInspectionArgs.fromBooking(item),
+                            )
                           : null,
                       onChat: () => context.push(RouteNames.conversations),
-                      onCancel: (item.status == BookingStatus.pending ||
+                      onCancel:
+                          (item.status == BookingStatus.pending ||
                               item.status == BookingStatus.confirmed)
                           ? () => _cancelBooking(item)
                           : null,
@@ -358,10 +361,8 @@ class _MyRequestsPageState extends ConsumerState<MyRequestsPage>
             ),
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-            itemBuilder: (context, index) => _RfqSummaryCard(
-              rfq: items[index],
-              isArabic: isArabic,
-            ),
+            itemBuilder: (context, index) =>
+                _RfqSummaryCard(rfq: items[index], isArabic: isArabic),
           ),
         );
       },
@@ -392,10 +393,10 @@ class _BookingRequestCard extends StatelessWidget {
 
   Color _statusColor(BuildContext context) {
     return switch (booking.status) {
-      BookingStatus.confirmed || BookingStatus.completed =>
-        AppColors.successOf(context),
-      BookingStatus.rejected || BookingStatus.cancelled =>
-        DealOneTokens.dangerRed,
+      BookingStatus.confirmed ||
+      BookingStatus.completed => AppColors.successOf(context),
+      BookingStatus.rejected ||
+      BookingStatus.cancelled => DealOneTokens.dangerRed,
       _ => AppColors.warningOf(context),
     };
   }
@@ -419,7 +420,8 @@ class _BookingRequestCard extends StatelessWidget {
                 : null,
           )
         : null;
-    final isPastOrCancelled = booking.status == BookingStatus.completed ||
+    final isPastOrCancelled =
+        booking.status == BookingStatus.completed ||
         booking.status == BookingStatus.cancelled ||
         booking.status == BookingStatus.rejected;
 
@@ -494,8 +496,8 @@ class _BookingRequestCard extends StatelessWidget {
                 child: SizedBox(
                   width: 72,
                   height: 72,
-                  child: booking.imageUrl != null &&
-                          booking.imageUrl!.isNotEmpty
+                  child:
+                      booking.imageUrl != null && booking.imageUrl!.isNotEmpty
                       ? AppNetworkImage(
                           imageUrl: booking.imageUrl!,
                           fit: BoxFit.cover,
@@ -631,8 +633,8 @@ class _BookingRequestCard extends StatelessWidget {
                         booking.status == BookingStatus.completed
                             ? (isArabic ? 'حجز معاينة مجدداً' : 'Book Again')
                             : (isArabic
-                                ? 'إعادة تفعيل الطلب'
-                                : 'Reactivate Request'),
+                                  ? 'إعادة تفعيل الطلب'
+                                  : 'Reactivate Request'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

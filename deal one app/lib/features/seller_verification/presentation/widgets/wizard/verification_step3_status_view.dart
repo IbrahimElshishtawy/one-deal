@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/domain/algorithms/seller_verification_algorithms.dart';
 import 'package:market_space/features/seller_verification/domain/entities/seller_verification_entities.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
@@ -39,7 +39,8 @@ class VerificationStep3StatusView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final status = application?.status ??
+    final status =
+        application?.status ??
         snapshot?.sellerStatus ??
         VerificationStatus.pending;
 
@@ -50,26 +51,27 @@ class VerificationStep3StatusView extends StatelessWidget {
     final badgeColor = isApproved
         ? WizardTheme.success(context)
         : (needsAction || isSuspended)
-            ? WizardTheme.danger(context)
-            : WizardTheme.primaryNavy(context);
+        ? WizardTheme.danger(context)
+        : WizardTheme.primaryNavy(context);
     final badgeBg = isApproved
         ? WizardTheme.successSoft(context)
         : (needsAction || isSuspended)
-            ? WizardTheme.dangerSoft(context)
-            : WizardTheme.softBlueBg(context);
+        ? WizardTheme.dangerSoft(context)
+        : WizardTheme.softBlueBg(context);
 
     final statusTitle = _statusHeadline(status, isArabic);
     final statusDesc = _statusSubtitle(status, isArabic);
-    final reason = application?.correctionReason ??
+    final reason =
+        application?.correctionReason ??
         application?.rejectionReason ??
         snapshot?.sellerSuspensionReason;
 
-    final activity =
-        SellerVerificationAlgorithms.findActivityByCode(activityCode);
-    final effectiveName =
-        (application?.businessName?.isNotEmpty == true)
-            ? application!.businessName!
-            : officeName;
+    final activity = SellerVerificationAlgorithms.findActivityByCode(
+      activityCode,
+    );
+    final effectiveName = (application?.businessName?.isNotEmpty == true)
+        ? application!.businessName!
+        : officeName;
     final refCode = application?.id.isNotEmpty == true
         ? '#${application!.id.substring(0, application!.id.length.clamp(0, 8)).toUpperCase()}'
         : '#DEAL-VER';
@@ -94,8 +96,8 @@ class VerificationStep3StatusView extends StatelessWidget {
               isApproved
                   ? Icons.verified_rounded
                   : needsAction || isSuspended
-                      ? Icons.report_problem_outlined
-                      : Icons.mark_email_read_outlined,
+                  ? Icons.report_problem_outlined
+                  : Icons.mark_email_read_outlined,
               size: 40,
               color: badgeColor,
             ),
@@ -264,14 +266,18 @@ class VerificationStep3StatusView extends StatelessWidget {
         if (needsAction) ...[
           VerificationPrimaryCtaButton(
             key: const Key('wizard_edit_resubmit_btn'),
-            label: isArabic ? 'تعديل البيانات وإعادة الإرسال' : 'Edit & Resubmit',
+            label: isArabic
+                ? 'تعديل البيانات وإعادة الإرسال'
+                : 'Edit & Resubmit',
             onPressed: onEditResubmitTap,
           ),
           const SizedBox(height: 10),
         ] else ...[
           VerificationPrimaryCtaButton(
             key: const Key('wizard_track_status_btn'),
-            label: isArabic ? 'متابعة تفاصيل الطلب' : 'Track Application Status',
+            label: isArabic
+                ? 'متابعة تفاصيل الطلب'
+                : 'Track Application Status',
             onPressed: onTrackTap,
           ),
           const SizedBox(height: 10),

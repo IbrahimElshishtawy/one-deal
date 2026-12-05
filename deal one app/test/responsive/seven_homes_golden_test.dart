@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
@@ -19,42 +19,49 @@ void main() {
     ('home_2_real_estate', () => const RealEstateHomePage()),
     ('home_3_appliances_decor', () => const AppliancesDecorHomePage()),
     ('home_4_services_engineering', () => const ServicesEngineeringHomePage()),
-    ('home_5_construction_electrical', () => const ConstructionElectricalHomePage()),
+    (
+      'home_5_construction_electrical',
+      () => const ConstructionElectricalHomePage(),
+    ),
     ('home_6_cars_maintenance', () => const CarsMaintenanceHomePage()),
     ('home_7_fashion_accessories', () => const FashionAccessoriesHomePage()),
   ];
 
-  testWidgets('Phase 10 — Verifies Golden PNG baselines and layout geometry for all 7 Home screens', (tester) async {
-    tester.view.physicalSize = const Size(393, 873);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  testWidgets(
+    'Phase 10 — Verifies Golden PNG baselines and layout geometry for all 7 Home screens',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 873);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-    for (final (slug, builder) in homes) {
-      final boundaryKey = GlobalKey();
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: boundaryKey,
-          child: matrix.buildResponsiveTestApp(
-            child: builder(),
-            direction: TextDirection.rtl,
+      for (final (slug, builder) in homes) {
+        final boundaryKey = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundaryKey,
+            child: matrix.buildResponsiveTestApp(
+              child: builder(),
+              direction: TextDirection.rtl,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'No exception on $slug');
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'No exception on $slug');
 
-      final boundary = boundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
-      expect(boundary, isNotNull);
-      expect(boundary!.size, const Size(393, 873));
+        final boundary =
+            boundaryKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
+        expect(boundary, isNotNull);
+        expect(boundary!.size, const Size(393, 873));
 
-      await expectLater(
-        find.byKey(boundaryKey),
-        matchesGoldenFile('goldens/$slug.png'),
-      );
-    }
-  });
+        await expectLater(
+          find.byKey(boundaryKey),
+          matchesGoldenFile('goldens/$slug.png'),
+        );
+      }
+    },
+  );
 }

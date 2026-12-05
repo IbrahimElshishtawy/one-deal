@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -51,7 +51,10 @@ class InspectionCalendarModal extends StatefulWidget {
         ),
       ),
       transitionBuilder: (_, anim, _, child) {
-        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+        );
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
@@ -205,7 +208,9 @@ class _InspectionCalendarModalState extends State<InspectionCalendarModal> {
         ? _arFullWeekdays[d.weekday - 1]
         : _enFullWeekdays[d.weekday - 1];
     final month = isArabic ? _arMonths[d.month - 1] : _enMonths[d.month - 1];
-    return isArabic ? '$wd، ${d.day} $month ${d.year}' : '$wd, ${d.day} $month ${d.year}';
+    return isArabic
+        ? '$wd، ${d.day} $month ${d.year}'
+        : '$wd, ${d.day} $month ${d.year}';
   }
 
   @override
@@ -407,9 +412,9 @@ class _InspectionCalendarModalState extends State<InspectionCalendarModal> {
                                 color: isSelected
                                     ? Colors.white
                                     : selectable
-                                        ? DealOneTokens.textPrimaryOf(context)
-                                        : DealOneTokens.textSecondaryOf(context)
-                                            .withValues(alpha: 0.38),
+                                    ? DealOneTokens.textPrimaryOf(context)
+                                    : DealOneTokens.textSecondaryOf(context)
+                                          .withValues(alpha: 0.38),
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -516,7 +521,8 @@ class _InspectionCalendarModalState extends State<InspectionCalendarModal> {
                             borderRadius: AppRadii.md,
                           ),
                         ),
-                        onPressed: () => Navigator.of(context).pop(_selectedDate),
+                        onPressed: () =>
+                            Navigator.of(context).pop(_selectedDate),
                         icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                         label: Text(
                           isArabic ? 'تأكيد الموعد' : 'Confirm Date',
@@ -586,7 +592,8 @@ class _MonthNavButton extends StatelessWidget {
             size: 20,
             color: enabled
                 ? DealOneTokens.textPrimaryOf(context)
-                : DealOneTokens.textSecondaryOf(context).withValues(alpha: 0.35),
+                : DealOneTokens.textSecondaryOf(context)
+                      .withValues(alpha: 0.35),
           ),
         ),
       ),

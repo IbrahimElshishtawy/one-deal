@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
@@ -117,14 +117,16 @@ class InspectionRequestSuccessPage extends StatelessWidget {
         : 'DL-${(booking?.id.length ?? 0) >= 4 ? booking!.id.substring(0, 4).toUpperCase() : '1095'}';
     final title = booking?.title.isNotEmpty == true
         ? booking!.title
-        : (fallback?.title ?? (isArabic ? 'معاينة عقارية' : 'Property Viewing'));
+        : (fallback?.title ??
+              (isArabic ? 'معاينة عقارية' : 'Property Viewing'));
     final location = booking?.address.isNotEmpty == true
         ? booking!.address
         : (fallback?.location ?? '');
     final imageUrl = booking?.imageUrl ?? fallback?.imageUrl;
     final price = booking?.price ?? fallback?.price;
     final currency = booking?.currency ?? fallback?.currency ?? 'EGP';
-    final isRent = (booking?.listingKind ?? '').toLowerCase() == 'rent' ||
+    final isRent =
+        (booking?.listingKind ?? '').toLowerCase() == 'rent' ||
         (fallback?.isRent ?? false);
     final sellerName = booking?.providerName.isNotEmpty == true
         ? booking!.providerName
@@ -168,11 +170,13 @@ class InspectionRequestSuccessPage extends StatelessWidget {
                         height: 108,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: DealOneTokens.successGreen
-                              .withValues(alpha: 0.14),
+                          color: DealOneTokens.successGreen.withValues(
+                            alpha: 0.14,
+                          ),
                           border: Border.all(
-                            color: DealOneTokens.successGreen
-                                .withValues(alpha: 0.25),
+                            color: DealOneTokens.successGreen.withValues(
+                              alpha: 0.25,
+                            ),
                             width: 1.5,
                           ),
                         ),
@@ -253,8 +257,9 @@ class InspectionRequestSuccessPage extends StatelessWidget {
                                       : const Color(0xFFFEF3C7),
                                   borderRadius: AppRadii.full,
                                   border: Border.all(
-                                    color: DealOneTokens.amber
-                                        .withValues(alpha: 0.35),
+                                    color: DealOneTokens.amber.withValues(
+                                      alpha: 0.35,
+                                    ),
                                   ),
                                 ),
                                 child: Row(
@@ -348,9 +353,10 @@ class InspectionRequestSuccessPage extends StatelessWidget {
                                           Icon(
                                             Icons.location_on_rounded,
                                             size: 14,
-                                            color: DealOneTokens.textSecondaryOf(
-                                              context,
-                                            ),
+                                            color:
+                                                DealOneTokens.textSecondaryOf(
+                                                  context,
+                                                ),
                                           ),
                                           const SizedBox(width: 4),
                                           Expanded(
@@ -360,8 +366,10 @@ class InspectionRequestSuccessPage extends StatelessWidget {
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
                                                 fontSize: 12,
-                                                color: DealOneTokens
-                                                    .textSecondaryOf(context),
+                                                color:
+                                                    DealOneTokens.textSecondaryOf(
+                                                      context,
+                                                    ),
                                               ),
                                             ),
                                           ),
@@ -449,8 +457,9 @@ class InspectionRequestSuccessPage extends StatelessWidget {
                             children: [
                               CircleAvatar(
                                 radius: 15,
-                                backgroundColor:
-                                    DealOneTokens.softTileBgOf(context),
+                                backgroundColor: DealOneTokens.softTileBgOf(
+                                  context,
+                                ),
                                 child: Text(
                                   sellerName.isNotEmpty
                                       ? sellerName.characters.first
@@ -484,8 +493,9 @@ class InspectionRequestSuccessPage extends StatelessWidget {
                                     Icon(
                                       Icons.verified_outlined,
                                       size: 15,
-                                      color:
-                                          DealOneTokens.textPrimaryOf(context),
+                                      color: DealOneTokens.textPrimaryOf(
+                                        context,
+                                      ),
                                     ),
                                     const SizedBox(width: 4),
                                     Text(

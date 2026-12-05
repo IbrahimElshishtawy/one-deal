@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:market_space/core/theme/app_colors.dart';
@@ -46,7 +46,8 @@ class _LocationPickerWidgetState extends ConsumerState<LocationPickerWidget> {
   @override
   void initState() {
     super.initState();
-    _isMapMode = widget.value.source != LocationInputMode.manual &&
+    _isMapMode =
+        widget.value.source != LocationInputMode.manual &&
         widget.value.hasValidCoordinates;
     _districtCtrl = TextEditingController(text: widget.value.district ?? '');
     _streetCtrl = TextEditingController(text: widget.value.street ?? '');
@@ -288,7 +289,8 @@ class _LocationPickerWidgetState extends ConsumerState<LocationPickerWidget> {
         // Manual Entry Fields
         if (!_isMapMode) ...[
           const SizedBox(height: 12),
-          if (widget.showGovernorateCityDropdowns && governorates.isNotEmpty) ...[
+          if (widget.showGovernorateCityDropdowns &&
+              governorates.isNotEmpty) ...[
             DropdownButtonFormField<int>(
               initialValue: selectedGov?.id,
               isExpanded: true,
@@ -389,9 +391,7 @@ class _LocationPickerWidgetState extends ConsumerState<LocationPickerWidget> {
               controller: _detailsCtrl,
               maxLines: 2,
               decoration: InputDecoration(
-                labelText: isAr
-                    ? 'العنوان التفصيلي'
-                    : 'Detailed Address',
+                labelText: isAr ? 'العنوان التفصيلي' : 'Detailed Address',
                 border: const OutlineInputBorder(borderRadius: AppRadii.md),
               ),
               validator: widget.isAddressRequired

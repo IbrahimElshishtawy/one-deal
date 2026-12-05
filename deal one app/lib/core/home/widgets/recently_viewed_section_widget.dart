@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -77,15 +77,17 @@ class RecentlyViewedSectionWidget extends ConsumerWidget {
                           child: SizedBox(
                             width: 78,
                             height: 92,
-                            child: (entry.imageUrl != null &&
+                            child:
+                                (entry.imageUrl != null &&
                                     entry.imageUrl!.trim().isNotEmpty)
                                 ? AppNetworkImage(
                                     imageUrl: entry.imageUrl!,
                                     fit: BoxFit.cover,
                                   )
                                 : Container(
-                                    color: DealOneDesignColors.navy
-                                        .withValues(alpha: 0.08),
+                                    color: DealOneDesignColors.navy.withValues(
+                                      alpha: 0.08,
+                                    ),
                                     child: const Icon(Icons.image_outlined),
                                   ),
                           ),

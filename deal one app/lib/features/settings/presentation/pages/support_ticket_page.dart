@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -68,7 +68,8 @@ class _SupportTicketPageState extends ConsumerState<SupportTicketPage> {
       'technical' => isArabic ? 'مشكلة تقنية' : 'Technical Issue',
       'listing' => isArabic ? 'بلاغ عن إعلان' : 'Listing Issue',
       'account' => isArabic ? 'الحساب والأمان' : 'Account & Security',
-      'verification' => isArabic ? 'التوثيق وحساب البائع' : 'Seller Verification',
+      'verification' =>
+        isArabic ? 'التوثيق وحساب البائع' : 'Seller Verification',
       _ => isArabic ? 'استفسار عام' : 'General Support',
     };
   }
@@ -79,7 +80,9 @@ class _SupportTicketPageState extends ConsumerState<SupportTicketPage> {
     setState(() => _submitting = true);
 
     try {
-      await ref.read(userSettingsRepositoryProvider).createSupportTicket(
+      await ref
+          .read(userSettingsRepositoryProvider)
+          .createSupportTicket(
             subject: _subjectCtrl.text.trim(),
             description: _descriptionCtrl.text.trim(),
             category: _category,

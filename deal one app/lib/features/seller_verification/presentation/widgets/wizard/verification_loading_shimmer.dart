@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
 /// Independent animated shimmer skeleton matching the 3-step Seller Verification layout
@@ -33,10 +33,12 @@ class _VerificationLoadingShimmerState extends State<VerificationLoadingShimmer>
   @override
   Widget build(BuildContext context) {
     final isDark = WizardTheme.isDark(context);
-    final baseColor =
-        isDark ? const Color(0xFF1E222B) : const Color(0xFFE9EEF5);
-    final highlightColor =
-        isDark ? const Color(0xFF2B313E) : const Color(0xFFF7FAFF);
+    final baseColor = isDark
+        ? const Color(0xFF1E222B)
+        : const Color(0xFFE9EEF5);
+    final highlightColor = isDark
+        ? const Color(0xFF2B313E)
+        : const Color(0xFFF7FAFF);
 
     return AnimatedBuilder(
       animation: _controller,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -101,8 +101,9 @@ class ActivityHubTabBar extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? selectedFg.withValues(alpha: 0.2)
-                                    : DealOneDesignColors.amberPrice
-                                          .withValues(alpha: 0.16),
+                                    : DealOneDesignColors.amberPrice.withValues(
+                                        alpha: 0.16,
+                                      ),
                                 borderRadius: AppRadii.full,
                               ),
                               child: Text(

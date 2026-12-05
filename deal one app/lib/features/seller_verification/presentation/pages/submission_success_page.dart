@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -16,8 +16,9 @@ class SubmissionSuccessPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = SellerVerificationStrings.of(context);
-    final submitted =
-        ref.watch(verificationSubmissionProvider).submittedApplication;
+    final submitted = ref
+        .watch(verificationSubmissionProvider)
+        .submittedApplication;
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/marketplace/section_home_models.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -49,8 +49,8 @@ class ServicesProviderTile extends StatelessWidget {
           CircleAvatar(
             radius: isSmall ? 20 : 24,
             backgroundColor: DealOneDesignColors.navy,
-            backgroundImage: (provider.logoUrl != null &&
-                    provider.logoUrl!.isNotEmpty)
+            backgroundImage:
+                (provider.logoUrl != null && provider.logoUrl!.isNotEmpty)
                 ? NetworkImage(provider.logoUrl!)
                 : null,
             child: (provider.logoUrl == null || provider.logoUrl!.isEmpty)

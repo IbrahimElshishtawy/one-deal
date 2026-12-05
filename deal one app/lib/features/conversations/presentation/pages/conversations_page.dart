@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -80,9 +80,8 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
             : (isArabic ? 'تم نقل المحادثة إلى الأرشيف' : 'Chat archived');
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _openConversationActions(
@@ -135,20 +134,26 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
 
     final conversationsAsync = ref.watch(conversationsListProvider);
     final filter = ref.watch(conversationsFilterProvider);
-    final query = ref.watch(conversationsSearchQueryProvider).trim().toLowerCase();
+    final query = ref
+        .watch(conversationsSearchQueryProvider)
+        .trim()
+        .toLowerCase();
     final settings = ref.watch(chatSettingsProvider);
     final accent = settings.colorTheme.accent(isDark);
 
     final allItems =
         conversationsAsync.valueOrNull ?? const <ConversationEntity>[];
-    final activeItems =
-        allItems.where((c) => !settings.isArchived(c.id)).toList();
-    final archivedItems =
-        allItems.where((c) => settings.isArchived(c.id)).toList();
+    final activeItems = allItems
+        .where((c) => !settings.isArchived(c.id))
+        .toList();
+    final archivedItems = allItems
+        .where((c) => settings.isArchived(c.id))
+        .toList();
 
     final totalUnreadCount = activeItems.where((c) => c.hasUnread).length;
-    final totalPinnedCount =
-        activeItems.where((c) => settings.isPinned(c.id)).length;
+    final totalPinnedCount = activeItems
+        .where((c) => settings.isPinned(c.id))
+        .length;
 
     final canPopRoute =
         GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
@@ -157,9 +162,9 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
         widget.sectionSlug != null && widget.sectionSlug!.trim().isNotEmpty;
     final browseTarget = hasSectionContext
         ? SectionNavigationRegistry.getConfig(widget.sectionSlug!)
-            .items
-            .first
-            .destination
+              .items
+              .first
+              .destination
         : RouteNames.root;
 
     return Scaffold(
@@ -206,21 +211,22 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
             ),
             Expanded(
               child: conversationsAsync.when(
-                loading: () => const DealOneLoadingList(
-                  itemCount: 4,
-                  itemHeight: 120,
-                ),
+                loading: () =>
+                    const DealOneLoadingList(itemCount: 4, itemHeight: 120),
                 error: (err, _) => DealOneErrorStateView(
                   error: err,
                   onRetry: () => ref.invalidate(conversationsListProvider),
                 ),
                 data: (_) {
-                  final sourceList =
-                      _viewingArchived ? archivedItems : activeItems;
-                  final unreadCount =
-                      sourceList.where((c) => c.hasUnread).length;
-                  final pinnedCount =
-                      sourceList.where((c) => settings.isPinned(c.id)).length;
+                  final sourceList = _viewingArchived
+                      ? archivedItems
+                      : activeItems;
+                  final unreadCount = sourceList
+                      .where((c) => c.hasUnread)
+                      .length;
+                  final pinnedCount = sourceList
+                      .where((c) => settings.isPinned(c.id))
+                      .length;
                   final readCount = sourceList.length - unreadCount;
 
                   final filtered = sourceList.where((c) {
@@ -282,31 +288,37 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                                 InboxSearchBar(
                                   controller: _searchController,
                                   colorTheme: settings.colorTheme,
-                                  onChanged: (val) => ref
-                                      .read(
-                                        conversationsSearchQueryProvider
-                                            .notifier,
-                                      )
-                                      .state = val,
+                                  onChanged: (val) =>
+                                      ref
+                                              .read(
+                                                conversationsSearchQueryProvider
+                                                    .notifier,
+                                              )
+                                              .state =
+                                          val,
                                   onClear: () {
                                     _searchController.clear();
                                     ref
-                                        .read(
-                                          conversationsSearchQueryProvider
-                                              .notifier,
-                                        )
-                                        .state = '';
+                                            .read(
+                                              conversationsSearchQueryProvider
+                                                  .notifier,
+                                            )
+                                            .state =
+                                        '';
                                   },
                                 ),
                                 if (!_viewingArchived) ...[
                                   const SizedBox(height: AppSpacing.md),
                                   InboxFolderTabs(
                                     activeFilter: filter,
-                                    onFilterChanged: (f) => ref
-                                        .read(
-                                          conversationsFilterProvider.notifier,
-                                        )
-                                        .state = f,
+                                    onFilterChanged: (f) =>
+                                        ref
+                                                .read(
+                                                  conversationsFilterProvider
+                                                      .notifier,
+                                                )
+                                                .state =
+                                            f,
                                     totalCount: activeItems.length,
                                     unreadCount: unreadCount,
                                     pinnedCount: pinnedCount,
@@ -373,7 +385,8 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                                   ? Icons.arrow_back_rounded
                                   : Icons.home_work_outlined,
                               onAction: _viewingArchived
-                                  ? () => setState(() => _viewingArchived = false)
+                                  ? () =>
+                                        setState(() => _viewingArchived = false)
                                   : () {
                                       if (RouteNames.isShellBranchLocation(
                                         browseTarget,

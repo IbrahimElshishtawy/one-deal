@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/design_system/deal_one_logo.dart';
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
@@ -26,10 +26,7 @@ class AuthLogoHeader extends StatelessWidget {
           tag: 'deal_one_auth_logo',
           child: Material(
             type: MaterialType.transparency,
-            child: DealOneLogo(
-              height: logoSize,
-              showDarkModeGlow: true,
-            ),
+            child: DealOneLogo(height: logoSize, showDarkModeGlow: true),
           ),
         ),
         const SizedBox(height: 14),

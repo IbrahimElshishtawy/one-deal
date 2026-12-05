@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -105,7 +105,8 @@ class _BusinessUpgradePageState extends ConsumerState<BusinessUpgradePage> {
                         if (upgradeApp != null) ...[
                           UpgradeStatusCard(application: upgradeApp),
                           const SizedBox(height: AppSpacing.md),
-                          if (upgradeApp.status == VerificationStatus.rejected &&
+                          if (upgradeApp.status ==
+                                  VerificationStatus.rejected &&
                               upgradeApp.rejectionReason != null) ...[
                             VerificationRejectionReasonCard(
                               reason: upgradeApp.rejectionReason!,
@@ -114,45 +115,47 @@ class _BusinessUpgradePageState extends ConsumerState<BusinessUpgradePage> {
                           ],
                           if (upgradeApp.status.isEditable) ...[
                             ...snapshot.businessRequirements.map((req) {
-                              final slot =
-                                  uploadState.slotFor(req.documentType);
+                              final slot = uploadState.slotFor(
+                                req.documentType,
+                              );
                               return Padding(
                                 padding: const EdgeInsets.only(
                                   bottom: AppSpacing.md,
                                 ),
                                 child: DocumentUploadCard(
-                                  key: Key(
-                                    'upgrade_doc_${req.documentType}',
-                                  ),
+                                  key: Key('upgrade_doc_${req.documentType}'),
                                   requirement: req,
                                   itemState: slot,
                                   onPickSource: (source) =>
                                       uploadNotifier.pickAndUpload(
-                                    requirement: req,
-                                    source: source,
-                                    isArabic: s.isArabic,
-                                    replaceDocumentId:
-                                        slot.confirmedDocument?.id,
-                                  ),
+                                        requirement: req,
+                                        source: source,
+                                        isArabic: s.isArabic,
+                                        replaceDocumentId:
+                                            slot.confirmedDocument?.id,
+                                      ),
                                   onRetry: () => uploadNotifier.retryUpload(
                                     requirement: req,
                                     isArabic: s.isArabic,
                                   ),
-                                  onRemove: () => uploadNotifier
-                                      .removeDocument(req.documentType),
+                                  onRemove: () => uploadNotifier.removeDocument(
+                                    req.documentType,
+                                  ),
                                 ),
                               );
                             }),
                             const SizedBox(height: AppSpacing.md),
                             Builder(
                               builder: (_) {
-                                final missing = SellerVerificationValidators
-                                    .findMissingRequiredDocuments(
-                                  requirements: snapshot.businessRequirements,
-                                  uploadedDocuments:
-                                      uploadState.confirmedDocuments,
-                                );
-                                final isResubmission = upgradeApp.status ==
+                                final missing =
+                                    SellerVerificationValidators.findMissingRequiredDocuments(
+                                      requirements:
+                                          snapshot.businessRequirements,
+                                      uploadedDocuments:
+                                          uploadState.confirmedDocuments,
+                                    );
+                                final isResubmission =
+                                    upgradeApp.status ==
                                         VerificationStatus.rejected ||
                                     upgradeApp.status ==
                                         VerificationStatus.needsChanges;
@@ -161,13 +164,14 @@ class _BusinessUpgradePageState extends ConsumerState<BusinessUpgradePage> {
                                       ? s.resubmitBtn
                                       : s.submitUpgradeBtn,
                                   isLoading: state.isSubmitting,
-                                  onPressed: missing.isEmpty &&
+                                  onPressed:
+                                      missing.isEmpty &&
                                           !uploadState.hasAnyUploading
                                       ? () async {
-                                          final res =
-                                              await notifier.submitUpgrade(
-                                            isResubmission: isResubmission,
-                                          );
+                                          final res = await notifier
+                                              .submitUpgrade(
+                                                isResubmission: isResubmission,
+                                              );
                                           if (res != null && context.mounted) {
                                             ref.invalidate(
                                               sellerVerificationBadgeProvider,
@@ -207,26 +211,29 @@ class _BusinessUpgradePageState extends ConsumerState<BusinessUpgradePage> {
                                       size: 20,
                                     ),
                                     filled: true,
-                                    fillColor: DealOneTokens.inputFillOf(context),
+                                    fillColor: DealOneTokens.inputFillOf(
+                                      context,
+                                    ),
                                     border: OutlineInputBorder(
                                       borderRadius: AppRadii.md,
                                     ),
                                   ),
-                                  items: const [
-                                    BusinessAccountType.company,
-                                    BusinessAccountType.office,
-                                    BusinessAccountType.store,
-                                    BusinessAccountType.factory,
-                                  ]
-                                      .map(
-                                        (t) => DropdownMenuItem(
-                                          value: t,
-                                          child: Text(
-                                            s.businessEntityTypeLabel(t),
-                                          ),
-                                        ),
-                                      )
-                                      .toList(growable: false),
+                                  items:
+                                      const [
+                                            BusinessAccountType.company,
+                                            BusinessAccountType.office,
+                                            BusinessAccountType.store,
+                                            BusinessAccountType.factory,
+                                          ]
+                                          .map(
+                                            (t) => DropdownMenuItem(
+                                              value: t,
+                                              child: Text(
+                                                s.businessEntityTypeLabel(t),
+                                              ),
+                                            ),
+                                          )
+                                          .toList(growable: false),
                                   onChanged: (v) {
                                     if (v != null) {
                                       setState(() => _businessType = v);

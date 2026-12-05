@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:market_space/core/network/api_endpoints.dart';
@@ -42,10 +42,12 @@ class LocaleNotifier extends Notifier<Locale> {
 
   Future<void> _syncLanguageToBackend(String languageCode) async {
     try {
-      await ref.read(apiClientProvider).patch<dynamic>(
-        ApiEndpoints.userSettings,
-        data: {'preferredLanguage': languageCode},
-      );
+      await ref
+          .read(apiClientProvider)
+          .patch<dynamic>(
+            ApiEndpoints.userSettings,
+            data: {'preferredLanguage': languageCode},
+          );
     } catch (_) {
       // Local persistence already succeeded; avoid breaking UX if offline.
     }
@@ -102,10 +104,12 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   Future<void> _syncThemeToBackend(String themeName) async {
     try {
-      await ref.read(apiClientProvider).patch<dynamic>(
-        ApiEndpoints.userSettings,
-        data: {'preferredTheme': themeName},
-      );
+      await ref
+          .read(apiClientProvider)
+          .patch<dynamic>(
+            ApiEndpoints.userSettings,
+            data: {'preferredTheme': themeName},
+          );
     } catch (_) {
       // Local persistence already succeeded; avoid breaking UX if offline.
     }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -16,12 +16,16 @@ class BusinessSettingsWidget extends StatelessWidget {
     final entries = [
       (
         icon: Icons.store_outlined,
-        title: isArabic ? 'الملف التجاري وبيانات التواصل' : 'Business Profile & Contact',
+        title: isArabic
+            ? 'الملف التجاري وبيانات التواصل'
+            : 'Business Profile & Contact',
         route: RouteNames.sellerSettingsBusinessProfile,
       ),
       (
         icon: Icons.verified_outlined,
-        title: isArabic ? 'التوثيق وصلاحيات الأقسام' : 'Verification & Section Permissions',
+        title: isArabic
+            ? 'التوثيق وصلاحيات الأقسام'
+            : 'Verification & Section Permissions',
         route: RouteNames.sellerSettingsPermissions,
       ),
       (

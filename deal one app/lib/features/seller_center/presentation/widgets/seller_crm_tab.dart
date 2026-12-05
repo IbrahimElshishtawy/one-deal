@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -24,12 +24,15 @@ class SellerCrmTab extends ConsumerWidget {
         Builder(
           builder: (context) {
             final isDark = AppColors.isDark(context);
-            final bannerBg =
-                isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7);
-            final bannerFg =
-                isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
-            final bannerIcon =
-                isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+            final bannerBg = isDark
+                ? const Color(0xFF451A03)
+                : const Color(0xFFFEF3C7);
+            final bannerFg = isDark
+                ? const Color(0xFFFDE68A)
+                : const Color(0xFF92400E);
+            final bannerIcon = isDark
+                ? const Color(0xFFFBBF24)
+                : const Color(0xFFB45309);
             return Container(
               margin: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -44,11 +47,7 @@ class SellerCrmTab extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 18,
-                    color: bannerIcon,
-                  ),
+                  Icon(Icons.info_outline_rounded, size: 18, color: bannerIcon),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -85,9 +84,13 @@ class SellerCrmTab extends ConsumerWidget {
                       ChoiceChip(
                         label: Text(isArabic ? 'الكل' : 'All'),
                         selected: selectedStatus == null,
-                        onSelected: (_) => ref
-                            .read(sellerDealsStatusFilterProvider.notifier)
-                            .state = null,
+                        onSelected: (_) =>
+                            ref
+                                    .read(
+                                      sellerDealsStatusFilterProvider.notifier,
+                                    )
+                                    .state =
+                                null,
                       ),
                       const SizedBox(width: 6),
                       ...SellerDealStatus.values.map(
@@ -96,9 +99,14 @@ class SellerCrmTab extends ConsumerWidget {
                           child: ChoiceChip(
                             label: Text(s.label(isArabic: isArabic)),
                             selected: selectedStatus == s,
-                            onSelected: (_) => ref
-                                .read(sellerDealsStatusFilterProvider.notifier)
-                                .state = s,
+                            onSelected: (_) =>
+                                ref
+                                        .read(
+                                          sellerDealsStatusFilterProvider
+                                              .notifier,
+                                        )
+                                        .state =
+                                    s,
                           ),
                         ),
                       ),
@@ -134,7 +142,9 @@ class SellerCrmTab extends ConsumerWidget {
                 if (deals.isEmpty) {
                   return DealOneEmptyStateView(
                     icon: Icons.handshake_outlined,
-                    title: isArabic ? 'لا توجد سجلات مبيعات' : 'No CRM Deals Yet',
+                    title: isArabic
+                        ? 'لا توجد سجلات مبيعات'
+                        : 'No CRM Deals Yet',
                     description: isArabic
                         ? 'تتبع استفسارات العملاء ومراحل التفاوض والصفقات المكتملة هنا.'
                         : 'Track customer leads, negotiations, and seller-reported completed deals here.',
@@ -178,8 +188,9 @@ class SellerCrmTab extends ConsumerWidget {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: DealOneTokens.navy
-                                      .withValues(alpha: 0.1),
+                                  color: DealOneTokens.navy.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   borderRadius: AppRadii.full,
                                 ),
                                 child: Text(
@@ -269,8 +280,8 @@ class SellerCrmTab extends ConsumerWidget {
     WidgetRef ref,
     bool isArabic,
   ) async {
-    final listings =
-        (await ref.read(sellerCenterListingsProvider.future)).items;
+    final listings = (await ref.read(sellerCenterListingsProvider.future))
+        .items;
     if (!context.mounted) return;
     if (listings.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -383,11 +394,14 @@ class SellerCrmTab extends ConsumerWidget {
                   ),
                   onPressed: () async {
                     if (customerCtrl.text.trim().isEmpty) return;
-                    await ref.read(sellerCenterRepositoryProvider).createDeal(
+                    await ref
+                        .read(sellerCenterRepositoryProvider)
+                        .createDeal(
                           listingId: selectedListingId,
                           customerName: customerCtrl.text.trim(),
-                          agreedPrice:
-                              double.tryParse(agreedPriceCtrl.text.trim()),
+                          agreedPrice: double.tryParse(
+                            agreedPriceCtrl.text.trim(),
+                          ),
                           status: selectedStatus,
                           notes: notesCtrl.text.trim(),
                         );
@@ -459,8 +473,7 @@ class SellerCrmTab extends ConsumerWidget {
                 controller: priceCtrl,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText:
-                      isArabic ? 'السعر المتفق عليه' : 'Agreed Price',
+                  labelText: isArabic ? 'السعر المتفق عليه' : 'Agreed Price',
                 ),
               ),
               const SizedBox(height: 10),
@@ -478,7 +491,9 @@ class SellerCrmTab extends ConsumerWidget {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () async {
-                  await ref.read(sellerCenterRepositoryProvider).updateDeal(
+                  await ref
+                      .read(sellerCenterRepositoryProvider)
+                      .updateDeal(
                         deal.id,
                         status: status,
                         agreedPrice: double.tryParse(priceCtrl.text.trim()),

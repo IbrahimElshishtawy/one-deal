@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 
@@ -74,7 +74,9 @@ class _PasswordInputFieldState extends State<PasswordInputField> {
               ? (isArabic ? 'إظهار كلمة المرور' : 'Show password')
               : (isArabic ? 'إخفاء كلمة المرور' : 'Hide password'),
           icon: Icon(
-            _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            _obscure
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
             size: 20,
             color: DealOneTokens.textSecondaryOf(context),
           ),

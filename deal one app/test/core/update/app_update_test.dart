@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/logging/app_logger.dart';
 import 'package:market_space/core/network/api_client.dart';
@@ -39,8 +39,7 @@ class _FakePreferencesService implements PreferencesService {
   Future<void> setBool(String key, bool value) async => _store[key] = value;
 
   @override
-  Future<void> setDouble(String key, double value) async =>
-      _store[key] = value;
+  Future<void> setDouble(String key, double value) async => _store[key] = value;
 
   @override
   Future<void> setInt(String key, int value) async => _store[key] = value;
@@ -250,36 +249,39 @@ void main() {
       expect(controller.state.shouldPresentOptionalDialog, isFalse);
     });
 
-    test('optional update available and snooze prevents repeat prompt', () async {
-      apiClient.onGet = () async => Response(
-        requestOptions: RequestOptions(path: '/app-update/policy'),
-        data: _policyJson(latestVersion: '1.2.0', latestBuildNumber: 2),
-        statusCode: 200,
-      );
+    test(
+      'optional update available and snooze prevents repeat prompt',
+      () async {
+        apiClient.onGet = () async => Response(
+          requestOptions: RequestOptions(path: '/app-update/policy'),
+          data: _policyJson(latestVersion: '1.2.0', latestBuildNumber: 2),
+          statusCode: 200,
+        );
 
-      final controller = createController();
-      await controller.checkForUpdates();
+        final controller = createController();
+        await controller.checkForUpdates();
 
-      expect(controller.state.status, AppUpdateStatus.optionalUpdate);
-      expect(controller.state.shouldPresentOptionalDialog, isTrue);
+        expect(controller.state.status, AppUpdateStatus.optionalUpdate);
+        expect(controller.state.shouldPresentOptionalDialog, isTrue);
 
-      await controller.snoozeOptionalUpdate();
-      expect(controller.state.shouldPresentOptionalDialog, isFalse);
+        await controller.snoozeOptionalUpdate();
+        expect(controller.state.shouldPresentOptionalDialog, isFalse);
 
-      // Rechecking same version stays snoozed
-      await controller.checkForUpdates(force: true);
-      expect(controller.state.shouldPresentOptionalDialog, isFalse);
+        // Rechecking same version stays snoozed
+        await controller.checkForUpdates(force: true);
+        expect(controller.state.shouldPresentOptionalDialog, isFalse);
 
-      // Newer version resets snooze
-      apiClient.onGet = () async => Response(
-        requestOptions: RequestOptions(path: '/app-update/policy'),
-        data: _policyJson(latestVersion: '1.3.0', latestBuildNumber: 3),
-        statusCode: 200,
-      );
-      final controller2 = createController();
-      await controller2.checkForUpdates();
-      expect(controller2.state.shouldPresentOptionalDialog, isTrue);
-    });
+        // Newer version resets snooze
+        apiClient.onGet = () async => Response(
+          requestOptions: RequestOptions(path: '/app-update/policy'),
+          data: _policyJson(latestVersion: '1.3.0', latestBuildNumber: 3),
+          statusCode: 200,
+        );
+        final controller2 = createController();
+        await controller2.checkForUpdates();
+        expect(controller2.state.shouldPresentOptionalDialog, isTrue);
+      },
+    );
 
     test('mandatory update required blocks navigation', () async {
       apiClient.onGet = () async => Response(
@@ -312,19 +314,22 @@ void main() {
       expect(controller.state.isBlocking, isTrue);
     });
 
-    test('backend unavailable fails open when no cached mandatory policy', () async {
-      apiClient.onGet = () async => throw DioException(
-        requestOptions: RequestOptions(path: '/app-update/policy'),
-        type: DioExceptionType.connectionError,
-      );
+    test(
+      'backend unavailable fails open when no cached mandatory policy',
+      () async {
+        apiClient.onGet = () async => throw DioException(
+          requestOptions: RequestOptions(path: '/app-update/policy'),
+          type: DioExceptionType.connectionError,
+        );
 
-      final controller = createController();
-      await controller.checkForUpdates();
+        final controller = createController();
+        await controller.checkForUpdates();
 
-      expect(controller.state.status, AppUpdateStatus.upToDate);
-      expect(controller.state.isBlocking, isFalse);
-      expect(controller.state.errorMessage, isNotNull);
-    });
+        expect(controller.state.status, AppUpdateStatus.upToDate);
+        expect(controller.state.isBlocking, isFalse);
+        expect(controller.state.errorMessage, isNotNull);
+      },
+    );
 
     test('prevents multiple simultaneous update check requests', () async {
       final completer = Completer<Response<dynamic>>();
@@ -419,38 +424,41 @@ void main() {
       expect(controller.state.isBlocking, isFalse);
     });
 
-    test('app returning from store rechecks and unblocks when updated', () async {
-      apiClient.onGet = () async => Response(
-        requestOptions: RequestOptions(path: '/app-update/policy'),
-        data: _policyJson(
-          platform: 'ios',
-          latestVersion: '2.0.0',
-          minimumRequiredVersion: '2.0.0',
-        ),
-        statusCode: 200,
-      );
+    test(
+      'app returning from store rechecks and unblocks when updated',
+      () async {
+        apiClient.onGet = () async => Response(
+          requestOptions: RequestOptions(path: '/app-update/policy'),
+          data: _policyJson(
+            platform: 'ios',
+            latestVersion: '2.0.0',
+            minimumRequiredVersion: '2.0.0',
+          ),
+          statusCode: 200,
+        );
 
-      final controller = createController(isIOS: true);
-      await controller.checkForUpdates();
-      final result = await controller.startUpdate();
-      expect(result, UpdateFlowResult.storeOpened);
-      expect(
-        storeLauncher.lastOpenedUrl,
-        'https://apps.apple.com/app/id123456',
-      );
+        final controller = createController(isIOS: true);
+        await controller.checkForUpdates();
+        final result = await controller.startUpdate();
+        expect(result, UpdateFlowResult.storeOpened);
+        expect(
+          storeLauncher.lastOpenedUrl,
+          'https://apps.apple.com/app/id123456',
+        );
 
-      // User updates in App Store and returns to app
-      metadata.version = const AppVersion(
-        major: 2,
-        minor: 0,
-        patch: 0,
-        buildNumber: 1,
-      );
-      await controller.onAppResumed();
+        // User updates in App Store and returns to app
+        metadata.version = const AppVersion(
+          major: 2,
+          minor: 0,
+          patch: 0,
+          buildNumber: 1,
+        );
+        await controller.onAppResumed();
 
-      expect(controller.state.status, AppUpdateStatus.upToDate);
-      expect(controller.state.isBlocking, isFalse);
-    });
+        expect(controller.state.status, AppUpdateStatus.upToDate);
+        expect(controller.state.isBlocking, isFalse);
+      },
+    );
   });
 
   group('UI Widgets', () {
@@ -468,11 +476,7 @@ void main() {
           home: Scaffold(
             body: UpdateDialog(
               policy: policy,
-              installedVersion: const AppVersion(
-                major: 1,
-                minor: 0,
-                patch: 0,
-              ),
+              installedVersion: const AppVersion(major: 1, minor: 0, patch: 0),
               onUpdateNow: () async {
                 updateCalled = true;
                 return UpdateFlowResult.storeOpened;
@@ -495,46 +499,43 @@ void main() {
       expect(updateCalled, isFalse);
     });
 
-    testWidgets('MandatoryUpdateScreen blocks back navigation and renders Update Now', (
-      tester,
-    ) async {
-      var updateTapped = false;
-      final policy = AppUpdatePolicy.tryFromJson(
-        _policyJson(
-          latestVersion: '2.0.0',
-          minimumRequiredVersion: '2.0.0',
-        )['data']
-            as Map<String, dynamic>,
-      )!;
+    testWidgets(
+      'MandatoryUpdateScreen blocks back navigation and renders Update Now',
+      (tester) async {
+        var updateTapped = false;
+        final policy = AppUpdatePolicy.tryFromJson(
+          _policyJson(
+                latestVersion: '2.0.0',
+                minimumRequiredVersion: '2.0.0',
+              )['data']
+              as Map<String, dynamic>,
+        )!;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: MandatoryUpdateScreen(
-            policy: policy,
-            installedVersion: const AppVersion(
-              major: 1,
-              minor: 0,
-              patch: 0,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MandatoryUpdateScreen(
+              policy: policy,
+              installedVersion: const AppVersion(major: 1, minor: 0, patch: 0),
+              onUpdateNow: () async {
+                updateTapped = true;
+                return UpdateFlowResult.storeOpened;
+              },
+              onRecheck: () async {},
             ),
-            onUpdateNow: () async {
-              updateTapped = true;
-              return UpdateFlowResult.storeOpened;
-            },
-            onRecheck: () async {},
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Update Now'), findsOneWidget);
-      expect(find.text('Check Again'), findsOneWidget);
-      expect(find.text('Later'), findsNothing);
+        expect(find.text('Update Now'), findsOneWidget);
+        expect(find.text('Check Again'), findsOneWidget);
+        expect(find.text('Later'), findsNothing);
 
-      final popScope = tester.widget<PopScope>(find.byType(PopScope));
-      expect(popScope.canPop, isFalse);
+        final popScope = tester.widget<PopScope>(find.byType(PopScope));
+        expect(popScope.canPop, isFalse);
 
-      await tester.tap(find.text('Update Now'));
-      await tester.pump();
-      expect(updateTapped, isTrue);
-    });
+        await tester.tap(find.text('Update Now'));
+        await tester.pump();
+        expect(updateTapped, isTrue);
+      },
+    );
   });
 }

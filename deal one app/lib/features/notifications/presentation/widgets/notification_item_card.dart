@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -86,8 +86,7 @@ class NotificationItemCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (unread)
-                  Container(width: 4, color: DealOneTokens.navy),
+                if (unread) Container(width: 4, color: DealOneTokens.navy),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpacing.lg),
@@ -136,8 +135,8 @@ class NotificationItemCard extends StatelessWidget {
                                               fontWeight: FontWeight.w800,
                                               color:
                                                   DealOneTokens.textPrimaryOf(
-                                                context,
-                                              ),
+                                                    context,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -210,8 +209,8 @@ class NotificationItemCard extends StatelessWidget {
                                                 fontWeight: FontWeight.w700,
                                                 color:
                                                     DealOneTokens.textPrimaryOf(
-                                                  context,
-                                                ),
+                                                      context,
+                                                    ),
                                               ),
                                             ),
                                             const SizedBox(width: 4),
@@ -220,8 +219,8 @@ class NotificationItemCard extends StatelessWidget {
                                               size: 16,
                                               color:
                                                   DealOneTokens.textPrimaryOf(
-                                                context,
-                                              ),
+                                                    context,
+                                                  ),
                                             ),
                                           ],
                                         ),

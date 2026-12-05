@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -48,7 +48,8 @@ class RequestInspectionArgs {
     ListingItem item, {
     required bool isArabic,
   }) {
-    final isRent = item.listingKind.toLowerCase() == 'rent' ||
+    final isRent =
+        item.listingKind.toLowerCase() == 'rent' ||
         item.categorySlug.contains('rent');
     return RequestInspectionArgs(
       listingId: item.id,
@@ -106,7 +107,7 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
   bool _submitting = false;
 
   static const List<({String value24h, String labelAr, String labelEn})>
-      _presetSlots = [
+  _presetSlots = [
     (value24h: '14:00', labelAr: '02:00 م', labelEn: '02:00 PM'),
     (value24h: '16:30', labelAr: '04:30 م', labelEn: '04:30 PM'),
     (value24h: '18:00', labelAr: '06:00 م', labelEn: '06:00 PM'),
@@ -168,10 +169,7 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
     super.initState();
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final base = DateTime(tomorrow.year, tomorrow.month, tomorrow.day);
-    _quickDays = List<DateTime>.generate(
-      4,
-      (i) => base.add(Duration(days: i)),
-    );
+    _quickDays = List<DateTime>.generate(4, (i) => base.add(Duration(days: i)));
     _selectedDate = _quickDays.first;
   }
 
@@ -219,10 +217,7 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
       hour: int.tryParse(parts.first) ?? 16,
       minute: int.tryParse(parts.last) ?? 30,
     );
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked != null && mounted) {
       final hh = picked.hour.toString().padLeft(2, '0');
       final mm = picked.minute.toString().padLeft(2, '0');
@@ -284,8 +279,8 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
     final message = err != null
         ? ErrorPresenter.present(err, isArabic: isArabic).message
         : (isArabic
-            ? 'تعذر إرسال طلب المعاينة. يرجى المحاولة مرة أخرى.'
-            : 'Could not submit viewing request. Please try again.');
+              ? 'تعذر إرسال طلب المعاينة. يرجى المحاولة مرة أخرى.'
+              : 'Could not submit viewing request. Please try again.');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
@@ -397,7 +392,9 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
 
                           Center(
                             child: TextButton(
-                              key: const Key('request_inspection_more_days_btn'),
+                              key: const Key(
+                                'request_inspection_more_days_btn',
+                              ),
                               onPressed: _openCalendarModal,
                               child: Text(
                                 isArabic
@@ -441,8 +438,9 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
                                   Icon(
                                     Icons.info_outline_rounded,
                                     size: 15,
-                                    color:
-                                        DealOneTokens.textSecondaryOf(context),
+                                    color: DealOneTokens.textSecondaryOf(
+                                      context,
+                                    ),
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
@@ -486,13 +484,17 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
 
                           // Custom time picker button
                           OutlinedButton.icon(
-                            key: const Key('request_inspection_custom_time_btn'),
+                            key: const Key(
+                              'request_inspection_custom_time_btn',
+                            ),
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: _customTime24h != null &&
+                              backgroundColor:
+                                  _customTime24h != null &&
                                       _selectedTime24h == _customTime24h
                                   ? DealOneTokens.navy
                                   : DealOneTokens.cardSurfaceOf(context),
-                              foregroundColor: _customTime24h != null &&
+                              foregroundColor:
+                                  _customTime24h != null &&
                                       _selectedTime24h == _customTime24h
                                   ? Colors.white
                                   : DealOneTokens.textPrimaryOf(context),
@@ -505,16 +507,19 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
                               ),
                             ),
                             onPressed: _pickCustomTime,
-                            icon: const Icon(Icons.edit_calendar_outlined, size: 18),
+                            icon: const Icon(
+                              Icons.edit_calendar_outlined,
+                              size: 18,
+                            ),
                             label: Text(
                               _customTime24h != null &&
                                       _selectedTime24h == _customTime24h
                                   ? (isArabic
-                                      ? 'موعد مخصص: ${_format24hLabel(_customTime24h!, true)}'
-                                      : 'Custom time: ${_format24hLabel(_customTime24h!, false)}')
+                                        ? 'موعد مخصص: ${_format24hLabel(_customTime24h!, true)}'
+                                        : 'Custom time: ${_format24hLabel(_customTime24h!, false)}')
                                   : (isArabic
-                                      ? 'إختيار موعد آخر'
-                                      : 'Choose another time'),
+                                        ? 'إختيار موعد آخر'
+                                        : 'Choose another time'),
                               style: const TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
@@ -565,9 +570,7 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
                                 ),
                               ),
                               Text(
-                                isArabic
-                                    ? 'بحد أقصى 150 حرف'
-                                    : 'Max 150 chars',
+                                isArabic ? 'بحد أقصى 150 حرف' : 'Max 150 chars',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: DealOneTokens.textSecondaryOf(context),
@@ -693,7 +696,10 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
                                       color: Colors.white,
                                     ),
                                   )
-                                : const Icon(Icons.arrow_forward_rounded, size: 20),
+                                : const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 20,
+                                  ),
                             label: Text(
                               isArabic
                                   ? 'تأكيد طلب المعاينة'

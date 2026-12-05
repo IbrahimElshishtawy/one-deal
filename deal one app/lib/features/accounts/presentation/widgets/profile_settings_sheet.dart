@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/providers/app_settings_providers.dart';
@@ -192,7 +192,9 @@ class _CreateBusinessAccountSheetBodyState
       _error = null;
     });
     try {
-      await ref.read(userProfileRepositoryProvider).createBusinessAccount(
+      await ref
+          .read(userProfileRepositoryProvider)
+          .createBusinessAccount(
             displayName: _nameCtrl.text,
             accountType: _accountType,
             bio: _bioCtrl.text,
@@ -264,8 +266,9 @@ class _CreateBusinessAccountSheetBodyState
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(
-                  labelText:
-                      isArabic ? 'اسم النشاط أو الشركة' : 'Business Name',
+                  labelText: isArabic
+                      ? 'اسم النشاط أو الشركة'
+                      : 'Business Name',
                   filled: true,
                   fillColor: DealOneTokens.inputFillOf(context),
                   border: const OutlineInputBorder(
@@ -274,7 +277,9 @@ class _CreateBusinessAccountSheetBodyState
                   ),
                 ),
                 validator: (val) => (val == null || val.trim().length < 2)
-                    ? (isArabic ? 'يرجى إدخال اسم النشاط' : 'Enter a valid name')
+                    ? (isArabic
+                          ? 'يرجى إدخال اسم النشاط'
+                          : 'Enter a valid name')
                     : null,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -337,7 +342,9 @@ class _CreateBusinessAccountSheetBodyState
                   backgroundColor: DealOneTokens.navy,
                   foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(48),
-                  shape: const RoundedRectangleBorder(borderRadius: AppRadii.md),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.md,
+                  ),
                 ),
                 onPressed: _submitting ? null : _submit,
                 child: _submitting

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
@@ -27,7 +27,10 @@ class DealOneBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    assert(items.isNotEmpty, 'DealOneBottomNavigation requires at least 1 item');
+    assert(
+      items.isNotEmpty,
+      'DealOneBottomNavigation requires at least 1 item',
+    );
     final safeIndex = activeIndex.clamp(0, items.length - 1);
     final isSmall = context.isSmallPhone;
     final screenHPad = context.horizontalScreenPadding;
@@ -88,10 +91,7 @@ class DealOneBottomNavigation extends StatelessWidget {
     );
 
     if (!isFloating) {
-      return SafeArea(
-        top: false,
-        child: barContent,
-      );
+      return SafeArea(top: false, child: barContent);
     }
 
     return SafeArea(

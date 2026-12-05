@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -15,9 +15,8 @@ class SupportResponseBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isStaff = response.senderType == 'staff';
-    final timestamp = DateFormat('yyyy-MM-dd HH:mm').format(
-      response.createdAt.toLocal(),
-    );
+    final timestamp = DateFormat('yyyy-MM-dd HH:mm')
+        .format(response.createdAt.toLocal());
 
     final bgColor = isStaff
         ? DealOneTokens.navy.withValues(alpha: 0.08)
@@ -40,7 +39,9 @@ class SupportResponseBubble extends StatelessWidget {
           Row(
             children: [
               Icon(
-                isStaff ? Icons.support_agent_rounded : Icons.person_outline_rounded,
+                isStaff
+                    ? Icons.support_agent_rounded
+                    : Icons.person_outline_rounded,
                 size: 16,
                 color: isStaff
                     ? DealOneTokens.primaryAccentOf(context)
@@ -51,7 +52,9 @@ class SupportResponseBubble extends StatelessWidget {
                 child: Text(
                   isStaff
                       ? (response.senderName ??
-                          (isArabic ? 'فريق دعم Deal One' : 'Deal One Support'))
+                            (isArabic
+                                ? 'فريق دعم Deal One'
+                                : 'Deal One Support'))
                       : (isArabic ? 'أنت' : 'You'),
                   style: TextStyle(
                     fontSize: 12.5,

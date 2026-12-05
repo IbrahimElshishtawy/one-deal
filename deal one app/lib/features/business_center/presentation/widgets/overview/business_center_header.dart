@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -46,7 +46,9 @@ class BusinessCenterHeader extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isArabic ? 'مركز الأنشطة التجارية' : 'Business Activity Center',
+                    isArabic
+                        ? 'مركز الأنشطة التجارية'
+                        : 'Business Activity Center',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -55,7 +57,9 @@ class BusinessCenterHeader extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    isArabic ? 'جاري تحميل بيانات نشاطك...' : 'Loading business identity...',
+                    isArabic
+                        ? 'جاري تحميل بيانات نشاطك...'
+                        : 'Loading business identity...',
                     style: const TextStyle(fontSize: 12, color: Colors.white70),
                   ),
                 ],
@@ -64,7 +68,9 @@ class BusinessCenterHeader extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isArabic ? 'مركز الأنشطة التجارية' : 'Business Activity Center',
+                    isArabic
+                        ? 'مركز الأنشطة التجارية'
+                        : 'Business Activity Center',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -73,7 +79,9 @@ class BusinessCenterHeader extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    isArabic ? 'تعذر تحميل ملخص النشاط' : 'Unable to load summary',
+                    isArabic
+                        ? 'تعذر تحميل ملخص النشاط'
+                        : 'Unable to load summary',
                     style: const TextStyle(fontSize: 12, color: Colors.white70),
                   ),
                 ],
@@ -85,7 +93,9 @@ class BusinessCenterHeader extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isArabic ? 'مركز الأنشطة التجارية' : 'Business Activity Center',
+                      isArabic
+                          ? 'مركز الأنشطة التجارية'
+                          : 'Business Activity Center',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -108,7 +118,10 @@ class BusinessCenterHeader extends ConsumerWidget {
                       isArabic
                           ? 'الأنشطة المعتمدة: $count'
                           : 'Approved Activities: $count',
-                      style: const TextStyle(fontSize: 12, color: Colors.white70),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.white70,
+                      ),
                     ),
                   ],
                 );

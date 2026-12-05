@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -64,7 +64,8 @@ class DealOneLivePriceText extends ConsumerWidget {
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: style ??
+      style:
+          style ??
           const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w900,
@@ -107,10 +108,7 @@ class DealOneOfflineBanner extends StatelessWidget {
               isArabic
                   ? 'وضع عدم الاتصال — يتم عرض آخر البيانات المحفوظة'
                   : 'Offline mode — showing last saved data',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
           TextButton(
@@ -346,9 +344,8 @@ class DealOneLivePreviewsStrip extends StatelessWidget {
                         item.imageUrl!,
                         fit: BoxFit.cover,
                         cacheWidth: 420,
-                        errorBuilder: (_, _, _) => Container(
-                          color: DealOneDesignColors.navy,
-                        ),
+                        errorBuilder: (_, _, _) =>
+                            Container(color: DealOneDesignColors.navy),
                       )
                     else
                       Container(color: DealOneDesignColors.navy),
@@ -562,10 +559,7 @@ class DealOneSectionEmptyCard extends StatelessWidget {
           ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: onAction,
-              child: Text(actionLabel!),
-            ),
+            OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
         ],
       ),

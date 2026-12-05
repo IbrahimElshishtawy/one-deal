@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -51,8 +51,10 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 340) {
       ref
-          .read(sectionHomeControllerProvider(RealEstateHomePage.sectionSlug)
-              .notifier)
+          .read(
+            sectionHomeControllerProvider(RealEstateHomePage.sectionSlug)
+                .notifier,
+          )
           .loadMore();
     }
   }
@@ -67,8 +69,10 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
     );
     if (updated != null && mounted) {
       await ref
-          .read(sectionHomeControllerProvider(RealEstateHomePage.sectionSlug)
-              .notifier)
+          .read(
+            sectionHomeControllerProvider(RealEstateHomePage.sectionSlug)
+                .notifier,
+          )
           .applyFilters(updated);
     }
   }
@@ -99,8 +103,9 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
     final subcategories = feed?.section.subcategories ?? const [];
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: true,
       drawer: const RealEstateDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
@@ -218,8 +223,9 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                               selected: selected,
                               onTap: () => controller.applyFilters(
                                 selected
-                                    ? state.filters
-                                        .copyWith(clearSubcategory: true)
+                                    ? state.filters.copyWith(
+                                        clearSubcategory: true,
+                                      )
                                     : state.filters.copyWith(
                                         subcategorySlug: sub.slug,
                                       ),
@@ -287,9 +293,7 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
 
               // 4. Initial Loading / Error
               if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(
-                  child: DealOneSectionLoading(),
-                )
+                const SliverToBoxAdapter(child: DealOneSectionLoading())
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(
                   child: DealOneSectionErrorCard(
@@ -316,7 +320,9 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator.adaptive()),
+                      child: Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
                     ),
                   )
                 else if (state.listingsError != null && state.listings.isEmpty)
@@ -356,14 +362,14 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                         child: state.isLoadingMore
                             ? const CircularProgressIndicator.adaptive()
                             : state.hasMore
-                                ? OutlinedButton.icon(
-                                    onPressed: controller.loadMore,
-                                    icon: const Icon(Icons.expand_more_rounded),
-                                    label: Text(
-                                      isArabic ? 'عرض المزيد' : 'Load More',
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            ? OutlinedButton.icon(
+                                onPressed: controller.loadMore,
+                                icon: const Icon(Icons.expand_more_rounded),
+                                label: Text(
+                                  isArabic ? 'عرض المزيد' : 'Load More',
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),

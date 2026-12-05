@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 
 /// Dedicated Settings, Language, and Theme trigger tile inside Account Management.
@@ -21,11 +21,7 @@ class DrawerSettingsWidget extends StatelessWidget {
       key: const Key('drawer_item_drawer_account_settings'),
       dense: true,
       minVerticalPadding: 10,
-      leading: Icon(
-        Icons.settings_outlined,
-        size: 20,
-        color: iconColor,
-      ),
+      leading: Icon(Icons.settings_outlined, size: 20, color: iconColor),
       title: Text(
         isArabic ? 'الإعدادات واللغة والمظهر' : 'Settings, Language & Theme',
         maxLines: 1,

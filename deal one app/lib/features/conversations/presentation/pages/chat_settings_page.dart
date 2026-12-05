@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -116,7 +116,9 @@ class ChatSettingsPage extends ConsumerWidget {
                       ChatSettingsSliderTile(
                         sliderKey: const Key('chat_font_size_slider'),
                         icon: Icons.text_fields_rounded,
-                        title: isArabic ? 'حجم نص الرسائل' : 'Message text size',
+                        title: isArabic
+                            ? 'حجم نص الرسائل'
+                            : 'Message text size',
                         valueLabel: '${settings.fontSize.round()} px',
                         value: settings.fontSize,
                         min: ChatSettingsEntity.minFontSize,

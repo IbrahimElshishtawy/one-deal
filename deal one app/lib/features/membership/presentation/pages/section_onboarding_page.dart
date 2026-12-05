@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -126,7 +126,8 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
       setState(() => _draftApplicationId = appId);
     }
 
-    final fileName = '${docReq.documentType.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+    final fileName =
+        '${docReq.documentType.toLowerCase()}_${DateTime.now().millisecondsSinceEpoch}.pdf';
     final uploaded = await notifier.attachDocument(
       applicationId: appId,
       documentType: docReq.documentType,
@@ -163,7 +164,9 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
 
     // Validate required checkboxes & documents client-side before sending
     for (final field in activity.fields) {
-      if (field.type == 'checkbox' && field.required && _formValues[field.key] != true) {
+      if (field.type == 'checkbox' &&
+          field.required &&
+          _formValues[field.key] != true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -194,7 +197,8 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
 
     final notifier = ref.read(membershipActionControllerProvider.notifier);
     final payload = _collectPayload(activity);
-    final isResubmit = existing?.status == SectionMembershipStatus.rejected ||
+    final isResubmit =
+        existing?.status == SectionMembershipStatus.rejected ||
         existing?.status == SectionMembershipStatus.needsMoreInformation;
 
     String? appId = _draftApplicationId;
@@ -239,10 +243,12 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final hPad = context.horizontalScreenPadding;
-    final configAsync =
-        ref.watch(sectionOnboardingConfigProvider(widget.sectionSlug));
-    final existing =
-        ref.watch(sectionMembershipBySlugProvider(widget.sectionSlug));
+    final configAsync = ref.watch(
+      sectionOnboardingConfigProvider(widget.sectionSlug),
+    );
+    final existing = ref.watch(
+      sectionMembershipBySlugProvider(widget.sectionSlug),
+    );
     final actionState = ref.watch(membershipActionControllerProvider);
 
     return Scaffold(
@@ -250,15 +256,19 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
       appBar: AppBar(
         title: Text(
           configAsync.valueOrNull?.section.joinCta(isArabic) ??
-              (isArabic ? 'طلب الانضمام للقسم' : 'Section Membership Application'),
+              (isArabic
+                  ? 'طلب الانضمام للقسم'
+                  : 'Section Membership Application'),
         ),
       ),
       body: configAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator.adaptive()),
+        loading: () =>
+            const Center(child: CircularProgressIndicator.adaptive()),
         error: (err, _) => DealOneErrorStateView(
           error: err.toString(),
-          onRetry: () => ref
-              .invalidate(sectionOnboardingConfigProvider(widget.sectionSlug)),
+          onRetry: () => ref.invalidate(
+            sectionOnboardingConfigProvider(widget.sectionSlug),
+          ),
         ),
         data: (config) {
           _hydrateFromExisting(config, existing);
@@ -273,7 +283,9 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
               padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 32),
               children: [
                 Text(
-                  isArabic ? '1. اختر نوع النشاط التجاري' : '1. Choose Business Activity',
+                  isArabic
+                      ? '1. اختر نوع النشاط التجاري'
+                      : '1. Choose Business Activity',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -308,7 +320,9 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
                 ],
                 const SizedBox(height: 20),
                 Text(
-                  isArabic ? '2. بيانات النشاط والتواصل' : '2. Business & Contact Information',
+                  isArabic
+                      ? '2. بيانات النشاط والتواصل'
+                      : '2. Business & Contact Information',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -353,8 +367,12 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
                       subtitle: Text(
                         attached ??
                             (docReq.required
-                                ? (isArabic ? 'مستند مطلوب' : 'Required document')
-                                : (isArabic ? 'مستند اختياري' : 'Optional document')),
+                                ? (isArabic
+                                      ? 'مستند مطلوب'
+                                      : 'Required document')
+                                : (isArabic
+                                      ? 'مستند اختياري'
+                                      : 'Optional document')),
                         style: const TextStyle(fontSize: 12),
                       ),
                       trailing: TextButton(
@@ -362,10 +380,10 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
                         onPressed: actionState.isBusy
                             ? null
                             : () => _handleAttachDocument(
-                                  selectedActivity,
-                                  docReq,
-                                  isArabic,
-                                ),
+                                selectedActivity,
+                                docReq,
+                                isArabic,
+                              ),
                         child: Text(
                           attached != null
                               ? (isArabic ? 'تغيير' : 'Replace')
@@ -379,7 +397,10 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
                   const SizedBox(height: 8),
                   Text(
                     actionState.error!,
-                    style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12.5),
+                    style: const TextStyle(
+                      color: Color(0xFFDC2626),
+                      fontSize: 12.5,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 16),
@@ -389,7 +410,8 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
                       child: OutlinedButton(
                         onPressed: actionState.isBusy
                             ? null
-                            : () => _handleSaveDraft(selectedActivity, isArabic),
+                            : () =>
+                                  _handleSaveDraft(selectedActivity, isArabic),
                         child: Text(isArabic ? 'حفظ كمسودة' : 'Save Draft'),
                       ),
                     ),
@@ -401,10 +423,10 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
                         onPressed: actionState.isBusy
                             ? null
                             : () => _handleSubmit(
-                                  selectedActivity,
-                                  existing,
-                                  isArabic,
-                                ),
+                                selectedActivity,
+                                existing,
+                                isArabic,
+                              ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: DealOneTokens.navy,
                           foregroundColor: Colors.white,
@@ -420,7 +442,9 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
                                 ),
                               )
                             : Text(
-                                isArabic ? 'إرسال الطلب للمراجعة' : 'Submit Application',
+                                isArabic
+                                    ? 'إرسال الطلب للمراجعة'
+                                    : 'Submit Application',
                               ),
                       ),
                     ),
@@ -463,10 +487,10 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
         keyboardType: field.type == 'phone'
             ? TextInputType.phone
             : field.type == 'email'
-                ? TextInputType.emailAddress
-                : field.type == 'number'
-                    ? TextInputType.number
-                    : TextInputType.text,
+            ? TextInputType.emailAddress
+            : field.type == 'number'
+            ? TextInputType.number
+            : TextInputType.text,
         decoration: InputDecoration(
           labelText: '${field.label(isArabic)}${field.required ? ' *' : ''}',
           border: OutlineInputBorder(borderRadius: AppRadii.md),
@@ -476,7 +500,9 @@ class _SectionOnboardingPageState extends ConsumerState<SectionOnboardingPage> {
           if (field.required && v.isEmpty) {
             return isArabic ? 'هذا الحقل مطلوب' : 'This field is required';
           }
-          if (v.isNotEmpty && field.minLength != null && v.length < field.minLength!) {
+          if (v.isNotEmpty &&
+              field.minLength != null &&
+              v.length < field.minLength!) {
             return isArabic
                 ? 'الحد الأدنى ${field.minLength} أحرف'
                 : 'Minimum ${field.minLength} characters';

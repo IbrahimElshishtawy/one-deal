@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -25,7 +25,12 @@ class DrawerSectionWidget extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, 6),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            6,
+            AppSpacing.md,
+            6,
+          ),
           child: Row(
             children: [
               Icon(
@@ -58,10 +63,7 @@ class DrawerSectionWidget extends StatelessWidget {
               side: BorderSide(color: DealOneTokens.cardBorderOf(context)),
             ),
             clipBehavior: Clip.antiAlias,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: children,
-            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: children),
           ),
         ),
       ],

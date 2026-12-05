@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/activity_hub/presentation/utils/activity_hub_l10n.dart';

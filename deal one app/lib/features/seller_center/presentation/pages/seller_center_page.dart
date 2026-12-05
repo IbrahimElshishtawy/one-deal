@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -74,23 +74,20 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
     return verificationAsync.when(
       loading: () => Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
-        appBar: AppBar(
-          title: Text(isArabic ? 'مركز البائع' : 'Seller Center'),
-        ),
+        appBar: AppBar(title: Text(isArabic ? 'مركز البائع' : 'Seller Center')),
         body: const Center(child: DealOneDotLoader(dotSize: 9)),
       ),
       error: (err, _) => Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
-        appBar: AppBar(
-          title: Text(isArabic ? 'مركز البائع' : 'Seller Center'),
-        ),
+        appBar: AppBar(title: Text(isArabic ? 'مركز البائع' : 'Seller Center')),
         body: DealOneErrorStateView(
           error: err,
           onRetry: () => ref.invalidate(sellerVerificationBadgeProvider),
         ),
       ),
       data: (snapshot) {
-        final hasAccess = snapshot != null &&
+        final hasAccess =
+            snapshot != null &&
             snapshot.sellerStatus == VerificationStatus.approved &&
             snapshot.capabilities.canAccessSellerDashboard;
 
@@ -111,15 +108,19 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
           appBar: AppBar(
             backgroundColor: DealOneTokens.cardSurfaceOf(context),
             foregroundColor: DealOneTokens.textPrimaryOf(context),
-            iconTheme: IconThemeData(color: DealOneTokens.textPrimaryOf(context)),
+            iconTheme: IconThemeData(
+              color: DealOneTokens.textPrimaryOf(context),
+            ),
             elevation: 0,
-            leading: (GoRouter.maybeOf(context)?.canPop() ??
+            leading:
+                (GoRouter.maybeOf(context)?.canPop() ??
                     Navigator.of(context).canPop())
                 ? null
                 : IconButton(
                     tooltip: isArabic ? 'الرئيسية' : 'Home',
                     icon: const Icon(Icons.home_outlined),
-                    onPressed: () => GoRouter.maybeOf(context)?.go(RouteNames.root),
+                    onPressed: () =>
+                        GoRouter.maybeOf(context)?.go(RouteNames.root),
                   ),
             title: Text(
               isArabic ? 'مركز البائع' : 'Seller Center',
@@ -212,55 +213,60 @@ class _SellerAccessGateView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
 
-    final (IconData icon, String title, String desc, String cta, String route) =
-        switch (status) {
+    final (
+      IconData icon,
+      String title,
+      String desc,
+      String cta,
+      String route,
+    ) = switch (status) {
       VerificationStatus.pending || VerificationStatus.underReview => (
-          Icons.hourglass_top_rounded,
-          isArabic ? 'طلب التوثيق قيد المراجعة' : 'Verification Under Review',
-          isArabic
-              ? 'أدوات مركز البائع مغلقة حتى يتم اعتماد طلب التوثيق من الإدارة.'
-              : 'Seller Center tools remain locked until your verification is approved.',
-          isArabic ? 'متابعة حالة الطلب' : 'Track Application',
-          RouteNames.sellerVerificationTracking,
-        ),
+        Icons.hourglass_top_rounded,
+        isArabic ? 'طلب التوثيق قيد المراجعة' : 'Verification Under Review',
+        isArabic
+            ? 'أدوات مركز البائع مغلقة حتى يتم اعتماد طلب التوثيق من الإدارة.'
+            : 'Seller Center tools remain locked until your verification is approved.',
+        isArabic ? 'متابعة حالة الطلب' : 'Track Application',
+        RouteNames.sellerVerificationTracking,
+      ),
       VerificationStatus.suspended => (
-          Icons.block_rounded,
-          isArabic ? 'تم إيقاف صلاحيات البائع' : 'Seller Privileges Suspended',
-          suspensionReason?.isNotEmpty == true
-              ? suspensionReason!
-              : (isArabic
+        Icons.block_rounded,
+        isArabic ? 'تم إيقاف صلاحيات البائع' : 'Seller Privileges Suspended',
+        suspensionReason?.isNotEmpty == true
+            ? suspensionReason!
+            : (isArabic
                   ? 'تم تعليق صلاحيات البيع مؤقتاً. يمكنك الاستمرار في التصفح كمشتري.'
                   : 'Your seller privileges are suspended. Buyer features remain active.'),
-          isArabic ? 'عرض التفاصيل' : 'View Details',
-          RouteNames.sellerVerificationTracking,
-        ),
+        isArabic ? 'عرض التفاصيل' : 'View Details',
+        RouteNames.sellerVerificationTracking,
+      ),
       VerificationStatus.rejected || VerificationStatus.needsChanges => (
-          Icons.edit_document,
-          isArabic ? 'مطلوب تعديل طلب التوثيق' : 'Action Required on Application',
-          isArabic
-              ? 'يرجى مراجعة ملاحظات الإدارة وإعادة إرسال المستندات المطلوبة.'
-              : 'Please review the admin feedback and resubmit your application.',
-          isArabic ? 'مراجعة الطلب' : 'Review Application',
-          RouteNames.sellerVerificationTracking,
-        ),
+        Icons.edit_document,
+        isArabic ? 'مطلوب تعديل طلب التوثيق' : 'Action Required on Application',
+        isArabic
+            ? 'يرجى مراجعة ملاحظات الإدارة وإعادة إرسال المستندات المطلوبة.'
+            : 'Please review the admin feedback and resubmit your application.',
+        isArabic ? 'مراجعة الطلب' : 'Review Application',
+        RouteNames.sellerVerificationTracking,
+      ),
       VerificationStatus.expired => (
-          Icons.event_busy_rounded,
-          isArabic ? 'انتهت صلاحية التوثيق' : 'Verification Expired',
-          isArabic
-              ? 'يرجى تجديد توثيق حسابك لاستعادة صلاحيات مركز البائع.'
-              : 'Please renew your verification to restore Seller Center access.',
-          isArabic ? 'تجديد التوثيق' : 'Renew Verification',
-          RouteNames.sellerVerificationTracking,
-        ),
+        Icons.event_busy_rounded,
+        isArabic ? 'انتهت صلاحية التوثيق' : 'Verification Expired',
+        isArabic
+            ? 'يرجى تجديد توثيق حسابك لاستعادة صلاحيات مركز البائع.'
+            : 'Please renew your verification to restore Seller Center access.',
+        isArabic ? 'تجديد التوثيق' : 'Renew Verification',
+        RouteNames.sellerVerificationTracking,
+      ),
       _ => (
-          Icons.verified_user_outlined,
-          isArabic ? 'مركز البائع للحسابات الموثقة فقط' : 'Verified Sellers Only',
-          isArabic
-              ? 'قدّم طلب توثيق كبائع لتفعيل إدارة الإعلانات والمحادثات وسجل المبيعات.'
-              : 'Complete seller verification to unlock advertisements, inbox, CRM, and analytics.',
-          isArabic ? 'توثيق حساب البائع' : 'Become a Verified Seller',
-          RouteNames.sellerVerification,
-        ),
+        Icons.verified_user_outlined,
+        isArabic ? 'مركز البائع للحسابات الموثقة فقط' : 'Verified Sellers Only',
+        isArabic
+            ? 'قدّم طلب توثيق كبائع لتفعيل إدارة الإعلانات والمحادثات وسجل المبيعات.'
+            : 'Complete seller verification to unlock advertisements, inbox, CRM, and analytics.',
+        isArabic ? 'توثيق حساب البائع' : 'Become a Verified Seller',
+        RouteNames.sellerVerification,
+      ),
     };
 
     return Scaffold(

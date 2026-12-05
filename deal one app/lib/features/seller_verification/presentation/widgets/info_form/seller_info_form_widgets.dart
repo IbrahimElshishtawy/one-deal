@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -352,7 +352,8 @@ class GovernorateSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = SellerVerificationStrings.of(context);
-    final validSelection = governorates.any((g) => g.id == selectedGovernorateId)
+    final validSelection =
+        governorates.any((g) => g.id == selectedGovernorateId)
         ? selectedGovernorateId
         : null;
 
@@ -393,8 +394,9 @@ class CitySelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = SellerVerificationStrings.of(context);
-    final validSelection =
-        cities.any((c) => c.id == selectedCityId) ? selectedCityId : null;
+    final validSelection = cities.any((c) => c.id == selectedCityId)
+        ? selectedCityId
+        : null;
 
     return DropdownButtonFormField<int>(
       initialValue: validSelection,
@@ -450,30 +452,32 @@ class BusinessActivitySelector extends StatelessWidget {
         Wrap(
           spacing: AppSpacing.xs,
           runSpacing: AppSpacing.xs,
-          children: MarketplaceSectionSlug.values.map((section) {
-            final isSelected = selectedSections.contains(section.apiValue);
-            return FilterChip(
-              label: Text(
-                s.sectionLabel(section),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected
-                      ? (AppColors.isDark(context)
-                          ? AppColors.darkOnPrimary
-                          : Colors.white)
-                      : DealOneTokens.textPrimaryOf(context),
-                ),
-              ),
-              selected: isSelected,
-              selectedColor: activeBg,
-              backgroundColor: DealOneTokens.softTileBgOf(context),
-              checkmarkColor: AppColors.isDark(context)
-                  ? AppColors.darkOnPrimary
-                  : Colors.white,
-              onSelected: (_) => onToggle(section.apiValue),
-            );
-          }).toList(growable: false),
+          children: MarketplaceSectionSlug.values
+              .map((section) {
+                final isSelected = selectedSections.contains(section.apiValue);
+                return FilterChip(
+                  label: Text(
+                    s.sectionLabel(section),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? (AppColors.isDark(context)
+                                ? AppColors.darkOnPrimary
+                                : Colors.white)
+                          : DealOneTokens.textPrimaryOf(context),
+                    ),
+                  ),
+                  selected: isSelected,
+                  selectedColor: activeBg,
+                  backgroundColor: DealOneTokens.softTileBgOf(context),
+                  checkmarkColor: AppColors.isDark(context)
+                      ? AppColors.darkOnPrimary
+                      : Colors.white,
+                  onSelected: (_) => onToggle(section.apiValue),
+                );
+              })
+              .toList(growable: false),
         ),
       ],
     );

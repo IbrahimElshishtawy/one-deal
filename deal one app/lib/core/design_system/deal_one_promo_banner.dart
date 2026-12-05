@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -42,7 +42,9 @@ class _DealOnePromoBannerCarouselState
     if (widget.promotions.isEmpty) return const SizedBox.shrink();
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final hPad = context.horizontalScreenPadding;
-    final dotCount = widget.promotions.length < 4 ? 4 : widget.promotions.length;
+    final dotCount = widget.promotions.length < 4
+        ? 4
+        : widget.promotions.length;
 
     return SizedBox(
       height: context.responsivePromoBannerHeight,
@@ -64,9 +66,8 @@ class _DealOnePromoBannerCarouselState
                       promo.imageUrl,
                       fit: BoxFit.cover,
                       cacheWidth: 900,
-                      errorBuilder: (_, _, _) => Container(
-                        color: DealOneDesignColors.navy,
-                      ),
+                      errorBuilder: (_, _, _) =>
+                          Container(color: DealOneDesignColors.navy),
                     )
                   else
                     Container(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -64,9 +64,7 @@ class _ActiveSessionsPageState extends ConsumerState<ActiveSessionsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isArabic
-                ? 'تم إنهاء الجلسة بنجاح'
-                : 'Session revoked successfully',
+            isArabic ? 'تم إنهاء الجلسة بنجاح' : 'Session revoked successfully',
           ),
         ),
       );
@@ -75,7 +73,9 @@ class _ActiveSessionsPageState extends ConsumerState<ActiveSessionsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -140,7 +140,9 @@ class _ActiveSessionsPageState extends ConsumerState<ActiveSessionsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -205,10 +207,12 @@ class _ActiveSessionsPageState extends ConsumerState<ActiveSessionsPage> {
                               );
                             }
 
-                            final currentSessions =
-                                sessions.where((s) => s.isCurrent).toList();
-                            final otherSessions =
-                                sessions.where((s) => !s.isCurrent).toList();
+                            final currentSessions = sessions
+                                .where((s) => s.isCurrent)
+                                .toList();
+                            final otherSessions = sessions
+                                .where((s) => !s.isCurrent)
+                                .toList();
 
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,9 +301,12 @@ class _ActiveSessionsPageState extends ConsumerState<ActiveSessionsPage> {
                                   ),
                                 ] else ...[
                                   Container(
-                                    padding: const EdgeInsets.all(AppSpacing.md),
-                                    decoration:
-                                        DealOneTokens.cardDecoration(context),
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.md,
+                                    ),
+                                    decoration: DealOneTokens.cardDecoration(
+                                      context,
+                                    ),
                                     child: Row(
                                       children: [
                                         const Icon(
@@ -317,8 +324,8 @@ class _ActiveSessionsPageState extends ConsumerState<ActiveSessionsPage> {
                                               fontSize: 13,
                                               color:
                                                   DealOneTokens.textSecondaryOf(
-                                                context,
-                                              ),
+                                                    context,
+                                                  ),
                                             ),
                                           ),
                                         ),

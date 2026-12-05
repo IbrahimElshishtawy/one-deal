@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/features/business_center/presentation/providers/business_inquiries_provider.dart';
@@ -70,7 +70,9 @@ class BusinessInquiriesWidget extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              ...data.items.take(3).map(
+              ...data.items
+                  .take(3)
+                  .map(
                     (inq) => ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,

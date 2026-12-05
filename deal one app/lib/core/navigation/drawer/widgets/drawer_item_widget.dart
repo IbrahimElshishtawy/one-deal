@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/drawer/models/drawer_item_config.dart';
 import 'package:market_space/core/navigation/drawer/widgets/drawer_badge_widget.dart';
@@ -27,18 +27,15 @@ class DrawerItemWidget extends StatelessWidget {
       color: DealOneTokens.textSecondaryOf(context),
     );
 
-    final hasBadgeSource = item.badgeProvider != null ||
+    final hasBadgeSource =
+        item.badgeProvider != null ||
         (item.badgeKey != null && item.badgeKey!.isNotEmpty);
 
     return ListTile(
       key: Key('drawer_item_${item.id}'),
       dense: true,
       minVerticalPadding: 10,
-      leading: Icon(
-        item.icon,
-        size: 20,
-        color: iconColor,
-      ),
+      leading: Icon(item.icon, size: 20, color: iconColor),
       title: Text(
         item.localizedLabel(isArabic),
         maxLines: 1,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/app/app_localization.dart';
@@ -79,9 +79,8 @@ class ActivityHubHeader extends StatelessWidget {
                   l10n.activityHubSubtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textMutedOf(context),
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.textMutedOf(context)),
                 ),
               ],
             ),

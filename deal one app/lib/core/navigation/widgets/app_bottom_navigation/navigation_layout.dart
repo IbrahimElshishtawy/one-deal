@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -22,18 +22,24 @@ class NavigationLayout {
   static Color activeColorOf(BuildContext context) =>
       AppColors.isDark(context) ? AppColors.darkPrimary : AppColors.primary;
   static Color inactiveColorOf(BuildContext context) =>
-      AppColors.isDark(context) ? AppColors.darkIconSecondary : AppColors.iconSecondary;
+      AppColors.isDark(context)
+      ? AppColors.darkIconSecondary
+      : AppColors.iconSecondary;
   static Color backgroundColorOf(BuildContext context) =>
       AppColors.isDark(context) ? AppColors.darkSurface : Colors.white;
 
   static Border containerBorderOf(BuildContext context) => Border.all(
-    color: AppColors.isDark(context) ? AppColors.darkBorder : const Color(0x12000000),
+    color: AppColors.isDark(context)
+        ? AppColors.darkBorder
+        : const Color(0x12000000),
     width: 1.0,
   );
 
   static List<BoxShadow> containerShadowOf(BuildContext context) => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: AppColors.isDark(context) ? 0.35 : 0.1),
+      color: Colors.black.withValues(
+        alpha: AppColors.isDark(context) ? 0.35 : 0.1,
+      ),
       blurRadius: 16.0,
       offset: const Offset(0, 4),
       spreadRadius: 0,

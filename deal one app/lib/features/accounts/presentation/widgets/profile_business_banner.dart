@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -39,8 +39,8 @@ class ProfileBusinessBanner extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final stackCta = constraints.maxWidth < 310 ||
-              context.effectiveTextScale >= 1.5;
+          final stackCta =
+              constraints.maxWidth < 310 || context.effectiveTextScale >= 1.5;
 
           final content = Row(
             children: [
@@ -67,8 +67,8 @@ class ProfileBusinessBanner extends StatelessWidget {
                       hasBusiness
                           ? (isArabic ? 'حسابك التجاري' : 'Business Account')
                           : (isArabic
-                              ? 'إنشاء حساب تجاري'
-                              : 'Create Business Account'),
+                                ? 'إنشاء حساب تجاري'
+                                : 'Create Business Account'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -81,11 +81,13 @@ class ProfileBusinessBanner extends StatelessWidget {
                     Text(
                       hasBusiness
                           ? accounts
-                              .firstWhere((a) => a.accountType != 'individual')
-                              .displayName
+                                .firstWhere(
+                                  (a) => a.accountType != 'individual',
+                                )
+                                .displayName
                           : (isArabic
-                              ? 'مرتبط بحسابك الشخصي لإضافة وإدارة الإعلانات والأنشطة'
-                              : 'Linked to your account to publish and manage listings'),
+                                ? 'مرتبط بحسابك الشخصي لإضافة وإدارة الإعلانات والأنشطة'
+                                : 'Linked to your account to publish and manage listings'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

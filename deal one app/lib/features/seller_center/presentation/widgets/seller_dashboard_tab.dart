@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -159,8 +159,9 @@ class SellerDashboardTab extends ConsumerWidget {
                                   '${ad.viewsCount} ${isArabic ? 'مشاهدة' : 'views'} • ${ad.favoritesCount} ${isArabic ? 'مفضلة' : 'favs'} • ${ad.inquiriesCount} ${isArabic ? 'استفسار' : 'inquiries'}',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color:
-                                        DealOneTokens.textSecondaryOf(context),
+                                    color: DealOneTokens.textSecondaryOf(
+                                      context,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -231,8 +232,9 @@ class SellerDashboardTab extends ConsumerWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    color:
-                                        DealOneTokens.textSecondaryOf(context),
+                                    color: DealOneTokens.textSecondaryOf(
+                                      context,
+                                    ),
                                   ),
                                 ),
                               ],

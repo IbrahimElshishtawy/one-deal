@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/marketplace/section_home_controller.dart';
 import 'package:market_space/core/marketplace/section_home_models.dart';
@@ -202,138 +202,140 @@ class _ServerDrivenFilterSheetBodyState
                       controller: scrollController,
                       padding: const EdgeInsets.all(16),
                       children: [
-                    // 1. Sort Options (Server-Driven)
-                    if (cfg.sortOptions.isNotEmpty) ...[
-                      _FilterLabel(isArabic ? 'الترتيب حسب' : 'Sort By'),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: cfg.sortOptions.map((opt) {
-                          final selected = _sort == opt.value;
-                          return ChoiceChip(
-                            label: Text(opt.localizedLabel(isArabic)),
-                            selected: selected,
-                            selectedColor: DealOneDesignColors.navy,
-                            labelStyle: TextStyle(
-                              color: selected ? Colors.white : null,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            onSelected: (_) =>
-                                setState(() => _sort = opt.value),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // 2. Listing Kind (Sale / Rent — only when backend supports it)
-                    if (cfg.supportsListingKind &&
-                        cfg.listingKindOptions.isNotEmpty) ...[
-                      _FilterLabel(isArabic ? 'نوع العرض' : 'Offer Type'),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          ChoiceChip(
-                            label: Text(isArabic ? 'الكل' : 'All'),
-                            selected: _listingKind == null,
-                            onSelected: (_) =>
-                                setState(() => _listingKind = null),
-                          ),
-                          ...cfg.listingKindOptions.map((opt) {
-                            final selected = _listingKind == opt.value;
-                            return ChoiceChip(
-                              label: Text(opt.localizedLabel(isArabic)),
-                              selected: selected,
-                              selectedColor: DealOneDesignColors.navy,
-                              labelStyle: TextStyle(
-                                color: selected ? Colors.white : null,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              onSelected: (_) => setState(
-                                () => _listingKind = selected ? null : opt.value,
-                              ),
-                            );
-                          }),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // 3. Price Range
-                    if (cfg.supportsPriceRange) ...[
-                      _FilterLabel(
-                        isArabic ? 'نطاق السعر (ج.م)' : 'Price Range (EGP)',
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _minPriceCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: isArabic ? 'من' : 'Min',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                        // 1. Sort Options (Server-Driven)
+                        if (cfg.sortOptions.isNotEmpty) ...[
+                          _FilterLabel(isArabic ? 'الترتيب حسب' : 'Sort By'),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: cfg.sortOptions.map((opt) {
+                              final selected = _sort == opt.value;
+                              return ChoiceChip(
+                                label: Text(opt.localizedLabel(isArabic)),
+                                selected: selected,
+                                selectedColor: DealOneDesignColors.navy,
+                                labelStyle: TextStyle(
+                                  color: selected ? Colors.white : null,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                isDense: true,
-                              ),
-                            ),
+                                onSelected: (_) =>
+                                    setState(() => _sort = opt.value),
+                              );
+                            }).toList(),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              controller: _maxPriceCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: isArabic ? 'إلى' : 'Max',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                          const SizedBox(height: 16),
+                        ],
+
+                        // 2. Listing Kind (Sale / Rent — only when backend supports it)
+                        if (cfg.supportsListingKind &&
+                            cfg.listingKindOptions.isNotEmpty) ...[
+                          _FilterLabel(isArabic ? 'نوع العرض' : 'Offer Type'),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              ChoiceChip(
+                                label: Text(isArabic ? 'الكل' : 'All'),
+                                selected: _listingKind == null,
+                                onSelected: (_) =>
+                                    setState(() => _listingKind = null),
+                              ),
+                              ...cfg.listingKindOptions.map((opt) {
+                                final selected = _listingKind == opt.value;
+                                return ChoiceChip(
+                                  label: Text(opt.localizedLabel(isArabic)),
+                                  selected: selected,
+                                  selectedColor: DealOneDesignColors.navy,
+                                  labelStyle: TextStyle(
+                                    color: selected ? Colors.white : null,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  onSelected: (_) => setState(
+                                    () => _listingKind = selected
+                                        ? null
+                                        : opt.value,
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+
+                        // 3. Price Range
+                        if (cfg.supportsPriceRange) ...[
+                          _FilterLabel(
+                            isArabic ? 'نطاق السعر (ج.م)' : 'Price Range (EGP)',
+                          ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _minPriceCtrl,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(
+                                    labelText: isArabic ? 'من' : 'Min',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    isDense: true,
+                                  ),
                                 ),
-                                isDense: true,
                               ),
-                            ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextField(
+                                  controller: _maxPriceCtrl,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(
+                                    labelText: isArabic ? 'إلى' : 'Max',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    isDense: true,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 16),
                         ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
 
-                    // 4. Condition (only when backend supports it)
-                    if (cfg.supportsCondition) ...[
-                      _FilterLabel(isArabic ? 'الحالة' : 'Condition'),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final entry in [
-                            ('NEW', isArabic ? 'جديد' : 'New'),
-                            ('USED', isArabic ? 'مستعمل' : 'Used'),
-                          ])
-                            ChoiceChip(
-                              label: Text(entry.$2),
-                              selected: _condition == entry.$1,
-                              selectedColor: DealOneDesignColors.navy,
-                              labelStyle: TextStyle(
-                                color: _condition == entry.$1
-                                    ? Colors.white
-                                    : null,
-                              ),
-                              onSelected: (sel) => setState(
-                                () => _condition = sel ? entry.$1 : null,
-                              ),
-                            ),
+                        // 4. Condition (only when backend supports it)
+                        if (cfg.supportsCondition) ...[
+                          _FilterLabel(isArabic ? 'الحالة' : 'Condition'),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final entry in [
+                                ('NEW', isArabic ? 'جديد' : 'New'),
+                                ('USED', isArabic ? 'مستعمل' : 'Used'),
+                              ])
+                                ChoiceChip(
+                                  label: Text(entry.$2),
+                                  selected: _condition == entry.$1,
+                                  selectedColor: DealOneDesignColors.navy,
+                                  labelStyle: TextStyle(
+                                    color: _condition == entry.$1
+                                        ? Colors.white
+                                        : null,
+                                  ),
+                                  onSelected: (sel) => setState(
+                                    () => _condition = sel ? entry.$1 : null,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
                         ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
 
-                    // 5. Server-Driven Dynamic Section Fields (CategoryField)
-                    for (final field in cfg.fields) ...[
-                      _buildDynamicField(field, isArabic),
-                      const SizedBox(height: 14),
-                    ],
-                  ],
-                ),
-              ),
+                        // 5. Server-Driven Dynamic Section Fields (CategoryField)
+                        for (final field in cfg.fields) ...[
+                          _buildDynamicField(field, isArabic),
+                          const SizedBox(height: 14),
+                        ],
+                      ],
+                    ),
+                  ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       16,
@@ -451,9 +453,7 @@ class _ServerDrivenFilterSheetBodyState
               : TextInputType.text,
           decoration: InputDecoration(
             hintText: label,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             isDense: true,
           ),
         ),

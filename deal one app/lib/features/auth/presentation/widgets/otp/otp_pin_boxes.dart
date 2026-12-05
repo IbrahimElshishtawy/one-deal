@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:market_space/features/auth/domain/validators/auth_validators.dart';
@@ -169,9 +169,8 @@ class _OtpPinBoxesState extends State<OtpPinBoxes> {
                             : (isActiveCell
                                   ? focusAccent
                                   : (digit.isNotEmpty
-                                        ? AuthDesignTokens.headingOf(
-                                            context,
-                                          ).withValues(alpha: 0.35)
+                                        ? AuthDesignTokens.headingOf(context)
+                                              .withValues(alpha: 0.35)
                                         : AuthDesignTokens.borderOf(context)));
 
                         final fillColor = AuthDesignTokens.surfaceOf(context);

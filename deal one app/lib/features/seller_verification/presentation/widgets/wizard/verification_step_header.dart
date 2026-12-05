@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
 /// Independent step title + optional seal icon + descriptive subtitle widget.
@@ -35,11 +35,7 @@ class VerificationStepHeader extends StatelessWidget {
             ),
             if (titleIcon != null) ...[
               const SizedBox(width: 8),
-              Icon(
-                titleIcon,
-                size: 22,
-                color: WizardTheme.primaryInk(context),
-              ),
+              Icon(titleIcon, size: 22, color: WizardTheme.primaryInk(context)),
             ],
           ],
         ),

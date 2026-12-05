@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -128,15 +128,17 @@ class _ConversationChatPageState extends ConsumerState<ConversationChatPage> {
     // so transient network failures never create duplicate messages.
     final clientMessageId =
         (_pendingPayload == payload && _pendingClientMessageId != null)
-            ? _pendingClientMessageId!
-            : 'msg-${DateTime.now().microsecondsSinceEpoch}-${payload.hashCode.abs()}';
+        ? _pendingClientMessageId!
+        : 'msg-${DateTime.now().microsecondsSinceEpoch}-${payload.hashCode.abs()}';
     _pendingPayload = payload;
     _pendingClientMessageId = clientMessageId;
 
     setState(() => _sending = true);
 
     try {
-      await ref.read(conversationsRepositoryProvider).sendMessage(
+      await ref
+          .read(conversationsRepositoryProvider)
+          .sendMessage(
             widget.conversationId,
             payload,
             clientMessageId: clientMessageId,
@@ -189,9 +191,7 @@ class _ConversationChatPageState extends ConsumerState<ConversationChatPage> {
         Clipboard.setData(ClipboardData(text: msg.body));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              isArabic ? 'تم نسخ الرسالة' : 'Message copied',
-            ),
+            content: Text(isArabic ? 'تم نسخ الرسالة' : 'Message copied'),
           ),
         );
       },

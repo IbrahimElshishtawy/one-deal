@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/navigation/config/navigation_item_config.dart';
 import 'package:market_space/core/navigation/widgets/app_bottom_navigation/navigation_badge.dart';
@@ -68,9 +68,7 @@ class NavigationTabItem extends StatelessWidget {
               height: NavigationLayout.indicatorHeight,
               width: NavigationLayout.indicatorWidth,
               decoration: BoxDecoration(
-                color: isSelected
-                    ? activeColor
-                    : Colors.transparent,
+                color: isSelected ? activeColor : Colors.transparent,
                 borderRadius: NavigationLayout.indicatorRadius,
               ),
             ),

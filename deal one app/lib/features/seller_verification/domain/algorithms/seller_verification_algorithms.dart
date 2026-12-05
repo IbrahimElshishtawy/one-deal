@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
 
 /// Result of analyzing and checksum/structure-validating an Egyptian National ID.
@@ -388,15 +388,16 @@ class SellerVerificationAlgorithms {
     final normalizedMime = mimeType.toLowerCase().trim();
     bool validSignature = false;
     if (normalizedMime == 'image/jpeg') {
-      validSignature =
-          bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff;
+      validSignature = bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff;
     } else if (normalizedMime == 'image/png') {
-      validSignature = bytes[0] == 0x89 &&
+      validSignature =
+          bytes[0] == 0x89 &&
           bytes[1] == 0x50 &&
           bytes[2] == 0x4e &&
           bytes[3] == 0x47;
     } else if (normalizedMime == 'image/webp') {
-      validSignature = bytes[0] == 0x52 &&
+      validSignature =
+          bytes[0] == 0x52 &&
           bytes[1] == 0x49 &&
           bytes[2] == 0x46 &&
           bytes[3] == 0x46 &&
@@ -405,7 +406,8 @@ class SellerVerificationAlgorithms {
           bytes[10] == 0x42 &&
           bytes[11] == 0x50;
     } else if (normalizedMime == 'application/pdf') {
-      validSignature = bytes[0] == 0x25 &&
+      validSignature =
+          bytes[0] == 0x25 &&
           bytes[1] == 0x50 &&
           bytes[2] == 0x44 &&
           bytes[3] == 0x46 &&
@@ -533,10 +535,7 @@ class SellerVerificationAlgorithms {
       errors['contactPhone'] = phoneRes.errorMessage!;
     }
 
-    return StepValidationResult(
-      isValid: errors.isEmpty,
-      fieldErrors: errors,
-    );
+    return StepValidationResult(isValid: errors.isEmpty, fieldErrors: errors);
   }
 
   /// Validates Step 2 inputs (`توثيق الهوية والبيانات والمستندات`).
@@ -592,10 +591,7 @@ class SellerVerificationAlgorithms {
       }
     }
 
-    return StepValidationResult(
-      isValid: errors.isEmpty,
-      fieldErrors: errors,
-    );
+    return StepValidationResult(isValid: errors.isEmpty, fieldErrors: errors);
   }
 
   /// Computes an accurate `0.0..1.0` readiness score across all wizard criteria.

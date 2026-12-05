@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -69,11 +69,11 @@ class SecurityStatusCard extends StatelessWidget {
                     Text(
                       checksPassed >= 2
                           ? (isArabic
-                              ? 'حسابك محمي بشكل جيد'
-                              : 'Your account is well protected')
+                                ? 'حسابك محمي بشكل جيد'
+                                : 'Your account is well protected')
                           : (isArabic
-                              ? 'يُنصح بتفعيل كلمة مرور وتأكيد البريد الإلكتروني'
-                              : 'Set a password and verify your email for better protection'),
+                                ? 'يُنصح بتفعيل كلمة مرور وتأكيد البريد الإلكتروني'
+                                : 'Set a password and verify your email for better protection'),
                       style: TextStyle(
                         fontSize: 12.5,
                         color: DealOneTokens.textSecondaryOf(context),
@@ -129,11 +129,11 @@ class SecurityStatusCard extends StatelessWidget {
                     child: Text(
                       activeSessionsCount != null
                           ? (isArabic
-                              ? 'الجلسات النشطة ($activeSessionsCount)'
-                              : 'Active Sessions ($activeSessionsCount)')
+                                ? 'الجلسات النشطة ($activeSessionsCount)'
+                                : 'Active Sessions ($activeSessionsCount)')
                           : (isArabic
-                              ? 'عرض الجلسات النشطة'
-                              : 'View Active Sessions'),
+                                ? 'عرض الجلسات النشطة'
+                                : 'View Active Sessions'),
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -176,7 +176,9 @@ class _SecurityPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            ok ? Icons.check_circle_outline_rounded : Icons.info_outline_rounded,
+            ok
+                ? Icons.check_circle_outline_rounded
+                : Icons.info_outline_rounded,
             size: 14,
             color: color,
           ),

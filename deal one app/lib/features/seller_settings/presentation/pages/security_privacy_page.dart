@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -54,8 +54,9 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
                 controller: currentCtrl,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText:
-                      isArabic ? 'كلمة المرور الحالية' : 'Current Password',
+                  labelText: isArabic
+                      ? 'كلمة المرور الحالية'
+                      : 'Current Password',
                   border: const OutlineInputBorder(borderRadius: AppRadii.md),
                 ),
                 validator: (v) => (v == null || v.isEmpty)
@@ -72,8 +73,8 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
                 ),
                 validator: (v) => (v == null || v.length < 8)
                     ? (isArabic
-                        ? 'يجب أن تكون 8 أحرف على الأقل'
-                        : 'At least 8 characters')
+                          ? 'يجب أن تكون 8 أحرف على الأقل'
+                          : 'At least 8 characters')
                     : null,
               ),
             ],
@@ -102,7 +103,9 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
 
     if (confirmed == true && mounted) {
       try {
-        await ref.read(sellerSettingsRepositoryProvider).changePassword(
+        await ref
+            .read(sellerSettingsRepositoryProvider)
+            .changePassword(
               currentPassword: currentCtrl.text,
               newPassword: newCtrl.text,
             );
@@ -112,7 +115,10 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
               : 'Password updated successfully',
         );
       } catch (err) {
-        _snack(ErrorPresenter.present(err, isArabic: isArabic).message, isError: true);
+        _snack(
+          ErrorPresenter.present(err, isArabic: isArabic).message,
+          isError: true,
+        );
       }
     }
     currentCtrl.dispose();
@@ -127,7 +133,10 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
       ref.invalidate(activeSessionsProvider);
       _snack(isArabic ? 'تم إنهاء الجلسة' : 'Session revoked');
     } catch (err) {
-      _snack(ErrorPresenter.present(err, isArabic: isArabic).message, isError: true);
+      _snack(
+        ErrorPresenter.present(err, isArabic: isArabic).message,
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
@@ -174,7 +183,10 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
             : 'All active sessions revoked',
       );
     } catch (err) {
-      _snack(ErrorPresenter.present(err, isArabic: isArabic).message, isError: true);
+      _snack(
+        ErrorPresenter.present(err, isArabic: isArabic).message,
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
@@ -246,7 +258,9 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
 
     if (confirmed == true && mounted) {
       try {
-        await ref.read(sellerSettingsRepositoryProvider).requestAccountClosure(
+        await ref
+            .read(sellerSettingsRepositoryProvider)
+            .requestAccountClosure(
               reason: reasonCtrl.text.trim(),
               confirmUnderstood: true,
             );
@@ -257,7 +271,10 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
               : 'Account closure requested (14-day cooling-off period)',
         );
       } catch (err) {
-        _snack(ErrorPresenter.present(err, isArabic: isArabic).message, isError: true);
+        _snack(
+          ErrorPresenter.present(err, isArabic: isArabic).message,
+          isError: true,
+        );
       }
     }
     reasonCtrl.dispose();
@@ -272,7 +289,10 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
         isArabic ? 'تم إلغاء طلب إغلاق الحساب' : 'Account closure cancelled',
       );
     } catch (err) {
-      _snack(ErrorPresenter.present(err, isArabic: isArabic).message, isError: true);
+      _snack(
+        ErrorPresenter.present(err, isArabic: isArabic).message,
+        isError: true,
+      );
     }
   }
 
@@ -382,34 +402,37 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: ListTile(
-                          leading: const Icon(Icons.devices_rounded),
-                          title: Text(
-                            s.userAgent?.isNotEmpty == true
-                                ? s.userAgent!
-                                : (isArabic ? 'جهاز متصل' : 'Connected Device'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                            leading: const Icon(Icons.devices_rounded),
+                            title: Text(
+                              s.userAgent?.isNotEmpty == true
+                                  ? s.userAgent!
+                                  : (isArabic
+                                        ? 'جهاز متصل'
+                                        : 'Connected Device'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            'IP: ${s.ipAddress}',
-                            style: const TextStyle(fontSize: 11.5),
-                          ),
-                          trailing: IconButton(
-                            key: Key('revoke_session_${s.id}'),
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: DealOneTokens.dangerRed,
+                            subtitle: Text(
+                              'IP: ${s.ipAddress}',
+                              style: const TextStyle(fontSize: 11.5),
                             ),
-                            tooltip: isArabic ? 'إنهاء الجلسة' : 'Revoke',
-                            onPressed:
-                                _isBusy ? null : () => _revokeSession(s.id),
+                            trailing: IconButton(
+                              key: Key('revoke_session_${s.id}'),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                color: DealOneTokens.dangerRed,
+                              ),
+                              tooltip: isArabic ? 'إنهاء الجلسة' : 'Revoke',
+                              onPressed: _isBusy
+                                  ? null
+                                  : () => _revokeSession(s.id),
+                            ),
                           ),
                         ),
-                      ),
                       ),
                     )
                     .toList(),
@@ -454,7 +477,9 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
                       key: const Key('cancel_account_closure_button'),
                       onPressed: _cancelClosure,
                       child: Text(
-                        isArabic ? 'إلغاء طلب الإغلاق' : 'Cancel Closure Request',
+                        isArabic
+                            ? 'إلغاء طلب الإغلاق'
+                            : 'Cancel Closure Request',
                       ),
                     ),
                   ] else ...[
@@ -474,7 +499,9 @@ class _SecurityPrivacyPageState extends ConsumerState<SecurityPrivacyPage> {
                       onPressed: _requestClosure,
                       icon: const Icon(Icons.delete_forever_outlined, size: 18),
                       label: Text(
-                        isArabic ? 'طلب إغلاق الحساب' : 'Request Account Closure',
+                        isArabic
+                            ? 'طلب إغلاق الحساب'
+                            : 'Request Account Closure',
                       ),
                     ),
                   ],

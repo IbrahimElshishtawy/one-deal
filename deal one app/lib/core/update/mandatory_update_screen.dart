@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/update/app_update_policy.dart';
 import 'package:market_space/core/update/app_update_service.dart';
@@ -73,10 +73,11 @@ class MandatoryUpdateScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: (isMaintenance
-                                ? colorScheme.tertiary
-                                : colorScheme.primary)
-                            .withValues(alpha: 0.12),
+                        color:
+                            (isMaintenance
+                                    ? colorScheme.tertiary
+                                    : colorScheme.primary)
+                                .withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -167,9 +168,7 @@ class MandatoryUpdateScreen extends StatelessWidget {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : Text(
-                                  isArabic ? 'تحديث الآن' : 'Update Now',
-                                ),
+                              : Text(isArabic ? 'تحديث الآن' : 'Update Now'),
                         ),
                       ),
                     const SizedBox(height: 12),
@@ -178,9 +177,7 @@ class MandatoryUpdateScreen extends StatelessWidget {
                       height: 44,
                       child: OutlinedButton(
                         onPressed: isUpdating ? null : onRecheck,
-                        child: Text(
-                          isArabic ? 'إعادة التحقق' : 'Check Again',
-                        ),
+                        child: Text(isArabic ? 'إعادة التحقق' : 'Check Again'),
                       ),
                     ),
                   ],

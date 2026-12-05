@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
@@ -239,11 +239,7 @@ class _ReviewerAvatarsPill extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 1.2),
               ),
-              child: const Icon(
-                Icons.person,
-                size: 11,
-                color: Colors.white,
-              ),
+              child: const Icon(Icons.person, size: 11, color: Colors.white),
             ),
           ),
           PositionedDirectional(

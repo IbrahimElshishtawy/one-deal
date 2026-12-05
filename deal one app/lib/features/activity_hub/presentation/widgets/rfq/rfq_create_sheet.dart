@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:market_space/app/app_localization.dart';
@@ -17,10 +17,7 @@ class RfqCreateSheet extends ConsumerStatefulWidget {
 
   const RfqCreateSheet({super.key, this.initialMaterials});
 
-  static Future<void> show(
-    BuildContext context, {
-    String? initialMaterials,
-  }) {
+  static Future<void> show(BuildContext context, {String? initialMaterials}) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -87,9 +84,8 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
               children: [
                 Text(
                   l10n.rfqCreateTitle,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 if (!rfqState.isBackendSupported) ...[
                   const SizedBox(height: AppSpacing.md),

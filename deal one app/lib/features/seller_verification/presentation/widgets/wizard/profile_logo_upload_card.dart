@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/domain/entities/seller_verification_entities.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
@@ -31,9 +31,7 @@ class ProfileLogoUploadCard extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                isArabic
-                    ? 'صورة البروفايل أو الشعار'
-                    : 'Profile Photo or Logo',
+                isArabic ? 'صورة البروفايل أو الشعار' : 'Profile Photo or Logo',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -85,49 +83,46 @@ class ProfileLogoUploadCard extends StatelessWidget {
                     ),
                     child: ClipOval(
                       child: localFile != null
-                          ? Image.memory(
-                              localFile!.bytes,
-                              fit: BoxFit.cover,
-                            )
+                          ? Image.memory(localFile!.bytes, fit: BoxFit.cover)
                           : confirmedDocument != null
-                              ? Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.verified_rounded,
-                                      size: 28,
-                                      color: WizardTheme.success(context),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      isArabic ? 'مرفوعة' : 'Uploaded',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: WizardTheme.success(context),
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.add_a_photo_outlined,
-                                      size: 24,
-                                      color: WizardTheme.primaryInk(context),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      isArabic ? 'أضف صورة' : 'Add photo',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: WizardTheme.secondaryInk(context),
-                                      ),
-                                    ),
-                                  ],
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.verified_rounded,
+                                  size: 28,
+                                  color: WizardTheme.success(context),
                                 ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  isArabic ? 'مرفوعة' : 'Uploaded',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: WizardTheme.success(context),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.add_a_photo_outlined,
+                                  size: 24,
+                                  color: WizardTheme.primaryInk(context),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  isArabic ? 'أضف صورة' : 'Add photo',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: WizardTheme.secondaryInk(context),
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ),
                 ),
@@ -147,7 +142,9 @@ class ProfileLogoUploadCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.45,
-                          fontWeight: hasFile ? FontWeight.w700 : FontWeight.w400,
+                          fontWeight: hasFile
+                              ? FontWeight.w700
+                              : FontWeight.w400,
                           color: hasFile
                               ? WizardTheme.primaryInk(context)
                               : WizardTheme.secondaryInk(context),
@@ -163,8 +160,9 @@ class ProfileLogoUploadCard extends StatelessWidget {
                             key: const Key('wizard_logo_pick_btn'),
                             onPressed: onPickTap,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  WizardTheme.primaryButtonBg(context),
+                              backgroundColor: WizardTheme.primaryButtonBg(
+                                context,
+                              ),
                               foregroundColor: Colors.white,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(

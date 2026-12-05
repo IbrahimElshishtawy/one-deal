@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
@@ -332,7 +332,10 @@ class MapPlacePreviewCard extends StatelessWidget {
                       ),
                     ),
                     onPressed: onContactSeller,
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15),
+                    icon: const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 15,
+                    ),
                     label: Text(
                       isArabic ? 'تواصل' : 'Chat',
                       maxLines: 1,

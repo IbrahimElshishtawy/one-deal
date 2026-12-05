@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -174,7 +174,9 @@ class _ReportTechnicalProblemPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -189,10 +191,21 @@ class _ReportTechnicalProblemPageState
 
     final categories = <(String, String)>[
       ('app_crash', isArabic ? 'توقف مفاجئ للتطبيق' : 'App Crash / Freeze'),
-      ('performance', isArabic ? 'بطء أو مشاكل في الأداء' : 'Performance / Lag'),
-      ('login_auth', isArabic ? 'مشكلة في تسجيل الدخول أو الجلسة' : 'Login / Session Issue'),
+      (
+        'performance',
+        isArabic ? 'بطء أو مشاكل في الأداء' : 'Performance / Lag',
+      ),
+      (
+        'login_auth',
+        isArabic ? 'مشكلة في تسجيل الدخول أو الجلسة' : 'Login / Session Issue',
+      ),
       ('chat_issue', isArabic ? 'مشكلة في المحادثات' : 'Chat / Messaging Bug'),
-      ('listing_issue', isArabic ? 'مشكلة في الإعلانات أو رفع الصور' : 'Listing / Media Upload Issue'),
+      (
+        'listing_issue',
+        isArabic
+            ? 'مشكلة في الإعلانات أو رفع الصور'
+            : 'Listing / Media Upload Issue',
+      ),
       ('ui_bug', isArabic ? 'مشكلة في العرض أو التصميم' : 'UI / Display Bug'),
       ('other', isArabic ? 'مشكلة تقنية أخرى' : 'Other Technical Problem'),
     ];
@@ -397,8 +410,8 @@ class _ReportTechnicalProblemPageState
                                               fontWeight: FontWeight.w800,
                                               color:
                                                   DealOneTokens.textPrimaryOf(
-                                                context,
-                                              ),
+                                                    context,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -458,8 +471,10 @@ class _ReportTechnicalProblemPageState
                                           color: Colors.white,
                                         ),
                                       )
-                                    : const Icon(Icons.bug_report_outlined,
-                                        size: 19),
+                                    : const Icon(
+                                        Icons.bug_report_outlined,
+                                        size: 19,
+                                      ),
                                 label: Text(
                                   isArabic
                                       ? 'إرسال البلاغ التقني'

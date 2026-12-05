@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,7 +50,8 @@ class RealEstateDetailsPage extends ConsumerWidget {
         ),
       ),
       error: (err, _) {
-        final isNotFound = err is NotFoundException ||
+        final isNotFound =
+            err is NotFoundException ||
             err.toString().toLowerCase().contains('not found') ||
             err.toString().contains('404');
         return Scaffold(
@@ -114,9 +115,8 @@ class _RealEstateDetailsBody extends ConsumerWidget {
     } catch (e) {
       // Fallback: reveal contact phone if user tries to chat on own listing or chat unavailable
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -128,18 +128,19 @@ class _RealEstateDetailsBody extends ConsumerWidget {
     final l10n = AppLocalization.of(context);
     final favIds = ref.watch(favoriteIdsProvider);
     final isFav = favIds.contains(item.id);
-    final isRent = item.listingKind.toLowerCase() == 'rent' ||
+    final isRent =
+        item.listingKind.toLowerCase() == 'rent' ||
         item.categorySlug.contains('rent');
     final shortCode = item.id.length > 6
         ? item.id.substring(0, 6).toUpperCase()
         : item.id.toUpperCase();
     final categoryLabel = isArabic
         ? (item.categoryNameAr.isNotEmpty
-            ? item.categoryNameAr
-            : item.categoryNameEn)
+              ? item.categoryNameAr
+              : item.categoryNameEn)
         : (item.categoryNameEn.isNotEmpty
-            ? item.categoryNameEn
-            : item.categoryNameAr);
+              ? item.categoryNameEn
+              : item.categoryNameAr);
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
@@ -211,15 +212,17 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                                 text: item.sellerType == 'individual'
                                     ? (isArabic ? 'مالك مباشر' : 'Direct Owner')
                                     : (isArabic
-                                        ? 'شركة / مكتب معتمد'
-                                        : 'Verified Agency'),
+                                          ? 'شركة / مكتب معتمد'
+                                          : 'Verified Agency'),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: DealOneTokens.textSecondaryOf(context),
                                 ),
                               ),
                               TextSpan(
-                                text: isArabic ? '  •  متصل الآن' : '  •  Online',
+                                text: isArabic
+                                    ? '  •  متصل الآن'
+                                    : '  •  Online',
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
@@ -263,7 +266,10 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                           isArabic: isArabic,
                         ),
                       ),
-                      icon: const Icon(Icons.event_available_outlined, size: 18),
+                      icon: const Icon(
+                        Icons.event_available_outlined,
+                        size: 18,
+                      ),
                       label: Text(
                         l10n.actionRequestViewing,
                         maxLines: 1,
@@ -294,7 +300,10 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                         ),
                       ),
                       onPressed: () => _startConversation(context, ref),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 17,
+                      ),
                       label: Text(
                         isArabic ? 'تحدث مع المعلن' : 'Chat Seller',
                         maxLines: 1,
@@ -444,11 +453,11 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                                   Text(
                                     isRent
                                         ? (isArabic
-                                            ? 'الإيجار الشهري'
-                                            : 'Monthly Rent')
+                                              ? 'الإيجار الشهري'
+                                              : 'Monthly Rent')
                                         : (isArabic
-                                            ? 'السعر الإجمالي'
-                                            : 'Total Price'),
+                                              ? 'السعر الإجمالي'
+                                              : 'Total Price'),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
@@ -514,10 +523,8 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                       // Map Location Preview
                       RealEstateLocationPreview(
                         item: item,
-                        onOpenMap: () => context.push(
-                          RouteNames.realEstateMap,
-                          extra: item,
-                        ),
+                        onOpenMap: () =>
+                            context.push(RouteNames.realEstateMap, extra: item),
                       ),
                     ],
                   ),
@@ -549,11 +556,7 @@ class _MetaTagPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(
-              icon,
-              size: 14,
-              color: DealOneTokens.textPrimaryOf(context),
-            ),
+            Icon(icon, size: 14, color: DealOneTokens.textPrimaryOf(context)),
             const SizedBox(width: 4),
           ],
           Text(

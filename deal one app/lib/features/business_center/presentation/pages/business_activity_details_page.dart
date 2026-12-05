@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -26,7 +26,8 @@ class BusinessActivityDetailsPage extends ConsumerWidget {
         title: Text(isArabic ? 'تفاصيل النشاط التجاري' : 'Activity Details'),
       ),
       body: detailsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator.adaptive()),
+        loading: () =>
+            const Center(child: CircularProgressIndicator.adaptive()),
         error: (_, _) => Padding(
           padding: EdgeInsets.all(hPad),
           child: BusinessCenterErrorWidget(
@@ -87,7 +88,10 @@ class BusinessActivityDetailsPage extends ConsumerWidget {
                             .map(
                               (p) => Chip(
                                 visualDensity: VisualDensity.compact,
-                                label: Text(p, style: const TextStyle(fontSize: 11)),
+                                label: Text(
+                                  p,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
                               ),
                             )
                             .toList(),
@@ -99,19 +103,25 @@ class BusinessActivityDetailsPage extends ConsumerWidget {
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () {
-                            final mode = slug == MapCategoryRegistry.servicesSlug
+                            final mode =
+                                slug == MapCategoryRegistry.servicesSlug
                                 ? 'services'
-                                : slug == MapCategoryRegistry.buildingMaterialsSlug
-                                    ? 'products'
-                                    : 'listings';
-                            context.push(RouteNames.sellerManagementFor(slug, mode));
+                                : slug ==
+                                      MapCategoryRegistry.buildingMaterialsSlug
+                                ? 'products'
+                                : 'listings';
+                            context.push(
+                              RouteNames.sellerManagementFor(slug, mode),
+                            );
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: DealOneTokens.navy,
                             foregroundColor: Colors.white,
                           ),
                           child: Text(
-                            isArabic ? 'فتح لوحة إدارة القسم' : 'Open Section Dashboard',
+                            isArabic
+                                ? 'فتح لوحة إدارة القسم'
+                                : 'Open Section Dashboard',
                           ),
                         ),
                       )
@@ -119,8 +129,9 @@ class BusinessActivityDetailsPage extends ConsumerWidget {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
-                          onPressed: () =>
-                              context.push(RouteNames.sectionOnboardingFor(slug)),
+                          onPressed: () => context.push(
+                            RouteNames.sectionOnboardingFor(slug),
+                          ),
                           child: Text(activity.section.joinCta(isArabic)),
                         ),
                       ),

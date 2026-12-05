@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -37,10 +37,13 @@ class _RealEstateDetailsHeroState extends State<RealEstateDetailsHero> {
     final images = widget.item.media
         .where((m) => m.mediaType.toLowerCase() != 'video')
         .toList();
-    final isRent = widget.item.listingKind.toLowerCase() == 'rent' ||
+    final isRent =
+        widget.item.listingKind.toLowerCase() == 'rent' ||
         widget.item.categorySlug.contains('rent');
-    final heroHeight =
-        (MediaQuery.sizeOf(context).height * 0.36).clamp(240.0, 360.0);
+    final heroHeight = (MediaQuery.sizeOf(context).height * 0.36).clamp(
+      240.0,
+      360.0,
+    );
 
     return SizedBox(
       height: heroHeight,
@@ -247,11 +250,7 @@ class _HeroCircleButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Icon(
-            icon,
-            size: 20,
-            color: iconColor ?? DealOneTokens.navy,
-          ),
+          child: Icon(icon, size: 20, color: iconColor ?? DealOneTokens.navy),
         ),
       ),
     );

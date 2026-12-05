@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/features/business_center/presentation/providers/business_analytics_provider.dart';
@@ -21,10 +21,22 @@ class BusinessAnalyticsSummaryWidget extends ConsumerWidget {
         value: range,
         underline: const SizedBox.shrink(),
         items: [
-          DropdownMenuItem(value: '7d', child: Text(isArabic ? '7 أيام' : '7d')),
-          DropdownMenuItem(value: '30d', child: Text(isArabic ? '30 يوم' : '30d')),
-          DropdownMenuItem(value: '90d', child: Text(isArabic ? '90 يوم' : '90d')),
-          DropdownMenuItem(value: 'all', child: Text(isArabic ? 'الكل' : 'All')),
+          DropdownMenuItem(
+            value: '7d',
+            child: Text(isArabic ? '7 أيام' : '7d'),
+          ),
+          DropdownMenuItem(
+            value: '30d',
+            child: Text(isArabic ? '30 يوم' : '30d'),
+          ),
+          DropdownMenuItem(
+            value: '90d',
+            child: Text(isArabic ? '90 يوم' : '90d'),
+          ),
+          DropdownMenuItem(
+            value: 'all',
+            child: Text(isArabic ? 'الكل' : 'All'),
+          ),
         ],
         onChanged: (v) {
           if (v != null) {
@@ -88,7 +100,9 @@ class BusinessAnalyticsSummaryWidget extends ConsumerWidget {
                     color: DealOneTokens.textPrimaryOf(context),
                   ),
                 ),
-                ...analytics.topViewedListings.take(3).map(
+                ...analytics.topViewedListings
+                    .take(3)
+                    .map(
                       (l) => ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,

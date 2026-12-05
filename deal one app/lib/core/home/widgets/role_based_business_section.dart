@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -68,7 +68,10 @@ class RoleBasedBusinessSection extends ConsumerWidget {
                   overview,
                   isArabic,
                 ),
-                primaryActionLabel: _createLabelForSection(normalized, isArabic),
+                primaryActionLabel: _createLabelForSection(
+                  normalized,
+                  isArabic,
+                ),
                 primaryActionIcon: Icons.add_circle_outline_rounded,
                 primaryActionKey: Key('business_quick_create_$normalized'),
                 onPrimaryAction: () => context.push(
@@ -230,8 +233,9 @@ class RoleBasedBusinessSection extends ConsumerWidget {
               ),
             ),
           ],
-          primaryActionLabel:
-              isArabic ? 'أضف خدمة صيانة' : 'Add Maintenance Service',
+          primaryActionLabel: isArabic
+              ? 'أضف خدمة صيانة'
+              : 'Add Maintenance Service',
           primaryActionIcon: Icons.add_circle_outline_rounded,
           primaryActionKey: const Key('business_quick_create_cars_maintenance'),
           onPrimaryAction: () => context.push(
@@ -243,8 +247,9 @@ class RoleBasedBusinessSection extends ConsumerWidget {
           secondaryActionLabel: embeddedInManagement
               ? (isArabic ? 'مركز البائع' : 'Seller Center')
               : (isArabic ? 'إدارة الصيانة' : 'Manage Services'),
-          secondaryActionKey:
-              const Key('business_quick_manage_cars_maintenance'),
+          secondaryActionKey: const Key(
+            'business_quick_manage_cars_maintenance',
+          ),
           onSecondaryAction: () => context.push(
             embeddedInManagement
                 ? RouteNames.sellerCenter
@@ -277,7 +282,9 @@ class RoleBasedBusinessSection extends ConsumerWidget {
 
     void openAllOrFilter() {
       if (embeddedInManagement) {
-        final notifier = ref.read(sellerListingsControllerProvider(slug).notifier);
+        final notifier = ref.read(
+          sellerListingsControllerProvider(slug).notifier,
+        );
         notifier.setModerationFilter(null);
         notifier.setPublicationFilter(null);
       } else {
@@ -287,7 +294,9 @@ class RoleBasedBusinessSection extends ConsumerWidget {
 
     void openPublishedOrFilter() {
       if (embeddedInManagement) {
-        final notifier = ref.read(sellerListingsControllerProvider(slug).notifier);
+        final notifier = ref.read(
+          sellerListingsControllerProvider(slug).notifier,
+        );
         notifier.setModerationFilter(null);
         notifier.setPublicationFilter('published');
       } else {
@@ -297,7 +306,9 @@ class RoleBasedBusinessSection extends ConsumerWidget {
 
     void openPendingOrFilter() {
       if (embeddedInManagement) {
-        final notifier = ref.read(sellerListingsControllerProvider(slug).notifier);
+        final notifier = ref.read(
+          sellerListingsControllerProvider(slug).notifier,
+        );
         notifier.setPublicationFilter(null);
         notifier.setModerationFilter('pending');
       } else {
@@ -424,11 +435,15 @@ class RoleBasedBusinessSection extends ConsumerWidget {
   String _titleForSection(String slug, bool isArabic) {
     switch (slug) {
       case MapCategoryRegistry.realEstateSlug:
-        return isArabic ? 'إدارة نشاطي العقاري' : 'Real Estate Business Overview';
+        return isArabic
+            ? 'إدارة نشاطي العقاري'
+            : 'Real Estate Business Overview';
       case MapCategoryRegistry.servicesSlug:
         return isArabic ? 'إدارة خدماتي الهندسية' : 'Service Provider Overview';
       case MapCategoryRegistry.buildingMaterialsSlug:
-        return isArabic ? 'إدارة التوريدات والمواد' : 'Supplier Business Overview';
+        return isArabic
+            ? 'إدارة التوريدات والمواد'
+            : 'Supplier Business Overview';
       case MapCategoryRegistry.homeAppliancesSlug:
         return isArabic
             ? 'إدارة إعلانات الأجهزة والديكور'
@@ -701,8 +716,9 @@ class _BusinessOverviewCard extends StatelessWidget {
                 child: OutlinedButton(
                   key: secondaryActionKey,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor:
-                        isDark ? Colors.white : DealOneDesignColors.navy,
+                    foregroundColor: isDark
+                        ? Colors.white
+                        : DealOneDesignColors.navy,
                     side: BorderSide(
                       color: isDark
                           ? AppColors.darkBorder
@@ -771,9 +787,7 @@ class _CompactStatTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
-                        color: isDark
-                            ? Colors.white
-                            : DealOneDesignColors.navy,
+                        color: isDark ? Colors.white : DealOneDesignColors.navy,
                       ),
                     ),
                     Text(

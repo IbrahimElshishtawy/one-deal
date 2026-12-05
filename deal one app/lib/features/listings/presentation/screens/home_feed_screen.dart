@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/providers/app_settings_providers.dart';
@@ -95,10 +95,12 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
     final cachedName = session.isAuthenticated
         ? ref.watch(activeUserDisplayNameProvider)?.trim()
         : null;
-    final isVerifyingUser = session.isAuthenticated &&
+    final isVerifyingUser =
+        session.isAuthenticated &&
         (profileAsync?.isLoading ?? false) &&
         profile == null;
-    final hasVerificationError = session.isAuthenticated &&
+    final hasVerificationError =
+        session.isAuthenticated &&
         (profileAsync?.hasError ?? false) &&
         profile == null;
     final profileName = profile?.fullName.trim();
@@ -106,12 +108,12 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
     final userName = !session.isAuthenticated
         ? (isArabic ? 'مرحباً بك' : 'Deal One Guest')
         : (profileName != null && profileName.isNotEmpty)
-            ? profileName
-            : (cachedName != null && cachedName.isNotEmpty)
-                ? cachedName
-                : (profilePhone != null && profilePhone.isNotEmpty)
-                    ? profilePhone
-                    : (isArabic ? 'مستخدم Deal One' : 'Deal One User');
+        ? profileName
+        : (cachedName != null && cachedName.isNotEmpty)
+        ? cachedName
+        : (profilePhone != null && profilePhone.isNotEmpty)
+        ? profilePhone
+        : (isArabic ? 'مستخدم Deal One' : 'Deal One User');
     final selectedGov = ref.watch(selectedGovernorateProvider);
     final selectedCity = ref.watch(selectedCityProvider);
     final categoriesAsync = ref.watch(categoryTreeProvider);
@@ -123,12 +125,13 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
     final locationDisplay = selectedCity != null
         ? '${isArabic ? selectedGov?.nameAr ?? '' : selectedGov?.nameEn ?? ''} - ${isArabic ? selectedCity.nameAr : selectedCity.nameEn}'
         : selectedGov != null
-            ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
-            : (isArabic ? 'كل محافظات مصر' : 'All Egypt');
+        ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
+        : (isArabic ? 'كل محافظات مصر' : 'All Egypt');
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: true,
       bottomNavigationBar: const DealOneFloatingBottomNav(activeIndex: 0),
       body: SafeArea(
@@ -153,7 +156,9 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                   onFavoritesTap: () => context.go(RouteNames.favorites),
                   onToggleLanguage: () {
                     final current = ref.read(appLocaleProvider);
-                    ref.read(appLocaleProvider.notifier).setLocale(
+                    ref
+                        .read(appLocaleProvider.notifier)
+                        .setLocale(
                           current.languageCode == 'ar'
                               ? const Locale('en')
                               : const Locale('ar'),
@@ -310,11 +315,11 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                     sliver: SliverGrid(
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.72,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                      ),
+                            crossAxisCount: 2,
+                            childAspectRatio: 0.72,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) =>
                             DealOneListingCard(item: previewItems[index]),
@@ -349,9 +354,7 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                 ),
               ),
               if (latestState.isLoadingInitial)
-                const SliverToBoxAdapter(
-                  child: _SectionSkeleton(height: 260),
-                )
+                const SliverToBoxAdapter(child: _SectionSkeleton(height: 260))
               else if (latestState.error != null && latestState.items.isEmpty)
                 SliverToBoxAdapter(
                   child: _SectionErrorCard(
@@ -378,11 +381,11 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.72,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                    ),
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.72,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) =>
                           DealOneListingCard(item: latestState.items[index]),
@@ -397,25 +400,26 @@ class _HomeFeedScreenState extends ConsumerState<HomeFeedScreen> {
                       child: latestState.isLoadingMore
                           ? const CircularProgressIndicator.adaptive()
                           : latestState.hasMore
-                              ? OutlinedButton.icon(
-                                  onPressed: () => ref
-                                      .read(paginatedLatestListingsProvider
-                                          .notifier)
-                                      .loadMore(),
-                                  icon: const Icon(Icons.expand_more_rounded),
-                                  label: Text(
-                                    isArabic ? 'عرض المزيد' : 'Load More',
-                                  ),
-                                )
-                              : Text(
-                                  isArabic
-                                      ? 'تم عرض جميع الإعلانات المتاحة'
-                                      : 'You have reached the end',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textMutedOf(context),
-                                  ),
-                                ),
+                          ? OutlinedButton.icon(
+                              onPressed: () => ref
+                                  .read(
+                                    paginatedLatestListingsProvider.notifier,
+                                  )
+                                  .loadMore(),
+                              icon: const Icon(Icons.expand_more_rounded),
+                              label: Text(
+                                isArabic ? 'عرض المزيد' : 'Load More',
+                              ),
+                            )
+                          : Text(
+                              isArabic
+                                  ? 'تم عرض جميع الإعلانات المتاحة'
+                                  : 'You have reached the end',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textMutedOf(context),
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -535,10 +539,9 @@ class _HomeHeader extends StatelessWidget {
                         width: 104,
                         height: 15,
                         decoration: BoxDecoration(
-                          color: (isDark
-                                  ? Colors.white
-                                  : DealOneDesignColors.navy)
-                              .withValues(alpha: 0.14),
+                          color:
+                              (isDark ? Colors.white : DealOneDesignColors.navy)
+                                  .withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),
@@ -813,9 +816,8 @@ class _PromoCarousel extends StatelessWidget {
                   Image.network(
                     promo.imageUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      color: DealOneDesignColors.navy,
-                    ),
+                    errorBuilder: (_, _, _) =>
+                        Container(color: DealOneDesignColors.navy),
                   ),
                   Container(
                     decoration: BoxDecoration(
@@ -1080,8 +1082,9 @@ class _SectionHeader extends StatelessWidget {
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
-            color:
-                isDark ? AppColors.darkTextPrimary : DealOneDesignColors.navy,
+            color: isDark
+                ? AppColors.darkTextPrimary
+                : DealOneDesignColors.navy,
           ),
         ),
         TextButton(

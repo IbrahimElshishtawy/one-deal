@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -29,7 +29,9 @@ class _DocumentRequirementsPageState
       final infoState = ref.read(sellerInformationProvider);
       final reqState = ref.read(verificationRequirementsProvider);
       if (reqState.requirements.isEmpty && !reqState.isLoading) {
-        ref.read(verificationRequirementsProvider.notifier).load(
+        ref
+            .read(verificationRequirementsProvider.notifier)
+            .load(
               sellerType: typeState.selectedType,
               marketplaceSections: infoState.marketplaceSections,
             );
@@ -59,12 +61,13 @@ class _DocumentRequirementsPageState
       appBar: VerificationAppBar(title: s.requirementsTitle),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () =>
-              ref.read(verificationRequirementsProvider.notifier).load(
-                    sellerType: typeState.selectedType,
-                    marketplaceSections: infoState.marketplaceSections,
-                    forceRefresh: true,
-                  ),
+          onRefresh: () => ref
+              .read(verificationRequirementsProvider.notifier)
+              .load(
+                sellerType: typeState.selectedType,
+                marketplaceSections: infoState.marketplaceSections,
+                forceRefresh: true,
+              ),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.lg),

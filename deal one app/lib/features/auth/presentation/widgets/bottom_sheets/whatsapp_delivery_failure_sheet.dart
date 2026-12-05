@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/features/auth/presentation/l10n/auth_l10n_extension.dart';
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';

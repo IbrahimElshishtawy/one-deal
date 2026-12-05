@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/drawer/widgets/account_avatar_widget.dart';
@@ -100,7 +100,10 @@ class DrawerHeaderWidget extends StatelessWidget {
                       isArabic
                           ? 'تعذر تحميل صلاحيات الحساب'
                           : 'Failed to load account permissions',
-                      style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ),
                   TextButton(

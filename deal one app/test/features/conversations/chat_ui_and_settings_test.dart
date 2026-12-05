@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/app/app_localization.dart';
@@ -20,10 +20,7 @@ class _FakeConversationsRepository implements ConversationsRepository {
   final List<ChatMessageEntity> messages;
   final List<String> sentTexts = [];
 
-  _FakeConversationsRepository(
-    this.messages, {
-    this.conversations = const [],
-  });
+  _FakeConversationsRepository(this.messages, {this.conversations = const []});
 
   @override
   Future<List<ConversationEntity>> getMyConversations({

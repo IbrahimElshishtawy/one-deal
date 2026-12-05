@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -137,7 +137,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
 
   @override
   Future<({List<SellerListingItemEntity> items, int total, int totalPages})>
-      getSellerListings({
+  getSellerListings({
     String? status,
     String? availability,
     String? search,
@@ -145,11 +145,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     int page = 1,
     int limit = 20,
   }) async {
-    return (
-      items: const <SellerListingItemEntity>[],
-      total: 0,
-      totalPages: 1,
-    );
+    return (items: const <SellerListingItemEntity>[], total: 0, totalPages: 1);
   }
 
   @override
@@ -171,19 +167,19 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   Future<({int succeeded, int failed})> bulkListingAction({
     required String action,
     required List<String> listingIds,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
-  Future<void> updateListingPublicationStatus(String listingId, String status) =>
-      throw UnimplementedError();
+  Future<void> updateListingPublicationStatus(
+    String listingId,
+    String status,
+  ) => throw UnimplementedError();
 
   @override
   Future<void> updateListingAvailability(
     String listingId,
     String availability,
-  ) =>
-      throw UnimplementedError();
+  ) => throw UnimplementedError();
 
   @override
   Future<void> submitListingForModeration(String listingId) =>
@@ -195,8 +191,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     String? title,
     String? description,
     double? price,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<void> deleteListing(String listingId) => throw UnimplementedError();
@@ -209,8 +204,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     double? agreedPrice,
     SellerDealStatus status = SellerDealStatus.newInquiry,
     String? notes,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<SellerDealEntity> updateDeal(
@@ -218,8 +212,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     SellerDealStatus? status,
     double? agreedPrice,
     String? notes,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<void> deleteDeal(String dealId) => throw UnimplementedError();
@@ -335,7 +328,9 @@ void main() {
     test(
       'Test D: Account switching isolates seller data and gates Buyer 01',
       () async {
-        final sellerRepo = _FakeSellerCenterRepository(sellerLabel: 'Seller 01');
+        final sellerRepo = _FakeSellerCenterRepository(
+          sellerLabel: 'Seller 01',
+        );
         final container = ProviderContainer(
           overrides: [
             secureStorageServiceProvider.overrideWithValue(

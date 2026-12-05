@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/network/api_client.dart';
@@ -19,8 +19,7 @@ class _RecordingConversationsRepo implements ConversationsRepository {
   @override
   Future<List<ConversationEntity>> getMyConversations({
     String? currentUserId,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<ConversationEntity> startOrGetConversation(
@@ -35,8 +34,7 @@ class _RecordingConversationsRepo implements ConversationsRepository {
     String conversationId, {
     int page = 1,
     int limit = 30,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<ChatMessageEntity> sendMessage(
@@ -99,8 +97,7 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<Response<T>> put<T>(
@@ -109,8 +106,7 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<Response<T>> patch<T>(
@@ -119,8 +115,7 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<Response<T>> delete<T>(
@@ -129,33 +124,26 @@ class _FakeApiClient implements ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 }
 
 void main() {
   group('Phase 2 Messaging Idempotency (MSG-001 Flutter)', () {
-    test(
-      'ConversationsRepositoryImpl sends clientMessageId in body and Idempotency-Key header',
-      () async {
-        final api = _FakeApiClient();
-        final repo = ConversationsRepositoryImpl(apiClient: api);
+    test('ConversationsRepositoryImpl sends clientMessageId in body and Idempotency-Key header', () async {
+      final api = _FakeApiClient();
+      final repo = ConversationsRepositoryImpl(apiClient: api);
 
-        final msg = await repo.sendMessage(
-          'conv-1',
-          'Hello seller',
-          clientMessageId: 'idem-fixed-key-42',
-        );
+      final msg = await repo.sendMessage(
+        'conv-1',
+        'Hello seller',
+        clientMessageId: 'idem-fixed-key-42',
+      );
 
-        expect(api.lastPath, ApiEndpoints.conversationMessages('conv-1'));
-        expect(api.lastData?['clientMessageId'], 'idem-fixed-key-42');
-        expect(
-          api.lastOptions?.headers?['Idempotency-Key'],
-          'idem-fixed-key-42',
-        );
-        expect(msg.id, 'msg-1');
-      },
-    );
+      expect(api.lastPath, ApiEndpoints.conversationMessages('conv-1'));
+      expect(api.lastData?['clientMessageId'], 'idem-fixed-key-42');
+      expect(api.lastOptions?.headers?['Idempotency-Key'], 'idem-fixed-key-42');
+      expect(msg.id, 'msg-1');
+    });
 
     testWidgets(
       'ConversationChatPage reuses the exact same clientMessageId on retry and rotates after success',

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -124,8 +125,9 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
       return;
     }
 
-    final source =
-        choice == 'camera' ? ImageSource.camera : ImageSource.gallery;
+    final source = choice == 'camera'
+        ? ImageSource.camera
+        : ImageSource.gallery;
     await _pickAndUploadAvatar(source);
   }
 
@@ -195,7 +197,9 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     }
@@ -223,7 +227,9 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -239,7 +245,9 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final langCode = Localizations.localeOf(context).languageCode;
 
-    final ok = await ref.read(editProfileControllerProvider.notifier).submit(
+    final ok = await ref
+        .read(editProfileControllerProvider.notifier)
+        .submit(
           UpdateUserProfileInput(
             fullName: _fullNameController.text.trim(),
             avatarUrl: _avatarUrl,
@@ -268,7 +276,9 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: DealOneTokens.dangerRed,
-            content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+            content: Text(
+              ErrorPresenter.present(err, isArabic: isArabic).message,
+            ),
           ),
         );
       }
@@ -284,11 +294,11 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
         content: Text(
           emailVerificationSent
               ? (isArabic
-                  ? 'تم حفظ البيانات وإرسال رابط تأكيد البريد الإلكتروني.'
-                  : 'Profile saved and email verification link sent.')
+                    ? 'تم حفظ البيانات وإرسال رابط تأكيد البريد الإلكتروني.'
+                    : 'Profile saved and email verification link sent.')
               : (isArabic
-                  ? 'تم حفظ التعديلات بنجاح'
-                  : 'Personal information updated successfully'),
+                    ? 'تم حفظ التعديلات بنجاح'
+                    : 'Personal information updated successfully'),
         ),
       ),
     );
@@ -326,17 +336,16 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
             ),
             Expanded(
               child: profileAsync.when(
-                loading: () => const DealOneLoadingList(
-                  itemCount: 3,
-                  itemHeight: 120,
-                ),
+                loading: () =>
+                    const DealOneLoadingList(itemCount: 3, itemHeight: 120),
                 error: (err, _) => DealOneErrorStateView(
                   error: err,
                   onRetry: () => ref.invalidate(userProfileProvider),
                 ),
                 data: (profile) {
                   _hydrateFromProfile(profile);
-                  final governorates = governoratesAsync.valueOrNull ?? const [];
+                  final governorates =
+                      governoratesAsync.valueOrNull ?? const [];
 
                   return SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
@@ -377,8 +386,8 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                     _selectedGovernorate = gov;
                                     _selectedCity =
                                         (gov != null && gov.cities.isNotEmpty)
-                                            ? gov.cities.first
-                                            : null;
+                                        ? gov.cities.first
+                                        : null;
                                   });
                                 },
                                 onCityChanged: (city) {
@@ -390,10 +399,11 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                 profile: profile,
                                 isSendingEmailVerification:
                                     _isSendingEmailVerification,
-                                onVerifyEmailTap: profile.email != null &&
+                                onVerifyEmailTap:
+                                    profile.email != null &&
                                         profile.email!.isNotEmpty
                                     ? () =>
-                                        _sendEmailVerification(profile.email!)
+                                          _sendEmailVerification(profile.email!)
                                     : null,
                               ),
                               const SizedBox(height: AppSpacing.lg),
@@ -435,16 +445,14 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            isArabic
-                                                ? 'بياناتك الشخصية مشفرة'
-                                                : 'Your personal data is encrypted',
+                                            isArabic ? 'بياناتك الشخصية مشفرة' : 'Your personal data is encrypted',
                                             style: TextStyle(
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.w800,
                                               color:
                                                   DealOneTokens.textPrimaryOf(
-                                                context,
-                                              ),
+                                                    context,
+                                                  ),
                                             ),
                                           ),
                                           const SizedBox(height: 3),
@@ -457,8 +465,8 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                               height: 1.45,
                                               color:
                                                   DealOneTokens.textSecondaryOf(
-                                                context,
-                                              ),
+                                                    context,
+                                                  ),
                                             ),
                                           ),
                                         ],
@@ -504,7 +512,8 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                       borderRadius: AppRadii.md,
                                     ),
                                   ),
-                                  onPressed: (editState.isSubmitting ||
+                                  onPressed:
+                                      (editState.isSubmitting ||
                                           _isUploadingAvatar)
                                       ? null
                                       : _saveChanges,
@@ -517,11 +526,12 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                             color: Colors.white,
                                           ),
                                         )
-                                      : const Icon(Icons.save_outlined, size: 20),
+                                      : const Icon(
+                                          Icons.save_outlined,
+                                          size: 20,
+                                        ),
                                   label: Text(
-                                    isArabic
-                                        ? 'حفظ التعديلات'
-                                        : 'Save Changes',
+                                    isArabic ? 'حفظ التعديلات' : 'Save Changes',
                                     style: const TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w800,

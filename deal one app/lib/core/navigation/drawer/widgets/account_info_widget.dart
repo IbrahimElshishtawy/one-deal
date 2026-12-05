@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/drawer/widgets/account_verification_widget.dart';
 
@@ -20,8 +20,8 @@ class AccountInfoWidget extends StatelessWidget {
     final activeAcc = capabilities.effectiveAccount;
     final displayTitle = capabilities.isAuthenticated
         ? (activeAcc?.displayName.isNotEmpty == true
-            ? activeAcc!.displayName
-            : (userName ?? (isArabic ? 'حسابي' : 'My Account')))
+              ? activeAcc!.displayName
+              : (userName ?? (isArabic ? 'حسابي' : 'My Account')))
         : (isArabic ? 'زائر DealOne' : 'DealOne Guest');
 
     return Column(

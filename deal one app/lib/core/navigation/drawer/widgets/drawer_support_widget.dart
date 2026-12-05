@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/drawer/models/drawer_item_config.dart';
 import 'package:market_space/core/navigation/drawer/widgets/drawer_item_widget.dart';
 import 'package:market_space/core/navigation/drawer/widgets/drawer_section_widget.dart';

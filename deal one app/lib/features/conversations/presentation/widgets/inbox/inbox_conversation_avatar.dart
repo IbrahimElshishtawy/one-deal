@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/conversations/domain/entities/chat_settings_entity.dart';
@@ -61,11 +61,7 @@ class InboxConversationAvatar extends StatelessWidget {
                 color: DealOneTokens.cardSurfaceOf(context),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.verified_rounded,
-                size: 15,
-                color: accent,
-              ),
+              child: Icon(Icons.verified_rounded, size: 15, color: accent),
             ),
           ),
       ],

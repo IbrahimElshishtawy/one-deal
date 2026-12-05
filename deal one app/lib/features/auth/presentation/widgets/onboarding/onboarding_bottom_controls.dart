@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_page_indicator.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/providers/app_settings_providers.dart';
@@ -49,8 +49,7 @@ class _InMemoryPrefs implements PreferencesService {
   Future<void> setInt(String key, int value) async => _store[key] = value;
 
   @override
-  Future<void> setDouble(String key, double value) async =>
-      _store[key] = value;
+  Future<void> setDouble(String key, double value) async => _store[key] = value;
 
   @override
   Future<void> setString(String key, String value) async => _store[key] = value;
@@ -86,8 +85,8 @@ class _FakeUserSettingsRepository implements UserSettingsRepository {
   );
 
   @override
-  Future<UserNotificationPreferencesEntity> getNotificationPreferences() async =>
-      prefs;
+  Future<UserNotificationPreferencesEntity>
+  getNotificationPreferences() async => prefs;
 
   @override
   Future<UserNotificationPreferencesEntity> updateNotificationPreferences(
@@ -127,16 +126,16 @@ class _FakeUserSettingsRepository implements UserSettingsRepository {
 
   @override
   Future<List<UserActiveSessionEntity>> getActiveSessions() async => [
-        UserActiveSessionEntity(
-          id: 's-1',
-          userAgent: 'Android',
-          ipAddress: '127.0.0.1',
-          createdAt: DateTime.now(),
-          lastUsedAt: DateTime.now(),
-          expiresAt: DateTime.now().add(const Duration(days: 30)),
-          isCurrent: true,
-        ),
-      ];
+    UserActiveSessionEntity(
+      id: 's-1',
+      userAgent: 'Android',
+      ipAddress: '127.0.0.1',
+      createdAt: DateTime.now(),
+      lastUsedAt: DateTime.now(),
+      expiresAt: DateTime.now().add(const Duration(days: 30)),
+      isCurrent: true,
+    ),
+  ];
 
   @override
   Future<void> revokeSession(String sessionId) async {}
@@ -166,8 +165,7 @@ class _FakeUserSettingsRepository implements UserSettingsRepository {
     String? category,
     int page = 1,
     int limit = 20,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<SupportTicketsPageEntity> getSupportTicketsPage({
@@ -175,14 +173,13 @@ class _FakeUserSettingsRepository implements UserSettingsRepository {
     String? category,
     int page = 1,
     int limit = 20,
-  }) async =>
-      const SupportTicketsPageEntity(
-        items: [],
-        page: 1,
-        limit: 20,
-        total: 0,
-        totalPages: 1,
-      );
+  }) async => const SupportTicketsPageEntity(
+    items: [],
+    page: 1,
+    limit: 20,
+    total: 0,
+    totalPages: 1,
+  );
 
   @override
   Future<SupportTicketEntity> getSupportTicketById(String id) async =>
@@ -230,8 +227,7 @@ class _FakeUserSettingsRepository implements UserSettingsRepository {
     required String ticketId,
     required String message,
     List<String>? attachments,
-  }) =>
-      getSupportTicketById(ticketId);
+  }) => getSupportTicketById(ticketId);
 
   @override
   Future<SupportTicketEntity> closeSupportTicket(String ticketId) =>
@@ -239,21 +235,20 @@ class _FakeUserSettingsRepository implements UserSettingsRepository {
 
   @override
   Future<UserSettingsEntity> getUserSettings() async => UserSettingsEntity(
-        userId: 'u-1',
-        preferredLanguage: 'ar',
-        preferredTheme: 'system',
-        hasPassword: true,
-        phone: '+201001234567',
-        isPhoneVerified: true,
-        notificationPreferences: prefs,
-      );
+    userId: 'u-1',
+    preferredLanguage: 'ar',
+    preferredTheme: 'system',
+    hasPassword: true,
+    phone: '+201001234567',
+    isPhoneVerified: true,
+    notificationPreferences: prefs,
+  );
 
   @override
   Future<UserSettingsEntity> updateUserSettings({
     String? preferredLanguage,
     String? preferredTheme,
-  }) =>
-      getUserSettings();
+  }) => getUserSettings();
 }
 
 void main() {
@@ -262,9 +257,7 @@ void main() {
   ) async {
     final prefs = _InMemoryPrefs();
     final container = ProviderContainer(
-      overrides: [
-        preferencesServiceProvider.overrideWithValue(prefs),
-      ],
+      overrides: [preferencesServiceProvider.overrideWithValue(prefs)],
     );
     addTearDown(container.dispose);
 
@@ -295,9 +288,7 @@ void main() {
   ) async {
     final prefs = _InMemoryPrefs();
     final container = ProviderContainer(
-      overrides: [
-        preferencesServiceProvider.overrideWithValue(prefs),
-      ],
+      overrides: [preferencesServiceProvider.overrideWithValue(prefs)],
     );
     addTearDown(container.dispose);
 
@@ -316,24 +307,26 @@ void main() {
     expect(await prefs.getString(StorageKeys.themeMode), 'dark');
   });
 
-  testWidgets('NotificationSettingsPage loads preferences and locks security ON',
-      (tester) async {
-    final fakeRepo = _FakeUserSettingsRepository();
+  testWidgets(
+    'NotificationSettingsPage loads preferences and locks security ON',
+    (tester) async {
+      final fakeRepo = _FakeUserSettingsRepository();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
-        ],
-        child: const MaterialApp(home: NotificationSettingsPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
+          ],
+          child: const MaterialApp(home: NotificationSettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Requests & Appointments'), findsOneWidget);
-    expect(find.text('Account Security Alerts'), findsOneWidget);
-    expect(find.text('Required'), findsOneWidget);
-  });
+      expect(find.text('Requests & Appointments'), findsOneWidget);
+      expect(find.text('Account Security Alerts'), findsOneWidget);
+      expect(find.text('Required'), findsOneWidget);
+    },
+  );
 
   testWidgets('TermsPage shows pending-approval notice when CMS is empty', (
     tester,
@@ -342,9 +335,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
-        ],
+        overrides: [userSettingsRepositoryProvider.overrideWithValue(fakeRepo)],
         child: const MaterialApp(home: TermsPage()),
       ),
     );
@@ -354,33 +345,35 @@ void main() {
     expect(find.text('Pending legal team approval'), findsOneWidget);
   });
 
-  testWidgets('AccountSecurityPage renders security posture and change password form',
-      (tester) async {
+  testWidgets(
+    'AccountSecurityPage renders security posture and change password form',
+    (tester) async {
+      final fakeRepo = _FakeUserSettingsRepository();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
+          ],
+          child: const MaterialApp(home: AccountSecurityPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Account Security'), findsOneWidget);
+      expect(find.text('Change Password'), findsOneWidget);
+      expect(find.text('Active Sessions (1)'), findsOneWidget);
+    },
+  );
+
+  testWidgets('ActiveSessionsPage displays current device badge', (
+    tester,
+  ) async {
     final fakeRepo = _FakeUserSettingsRepository();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
-        ],
-        child: const MaterialApp(home: AccountSecurityPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Account Security'), findsOneWidget);
-    expect(find.text('Change Password'), findsOneWidget);
-    expect(find.text('Active Sessions (1)'), findsOneWidget);
-  });
-
-  testWidgets('ActiveSessionsPage displays current device badge', (tester) async {
-    final fakeRepo = _FakeUserSettingsRepository();
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
-        ],
+        overrides: [userSettingsRepositoryProvider.overrideWithValue(fakeRepo)],
         child: const MaterialApp(home: ActiveSessionsPage()),
       ),
     );
@@ -390,15 +383,14 @@ void main() {
     expect(find.text('Current Device'), findsOneWidget);
   });
 
-  testWidgets('FaqPage renders search bar and empty state when no FAQs exist',
-      (tester) async {
+  testWidgets('FaqPage renders search bar and empty state when no FAQs exist', (
+    tester,
+  ) async {
     final fakeRepo = _FakeUserSettingsRepository();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
-        ],
+        overrides: [userSettingsRepositoryProvider.overrideWithValue(fakeRepo)],
         child: const MaterialApp(home: FaqPage()),
       ),
     );
@@ -408,47 +400,54 @@ void main() {
     expect(find.text('No matching questions'), findsOneWidget);
   });
 
-  testWidgets('SubmitComplaintPage, ReportTechnicalProblemPage, MySupportRequestsPage & Details render cleanly',
-      (tester) async {
-    final fakeRepo = _FakeUserSettingsRepository();
+  testWidgets(
+    'SubmitComplaintPage, ReportTechnicalProblemPage, MySupportRequestsPage & Details render cleanly',
+    (tester) async {
+      final fakeRepo = _FakeUserSettingsRepository();
 
-    for (final page in const [
-      SubmitComplaintPage(),
-      ReportTechnicalProblemPage(),
-      MySupportRequestsPage(),
-      SupportRequestDetailsPage(ticketId: 't-1'),
-    ]) {
+      for (final page in const [
+        SubmitComplaintPage(),
+        ReportTechnicalProblemPage(),
+        MySupportRequestsPage(),
+        SupportRequestDetailsPage(ticketId: 't-1'),
+      ]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
+            ],
+            child: MaterialApp(home: page),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'DeleteAccountPage blocks deletion when confirmed bookings exist',
+    (tester) async {
+      final fakeRepo = _FakeUserSettingsRepository();
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
           ],
-          child: MaterialApp(home: page),
+          child: const MaterialApp(home: DeleteAccountPage()),
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    }
-  });
 
-  testWidgets('DeleteAccountPage blocks deletion when confirmed bookings exist',
-      (tester) async {
-    final fakeRepo = _FakeUserSettingsRepository();
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          userSettingsRepositoryProvider.overrideWithValue(fakeRepo),
-        ],
-        child: const MaterialApp(home: DeleteAccountPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('confirmed inspections are active'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('delete_account_submit_button')), findsNothing);
-  });
+      expect(
+        find.textContaining('confirmed inspections are active'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('delete_account_submit_button')),
+        findsNothing,
+      );
+    },
+  );
 }

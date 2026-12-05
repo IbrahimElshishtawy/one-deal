@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 
@@ -43,9 +43,7 @@ class InboxPrivacyFooter extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            isArabic
-                ? 'جميع المعاملات تتم تحت إشراف مستشارين معتمدين'
-                : 'All conversations are protected by Deal One safety standards',
+            isArabic ? 'جميع المعاملات تتم تحت إشراف مستشارين معتمدين' : 'All conversations are protected by Deal One safety standards',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11.5,

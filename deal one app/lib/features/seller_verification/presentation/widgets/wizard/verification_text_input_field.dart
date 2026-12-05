@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
@@ -195,7 +195,8 @@ class _VerificationTextInputFieldState
               ),
             ],
           ),
-        ] else if (widget.helperText != null || widget.helperStatusText != null) ...[
+        ] else if (widget.helperText != null ||
+            widget.helperStatusText != null) ...[
           const SizedBox(height: 6),
           Row(
             children: [

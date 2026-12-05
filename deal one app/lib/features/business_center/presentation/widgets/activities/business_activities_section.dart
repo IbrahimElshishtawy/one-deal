@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/features/business_center/presentation/providers/business_activities_provider.dart';
 import 'package:market_space/features/business_center/presentation/widgets/activities/business_activity_card.dart';

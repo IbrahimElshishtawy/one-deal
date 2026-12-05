@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -37,8 +37,7 @@ class SellerTypeSelectionPage extends ConsumerWidget {
                   const SellerTypeSelectionHeader(),
                   const SizedBox(height: AppSpacing.lg),
                   IndividualSellerCard(
-                    isSelected:
-                        selection.selectedType == SellerType.individual,
+                    isSelected: selection.selectedType == SellerType.individual,
                     onTap: () =>
                         notifier.selectSellerType(SellerType.individual),
                   ),
@@ -66,9 +65,9 @@ class SellerTypeSelectionPage extends ConsumerWidget {
                     icon: Icons.arrow_forward_rounded,
                     onPressed: () {
                       // Pre-fetch dynamic requirements for the chosen sellerType
-                      ref.read(verificationRequirementsProvider.notifier).load(
-                            sellerType: selection.selectedType,
-                          );
+                      ref
+                          .read(verificationRequirementsProvider.notifier)
+                          .load(sellerType: selection.selectedType);
                       context.push(RouteNames.sellerVerificationInfo);
                     },
                   ),

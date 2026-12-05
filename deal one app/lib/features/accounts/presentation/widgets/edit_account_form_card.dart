@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -227,7 +227,8 @@ class EditAccountFormCard extends StatelessWidget {
 
           LayoutBuilder(
             builder: (context, constraints) {
-              final stackLocation = constraints.maxWidth < 300 ||
+              final stackLocation =
+                  constraints.maxWidth < 300 ||
                   context.effectiveTextScale >= 1.5;
 
               final govDropdown = Column(
@@ -275,10 +276,9 @@ class EditAccountFormCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<int>(
-                    initialValue:
-                        cities.any((c) => c.id == selectedCity?.id)
-                            ? selectedCity?.id
-                            : null,
+                    initialValue: cities.any((c) => c.id == selectedCity?.id)
+                        ? selectedCity?.id
+                        : null,
                     isExpanded: true,
                     decoration: _dropdownDecoration(
                       context,

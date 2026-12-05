@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/features/seller_verification/application/notifiers/seller_verification_notifiers.dart';
 import 'package:market_space/features/seller_verification/domain/entities/seller_verification_entities.dart';
@@ -25,7 +25,9 @@ Widget _wrap(
 
 void main() {
   group('VerificationBadge Widget Tests (RTL/LTR & Light/Dark)', () {
-    testWidgets('renders Arabic "هوية موثقة" for APPROVED IDENTITY_VERIFIED', (tester) async {
+    testWidgets('renders Arabic "هوية موثقة" for APPROVED IDENTITY_VERIFIED', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           const VerificationBadge(
@@ -42,25 +44,30 @@ void main() {
       expect(find.text('هوية موثقة'), findsOneWidget);
     });
 
-    testWidgets('renders Arabic "شركة / مكتب موثق" in Dark Mode for BUSINESS_VERIFIED', (tester) async {
-      await tester.pumpWidget(
-        _wrap(
-          const VerificationBadge(
-            verificationStatus: VerificationStatus.approved,
-            verificationTier: VerificationTier.businessVerified,
-            badge: VerificationBadgeEntity(
-              code: VerificationTier.businessVerified,
-              label: 'شركة / مكتب موثق',
+    testWidgets(
+      'renders Arabic "شركة / مكتب موثق" in Dark Mode for BUSINESS_VERIFIED',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const VerificationBadge(
+              verificationStatus: VerificationStatus.approved,
+              verificationTier: VerificationTier.businessVerified,
+              badge: VerificationBadgeEntity(
+                code: VerificationTier.businessVerified,
+                label: 'شركة / مكتب موثق',
+              ),
             ),
+            direction: TextDirection.rtl,
+            brightness: Brightness.dark,
           ),
-          direction: TextDirection.rtl,
-          brightness: Brightness.dark,
-        ),
-      );
-      expect(find.text('شركة / مكتب موثق'), findsOneWidget);
-    });
+        );
+        expect(find.text('شركة / مكتب موثق'), findsOneWidget);
+      },
+    );
 
-    testWidgets('renders NOTHING for PENDING, REJECTED, or SUSPENDED status', (tester) async {
+    testWidgets('renders NOTHING for PENDING, REJECTED, or SUSPENDED status', (
+      tester,
+    ) async {
       for (final status in [
         VerificationStatus.pending,
         VerificationStatus.rejected,
@@ -84,14 +91,13 @@ void main() {
   });
 
   group('Reusable Seller Verification Widgets', () {
-    testWidgets('SellerTypeCard triggers onTap and reflects selection', (tester) async {
+    testWidgets('SellerTypeCard triggers onTap and reflects selection', (
+      tester,
+    ) async {
       var tapped = false;
       await tester.pumpWidget(
         _wrap(
-          IndividualSellerCard(
-            isSelected: true,
-            onTap: () => tapped = true,
-          ),
+          IndividualSellerCard(isSelected: true, onTap: () => tapped = true),
           direction: TextDirection.ltr,
         ),
       );
@@ -100,100 +106,109 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('DocumentUploadCard renders idle, uploading, uploaded, and error states', (tester) async {
-      const req = SellerVerificationRequirementEntity(
-        id: 'req-1',
-        sellerType: 'INDIVIDUAL',
-        documentType: 'national_id_front',
-        displayName: 'National ID Front',
-        displayNameAr: 'البطاقة الأمامية',
-        isRequired: true,
-      );
+    testWidgets(
+      'DocumentUploadCard renders idle, uploading, uploaded, and error states',
+      (tester) async {
+        const req = SellerVerificationRequirementEntity(
+          id: 'req-1',
+          sellerType: 'INDIVIDUAL',
+          documentType: 'national_id_front',
+          displayName: 'National ID Front',
+          displayNameAr: 'البطاقة الأمامية',
+          isRequired: true,
+        );
 
-      // Idle state
-      await tester.pumpWidget(
-        _wrap(
-          DocumentUploadCard(
-            requirement: req,
-            itemState: const DocumentUploadItemState(
-              documentType: 'national_id_front',
-            ),
-            onPickSource: (_) {},
-          ),
-          direction: TextDirection.ltr,
-        ),
-      );
-      expect(find.text('National ID Front'), findsOneWidget);
-      expect(find.text('Camera'), findsOneWidget);
-      expect(find.text('Gallery'), findsOneWidget);
-
-      // Uploaded state
-      await tester.pumpWidget(
-        _wrap(
-          DocumentUploadCard(
-            requirement: req,
-            itemState: const DocumentUploadItemState(
-              documentType: 'national_id_front',
-              status: DocumentUploadSlotStatus.uploaded,
-              progress: 1.0,
-              confirmedDocument: SellerDocumentEntity(
-                id: 'doc-1',
-                applicationId: 'app-1',
+        // Idle state
+        await tester.pumpWidget(
+          _wrap(
+            DocumentUploadCard(
+              requirement: req,
+              itemState: const DocumentUploadItemState(
                 documentType: 'national_id_front',
-                originalFileName: 'id-front.jpg',
-                mimeType: 'image/jpeg',
-                fileSizeBytes: 51200,
-                status: SellerDocumentStatus.uploaded,
               ),
+              onPickSource: (_) {},
             ),
-            onPickSource: (_) {},
+            direction: TextDirection.ltr,
           ),
-          direction: TextDirection.ltr,
-        ),
-      );
-      expect(find.text('id-front.jpg'), findsOneWidget);
-      expect(find.text('Uploaded Successfully'), findsOneWidget);
-    });
+        );
+        expect(find.text('National ID Front'), findsOneWidget);
+        expect(find.text('Camera'), findsOneWidget);
+        expect(find.text('Gallery'), findsOneWidget);
 
-    testWidgets('VerificationStatusCard, RejectionReasonCard, Timeline, BusinessUpgradeHeader & FormValidationMessage render cleanly', (tester) async {
-      await tester.pumpWidget(
-        _wrap(
-          Column(
-            children: [
-              const VerificationStatusCard(
-                status: VerificationStatus.rejected,
-                sellerType: SellerType.business,
-                verificationTier: VerificationTier.none,
+        // Uploaded state
+        await tester.pumpWidget(
+          _wrap(
+            DocumentUploadCard(
+              requirement: req,
+              itemState: const DocumentUploadItemState(
+                documentType: 'national_id_front',
+                status: DocumentUploadSlotStatus.uploaded,
+                progress: 1.0,
+                confirmedDocument: SellerDocumentEntity(
+                  id: 'doc-1',
+                  applicationId: 'app-1',
+                  documentType: 'national_id_front',
+                  originalFileName: 'id-front.jpg',
+                  mimeType: 'image/jpeg',
+                  fileSizeBytes: 51200,
+                  status: SellerDocumentStatus.uploaded,
+                ),
               ),
-              const VerificationRejectionReasonCard(
-                reason: 'Commercial register image is blurry',
-              ),
-              VerificationTimeline(
-                items: [
-                  VerificationHistoryItemEntity(
-                    id: 'h-1',
-                    applicationId: 'app-1',
-                    actorType: 'staff',
-                    previousStatus: VerificationStatus.pending,
-                    newStatus: VerificationStatus.rejected,
-                    reason: 'Blurry scan',
-                    createdAt: DateTime(2026, 11, 26),
-                  ),
-                ],
-              ),
-              const BusinessUpgradeHeader(),
-              const FormValidationMessage(message: 'Required field missing'),
-            ],
+              onPickSource: (_) {},
+            ),
+            direction: TextDirection.ltr,
           ),
-          direction: TextDirection.ltr,
-        ),
-      );
+        );
+        expect(find.text('id-front.jpg'), findsOneWidget);
+        expect(find.text('Uploaded Successfully'), findsOneWidget);
+      },
+    );
 
-      expect(find.text('Rejected'), findsWidgets);
-      expect(find.text('Commercial register image is blurry'), findsOneWidget);
-      expect(find.text('Blurry scan'), findsOneWidget);
-      expect(find.text('Upgrade to Business Verified'), findsOneWidget);
-      expect(find.text('Required field missing'), findsOneWidget);
-    });
+    testWidgets(
+      'VerificationStatusCard, RejectionReasonCard, Timeline, BusinessUpgradeHeader & FormValidationMessage render cleanly',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            Column(
+              children: [
+                const VerificationStatusCard(
+                  status: VerificationStatus.rejected,
+                  sellerType: SellerType.business,
+                  verificationTier: VerificationTier.none,
+                ),
+                const VerificationRejectionReasonCard(
+                  reason: 'Commercial register image is blurry',
+                ),
+                VerificationTimeline(
+                  items: [
+                    VerificationHistoryItemEntity(
+                      id: 'h-1',
+                      applicationId: 'app-1',
+                      actorType: 'staff',
+                      previousStatus: VerificationStatus.pending,
+                      newStatus: VerificationStatus.rejected,
+                      reason: 'Blurry scan',
+                      createdAt: DateTime(2026, 11, 26),
+                    ),
+                  ],
+                ),
+                const BusinessUpgradeHeader(),
+                const FormValidationMessage(message: 'Required field missing'),
+              ],
+            ),
+            direction: TextDirection.ltr,
+          ),
+        );
+
+        expect(find.text('Rejected'), findsWidgets);
+        expect(
+          find.text('Commercial register image is blurry'),
+          findsOneWidget,
+        );
+        expect(find.text('Blurry scan'), findsOneWidget);
+        expect(find.text('Upgrade to Business Verified'), findsOneWidget);
+        expect(find.text('Required field missing'), findsOneWidget);
+      },
+    );
   });
 }

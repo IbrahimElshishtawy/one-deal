@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/domain/algorithms/seller_verification_algorithms.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
@@ -18,8 +18,9 @@ class BusinessActivityDropdownField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final selected =
-        SellerVerificationAlgorithms.findActivityByCode(selectedCode);
+    final selected = SellerVerificationAlgorithms.findActivityByCode(
+      selectedCode,
+    );
     final hasError = errorText != null && errorText!.isNotEmpty;
 
     return Column(
@@ -77,14 +78,15 @@ class BusinessActivityDropdownField extends StatelessWidget {
                       selected != null
                           ? selected.localizedTitle(isArabic)
                           : (isArabic
-                              ? 'اختر نوع النشاط (تسويق عقاري، مطور عقاري...)'
-                              : 'Select activity (Real estate marketing, developer...)'),
+                                ? 'اختر نوع النشاط (تسويق عقاري، مطور عقاري...)'
+                                : 'Select activity (Real estate marketing, developer...)'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight:
-                            selected != null ? FontWeight.w700 : FontWeight.w400,
+                        fontWeight: selected != null
+                            ? FontWeight.w700
+                            : FontWeight.w400,
                         color: selected != null
                             ? WizardTheme.primaryInk(context)
                             : WizardTheme.hintInk(context),
@@ -170,8 +172,9 @@ class BusinessActivityDropdownField extends StatelessWidget {
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
-                    itemCount:
-                        SellerVerificationAlgorithms.realEstateActivities.length,
+                    itemCount: SellerVerificationAlgorithms
+                        .realEstateActivities
+                        .length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, index) {
                       final opt = SellerVerificationAlgorithms
@@ -222,8 +225,7 @@ class BusinessActivityDropdownField extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color:
-                                            WizardTheme.primaryInk(sheetCtx),
+                                        color: WizardTheme.primaryInk(sheetCtx),
                                       ),
                                     ),
                                     const SizedBox(height: 2),

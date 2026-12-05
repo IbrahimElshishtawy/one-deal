@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,9 +56,11 @@ class _ServicesEngineeringHomePageState
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 340) {
       ref
-          .read(sectionHomeControllerProvider(
-            ServicesEngineeringHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(
+              ServicesEngineeringHomePage.sectionSlug,
+            ).notifier,
+          )
           .loadMore();
     }
   }
@@ -73,9 +75,11 @@ class _ServicesEngineeringHomePageState
     );
     if (updated != null && mounted) {
       await ref
-          .read(sectionHomeControllerProvider(
-            ServicesEngineeringHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(
+              ServicesEngineeringHomePage.sectionSlug,
+            ).notifier,
+          )
           .applyFilters(updated);
     }
   }
@@ -123,8 +127,9 @@ class _ServicesEngineeringHomePageState
     final subs = feed?.section.subcategories ?? const [];
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: true,
       drawer: const ServicesDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
@@ -169,9 +174,7 @@ class _ServicesEngineeringHomePageState
                 ),
               ),
               if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(
-                  child: DealOneSectionLoading(),
-                )
+                const SliverToBoxAdapter(child: DealOneSectionLoading())
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(
                   child: DealOneSectionErrorCard(
@@ -191,9 +194,7 @@ class _ServicesEngineeringHomePageState
                 // 2. Service Categories Responsive Rich Grid (`الأقسام والخدمات`)
                 SliverToBoxAdapter(
                   child: DealOneSectionHeader(
-                    title: isArabic
-                        ? 'الأقسام والخدمات'
-                        : 'Service Categories',
+                    title: isArabic ? 'الأقسام والخدمات' : 'Service Categories',
                     actionLabel: isArabic ? 'عرض الكل' : 'View All',
                     onActionTap: () => context.push(
                       RouteNames.sectionCategoriesFor('services'),
@@ -220,8 +221,9 @@ class _ServicesEngineeringHomePageState
                           child: InkWell(
                             onTap: () => controller.applyFilters(
                               selected
-                                  ? state.filters
-                                      .copyWith(clearSubcategory: true)
+                                  ? state.filters.copyWith(
+                                      clearSubcategory: true,
+                                    )
                                   : state.filters.copyWith(
                                       subcategorySlug: sub.slug,
                                     ),
@@ -275,9 +277,9 @@ class _ServicesEngineeringHomePageState
                                                   ? Colors.white
                                                   : (isDark
                                                         ? AppColors
-                                                            .darkTextPrimary
+                                                              .darkTextPrimary
                                                         : DealOneDesignColors
-                                                            .navy),
+                                                              .navy),
                                             ),
                                           ),
                                         ),
@@ -324,7 +326,9 @@ class _ServicesEngineeringHomePageState
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator.adaptive()),
+                      child: Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
                     ),
                   )
                 else if (state.listings.isEmpty)
@@ -368,24 +372,21 @@ class _ServicesEngineeringHomePageState
                     ),
                   ),
                   SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final provider = feed.providers[index];
-                        return ServicesProviderTile(
-                          provider: provider,
-                          onBookTap: () => BookingRequestSheet.show(
-                            context,
-                            title: isArabic
-                                ? provider.specialtyAr
-                                : provider.specialtyEn,
-                            providerName: provider.displayName,
-                            category: BookingCategory.servicesEngineering,
-                            defaultType: BookingType.engineering,
-                          ),
-                        );
-                      },
-                      childCount: feed.providers.length,
-                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final provider = feed.providers[index];
+                      return ServicesProviderTile(
+                        provider: provider,
+                        onBookTap: () => BookingRequestSheet.show(
+                          context,
+                          title: isArabic
+                              ? provider.specialtyAr
+                              : provider.specialtyEn,
+                          providerName: provider.displayName,
+                          category: BookingCategory.servicesEngineering,
+                          defaultType: BookingType.engineering,
+                        ),
+                      );
+                    }, childCount: feed.providers.length),
                   ),
                 ],
               ],

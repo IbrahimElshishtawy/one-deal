@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -116,10 +116,7 @@ class DealOneNavigationDrawer extends ConsumerWidget {
     }
   }
 
-  void _handleCategorySwitch(
-    BuildContext context,
-    DrawerCategoryEntry entry,
-  ) {
+  void _handleCategorySwitch(BuildContext context, DrawerCategoryEntry entry) {
     _closeDrawer(context);
     final currentSlug = CategoryDrawerRegistry.normalizeDrawerSlug(
       activeCategorySlug,
@@ -179,7 +176,9 @@ class DealOneNavigationDrawer extends ConsumerWidget {
               isArabic: isArabic,
               userName: userName,
               capabilities: capabilities,
-              accountsError: accountsAsync.hasError ? accountsAsync.error : null,
+              accountsError: accountsAsync.hasError
+                  ? accountsAsync.error
+                  : null,
               onRetryAccounts: () => ref.invalidate(myAccountsProvider),
               onSwitchAccount: (account) {
                 ref.read(activeAccountProvider.notifier).state = account;
@@ -220,29 +219,28 @@ class DealOneNavigationDrawer extends ConsumerWidget {
                         isArabic: isArabic,
                       )
                     : config.categoryActions.isEmpty
-                        ? _CategoryActionsEmptyState(
-                            key: const Key('drawer_actions_empty'),
-                            isArabic: isArabic,
-                          )
-                        : DrawerSectionWidget(
-                            key: ValueKey<String>(
-                              'actions_${normalizedSlug}_${config.categoryActions.length}',
-                            ),
-                            title: isArabic
-                                ? 'إجراءات القسم الحالي'
-                                : 'Current Category Actions',
-                            icon: Icons.bolt_rounded,
-                            children: config.categoryActions
-                                .map(
-                                  (item) => DrawerItemWidget(
-                                    item: item,
-                                    isArabic: isArabic,
-                                    onTap: () =>
-                                        _handleItemTap(context, ref, item),
-                                  ),
-                                )
-                                .toList(),
-                          ),
+                    ? _CategoryActionsEmptyState(
+                        key: const Key('drawer_actions_empty'),
+                        isArabic: isArabic,
+                      )
+                    : DrawerSectionWidget(
+                        key: ValueKey<String>(
+                          'actions_${normalizedSlug}_${config.categoryActions.length}',
+                        ),
+                        title: isArabic
+                            ? 'إجراءات القسم الحالي'
+                            : 'Current Category Actions',
+                        icon: Icons.bolt_rounded,
+                        children: config.categoryActions
+                            .map(
+                              (item) => DrawerItemWidget(
+                                item: item,
+                                isArabic: isArabic,
+                                onTap: () => _handleItemTap(context, ref, item),
+                              ),
+                            )
+                            .toList(),
+                      ),
               ),
 
               const DrawerDividerWidget(),
@@ -290,8 +288,8 @@ class _CategoryActionsLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shimmerColor =
-        DealOneTokens.textSecondaryOf(context).withValues(alpha: 0.14);
+    final shimmerColor = DealOneTokens.textSecondaryOf(context)
+        .withValues(alpha: 0.14);
     return DrawerSectionWidget(
       title: isArabic ? 'إجراءات القسم الحالي' : 'Current Category Actions',
       icon: Icons.bolt_rounded,

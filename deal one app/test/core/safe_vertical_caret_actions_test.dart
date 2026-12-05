@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/app/safe_vertical_caret_actions.dart';
@@ -12,9 +12,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          builder: (context, child) => SafeVerticalCaretActions(
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) =>
+              SafeVerticalCaretActions(child: child ?? const SizedBox.shrink()),
           home: Directionality(
             textDirection: TextDirection.rtl,
             child: Scaffold(
@@ -38,36 +37,30 @@ void main() {
     },
   );
 
-  testWidgets(
-    'preserves vertical caret movement in LTR multiline TextField',
-    (WidgetTester tester) async {
-      final controller = TextEditingController(text: 'first\nsecond');
-      addTearDown(controller.dispose);
+  testWidgets('preserves vertical caret movement in LTR multiline TextField', (
+    WidgetTester tester,
+  ) async {
+    final controller = TextEditingController(text: 'first\nsecond');
+    addTearDown(controller.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => SafeVerticalCaretActions(
-            child: child ?? const SizedBox.shrink(),
-          ),
-          home: Scaffold(
-            body: TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 3,
-            ),
-          ),
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            SafeVerticalCaretActions(child: child ?? const SizedBox.shrink()),
+        home: Scaffold(
+          body: TextField(controller: controller, autofocus: true, maxLines: 3),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      controller.selection = const TextSelection.collapsed(offset: 1);
-      await tester.pump();
+    controller.selection = const TextSelection.collapsed(offset: 1);
+    await tester.pump();
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
 
-      expect(tester.takeException(), isNull);
-      expect(controller.selection.baseOffset, greaterThan(5));
-    },
-  );
+    expect(tester.takeException(), isNull);
+    expect(controller.selection.baseOffset, greaterThan(5));
+  });
 }

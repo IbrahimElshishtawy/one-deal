@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,9 +56,11 @@ class _FashionAccessoriesHomePageState
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 340) {
       ref
-          .read(sectionHomeControllerProvider(
-            FashionAccessoriesHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(
+              FashionAccessoriesHomePage.sectionSlug,
+            ).notifier,
+          )
           .loadMore();
     }
   }
@@ -73,19 +75,22 @@ class _FashionAccessoriesHomePageState
     );
     if (updated != null && mounted) {
       await ref
-          .read(sectionHomeControllerProvider(
-            FashionAccessoriesHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(
+              FashionAccessoriesHomePage.sectionSlug,
+            ).notifier,
+          )
           .applyFilters(updated);
     }
   }
 
   void _openSearch() {
     ref.read(searchQueryProvider.notifier).state = '';
-    ref.read(searchActiveQueryDtoProvider.notifier).state =
-        const SearchQueryDto(
-          categorySlug: FashionAccessoriesHomePage.sectionSlug,
-        );
+    ref
+        .read(searchActiveQueryDtoProvider.notifier)
+        .state = const SearchQueryDto(
+      categorySlug: FashionAccessoriesHomePage.sectionSlug,
+    );
     context.push(RouteNames.search);
   }
 
@@ -118,12 +123,14 @@ class _FashionAccessoriesHomePageState
     final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
     final feed = state.feed;
     final subs = feed?.section.subcategories ?? const [];
-    final featuredLook =
-        (feed != null && feed.featured.isNotEmpty) ? feed.featured.first : null;
+    final featuredLook = (feed != null && feed.featured.isNotEmpty)
+        ? feed.featured.first
+        : null;
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: true,
       drawer: const FashionDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
@@ -168,9 +175,7 @@ class _FashionAccessoriesHomePageState
                 ),
               ),
               if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(
-                  child: DealOneSectionLoading(),
-                )
+                const SliverToBoxAdapter(child: DealOneSectionLoading())
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(
                   child: DealOneSectionErrorCard(
@@ -217,8 +222,9 @@ class _FashionAccessoriesHomePageState
                           child: InkWell(
                             onTap: () => controller.applyFilters(
                               selected
-                                  ? state.filters
-                                      .copyWith(clearSubcategory: true)
+                                  ? state.filters.copyWith(
+                                      clearSubcategory: true,
+                                    )
                                   : state.filters.copyWith(
                                       subcategorySlug: sub.slug,
                                     ),
@@ -272,9 +278,9 @@ class _FashionAccessoriesHomePageState
                                                   ? Colors.white
                                                   : (isDark
                                                         ? AppColors
-                                                            .darkTextPrimary
+                                                              .darkTextPrimary
                                                         : DealOneDesignColors
-                                                            .navy),
+                                                              .navy),
                                             ),
                                           ),
                                         ),
@@ -330,7 +336,9 @@ class _FashionAccessoriesHomePageState
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator.adaptive()),
+                      child: Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
                     ),
                   )
                 else if (state.listings.isEmpty)
@@ -368,14 +376,14 @@ class _FashionAccessoriesHomePageState
                         child: state.isLoadingMore
                             ? const CircularProgressIndicator.adaptive()
                             : state.hasMore
-                                ? OutlinedButton.icon(
-                                    onPressed: controller.loadMore,
-                                    icon: const Icon(Icons.expand_more_rounded),
-                                    label: Text(
-                                      isArabic ? 'عرض المزيد' : 'Load More',
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            ? OutlinedButton.icon(
+                                onPressed: controller.loadMore,
+                                icon: const Icon(Icons.expand_more_rounded),
+                                label: Text(
+                                  isArabic ? 'عرض المزيد' : 'Load More',
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),
@@ -384,7 +392,9 @@ class _FashionAccessoriesHomePageState
                   SliverToBoxAdapter(
                     child: SuppliersStripSection(
                       sectionKey: 'fashion_sellers',
-                      title: isArabic ? 'أشهر المتاجر والبائعين' : 'Popular Sellers',
+                      title: isArabic
+                          ? 'أشهر المتاجر والبائعين'
+                          : 'Popular Sellers',
                       actionLabel: isArabic ? 'عرض الكل' : 'View All',
                       providers: feed.providers,
                       onActionTap: _openSearch,
@@ -417,7 +427,8 @@ class _FeaturedLookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hPad = context.horizontalScreenPadding;
-    final brand = item.attributes['brand']?.toString() ??
+    final brand =
+        item.attributes['brand']?.toString() ??
         (isArabic ? item.categoryNameAr : item.categoryNameEn);
 
     return Container(
@@ -567,9 +578,7 @@ class _FeaturedLookCard extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            item.description.isNotEmpty
-                ? item.description
-                : item.sellerName,
+            item.description.isNotEmpty ? item.description : item.sellerName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

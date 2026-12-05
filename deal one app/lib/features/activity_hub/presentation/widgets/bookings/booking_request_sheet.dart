@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -146,9 +146,8 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
               children: [
                 Text(
                   l10n.bookingsCreateTitle,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -234,14 +233,12 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.error.withValues(alpha: 0.12),
+                      color: Theme.of(context).colorScheme.error
+                          .withValues(alpha: 0.12),
                       borderRadius: AppRadii.md,
                       border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.error.withValues(alpha: 0.4),
+                        color: Theme.of(context).colorScheme.error
+                            .withValues(alpha: 0.4),
                       ),
                     ),
                     child: Text(
@@ -290,7 +287,9 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                                     date: _selectedDate!,
                                     timeSlot: _selectedTime!,
                                     address:
-                                        _selectedLocation.displayAddress.isNotEmpty
+                                        _selectedLocation
+                                            .displayAddress
+                                            .isNotEmpty
                                         ? _selectedLocation.displayAddress
                                         : _addressController.text.trim(),
                                     location: _selectedLocation,
@@ -305,9 +304,7 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    locale == 'ar'
-                                        ? 'تم إرسال طلبك بنجاح'
-                                        : 'Your request has been submitted successfully',
+                                    locale == 'ar' ? 'تم إرسال طلبك بنجاح' : 'Your request has been submitted successfully',
                                   ),
                                 ),
                               );

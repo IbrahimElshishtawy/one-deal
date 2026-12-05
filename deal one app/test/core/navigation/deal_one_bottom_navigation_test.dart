@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -84,7 +84,11 @@ class _StubApiClient implements ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
-      data: {'success': true, 'data': const [], 'meta': {'hasMore': false}} as T,
+      data: {
+        'success': true,
+        'data': const [],
+        'meta': {'hasMore': false},
+      } as T,
     );
   }
 

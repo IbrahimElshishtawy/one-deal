@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Viewport breakpoint constants across small phones, standard/large phones, and tablets.
 class AppBreakpoints {
@@ -85,7 +85,8 @@ extension ResponsiveContext on BuildContext {
   }) {
     final cols = productGridColumnsForWidth(availableWidth);
     final scaleDelta = (effectiveTextScale - 1.0).clamp(0.0, 1.2);
-    final extent = baseMainAxisExtent + (scaleDelta * extraExtentPerTextScaleUnit);
+    final extent =
+        baseMainAxisExtent + (scaleDelta * extraExtentPerTextScaleUnit);
     return SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: cols,
       mainAxisExtent: extent,
@@ -104,7 +105,8 @@ extension ResponsiveContext on BuildContext {
   }) {
     final cols = categoryGridColumnsForWidth(availableWidth);
     final scaleDelta = (effectiveTextScale - 1.0).clamp(0.0, 1.2);
-    final extent = baseMainAxisExtent + (scaleDelta * extraExtentPerTextScaleUnit);
+    final extent =
+        baseMainAxisExtent + (scaleDelta * extraExtentPerTextScaleUnit);
     return SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: cols,
       mainAxisExtent: extent,

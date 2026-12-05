@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/app/app_dependencies.dart';
 import 'package:market_space/core/theme/app_colors.dart';

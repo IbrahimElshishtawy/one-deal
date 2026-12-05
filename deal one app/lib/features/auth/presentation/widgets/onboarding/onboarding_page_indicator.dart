@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 3-segment equal-width horizontal progress bar matching the Deal One
 /// onboarding Figma reference screens.

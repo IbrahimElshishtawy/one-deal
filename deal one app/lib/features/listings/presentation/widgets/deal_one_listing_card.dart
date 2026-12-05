@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -31,8 +31,12 @@ class DealOneListingCard extends ConsumerWidget {
     final isFav = favoritesNotifier.isFavorited(item.id);
 
     final categoryLabel = isArabic
-        ? (item.categoryNameAr.isNotEmpty ? item.categoryNameAr : item.categoryNameEn)
-        : (item.categoryNameEn.isNotEmpty ? item.categoryNameEn : item.categoryNameAr);
+        ? (item.categoryNameAr.isNotEmpty
+              ? item.categoryNameAr
+              : item.categoryNameEn)
+        : (item.categoryNameEn.isNotEmpty
+              ? item.categoryNameEn
+              : item.categoryNameAr);
     final locationLabel = item.localizedLocation(isArabic ? 'ar' : 'en');
 
     return Material(

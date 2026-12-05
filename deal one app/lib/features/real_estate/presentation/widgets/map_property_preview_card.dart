@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -25,7 +25,8 @@ class MapPropertyPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final isRent = property.listingKind.toLowerCase() == 'rent' ||
+    final isRent =
+        property.listingKind.toLowerCase() == 'rent' ||
         property.categorySlug.contains('rent');
     final rooms = property.attributes['rooms'];
     final baths = property.attributes['baths'];

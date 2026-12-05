@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -88,15 +88,15 @@ class BottomNavigationItem extends StatelessWidget {
                           switchOutCurve: Curves.easeInCubic,
                           transitionBuilder: (child, animation) =>
                               FadeTransition(
-                            opacity: animation,
-                            child: ScaleTransition(
-                              scale: Tween<double>(
-                                begin: 0.88,
-                                end: 1.0,
-                              ).animate(animation),
-                              child: child,
-                            ),
-                          ),
+                                opacity: animation,
+                                child: ScaleTransition(
+                                  scale: Tween<double>(
+                                    begin: 0.88,
+                                    end: 1.0,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
                           child: Icon(
                             isActive ? item.activeIcon : item.icon,
                             key: ValueKey<bool>(isActive),
@@ -105,7 +105,9 @@ class BottomNavigationItem extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: DealOneBottomNavTokens.iconLabelGap),
+                      const SizedBox(
+                        height: DealOneBottomNavTokens.iconLabelGap,
+                      ),
                       AnimatedDefaultTextStyle(
                         duration: transitionDuration,
                         curve: DealOneBottomNavTokens.transitionCurve,

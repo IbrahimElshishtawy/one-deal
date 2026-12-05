@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -26,10 +26,11 @@ class VerificationReviewPage extends ConsumerWidget {
     final subNotifier = ref.read(verificationSubmissionProvider.notifier);
 
     final docs = uploadState.confirmedDocuments;
-    final missingDocs = SellerVerificationValidators.findMissingRequiredDocuments(
-      requirements: reqState.requirements,
-      uploadedDocuments: docs,
-    );
+    final missingDocs =
+        SellerVerificationValidators.findMissingRequiredDocuments(
+          requirements: reqState.requirements,
+          uploadedDocuments: docs,
+        );
 
     final isBusiness = typeState.selectedType == SellerType.business;
     final summaryFields = <String, String>{
@@ -48,11 +49,13 @@ class VerificationReviewPage extends ConsumerWidget {
 
     final existingStatus =
         infoState.savedApplication?.status ?? VerificationStatus.draft;
-    final isResubmission = existingStatus == VerificationStatus.rejected ||
+    final isResubmission =
+        existingStatus == VerificationStatus.rejected ||
         existingStatus == VerificationStatus.needsChanges ||
         existingStatus == VerificationStatus.expired;
 
-    final canSubmit = missingDocs.isEmpty &&
+    final canSubmit =
+        missingDocs.isEmpty &&
         subState.isConfirmed &&
         !subState.isSubmitting &&
         !uploadState.hasAnyUploading;

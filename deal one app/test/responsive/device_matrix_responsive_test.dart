@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/cache/hybrid_cache_manager.dart';
@@ -198,12 +198,48 @@ class _MatrixApiClient implements ApiClient {
             'schemaVersion': '1.0',
             'priceFreshnessTtlSeconds': 60,
             'categories': [
-              {'id': '1', 'slug': 'real-estate', 'nameAr': 'عقارات وأراضٍ', 'nameEn': 'Real Estate', 'listingsCount': 60},
-              {'id': '2', 'slug': 'home-appliances', 'nameAr': 'أجهزة وديكور', 'nameEn': 'Appliances & Decor', 'listingsCount': 60},
-              {'id': '3', 'slug': 'services', 'nameAr': 'خدمات وهندسة', 'nameEn': 'Services & Engineering', 'listingsCount': 60},
-              {'id': '4', 'slug': 'building-materials', 'nameAr': 'مواد بناء وكهرباء', 'nameEn': 'Building Materials', 'listingsCount': 60},
-              {'id': '5', 'slug': 'cars', 'nameAr': 'سيارات وصيانة', 'nameEn': 'Cars & Maintenance', 'listingsCount': 50},
-              {'id': '6', 'slug': 'fashion', 'nameAr': 'أزياء وإكسسوارات', 'nameEn': 'Fashion & Accessories', 'listingsCount': 50},
+              {
+                'id': '1',
+                'slug': 'real-estate',
+                'nameAr': 'عقارات وأراضٍ',
+                'nameEn': 'Real Estate',
+                'listingsCount': 60,
+              },
+              {
+                'id': '2',
+                'slug': 'home-appliances',
+                'nameAr': 'أجهزة وديكور',
+                'nameEn': 'Appliances & Decor',
+                'listingsCount': 60,
+              },
+              {
+                'id': '3',
+                'slug': 'services',
+                'nameAr': 'خدمات وهندسة',
+                'nameEn': 'Services & Engineering',
+                'listingsCount': 60,
+              },
+              {
+                'id': '4',
+                'slug': 'building-materials',
+                'nameAr': 'مواد بناء وكهرباء',
+                'nameEn': 'Building Materials',
+                'listingsCount': 60,
+              },
+              {
+                'id': '5',
+                'slug': 'cars',
+                'nameAr': 'سيارات وصيانة',
+                'nameEn': 'Cars & Maintenance',
+                'listingsCount': 50,
+              },
+              {
+                'id': '6',
+                'slug': 'fashion',
+                'nameAr': 'أزياء وإكسسوارات',
+                'nameEn': 'Fashion & Accessories',
+                'listingsCount': 50,
+              },
             ],
             'promotions': [
               {
@@ -265,10 +301,34 @@ class _MatrixApiClient implements ApiClient {
               'nameEn': 'Section $slug',
               'listingsCount': 60,
               'subcategories': [
-                {'id': 'sub-1', 'slug': '$slug-sub1', 'nameAr': 'تصنيف فرعي أول', 'nameEn': 'Subcategory One', 'listingsCount': 20},
-                {'id': 'sub-2', 'slug': '$slug-sub2', 'nameAr': 'تصنيف فرعي ثانٍ', 'nameEn': 'Subcategory Two', 'listingsCount': 20},
-                {'id': 'sub-3', 'slug': '$slug-decor', 'nameAr': 'ديكور وأثاث منزلي', 'nameEn': 'Home Decor & Furniture', 'listingsCount': 10},
-                {'id': 'sub-4', 'slug': '$slug-electrical', 'nameAr': 'كهرباء وتأسيس', 'nameEn': 'Electrical & Wiring', 'listingsCount': 10},
+                {
+                  'id': 'sub-1',
+                  'slug': '$slug-sub1',
+                  'nameAr': 'تصنيف فرعي أول',
+                  'nameEn': 'Subcategory One',
+                  'listingsCount': 20,
+                },
+                {
+                  'id': 'sub-2',
+                  'slug': '$slug-sub2',
+                  'nameAr': 'تصنيف فرعي ثانٍ',
+                  'nameEn': 'Subcategory Two',
+                  'listingsCount': 20,
+                },
+                {
+                  'id': 'sub-3',
+                  'slug': '$slug-decor',
+                  'nameAr': 'ديكور وأثاث منزلي',
+                  'nameEn': 'Home Decor & Furniture',
+                  'listingsCount': 10,
+                },
+                {
+                  'id': 'sub-4',
+                  'slug': '$slug-electrical',
+                  'nameAr': 'كهرباء وتأسيس',
+                  'nameEn': 'Electrical & Wiring',
+                  'listingsCount': 10,
+                },
               ],
             },
             'promotions': [
@@ -278,7 +338,8 @@ class _MatrixApiClient implements ApiClient {
                 'badgeEn': 'Deal of the Day',
                 'titleAr': 'خصومات حصرية تصل إلى 30% في قسم $slug',
                 'titleEn': 'Up to 30% Off Exclusive Deals',
-                'subtitleAr': 'أفضل الأسعار من الموردين والوكلاء المعتمدين مع ضمان شامل',
+                'subtitleAr':
+                    'أفضل الأسعار من الموردين والوكلاء المعتمدين مع ضمان شامل',
                 'subtitleEn': 'Verified sellers with full official warranty',
                 'ctaAr': 'تصفح العروض',
                 'ctaEn': 'Browse Deals',
@@ -339,12 +400,37 @@ class _MatrixApiClient implements ApiClient {
               ],
               'sortOptions': [
                 {'value': 'newest', 'labelAr': 'الأحدث', 'labelEn': 'Newest'},
-                {'value': 'price_asc', 'labelAr': 'الأقل سعراً', 'labelEn': 'Lowest Price'},
+                {
+                  'value': 'price_asc',
+                  'labelAr': 'الأقل سعراً',
+                  'labelEn': 'Lowest Price',
+                },
               ],
               'fields': [
-                {'key': 'rooms', 'labelAr': 'عدد الغرف', 'labelEn': 'Rooms', 'type': 'number', 'options': [], 'sortOrder': 1},
-                {'key': 'finishing', 'labelAr': 'التشطيب', 'labelEn': 'Finishing', 'type': 'select', 'options': ['سوبر لوكس', 'نصف تشطيب'], 'sortOrder': 2},
-                {'key': 'furnished', 'labelAr': 'مفروش', 'labelEn': 'Furnished', 'type': 'boolean', 'options': [], 'sortOrder': 3},
+                {
+                  'key': 'rooms',
+                  'labelAr': 'عدد الغرف',
+                  'labelEn': 'Rooms',
+                  'type': 'number',
+                  'options': [],
+                  'sortOrder': 1,
+                },
+                {
+                  'key': 'finishing',
+                  'labelAr': 'التشطيب',
+                  'labelEn': 'Finishing',
+                  'type': 'select',
+                  'options': ['سوبر لوكس', 'نصف تشطيب'],
+                  'sortOrder': 2,
+                },
+                {
+                  'key': 'furnished',
+                  'labelAr': 'مفروش',
+                  'labelEn': 'Furnished',
+                  'type': 'boolean',
+                  'options': [],
+                  'sortOrder': 3,
+                },
               ],
             },
           },
@@ -379,16 +465,37 @@ class _MatrixApiClient implements ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
-      data: {'success': true, 'data': {'items': []}} as T,
+      data: {
+        'success': true,
+        'data': {'items': []},
+      } as T,
     );
   }
 
   @override
-  Future<Response<T>> put<T>(String path, {dynamic data, Map<String, dynamic>? queryParameters, Options? options, CancelToken? cancelToken}) => throw UnimplementedError();
+  Future<Response<T>> put<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) => throw UnimplementedError();
   @override
-  Future<Response<T>> patch<T>(String path, {dynamic data, Map<String, dynamic>? queryParameters, Options? options, CancelToken? cancelToken}) => throw UnimplementedError();
+  Future<Response<T>> patch<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) => throw UnimplementedError();
   @override
-  Future<Response<T>> delete<T>(String path, {dynamic data, Map<String, dynamic>? queryParameters, Options? options, CancelToken? cancelToken}) => throw UnimplementedError();
+  Future<Response<T>> delete<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) => throw UnimplementedError();
 }
 
 const List<(String, Size)> kDeviceViewportMatrix = [
@@ -437,10 +544,7 @@ Widget buildResponsiveTestApp({
             textScaler: TextScaler.linear(textScale),
             viewInsets: viewInsets,
           ),
-          child: Directionality(
-            textDirection: direction,
-            child: appChild!,
-          ),
+          child: Directionality(textDirection: direction, child: appChild!),
         );
       },
       home: child,
@@ -492,98 +596,119 @@ void main() {
     ('Home 1 - Main Hub', () => const MainHubPage()),
     ('Home 2 - Real Estate & Land', () => const RealEstateHomePage()),
     ('Home 3 - Appliances & Decor', () => const AppliancesDecorHomePage()),
-    ('Home 4 - Services & Engineering', () => const ServicesEngineeringHomePage()),
-    ('Home 5 - Construction & Electrical', () => const ConstructionElectricalHomePage()),
+    (
+      'Home 4 - Services & Engineering',
+      () => const ServicesEngineeringHomePage(),
+    ),
+    (
+      'Home 5 - Construction & Electrical',
+      () => const ConstructionElectricalHomePage(),
+    ),
     ('Home 6 - Cars & Maintenance', () => const CarsMaintenanceHomePage()),
-    ('Home 7 - Fashion & Accessories', () => const FashionAccessoriesHomePage()),
+    (
+      'Home 7 - Fashion & Accessories',
+      () => const FashionAccessoriesHomePage(),
+    ),
   ];
 
   group('Phase 5 & 9 — 9-Device Viewport Matrix Audit (320x568 up to 1024x1366)', () {
     for (final (homeName, builder) in homes) {
-      testWidgets('$homeName renders without overflow across all 9 device viewports (Portrait & Landscape)', (tester) async {
-        for (final (_, size) in kDeviceViewportMatrix) {
-          await _pumpOnViewport(tester, size: size, screen: builder());
-        }
-        // Also test Landscape on Phone (800x360) and Tablet (1024x768)
-        await _pumpOnViewport(
-          tester,
-          size: const Size(800, 360),
-          screen: builder(),
-        );
-        await _pumpOnViewport(
-          tester,
-          size: const Size(1024, 768),
-          screen: builder(),
-        );
-      });
+      testWidgets(
+        '$homeName renders without overflow across all 9 device viewports (Portrait & Landscape)',
+        (tester) async {
+          for (final (_, size) in kDeviceViewportMatrix) {
+            await _pumpOnViewport(tester, size: size, screen: builder());
+          }
+          // Also test Landscape on Phone (800x360) and Tablet (1024x768)
+          await _pumpOnViewport(
+            tester,
+            size: const Size(800, 360),
+            screen: builder(),
+          );
+          await _pumpOnViewport(
+            tester,
+            size: const Size(1024, 768),
+            screen: builder(),
+          );
+        },
+      );
     }
   });
 
   group('Phase 7 & 11 — Typography Scaling (1.0x, 1.3x, 1.6x, 2.0x) + Long Content + RTL/LTR Audit', () {
     for (final (homeName, builder) in homes) {
-      testWidgets('$homeName handles 2.0x text scale + long strings on 320x568 Small Phone & 393x873 in RTL and LTR', (tester) async {
-        // 320x568 Small Phone at 2.0x text scale with extra-long Arabic strings (RTL)
-        await _pumpOnViewport(
-          tester,
-          size: const Size(320, 568),
-          screen: builder(),
-          direction: TextDirection.rtl,
-          textScale: 2.0,
-          longStrings: true,
-        );
+      testWidgets(
+        '$homeName handles 2.0x text scale + long strings on 320x568 Small Phone & 393x873 in RTL and LTR',
+        (tester) async {
+          // 320x568 Small Phone at 2.0x text scale with extra-long Arabic strings (RTL)
+          await _pumpOnViewport(
+            tester,
+            size: const Size(320, 568),
+            screen: builder(),
+            direction: TextDirection.rtl,
+            textScale: 2.0,
+            longStrings: true,
+          );
 
-        // 393x873 Modern Android at 1.6x text scale in English (LTR)
-        await _pumpOnViewport(
-          tester,
-          size: const Size(393, 873),
-          screen: builder(),
-          direction: TextDirection.ltr,
-          textScale: 1.6,
-          longStrings: true,
-        );
-      });
+          // 393x873 Modern Android at 1.6x text scale in English (LTR)
+          await _pumpOnViewport(
+            tester,
+            size: const Size(393, 873),
+            screen: builder(),
+            direction: TextDirection.ltr,
+            textScale: 1.6,
+            longStrings: true,
+          );
+        },
+      );
     }
   });
 
   group('Phase 8 & 10 — Shared Screens, Filter Bottom Sheet & Keyboard Insets Audit', () {
-    testWidgets('SearchScreen, ListingDetailScreen, and FavoritesScreen render cleanly across 320x568 (2.0x scale) and 1024x1366 Tablet', (tester) async {
-      for (final screen in [
-        const SearchScreen(),
-        const ListingDetailScreen(listingId: 'l-1'),
-        const FavoritesScreen(),
-      ]) {
+    testWidgets(
+      'SearchScreen, ListingDetailScreen, and FavoritesScreen render cleanly across 320x568 (2.0x scale) and 1024x1366 Tablet',
+      (tester) async {
+        for (final screen in [
+          const SearchScreen(),
+          const ListingDetailScreen(listingId: 'l-1'),
+          const FavoritesScreen(),
+        ]) {
+          await _pumpOnViewport(
+            tester,
+            size: const Size(320, 568),
+            screen: screen,
+            textScale: 2.0,
+            longStrings: true,
+          );
+          await _pumpOnViewport(
+            tester,
+            size: const Size(1024, 1366),
+            screen: screen,
+            direction: TextDirection.ltr,
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'Server-Driven Filter Sheet remains usable with soft keyboard open (viewInsets.bottom = 280) on 320x568',
+      (tester) async {
         await _pumpOnViewport(
           tester,
           size: const Size(320, 568),
-          screen: screen,
-          textScale: 2.0,
-          longStrings: true,
+          screen: const RealEstateHomePage(),
+          viewInsets: const EdgeInsets.only(bottom: 280),
+          scrollTest: false,
         );
-        await _pumpOnViewport(
-          tester,
-          size: const Size(1024, 1366),
-          screen: screen,
-          direction: TextDirection.ltr,
-        );
-      }
-    });
 
-    testWidgets('Server-Driven Filter Sheet remains usable with soft keyboard open (viewInsets.bottom = 280) on 320x568', (tester) async {
-      await _pumpOnViewport(
-        tester,
-        size: const Size(320, 568),
-        screen: const RealEstateHomePage(),
-        viewInsets: const EdgeInsets.only(bottom: 280),
-        scrollTest: false,
-      );
+        final filterIcon = find.byIcon(Icons.filter_alt_rounded);
+        expect(filterIcon, findsOneWidget);
+        await tester.tap(filterIcon);
+        await tester.pumpAndSettle();
 
-      final filterIcon = find.byIcon(Icons.filter_alt_rounded);
-      expect(filterIcon, findsOneWidget);
-      await tester.tap(filterIcon);
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.text('تطبيق الفلاتر'), findsOneWidget);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('تطبيق الفلاتر'), findsOneWidget);
+      },
+    );
   });
 }

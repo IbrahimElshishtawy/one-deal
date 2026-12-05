@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 
@@ -16,10 +16,9 @@ class VerificationStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final color = isVerified
-        ? DealOneTokens.successGreen
-        : DealOneTokens.amber;
-    final label = customLabel ??
+    final color = isVerified ? DealOneTokens.successGreen : DealOneTokens.amber;
+    final label =
+        customLabel ??
         (isVerified
             ? (isArabic ? 'موثق' : 'Verified')
             : (isArabic ? 'غير موثق' : 'Unverified'));

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +10,7 @@ import 'package:market_space/features/locations/domain/entities/location_entity.
 import 'package:market_space/features/locations/domain/models/location_model.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/locations/presentation/widgets/location_picker_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _FakeDeviceLocationProvider implements DeviceLocationProvider {
   bool serviceEnabled = true;
@@ -90,15 +91,18 @@ void main() {
   });
 
   group('LocationService GPS & Permission Handling', () {
-    test('returns current coordinates when GPS and permission are granted', () async {
-      final provider = _FakeDeviceLocationProvider();
-      final service = LocationService(provider: provider);
-      final res = await service.getCurrentLocation();
+    test(
+      'returns current coordinates when GPS and permission are granted',
+      () async {
+        final provider = _FakeDeviceLocationProvider();
+        final service = LocationService(provider: provider);
+        final res = await service.getCurrentLocation();
 
-      expect(res.isSuccess, isTrue);
-      expect(res.latitude, 30.0444);
-      expect(res.longitude, 31.2357);
-    });
+        expect(res.isSuccess, isTrue);
+        expect(res.latitude, 30.0444);
+        expect(res.longitude, 31.2357);
+      },
+    );
 
     test('handles denied permission gracefully without crashing', () async {
       final provider = _FakeDeviceLocationProvider()

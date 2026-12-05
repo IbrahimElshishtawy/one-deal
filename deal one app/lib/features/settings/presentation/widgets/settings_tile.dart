@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -36,8 +36,8 @@ class SettingsTile extends StatelessWidget {
     final iconBg = isDestructive
         ? DealOneTokens.dangerRed.withValues(alpha: isDark ? 0.16 : 0.1)
         : (isDark
-            ? AppColors.darkSurfaceElevated
-            : DealOneTokens.navy.withValues(alpha: 0.08));
+              ? AppColors.darkSurfaceElevated
+              : DealOneTokens.navy.withValues(alpha: 0.08));
 
     return Material(
       color: Colors.transparent,

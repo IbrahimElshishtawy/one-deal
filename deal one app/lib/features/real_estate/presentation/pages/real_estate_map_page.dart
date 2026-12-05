@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -81,18 +81,14 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
     try {
       final conv = await ref
           .read(conversationsRepositoryProvider)
-          .startOrGetConversation(
-            property.id,
-            currentUserId: session.userId,
-          );
+          .startOrGetConversation(property.id, currentUserId: session.userId);
       if (mounted) {
         context.push('/conversations/${conv.id}', extra: conv);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -126,13 +122,14 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
         .where((item) => _coordinatesOf(item) != null)
         .toList();
 
-    final selected = _selectedProperty ??
+    final selected =
+        _selectedProperty ??
         (filteredListings.isNotEmpty ? filteredListings.first : null);
     final initialCenter =
         (selected != null ? _coordinatesOf(selected) : null) ??
-            (mappedItems.isNotEmpty
-                ? _coordinatesOf(mappedItems.first)!
-                : _defaultEgyptCenter);
+        (mappedItems.isNotEmpty
+            ? _coordinatesOf(mappedItems.first)!
+            : _defaultEgyptCenter);
 
     final subtitle = selected != null
         ? selected.localizedLocation(isArabic ? 'ar' : 'en')
@@ -483,12 +480,16 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 260),
                   transitionBuilder: (child, anim) => SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0, 0.25),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                    ),
+                    position:
+                        Tween<Offset>(
+                          begin: const Offset(0, 0.25),
+                          end: Offset.zero,
+                        ).animate(
+                          CurvedAnimation(
+                            parent: anim,
+                            curve: Curves.easeOutCubic,
+                          ),
+                        ),
                     child: FadeTransition(opacity: anim, child: child),
                   ),
                   child: MapPropertyPreviewCard(

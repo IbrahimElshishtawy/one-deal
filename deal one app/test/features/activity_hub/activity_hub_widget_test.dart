@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,59 +111,60 @@ Widget _wrapApp({
 }
 
 void main() {
-  testWidgets('ActivityHubPage switches tabs & renders Arabic RTL + Dark Mode', (
-    tester,
-  ) async {
-    final prefs = InMemoryPreferencesService();
-    final favRepo = _TestFavoritesRepo([
-      FavoriteItem(
-        favoriteId: 'f1',
-        listing: const ListingItem(
-          id: 'l1',
-          title: 'شقة بالتجمع الخامس',
-          description: 'وصف',
-          price: 2500000,
-          categoryId: 'c1',
-          categoryNameAr: 'عقارات',
-          categoryNameEn: 'Real Estate',
-          categorySlug: 'real-estate',
-          areaNameAr: 'التجمع',
-          cityNameAr: 'القاهرة',
-          governorateNameAr: 'القاهرة',
-          sellerName: 'شركة النيل',
+  testWidgets(
+    'ActivityHubPage switches tabs & renders Arabic RTL + Dark Mode',
+    (tester) async {
+      final prefs = InMemoryPreferencesService();
+      final favRepo = _TestFavoritesRepo([
+        FavoriteItem(
+          favoriteId: 'f1',
+          listing: const ListingItem(
+            id: 'l1',
+            title: 'شقة بالتجمع الخامس',
+            description: 'وصف',
+            price: 2500000,
+            categoryId: 'c1',
+            categoryNameAr: 'عقارات',
+            categoryNameEn: 'Real Estate',
+            categorySlug: 'real-estate',
+            areaNameAr: 'التجمع',
+            cityNameAr: 'القاهرة',
+            governorateNameAr: 'القاهرة',
+            sellerName: 'شركة النيل',
+          ),
         ),
-      ),
-    ]);
+      ]);
 
-    await tester.pumpWidget(
-      _wrapApp(
-        prefs: prefs,
-        locale: const Locale('ar'),
-        themeMode: ThemeMode.dark,
-        overrides: [favoritesRepositoryProvider.overrideWithValue(favRepo)],
-        child: const ActivityHubPage(initialTab: ActivityHubTab.cart),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _wrapApp(
+          prefs: prefs,
+          locale: const Locale('ar'),
+          themeMode: ThemeMode.dark,
+          overrides: [favoritesRepositoryProvider.overrideWithValue(favRepo)],
+          child: const ActivityHubPage(initialTab: ActivityHubTab.cart),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('مركز النشاط والتجارة'), findsOneWidget);
-    expect(find.text('سلة التسوق فارغة'), findsOneWidget);
+      expect(find.text('مركز النشاط والتجارة'), findsOneWidget);
+      expect(find.text('سلة التسوق فارغة'), findsOneWidget);
 
-    // Switch to Bookings tab
-    await tester.tap(find.text('الحجوزات'));
-    await tester.pumpAndSettle();
-    expect(find.text('لا توجد حجوزات أو مواعيد بعد'), findsOneWidget);
+      // Switch to Bookings tab
+      await tester.tap(find.text('الحجوزات'));
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد حجوزات أو مواعيد بعد'), findsOneWidget);
 
-    // Switch to RFQ tab
-    await tester.tap(find.text('عروض الأسعار'));
-    await tester.pumpAndSettle();
-    expect(find.text('لا توجد طلبات عروض أسعار بعد'), findsOneWidget);
+      // Switch to RFQ tab
+      await tester.tap(find.text('عروض الأسعار'));
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد طلبات عروض أسعار بعد'), findsOneWidget);
 
-    // Switch to Favorites tab
-    await tester.tap(find.text('المفضلة'));
-    await tester.pumpAndSettle();
-    expect(find.text('شقة بالتجمع الخامس'), findsOneWidget);
-  });
+      // Switch to Favorites tab
+      await tester.tap(find.text('المفضلة'));
+      await tester.pumpAndSettle();
+      expect(find.text('شقة بالتجمع الخامس'), findsOneWidget);
+    },
+  );
 
   testWidgets('CartTabView renders item, increments qty, and confirms remove', (
     tester,
@@ -184,19 +185,21 @@ void main() {
     // Add item via CartNotifier
     final element = tester.element(find.byType(ActivityHubPage));
     final container = ProviderScope.containerOf(element);
-    await container.read(cartProvider.notifier).addItem(
-      CartItemEntity(
-        id: 'c1',
-        listingId: 'l-10',
-        title: 'Bosch Washing Machine',
-        sellerName: 'Cairo Appliances',
-        unitPrice: 12000,
-        quantity: 1,
-        categorySlug: 'home-appliances',
-        sector: MarketplaceSectorCategory.homeAppliances,
-        addedAt: DateTime(2026, 11, 20),
-      ),
-    );
+    await container
+        .read(cartProvider.notifier)
+        .addItem(
+          CartItemEntity(
+            id: 'c1',
+            listingId: 'l-10',
+            title: 'Bosch Washing Machine',
+            sellerName: 'Cairo Appliances',
+            unitPrice: 12000,
+            quantity: 1,
+            categorySlug: 'home-appliances',
+            sector: MarketplaceSectorCategory.homeAppliances,
+            addedAt: DateTime(2026, 11, 20),
+          ),
+        );
     await tester.pumpAndSettle();
 
     expect(find.text('Bosch Washing Machine'), findsOneWidget);

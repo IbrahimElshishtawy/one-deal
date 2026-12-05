@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -57,9 +57,8 @@ class DealOneTokens {
   static Color textSecondaryOf(BuildContext context) =>
       AppColors.isDark(context) ? AppColors.darkTextSecondary : mutedText;
 
-  static Color amberTintOf(BuildContext context) => AppColors.isDark(context)
-      ? const Color(0xFF3A2810)
-      : amberSoftBg;
+  static Color amberTintOf(BuildContext context) =>
+      AppColors.isDark(context) ? const Color(0xFF3A2810) : amberSoftBg;
 
   // Elevation / Shadows
   static List<BoxShadow> cardShadow(BuildContext context) {

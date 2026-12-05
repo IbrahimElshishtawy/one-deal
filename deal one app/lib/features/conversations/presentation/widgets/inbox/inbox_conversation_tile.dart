@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -61,7 +61,8 @@ class InboxConversationTile extends StatelessWidget {
         conversation.listing != null &&
         conversation.listing!.title.isNotEmpty;
 
-    final lastMsg = (conversation.lastMessageText != null &&
+    final lastMsg =
+        (conversation.lastMessageText != null &&
             conversation.lastMessageText!.isNotEmpty)
         ? conversation.lastMessageText!
         : (isArabic ? 'ابدأ المحادثة الآن...' : 'Start the conversation...');
@@ -76,10 +77,7 @@ class InboxConversationTile extends StatelessWidget {
       background: Container(
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: swipeColor,
-          borderRadius: AppRadii.lg,
-        ),
+        decoration: BoxDecoration(color: swipeColor, borderRadius: AppRadii.lg),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
@@ -146,27 +146,24 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                         AppSpacing.xxxl,
                       ),
                       sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final fav = filtered[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.md,
-                              ),
-                              child: _FavoritePropertyCard(
-                                favorite: fav,
-                                isRent: _isRentListing(fav),
-                                isArabic: isArabic,
-                                onTap: () =>
-                                    context.push('/listings/${fav.listing.id}'),
-                                onToggleFavorite: () => ref
-                                    .read(favoritesProvider.notifier)
-                                    .toggleFavorite(fav.listing.id),
-                              ),
-                            );
-                          },
-                          childCount: filtered.length,
-                        ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final fav = filtered[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.md,
+                            ),
+                            child: _FavoritePropertyCard(
+                              favorite: fav,
+                              isRent: _isRentListing(fav),
+                              isArabic: isArabic,
+                              onTap: () =>
+                                  context.push('/listings/${fav.listing.id}'),
+                              onToggleFavorite: () => ref
+                                  .read(favoritesProvider.notifier)
+                                  .toggleFavorite(fav.listing.id),
+                            ),
+                          );
+                        }, childCount: filtered.length),
                       ),
                     ),
                 ],
@@ -310,7 +307,8 @@ class _FavoritePropertyCard extends StatelessWidget {
               // Property Thumbnail
               ClipRRect(
                 borderRadius: AppRadii.md,
-                child: item.primaryImageUrl != null &&
+                child:
+                    item.primaryImageUrl != null &&
                         item.primaryImageUrl!.isNotEmpty
                     ? Image.network(
                         item.primaryImageUrl!,

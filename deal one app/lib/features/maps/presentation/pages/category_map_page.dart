@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -240,9 +240,8 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -369,9 +368,8 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
                             Navigator.of(ctx).pop();
                             ref
                                 .read(
-                                  categoryMapControllerProvider(
-                                    _normalizedSlug,
-                                  ).notifier,
+                                  categoryMapControllerProvider(_normalizedSlug)
+                                      .notifier,
                                 )
                                 .selectPlace(place);
                             if (place.point != null) {
@@ -495,8 +493,9 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      (isDark ? Colors.black : Colors.white)
-                          .withValues(alpha: isDark ? 0.55 : 0.65),
+                      (isDark ? Colors.black : Colors.white).withValues(
+                        alpha: isDark ? 0.55 : 0.65,
+                      ),
                       Colors.transparent,
                     ],
                   ),
@@ -701,7 +700,9 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
                       shape: RoundedRectangleBorder(
                         borderRadius: AppRadii.md,
                         side: BorderSide(
-                          color: DealOneTokens.amberWarm.withValues(alpha: 0.55),
+                          color: DealOneTokens.amberWarm.withValues(
+                            alpha: 0.55,
+                          ),
                         ),
                       ),
                       elevation: 3,
@@ -719,8 +720,9 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
                               Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color: DealOneTokens.amberWarm
-                                      .withValues(alpha: 0.16),
+                                  color: DealOneTokens.amberWarm.withValues(
+                                    alpha: 0.16,
+                                  ),
                                   borderRadius: AppRadii.sm,
                                 ),
                                 child: const Icon(

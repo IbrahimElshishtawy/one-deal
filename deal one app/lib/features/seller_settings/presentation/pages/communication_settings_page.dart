@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -69,7 +69,9 @@ class _CommunicationSettingsPageState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+            content: Text(
+              ErrorPresenter.present(err, isArabic: isArabic).message,
+            ),
             backgroundColor: DealOneTokens.dangerRed,
           ),
         );
@@ -84,9 +86,7 @@ class _CommunicationSettingsPageState
     if (text.isEmpty || _local == null) return;
     if (_local!.quickReplies.length >= 10) return;
     setState(() {
-      _local = _local!.copyWith(
-        quickReplies: [..._local!.quickReplies, text],
-      );
+      _local = _local!.copyWith(quickReplies: [..._local!.quickReplies, text]);
       _replyCtrl.clear();
     });
   }

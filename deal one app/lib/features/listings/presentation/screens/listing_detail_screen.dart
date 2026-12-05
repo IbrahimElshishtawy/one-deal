@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/app/app_localization.dart';
@@ -33,11 +33,14 @@ class ListingDetailScreen extends ConsumerWidget {
 
     return detailAsync.when(
       data: (item) {
-        final localeCode =
-            Directionality.of(context) == TextDirection.rtl ? 'ar' : 'en';
+        final localeCode = Directionality.of(context) == TextDirection.rtl
+            ? 'ar'
+            : 'en';
         // Persist in both hybrid cache and recentlyViewedProvider post-frame
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          ref.read(hybridCacheManagerProvider).recordViewedListing(
+          ref
+              .read(hybridCacheManagerProvider)
+              .recordViewedListing(
                 id: item.id,
                 title: item.title,
                 price: item.price,
@@ -45,7 +48,9 @@ class ListingDetailScreen extends ConsumerWidget {
                 imageUrl: item.primaryImageUrl,
                 categorySlug: item.categorySlug,
               );
-          ref.read(recentlyViewedProvider.notifier).recordView(
+          ref
+              .read(recentlyViewedProvider.notifier)
+              .recordView(
                 item,
                 sectionSlug: item.categorySlug,
                 localeCode: localeCode,
@@ -53,10 +58,7 @@ class ListingDetailScreen extends ConsumerWidget {
         });
         if (MarketplaceSectorCategory.fromCategorySlug(item.categorySlug) ==
             MarketplaceSectorCategory.realEstate) {
-          return RealEstateDetailsPage(
-            listingId: item.id,
-            preloadedItem: item,
-          );
+          return RealEstateDetailsPage(listingId: item.id, preloadedItem: item);
         }
         return _DetailView(item: item);
       },
@@ -132,101 +134,98 @@ class _DetailViewState extends ConsumerState<_DetailView> {
     final k = key.toLowerCase();
     return switch (k) {
       'rooms' => (
-          label: isArabic ? 'الغرف' : 'Rooms',
-          icon: Icons.bed_outlined,
-        ),
+        label: isArabic ? 'الغرف' : 'Rooms',
+        icon: Icons.bed_outlined,
+      ),
       'baths' => (
-          label: isArabic ? 'الحمامات' : 'Bathrooms',
-          icon: Icons.bathtub_outlined,
-        ),
+        label: isArabic ? 'الحمامات' : 'Bathrooms',
+        icon: Icons.bathtub_outlined,
+      ),
       'area_sqm' => (
-          label: isArabic ? 'المساحة (م²)' : 'Area (sqm)',
-          icon: Icons.square_foot_rounded,
-        ),
+        label: isArabic ? 'المساحة (م²)' : 'Area (sqm)',
+        icon: Icons.square_foot_rounded,
+      ),
       'land_area_sqm' => (
-          label: isArabic ? 'مساحة الأرض (م²)' : 'Land Area (sqm)',
-          icon: Icons.landscape_outlined,
-        ),
+        label: isArabic ? 'مساحة الأرض (م²)' : 'Land Area (sqm)',
+        icon: Icons.landscape_outlined,
+      ),
       'floor' => (
-          label: isArabic ? 'الدور' : 'Floor',
-          icon: Icons.stairs_outlined,
-        ),
+        label: isArabic ? 'الدور' : 'Floor',
+        icon: Icons.stairs_outlined,
+      ),
       'finishing' => (
-          label: isArabic ? 'التشطيب' : 'Finishing',
-          icon: Icons.format_paint_outlined,
-        ),
+        label: isArabic ? 'التشطيب' : 'Finishing',
+        icon: Icons.format_paint_outlined,
+      ),
       'furnished' => (
-          label: isArabic ? 'مفروش' : 'Furnished',
-          icon: Icons.chair_outlined,
-        ),
+        label: isArabic ? 'مفروش' : 'Furnished',
+        icon: Icons.chair_outlined,
+      ),
       'rental_period' => (
-          label: isArabic ? 'مدة الإيجار' : 'Rental Period',
-          icon: Icons.calendar_month_outlined,
-        ),
+        label: isArabic ? 'مدة الإيجار' : 'Rental Period',
+        icon: Icons.calendar_month_outlined,
+      ),
       'has_pool' => (
-          label: isArabic ? 'حمام سباحة' : 'Swimming Pool',
-          icon: Icons.pool_rounded,
-        ),
+        label: isArabic ? 'حمام سباحة' : 'Swimming Pool',
+        icon: Icons.pool_rounded,
+      ),
       'unit_type' => (
-          label: isArabic ? 'نوع الوحدة' : 'Unit Type',
-          icon: Icons.business_outlined,
-        ),
+        label: isArabic ? 'نوع الوحدة' : 'Unit Type',
+        icon: Icons.business_outlined,
+      ),
       'land_type' => (
-          label: isArabic ? 'نوع الأرض' : 'Land Type',
-          icon: Icons.terrain_outlined,
-        ),
+        label: isArabic ? 'نوع الأرض' : 'Land Type',
+        icon: Icons.terrain_outlined,
+      ),
       'brand' || 'make' => (
-          label: isArabic ? 'الماركة' : 'Brand',
-          icon: Icons.branding_watermark_outlined,
-        ),
+        label: isArabic ? 'الماركة' : 'Brand',
+        icon: Icons.branding_watermark_outlined,
+      ),
       'model' => (
-          label: isArabic ? 'الموديل' : 'Model',
-          icon: Icons.directions_car_outlined,
-        ),
+        label: isArabic ? 'الموديل' : 'Model',
+        icon: Icons.directions_car_outlined,
+      ),
       'year' => (
-          label: isArabic ? 'سنة الصنع' : 'Year',
-          icon: Icons.date_range_outlined,
-        ),
+        label: isArabic ? 'سنة الصنع' : 'Year',
+        icon: Icons.date_range_outlined,
+      ),
       'mileage' || 'kilometers' => (
-          label: isArabic ? 'الكيلومترات' : 'Mileage',
-          icon: Icons.speed_rounded,
-        ),
+        label: isArabic ? 'الكيلومترات' : 'Mileage',
+        icon: Icons.speed_rounded,
+      ),
       'transmission' => (
-          label: isArabic ? 'ناقل الحركة' : 'Transmission',
-          icon: Icons.settings_outlined,
-        ),
+        label: isArabic ? 'ناقل الحركة' : 'Transmission',
+        icon: Icons.settings_outlined,
+      ),
       'fuel_type' => (
-          label: isArabic ? 'الوقود' : 'Fuel Type',
-          icon: Icons.local_gas_station_outlined,
-        ),
+        label: isArabic ? 'الوقود' : 'Fuel Type',
+        icon: Icons.local_gas_station_outlined,
+      ),
       'condition' => (
-          label: isArabic ? 'الحالة' : 'Condition',
-          icon: Icons.verified_outlined,
-        ),
+        label: isArabic ? 'الحالة' : 'Condition',
+        icon: Icons.verified_outlined,
+      ),
       'warranty' => (
-          label: isArabic ? 'الضمان' : 'Warranty',
-          icon: Icons.shield_outlined,
-        ),
+        label: isArabic ? 'الضمان' : 'Warranty',
+        icon: Icons.shield_outlined,
+      ),
       'size' => (
-          label: isArabic ? 'المقاس' : 'Size',
-          icon: Icons.straighten_rounded,
-        ),
+        label: isArabic ? 'المقاس' : 'Size',
+        icon: Icons.straighten_rounded,
+      ),
       'color' => (
-          label: isArabic ? 'اللون' : 'Color',
-          icon: Icons.palette_outlined,
-        ),
+        label: isArabic ? 'اللون' : 'Color',
+        icon: Icons.palette_outlined,
+      ),
       'material' => (
-          label: isArabic ? 'الخامة' : 'Material',
-          icon: Icons.texture_rounded,
-        ),
+        label: isArabic ? 'الخامة' : 'Material',
+        icon: Icons.texture_rounded,
+      ),
       'service_type' => (
-          label: isArabic ? 'نوع الخدمة' : 'Service Type',
-          icon: Icons.handyman_outlined,
-        ),
-      _ => (
-          label: key.replaceAll('_', ' '),
-          icon: Icons.info_outline_rounded,
-        ),
+        label: isArabic ? 'نوع الخدمة' : 'Service Type',
+        icon: Icons.handyman_outlined,
+      ),
+      _ => (label: key.replaceAll('_', ' '), icon: Icons.info_outline_rounded),
     };
   }
 
@@ -257,11 +256,11 @@ class _DetailViewState extends ConsumerState<_DetailView> {
     final isFav = favoritesNotifier.isFavorited(item.id);
     final categoryLabel = isArabic
         ? (item.categoryNameAr.isNotEmpty
-            ? item.categoryNameAr
-            : item.categoryNameEn)
+              ? item.categoryNameAr
+              : item.categoryNameEn)
         : (item.categoryNameEn.isNotEmpty
-            ? item.categoryNameEn
-            : item.categoryNameAr);
+              ? item.categoryNameEn
+              : item.categoryNameAr);
 
     return Scaffold(
       appBar: AppBar(
@@ -302,13 +301,13 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(
-                            color: AppColors.surfaceSecondaryOf(context),
-                            child: Icon(
-                              Icons.broken_image_outlined,
-                              size: 50,
-                              color: AppColors.textMutedOf(context),
-                            ),
-                          ),
+                                color: AppColors.surfaceSecondaryOf(context),
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 50,
+                                  color: AppColors.textMutedOf(context),
+                                ),
+                              ),
                         );
                       },
                     ),
@@ -414,7 +413,9 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                         child: Text(
                           item.condition.toUpperCase() == 'NEW'
                               ? (isArabic ? 'جديد' : 'New')
-                              : (isArabic ? 'مستعمل / متاح' : 'Used / Available'),
+                              : (isArabic
+                                    ? 'مستعمل / متاح'
+                                    : 'Used / Available'),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -453,7 +454,9 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                       Expanded(
                         child: Text(
                           item.localizedLocation(isArabic ? 'ar' : 'en'),
-                          style: TextStyle(color: AppColors.textMutedOf(context)),
+                          style: TextStyle(
+                            color: AppColors.textMutedOf(context),
+                          ),
                         ),
                       ),
                       Icon(
@@ -484,45 +487,50 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                       spacing: 8,
                       runSpacing: 8,
                       children: item.attributes.entries
-                          .where((e) => e.value != null && e.value.toString().isNotEmpty)
+                          .where(
+                            (e) =>
+                                e.value != null &&
+                                e.value.toString().isNotEmpty,
+                          )
                           .map((entry) {
-                        final meta = _specMeta(entry.key, isArabic);
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceSecondaryOf(context),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: AppColors.borderOf(context),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                meta.icon,
-                                size: 16,
-                                color: DealOneDesignColors.navy,
+                            final meta = _specMeta(entry.key, isArabic);
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
                               ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  '${meta.label}: ${_formatSpecValue(entry.value, isArabic)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceSecondaryOf(context),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppColors.borderOf(context),
                                 ),
                               ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    meta.icon,
+                                    size: 16,
+                                    color: DealOneDesignColors.navy,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      '${meta.label}: ${_formatSpecValue(entry.value, isArabic)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          })
+                          .toList(),
                     ),
                     const Divider(height: 28),
                   ],
@@ -702,10 +710,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
               child: CircularProgressIndicator.adaptive(),
             ),
             error: (err, _) {
-              final presented = ErrorPresenter.present(
-                err,
-                isArabic: isArabic,
-              );
+              final presented = ErrorPresenter.present(err, isArabic: isArabic);
               return Row(
                 children: [
                   Expanded(
@@ -828,10 +833,8 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                 label: l10n.actionRequestQuotation,
                 icon: Icons.request_quote_outlined,
                 isOutlined: true,
-                onPressed: () => RfqCreateSheet.show(
-                  context,
-                  initialMaterials: item.title,
-                ),
+                onPressed: () =>
+                    RfqCreateSheet.show(context, initialMaterials: item.title),
               ),
             ),
           ],
@@ -853,9 +856,8 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                     content: Text(l10n.cartAddedSuccess),
                     action: SnackBarAction(
                       label: l10n.activityTabCart,
-                      onPressed: () => context.go(
-                        RouteNames.activityHubFor(tab: 'cart'),
-                      ),
+                      onPressed: () =>
+                          context.go(RouteNames.activityHubFor(tab: 'cart')),
                     ),
                   ),
                 );
@@ -882,9 +884,8 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                     content: Text(l10n.cartAddedSuccess),
                     action: SnackBarAction(
                       label: l10n.activityTabCart,
-                      onPressed: () => context.go(
-                        RouteNames.activityHubFor(tab: 'cart'),
-                      ),
+                      onPressed: () =>
+                          context.go(RouteNames.activityHubFor(tab: 'cart')),
                     ),
                   ),
                 );
@@ -916,51 +917,51 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                  DropdownButton<String>(
-                    value: selectedReason,
-                    isExpanded: true,
-                    dropdownColor: AppColors.surfaceOf(context),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'scam',
-                        child: Text('احتيال أو إعلان مضلل'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'inappropriate',
-                        child: Text('محتوى غير لائق'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'false_info',
-                        child: Text('معلومات غير صحيحة'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'duplicate',
-                        child: Text('إعلان مكرر'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'prohibited',
-                        child: Text('سلعة محظورة'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'other',
-                        child: Text('أسباب أخرى'),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => selectedReason = val);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: notesController,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      hintText: 'ملاحظات إضافية (اختياري)',
-                      border: OutlineInputBorder(),
+                    DropdownButton<String>(
+                      value: selectedReason,
+                      isExpanded: true,
+                      dropdownColor: AppColors.surfaceOf(context),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'scam',
+                          child: Text('احتيال أو إعلان مضلل'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'inappropriate',
+                          child: Text('محتوى غير لائق'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'false_info',
+                          child: Text('معلومات غير صحيحة'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'duplicate',
+                          child: Text('إعلان مكرر'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'prohibited',
+                          child: Text('سلعة محظورة'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'other',
+                          child: Text('أسباب أخرى'),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() => selectedReason = val);
+                      },
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: notesController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        hintText: 'ملاحظات إضافية (اختياري)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               actions: [
                 TextButton(

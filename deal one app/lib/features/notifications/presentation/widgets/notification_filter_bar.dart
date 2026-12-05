@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -34,7 +34,8 @@ class NotificationFilterBar extends StatelessWidget {
           _NotifChip(
             label: isArabic ? 'العقارات والمعاينات' : 'Properties & Viewings',
             icon: Icons.apartment_rounded,
-            selected: activeFilter ==
+            selected:
+                activeFilter ==
                 NotificationCategoryFilter.propertiesAndViewings,
             onTap: () => onFilterChanged(
               NotificationCategoryFilter.propertiesAndViewings,

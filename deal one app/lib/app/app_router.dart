@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
@@ -264,8 +264,7 @@ class AppRouter {
           path: RouteNames.createListing,
           name: RouteNames.createListingName,
           pageBuilder: (context, state) {
-            final slug =
-                state.uri.queryParameters['category'] ?? 'real-estate';
+            final slug = state.uri.queryParameters['category'] ?? 'real-estate';
             final kind = state.uri.queryParameters['kind'] ?? 'sale';
             final extraMap = state.extra is Map
                 ? Map<String, dynamic>.from(state.extra as Map)
@@ -385,12 +384,13 @@ class AppRouter {
         GoRoute(
           path: RouteNames.activePreviews,
           name: RouteNames.activePreviewsName,
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            style: CinematicTransitionStyle.glide,
-            child: const ActivePreviewsPage(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const ActivePreviewsPage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.previewRoute,
@@ -477,7 +477,8 @@ class AppRouter {
           path: RouteNames.sellerCenter,
           name: RouteNames.sellerCenterName,
           pageBuilder: (context, state) {
-            final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+            final tab =
+                int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
             final filterParam = state.uri.queryParameters['filter'];
             MyAdsStatusFilter? initialAdsFilter;
             if (filterParam != null) {
@@ -502,62 +503,68 @@ class AppRouter {
         GoRoute(
           path: RouteNames.sellerSettings,
           name: 'seller_settings',
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            style: CinematicTransitionStyle.glide,
-            child: const SellerSettingsPage(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const SellerSettingsPage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.sellerSettingsBusinessProfile,
           name: 'seller_settings_business_profile',
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            style: CinematicTransitionStyle.glide,
-            child: const BusinessProfilePage(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const BusinessProfilePage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.sellerSettingsPermissions,
           name: 'seller_settings_permissions',
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            style: CinematicTransitionStyle.glide,
-            child: const SellerPermissionsSettingsPage(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const SellerPermissionsSettingsPage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.sellerSettingsNotifications,
           name: 'seller_settings_notifications',
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            style: CinematicTransitionStyle.glide,
-            child: const NotificationPreferencesPage(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const NotificationPreferencesPage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.sellerSettingsCommunication,
           name: 'seller_settings_communication',
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            style: CinematicTransitionStyle.glide,
-            child: const CommunicationSettingsPage(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const CommunicationSettingsPage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.sellerSettingsSecurity,
           name: 'seller_settings_security',
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            style: CinematicTransitionStyle.glide,
-            child: const SecurityPrivacyPage(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const SecurityPrivacyPage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.businessCenter,

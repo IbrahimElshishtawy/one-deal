@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/app/app_localization.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -47,7 +47,8 @@ class BookingCard extends StatelessWidget {
                 child: SizedBox(
                   width: 68,
                   height: 68,
-                  child: booking.imageUrl != null && booking.imageUrl!.isNotEmpty
+                  child:
+                      booking.imageUrl != null && booking.imageUrl!.isNotEmpty
                       ? SafeNetworkImage(
                           imageUrl: booking.imageUrl!,
                           fit: BoxFit.cover,

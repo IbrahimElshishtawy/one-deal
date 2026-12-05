@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -44,7 +44,9 @@ class _NotificationPreferencesPageState
         setState(() => _local = previous);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+            content: Text(
+              ErrorPresenter.present(err, isArabic: isArabic).message,
+            ),
             backgroundColor: DealOneTokens.dangerRed,
           ),
         );
@@ -89,7 +91,9 @@ class _NotificationPreferencesPageState
                   SwitchListTile(
                     key: const Key('notif_in_app_switch'),
                     title: Text(
-                      isArabic ? 'إشعارات داخل التطبيق' : 'In-App Notifications',
+                      isArabic
+                          ? 'إشعارات داخل التطبيق'
+                          : 'In-App Notifications',
                     ),
                     value: p.inAppEnabled,
                     onChanged: (v) => _update(p.copyWith(inAppEnabled: v)),
@@ -105,7 +109,9 @@ class _NotificationPreferencesPageState
                   SwitchListTile(
                     key: const Key('notif_email_switch'),
                     title: Text(
-                      isArabic ? 'إشعارات البريد الإلكتروني' : 'Email Notifications',
+                      isArabic
+                          ? 'إشعارات البريد الإلكتروني'
+                          : 'Email Notifications',
                     ),
                     value: p.emailEnabled,
                     onChanged: (v) => _update(p.copyWith(emailEnabled: v)),
@@ -118,7 +124,9 @@ class _NotificationPreferencesPageState
                 children: [
                   SwitchListTile(
                     title: Text(
-                      isArabic ? 'قبول الإعلان ونشره' : 'Advertisement Approved',
+                      isArabic
+                          ? 'قبول الإعلان ونشره'
+                          : 'Advertisement Approved',
                     ),
                     value: p.adApproved,
                     onChanged: (v) => _update(p.copyWith(adApproved: v)),
@@ -135,12 +143,13 @@ class _NotificationPreferencesPageState
                       isArabic ? 'طلب تعديلات من الإدارة' : 'Changes Requested',
                     ),
                     value: p.adChangesRequired,
-                    onChanged: (v) =>
-                        _update(p.copyWith(adChangesRequired: v)),
+                    onChanged: (v) => _update(p.copyWith(adChangesRequired: v)),
                   ),
                   SwitchListTile(
                     title: Text(
-                      isArabic ? 'قرب انتهاء الإعلان' : 'Advertisement Expiring',
+                      isArabic
+                          ? 'قرب انتهاء الإعلان'
+                          : 'Advertisement Expiring',
                     ),
                     value: p.adExpiring,
                     onChanged: (v) => _update(p.copyWith(adExpiring: v)),
@@ -170,7 +179,9 @@ class _NotificationPreferencesPageState
                   ),
                   SwitchListTile(
                     title: Text(
-                      isArabic ? 'تحديثات المحادثات المهمة' : 'Conversation Updates',
+                      isArabic
+                          ? 'تحديثات المحادثات المهمة'
+                          : 'Conversation Updates',
                     ),
                     value: p.conversationUpdates,
                     onChanged: (v) =>
@@ -183,7 +194,9 @@ class _NotificationPreferencesPageState
                 title: isArabic ? 'التفاعلات' : 'Engagement',
                 children: [
                   SwitchListTile(
-                    title: Text(isArabic ? 'إضافة جديدة للمفضلة' : 'New Favorite'),
+                    title: Text(
+                      isArabic ? 'إضافة جديدة للمفضلة' : 'New Favorite',
+                    ),
                     value: p.newFavorite,
                     onChanged: (v) => _update(p.copyWith(newFavorite: v)),
                   ),
@@ -205,7 +218,9 @@ class _NotificationPreferencesPageState
                 children: [
                   SwitchListTile(
                     title: Text(
-                      isArabic ? 'تحديثات توثيق البائع' : 'Seller Verification Updates',
+                      isArabic
+                          ? 'تحديثات توثيق البائع'
+                          : 'Seller Verification Updates',
                     ),
                     value: p.verificationUpdates,
                     onChanged: (v) =>
@@ -213,7 +228,9 @@ class _NotificationPreferencesPageState
                   ),
                   SwitchListTile(
                     title: Text(
-                      isArabic ? 'تحديثات صلاحيات الأقسام' : 'Category Permission Updates',
+                      isArabic
+                          ? 'تحديثات صلاحيات الأقسام'
+                          : 'Category Permission Updates',
                     ),
                     value: p.categoryPermissionUpdates,
                     onChanged: (v) =>
@@ -222,7 +239,9 @@ class _NotificationPreferencesPageState
                   SwitchListTile(
                     key: const Key('notif_security_alerts_locked'),
                     title: Text(
-                      isArabic ? 'تنبيهات الأمان المهمة' : 'Critical Security Alerts',
+                      isArabic
+                          ? 'تنبيهات الأمان المهمة'
+                          : 'Critical Security Alerts',
                     ),
                     subtitle: Text(
                       isArabic
@@ -235,7 +254,9 @@ class _NotificationPreferencesPageState
                   ),
                   SwitchListTile(
                     title: Text(
-                      isArabic ? 'إعلانات وتنبيهات النظام' : 'System Announcements',
+                      isArabic
+                          ? 'إعلانات وتنبيهات النظام'
+                          : 'System Announcements',
                     ),
                     value: p.systemAnnouncements,
                     onChanged: (v) =>

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -64,11 +64,7 @@ class DealOneSearchBar extends StatelessWidget {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Icon(
-                        Icons.search_rounded,
-                        color: iconColor,
-                        size: 23,
-                      ),
+                      Icon(Icons.search_rounded, color: iconColor, size: 23),
                       PositionedDirectional(
                         top: 1,
                         start: 1,

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
@@ -25,7 +25,8 @@ class _FakeMediaRepository implements MediaRepository {
       return MediaUploadTarget(
         storageKey: 'uploads/images/2026-12/user-1/img-${e.key}.webp',
         uploadUrl: 'https://example-r2.test/img-${e.key}.webp',
-        publicUrl: 'https://cdn.example.test/uploads/images/2026-12/user-1/img-${e.key}.webp',
+        publicUrl:
+            'https://cdn.example.test/uploads/images/2026-12/user-1/img-${e.key}.webp',
         contentType: e.value,
       );
     }).toList();
@@ -82,11 +83,40 @@ class _FakeCompressionService extends MediaCompressionService {
 
   // Minimal 1x1 transparent WebP bytes
   static final Uint8List _sampleWebp = Uint8List.fromList([
-    0x52, 0x49, 0x46, 0x46, 0x1A, 0x00, 0x00, 0x00,
-    0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4C,
-    0x0D, 0x00, 0x00, 0x00, 0x2F, 0x00, 0x00, 0x00,
-    0x10, 0x07, 0x10, 0x11, 0x11, 0x88, 0x88, 0xFE,
-    0x07, 0x00,
+    0x52,
+    0x49,
+    0x46,
+    0x46,
+    0x1A,
+    0x00,
+    0x00,
+    0x00,
+    0x57,
+    0x45,
+    0x42,
+    0x50,
+    0x56,
+    0x50,
+    0x38,
+    0x4C,
+    0x0D,
+    0x00,
+    0x00,
+    0x00,
+    0x2F,
+    0x00,
+    0x00,
+    0x00,
+    0x10,
+    0x07,
+    0x10,
+    0x11,
+    0x11,
+    0x88,
+    0x88,
+    0xFE,
+    0x07,
+    0x00,
   ]);
 
   @override
@@ -179,10 +209,7 @@ void main() {
     });
 
     test('reorderImages updates order while keeping video at end', () async {
-      await notifier.addImages([
-        XFile('/fake/1.jpg'),
-        XFile('/fake/2.jpg'),
-      ]);
+      await notifier.addImages([XFile('/fake/1.jpg'), XFile('/fake/2.jpg')]);
       await notifier.addVideo(XFile('/fake/v.mp4'));
 
       final firstId = notifier.state.images[0].id;
@@ -213,9 +240,7 @@ void main() {
           ],
           child: const MaterialApp(
             home: Scaffold(
-              body: SingleChildScrollView(
-                child: MediaPickerUploadSection(),
-              ),
+              body: SingleChildScrollView(child: MediaPickerUploadSection()),
             ),
           ),
         ),
@@ -226,8 +251,9 @@ void main() {
       expect(find.text('أضف صوراً وفيديو لإبراز إعلانك'), findsOneWidget);
     });
 
-    testWidgets('displays uploaded image tile with compression badge',
-        (tester) async {
+    testWidgets('displays uploaded image tile with compression badge', (
+      tester,
+    ) async {
       final repo = _FakeMediaRepository();
       final compressor = _FakeCompressionService();
       final notifier = MediaUploadNotifier(
@@ -238,14 +264,10 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            mediaUploadProvider.overrideWith((ref) => notifier),
-          ],
+          overrides: [mediaUploadProvider.overrideWith((ref) => notifier)],
           child: const MaterialApp(
             home: Scaffold(
-              body: SingleChildScrollView(
-                child: MediaPickerUploadSection(),
-              ),
+              body: SingleChildScrollView(child: MediaPickerUploadSection()),
             ),
           ),
         ),

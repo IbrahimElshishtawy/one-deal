@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
 /// Independent soft blue-tinted trust & verification reassurance card.
@@ -34,11 +34,7 @@ class VerificationTrustBannerCard extends StatelessWidget {
               color: WizardTheme.softBlueCircleBg(context),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: WizardTheme.primaryInk(context),
-            ),
+            child: Icon(icon, size: 20, color: WizardTheme.primaryInk(context)),
           ),
           const SizedBox(width: 12),
           Expanded(

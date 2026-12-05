@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -46,11 +46,11 @@ class NotificationPermissionStatusCard extends StatelessWidget {
                 Text(
                   pushEnabled
                       ? (isArabic
-                          ? 'إشعارات الجهاز مفعّلة في حسابك'
-                          : 'Push notifications enabled for your account')
+                            ? 'إشعارات الجهاز مفعّلة في حسابك'
+                            : 'Push notifications enabled for your account')
                       : (isArabic
-                          ? 'إشعارات الجهاز متوقفة مؤقتاً'
-                          : 'Push notifications are paused'),
+                            ? 'إشعارات الجهاز متوقفة مؤقتاً'
+                            : 'Push notifications are paused'),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,

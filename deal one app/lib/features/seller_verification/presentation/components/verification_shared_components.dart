@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -40,7 +40,8 @@ class VerificationAppBar extends StatelessWidget
           size: 20,
           color: DealOneTokens.textPrimaryOf(context),
         ),
-        onPressed: onBack ??
+        onPressed:
+            onBack ??
             () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).maybePop();
@@ -169,8 +170,11 @@ class ContinueButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor ??
-        (AppColors.isDark(context) ? DealOneTokens.amberWarm : DealOneTokens.navy);
+    final bg =
+        backgroundColor ??
+        (AppColors.isDark(context)
+            ? DealOneTokens.amberWarm
+            : DealOneTokens.navy);
     final fg = AppColors.isDark(context) && backgroundColor == null
         ? AppColors.darkOnPrimary
         : Colors.white;
@@ -237,25 +241,25 @@ class VerificationNoticeBanner extends StatelessWidget {
     final isDark = AppColors.isDark(context);
     final (Color accent, Color bg, IconData defaultIcon) = switch (tone) {
       VerificationNoticeTone.success => (
-          AppColors.successOf(context),
-          isDark ? AppColors.darkSuccessTint : AppColors.successTint,
-          Icons.check_circle_outline_rounded,
-        ),
+        AppColors.successOf(context),
+        isDark ? AppColors.darkSuccessTint : AppColors.successTint,
+        Icons.check_circle_outline_rounded,
+      ),
       VerificationNoticeTone.warning => (
-          AppColors.warningOf(context),
-          isDark ? AppColors.darkWarningTint : AppColors.warningTint,
-          Icons.warning_amber_rounded,
-        ),
+        AppColors.warningOf(context),
+        isDark ? AppColors.darkWarningTint : AppColors.warningTint,
+        Icons.warning_amber_rounded,
+      ),
       VerificationNoticeTone.error => (
-          AppColors.errorOf(context),
-          isDark ? AppColors.darkErrorTint : AppColors.errorTint,
-          Icons.error_outline_rounded,
-        ),
+        AppColors.errorOf(context),
+        isDark ? AppColors.darkErrorTint : AppColors.errorTint,
+        Icons.error_outline_rounded,
+      ),
       VerificationNoticeTone.info => (
-          AppColors.infoOf(context),
-          isDark ? AppColors.darkInfoTint : AppColors.infoTint,
-          Icons.info_outline_rounded,
-        ),
+        AppColors.infoOf(context),
+        isDark ? AppColors.darkInfoTint : AppColors.infoTint,
+        Icons.info_outline_rounded,
+      ),
     };
 
     return Container(
@@ -367,19 +371,13 @@ class VerificationLoadingSkeleton extends StatelessWidget {
             Container(
               height: 14,
               width: 160,
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: AppRadii.xs,
-              ),
+              decoration: BoxDecoration(color: fill, borderRadius: AppRadii.xs),
             ),
             const SizedBox(height: 10),
             Container(
               height: 11,
               width: double.infinity,
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: AppRadii.xs,
-              ),
+              decoration: BoxDecoration(color: fill, borderRadius: AppRadii.xs),
             ),
           ],
         ),

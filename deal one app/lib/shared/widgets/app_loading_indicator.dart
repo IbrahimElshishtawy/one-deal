@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -45,7 +45,8 @@ class _DealOneDotLoaderState extends State<DealOneDotLoader>
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = widget.color ??
+    final effectiveColor =
+        widget.color ??
         (AppColors.isDark(context)
             ? DealOneTokens.amberWarm
             : DealOneTokens.navy);
@@ -121,9 +122,8 @@ class AppLoadingIndicator extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text(
               message!,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondaryOf(context),
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textSecondaryOf(context)),
               textAlign: TextAlign.center,
             ),
           ],

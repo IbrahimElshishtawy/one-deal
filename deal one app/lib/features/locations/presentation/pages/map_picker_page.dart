@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -172,10 +172,7 @@ class _MapPickerPageState extends ConsumerState<MapPickerPage> {
     setState(() => _isSearching = true);
     final results = await ref
         .read(geocodingServiceProvider)
-        .searchAddress(
-          query: query,
-          languageCode: _isArabic ? 'ar' : 'en',
-        );
+        .searchAddress(query: query, languageCode: _isArabic ? 'ar' : 'en');
     if (!mounted) return;
     setState(() {
       _isSearching = false;
@@ -374,9 +371,7 @@ class _MapPickerPageState extends ConsumerState<MapPickerPage> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.my_location_rounded),
-                  label: Text(
-                    isAr ? 'استخدم موقعي الحالي' : 'Use My Location',
-                  ),
+                  label: Text(isAr ? 'استخدم موقعي الحالي' : 'Use My Location'),
                 ),
               ],
             ),
@@ -433,7 +428,9 @@ class _MapPickerPageState extends ConsumerState<MapPickerPage> {
                                     style: theme.textTheme.bodyMedium,
                                   )
                                 : Text(
-                                    _resolvedLocation?.displayAddress.isNotEmpty ==
+                                    _resolvedLocation
+                                                ?.displayAddress
+                                                .isNotEmpty ==
                                             true
                                         ? _resolvedLocation!.displayAddress
                                         : '${_selectedPoint.latitude.toStringAsFixed(5)}, ${_selectedPoint.longitude.toStringAsFixed(5)}',

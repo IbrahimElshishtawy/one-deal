@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -183,15 +183,17 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
                 decoration: BoxDecoration(
                   color: DealOneTokens.cardSurfaceOf(context),
                   borderRadius: AppRadii.md,
-                  border: Border.all(color: DealOneTokens.cardBorderOf(context)),
+                  border: Border.all(
+                    color: DealOneTokens.cardBorderOf(context),
+                  ),
                 ),
                 child: TabBar(
                   controller: _tabController,
                   indicatorSize: TabBarIndicatorSize.tab,
                   indicatorColor:
                       Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF93C5FD)
-                          : DealOneTokens.navy,
+                      ? const Color(0xFF93C5FD)
+                      : DealOneTokens.navy,
                   labelColor: Theme.of(context).brightness == Brightness.dark
                       ? Colors.white
                       : DealOneTokens.navy,
@@ -207,7 +209,9 @@ class _SellerManagementPageState extends ConsumerState<SellerManagementPage>
                     Tab(
                       text: widget.mode == 'services'
                           ? (isArabic ? 'الطلبات الواردة' : 'Incoming Requests')
-                          : (isArabic ? 'طلبات الأسعار الواردة' : 'Incoming RFQs'),
+                          : (isArabic
+                                ? 'طلبات الأسعار الواردة'
+                                : 'Incoming RFQs'),
                     ),
                   ],
                 ),
@@ -301,13 +305,19 @@ class _OwnListingsListView extends ConsumerWidget {
               icon: mode == 'services'
                   ? Icons.engineering_outlined
                   : mode == 'products'
-                      ? Icons.inventory_2_outlined
-                      : Icons.list_alt_outlined,
+                  ? Icons.inventory_2_outlined
+                  : Icons.list_alt_outlined,
               title: mode == 'services'
-                  ? (isArabic ? 'لا توجد خدمات منشورة بعد' : 'No published services yet')
+                  ? (isArabic
+                        ? 'لا توجد خدمات منشورة بعد'
+                        : 'No published services yet')
                   : mode == 'products'
-                      ? (isArabic ? 'لا توجد منتجات منشورة بعد' : 'No published products yet')
-                      : (isArabic ? 'لا توجد إعلانات منشورة بعد' : 'No published listings yet'),
+                  ? (isArabic
+                        ? 'لا توجد منتجات منشورة بعد'
+                        : 'No published products yet')
+                  : (isArabic
+                        ? 'لا توجد إعلانات منشورة بعد'
+                        : 'No published listings yet'),
               description: isArabic
                   ? 'اضغط على زر الإضافة بالأعلى لإنشاء عنصر جديد وإرساله للمراجعة والنشر.'
                   : 'Tap the add button above to create a new item for review and publication.',
@@ -323,8 +333,8 @@ class _OwnListingsListView extends ConsumerWidget {
                   onToggleHide: () {
                     final nextStatus =
                         item.publicationStatus.toLowerCase() == 'hidden'
-                            ? 'published'
-                            : 'hidden';
+                        ? 'published'
+                        : 'hidden';
                     notifier.updatePublicationStatus(item.id, nextStatus);
                   },
                   onChangeAvailability: (avail) =>
@@ -417,10 +427,11 @@ class _AxisFilterChip extends StatelessWidget {
     return PopupMenuButton<String>(
       onSelected: (value) => onSelected(value == '__all__' ? null : value),
       itemBuilder: (context) => [
-        const PopupMenuItem<String>(value: '__all__', child: Text('All / الكل')),
-        ...options.map(
-          (o) => PopupMenuItem<String>(value: o, child: Text(o)),
+        const PopupMenuItem<String>(
+          value: '__all__',
+          child: Text('All / الكل'),
         ),
+        ...options.map((o) => PopupMenuItem<String>(value: o, child: Text(o))),
       ],
       child: Chip(
         label: Text(label, style: const TextStyle(fontSize: 12)),
@@ -540,13 +551,25 @@ class _SellerListingCard extends StatelessWidget {
                     enabled: !isMutating,
                     onSelected: onChangeAvailability,
                     itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'available', child: Text('Available / متاح')),
-                      PopupMenuItem(value: 'reserved', child: Text('Reserved / محجوز')),
+                      PopupMenuItem(
+                        value: 'available',
+                        child: Text('Available / متاح'),
+                      ),
+                      PopupMenuItem(
+                        value: 'reserved',
+                        child: Text('Reserved / محجوز'),
+                      ),
                       PopupMenuItem(value: 'sold', child: Text('Sold / مباع')),
-                      PopupMenuItem(value: 'rented', child: Text('Rented / مؤجر')),
+                      PopupMenuItem(
+                        value: 'rented',
+                        child: Text('Rented / مؤجر'),
+                      ),
                     ],
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -701,7 +724,10 @@ class _IncomingBookingCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   booking.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
                 ),
               ),
               Text(
@@ -789,10 +815,8 @@ class _IncomingSupplierRfqsTab extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 140),
             itemCount: rfqs.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _SupplierRfqCard(
-              rfq: rfqs[index],
-              isArabic: isArabic,
-            ),
+            itemBuilder: (context, index) =>
+                _SupplierRfqCard(rfq: rfqs[index], isArabic: isArabic),
           ),
         );
       },
@@ -823,7 +847,10 @@ class _SupplierRfqCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   rfq.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
                 ),
               ),
               Text(
@@ -836,10 +863,7 @@ class _SupplierRfqCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            rfq.materialsSummary,
-            style: const TextStyle(fontSize: 13),
-          ),
+          Text(rfq.materialsSummary, style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 4),
           Text(
             '${isArabic ? 'الكمية:' : 'Qty:'} ${rfq.quantitySummary} • ${rfq.deliveryLocation}',

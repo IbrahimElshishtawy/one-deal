@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -33,8 +33,8 @@ class ProfileUserCard extends StatelessWidget {
       decoration: DealOneTokens.cardDecoration(context),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final stackButton = constraints.maxWidth < 300 ||
-              context.effectiveTextScale >= 1.5;
+          final stackButton =
+              constraints.maxWidth < 300 || context.effectiveTextScale >= 1.5;
 
           final identityRow = Row(
             children: [

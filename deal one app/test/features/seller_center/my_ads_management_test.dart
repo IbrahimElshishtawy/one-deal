@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/theme/app_theme_data.dart';
@@ -66,12 +66,12 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     Map<String, List<SellerListingItemEntity>>? byStatus,
     Map<String, int>? totalsByStatus,
     this.totalPagesForAll = 1,
-  })  : byStatus = byStatus ?? {},
-        totalsByStatus = totalsByStatus ?? {};
+  }) : byStatus = byStatus ?? {},
+       totalsByStatus = totalsByStatus ?? {};
 
   @override
   Future<({List<SellerListingItemEntity> items, int total, int totalPages})>
-      getSellerListings({
+  getSellerListings({
     String? status,
     String? availability,
     String? search,
@@ -206,8 +206,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }
 
   @override
-  Future<SellerDashboardEntity> getDashboard() =>
-      throw UnimplementedError();
+  Future<SellerDashboardEntity> getDashboard() => throw UnimplementedError();
 
   @override
   Future<SellerInteractionsResultEntity> getInteractions({
@@ -215,8 +214,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     String? type,
     int page = 1,
     int limit = 20,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<List<SellerInboxConversationEntity>> getSellerConversations({
@@ -225,8 +223,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     bool unreadOnly = false,
     int page = 1,
     int limit = 20,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<List<SellerDealEntity>> getDeals({
@@ -234,8 +231,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     String? search,
     int page = 1,
     int limit = 20,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<SellerDealEntity> createDeal({
@@ -245,8 +241,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     double? agreedPrice,
     SellerDealStatus status = SellerDealStatus.newInquiry,
     String? notes,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<SellerDealEntity> updateDeal(
@@ -254,8 +249,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     SellerDealStatus? status,
     double? agreedPrice,
     String? notes,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<void> deleteDeal(String dealId) => throw UnimplementedError();
@@ -267,45 +261,47 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
 
 void main() {
   group('MyAdLifecycleRules (3-Axis State Machine Alignment)', () {
-    test('Draft exposes edit, submitForReview, duplicateAsDraft, delete only',
-        () {
-      final ad = _makeAd(
-        id: 'd1',
-        moderationStatus: 'draft',
-        publicationStatus: 'unpublished',
-      );
-      final actions = MyAdLifecycleRules.availableActionsFor(ad);
-      expect(
-        actions,
-        containsAll([
-          MyAdAction.edit,
-          MyAdAction.submitForReview,
-          MyAdAction.duplicateAsDraft,
-          MyAdAction.delete,
-        ]),
-      );
-      expect(actions, isNot(contains(MyAdAction.resume)));
-      expect(actions, isNot(contains(MyAdAction.pause)));
-      expect(actions, isNot(contains(MyAdAction.renew)));
-    });
-
-    test('Pending Review does not expose direct publish or unsupported cancel',
-        () {
-      final ad = _makeAd(
-        id: 'p1',
-        moderationStatus: 'pending',
-        publicationStatus: 'unpublished',
-      );
-      final actions = MyAdLifecycleRules.availableActionsFor(ad);
-      expect(actions, contains(MyAdAction.viewPerformance));
-      expect(actions, contains(MyAdAction.duplicateAsDraft));
-      expect(actions, isNot(contains(MyAdAction.resume)));
-      expect(actions, isNot(contains(MyAdAction.submitForReview)));
-    });
+    test(
+      'Draft exposes edit, submitForReview, duplicateAsDraft, delete only',
+      () {
+        final ad = _makeAd(
+          id: 'd1',
+          moderationStatus: 'draft',
+          publicationStatus: 'unpublished',
+        );
+        final actions = MyAdLifecycleRules.availableActionsFor(ad);
+        expect(
+          actions,
+          containsAll([
+            MyAdAction.edit,
+            MyAdAction.submitForReview,
+            MyAdAction.duplicateAsDraft,
+            MyAdAction.delete,
+          ]),
+        );
+        expect(actions, isNot(contains(MyAdAction.resume)));
+        expect(actions, isNot(contains(MyAdAction.pause)));
+        expect(actions, isNot(contains(MyAdAction.renew)));
+      },
+    );
 
     test(
-        'Rejected / Changes Required cannot be published directly without resubmitting',
-        () {
+      'Pending Review does not expose direct publish or unsupported cancel',
+      () {
+        final ad = _makeAd(
+          id: 'p1',
+          moderationStatus: 'pending',
+          publicationStatus: 'unpublished',
+        );
+        final actions = MyAdLifecycleRules.availableActionsFor(ad);
+        expect(actions, contains(MyAdAction.viewPerformance));
+        expect(actions, contains(MyAdAction.duplicateAsDraft));
+        expect(actions, isNot(contains(MyAdAction.resume)));
+        expect(actions, isNot(contains(MyAdAction.submitForReview)));
+      },
+    );
+
+    test('Rejected / Changes Required cannot be published directly without resubmitting', () {
       final rejected = _makeAd(
         id: 'r1',
         moderationStatus: 'rejected',
@@ -371,14 +367,22 @@ void main() {
         createdAt: DateTime(2026, 5, 1),
       );
 
-      final newest = MyAdLifecycleRules.sortListings([a, b], MyAdsSortOption.newest);
+      final newest = MyAdLifecycleRules.sortListings([
+        a,
+        b,
+      ], MyAdsSortOption.newest);
       expect(newest.first.id, 'uuid-bbb-222');
 
-      final oldest = MyAdLifecycleRules.sortListings([a, b], MyAdsSortOption.oldest);
+      final oldest = MyAdLifecycleRules.sortListings([
+        a,
+        b,
+      ], MyAdsSortOption.oldest);
       expect(oldest.first.id, 'uuid-aaa-111');
 
-      final mostViewed =
-          MyAdLifecycleRules.sortListings([a, b], MyAdsSortOption.mostViewed);
+      final mostViewed = MyAdLifecycleRules.sortListings([
+        a,
+        b,
+      ], MyAdsSortOption.mostViewed);
       expect(mostViewed.first.id, 'uuid-bbb-222');
 
       final byId = MyAdLifecycleRules.filterByQuery([a, b], 'uuid-aaa');
@@ -388,70 +392,78 @@ void main() {
   });
 
   group('MyAdsController (State, Pagination, Counts, Bulk Actions)', () {
-    test('Loads initial page, counts, paginates without duplicates, and refreshes',
-        () async {
-      final ad1 = _makeAd(id: 'ad-1', title: 'إعلان أول');
-      final repo = _FakeSellerCenterRepository(
-        byStatus: {'all': [ad1]},
-        totalsByStatus: {
-          'all': 2,
-          'published': 1,
-          'pending': 0,
-          'draft': 1,
-          'rejected': 0,
-          'archived': 0,
-          'expired': 0,
-        },
-        totalPagesForAll: 2,
-      );
+    test(
+      'Loads initial page, counts, paginates without duplicates, and refreshes',
+      () async {
+        final ad1 = _makeAd(id: 'ad-1', title: 'إعلان أول');
+        final repo = _FakeSellerCenterRepository(
+          byStatus: {
+            'all': [ad1],
+          },
+          totalsByStatus: {
+            'all': 2,
+            'published': 1,
+            'pending': 0,
+            'draft': 1,
+            'rejected': 0,
+            'archived': 0,
+            'expired': 0,
+          },
+          totalPagesForAll: 2,
+        );
 
-      final controller = MyAdsController(repository: repo, autoLoad: false);
-      await controller.refreshAll();
+        final controller = MyAdsController(repository: repo, autoLoad: false);
+        await controller.refreshAll();
 
-      expect(controller.state.items.length, 1);
-      expect(controller.state.counts.all, 2);
-      expect(controller.state.counts.published, 1);
-      expect(controller.state.counts.draft, 1);
-      expect(controller.state.hasMore, isTrue);
+        expect(controller.state.items.length, 1);
+        expect(controller.state.counts.all, 2);
+        expect(controller.state.counts.published, 1);
+        expect(controller.state.counts.draft, 1);
+        expect(controller.state.hasMore, isTrue);
 
-      await controller.loadMore();
-      expect(controller.state.items.length, 2);
-      expect(controller.state.items.last.id, 'page-2-ad');
-      expect(controller.state.hasMore, isFalse);
+        await controller.loadMore();
+        expect(controller.state.items.length, 2);
+        expect(controller.state.items.last.id, 'page-2-ad');
+        expect(controller.state.hasMore, isFalse);
 
-      controller.dispose();
-    });
+        controller.dispose();
+      },
+    );
 
-    test('Bulk delete drafts ONLY deletes drafts and skips published ads',
-        () async {
-      final draft = _makeAd(
-        id: 'draft-1',
-        moderationStatus: 'draft',
-        publicationStatus: 'unpublished',
-      );
-      final published = _makeAd(
-        id: 'pub-1',
-        moderationStatus: 'approved',
-        publicationStatus: 'published',
-      );
-      final repo = _FakeSellerCenterRepository(
-        byStatus: {'all': [draft, published]},
-      );
-      final controller = MyAdsController(repository: repo, autoLoad: false);
-      await controller.loadInitial();
+    test(
+      'Bulk delete drafts ONLY deletes drafts and skips published ads',
+      () async {
+        final draft = _makeAd(
+          id: 'draft-1',
+          moderationStatus: 'draft',
+          publicationStatus: 'unpublished',
+        );
+        final published = _makeAd(
+          id: 'pub-1',
+          moderationStatus: 'approved',
+          publicationStatus: 'published',
+        );
+        final repo = _FakeSellerCenterRepository(
+          byStatus: {
+            'all': [draft, published],
+          },
+        );
+        final controller = MyAdsController(repository: repo, autoLoad: false);
+        await controller.loadInitial();
 
-      controller.toggleSelectionMode();
-      controller.toggleSelected('draft-1');
-      controller.toggleSelected('pub-1');
+        controller.toggleSelectionMode();
+        controller.toggleSelected('draft-1');
+        controller.toggleSelected('pub-1');
 
-      final result = await controller.bulkDeleteSelectedDrafts();
-      expect(result.succeeded, 1);
-      expect(result.failed, 0);
-      expect(repo.calls, contains('bulk:delete_drafts:draft-1'));
-      expect(repo.calls.any((c) => c.contains('pub-1')), isFalse);
+        final result = await controller.bulkDeleteSelectedDrafts();
+        expect(result.succeeded, 1);
+        expect(result.failed, 0);
+        expect(repo.calls, contains('bulk:delete_drafts:draft-1'));
+        expect(repo.calls.any((c) => c.contains('pub-1')), isFalse);
 
-      controller.dispose();
-    });
+        controller.dispose();
+      },
+    );
 
     test('Handles network error gracefully without mutating items', () async {
       final repo = _FakeSellerCenterRepository()..shouldThrowOnFetch = true;
@@ -467,121 +479,123 @@ void main() {
 
   group('My Ads Widgets (RTL, Dark/Light, Rejection & Performance Sheets)', () {
     testWidgets(
-        'SellerAdsTab renders header, stats, filters, and cards in RTL Dark Mode',
-        (tester) async {
-      final ad = _makeAd(
-        id: 'ad-rtl-1',
-        title: 'شقة فاخرة بمدينة نصر',
-        viewsCount: 240,
-        favoritesCount: 18,
-        inquiriesCount: 7,
-      );
-      final repo = _FakeSellerCenterRepository(
-        byStatus: {'all': [ad]},
-        totalsByStatus: {
-          'all': 1,
-          'published': 1,
-          'pending': 0,
-          'draft': 0,
-          'rejected': 0,
-          'archived': 0,
-          'expired': 0,
-        },
-      );
+      'SellerAdsTab renders header, stats, filters, and cards in RTL Dark Mode',
+      (tester) async {
+        final ad = _makeAd(
+          id: 'ad-rtl-1',
+          title: 'شقة فاخرة بمدينة نصر',
+          viewsCount: 240,
+          favoritesCount: 18,
+          inquiriesCount: 7,
+        );
+        final repo = _FakeSellerCenterRepository(
+          byStatus: {
+            'all': [ad],
+          },
+          totalsByStatus: {
+            'all': 1,
+            'published': 1,
+            'pending': 0,
+            'draft': 0,
+            'rejected': 0,
+            'archived': 0,
+            'expired': 0,
+          },
+        );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sellerCenterRepositoryProvider.overrideWithValue(repo),
-          ],
-          child: MaterialApp(
-            theme: AppThemeData.lightTheme,
-            darkTheme: AppThemeData.darkTheme,
-            themeMode: ThemeMode.dark,
-            home: const Directionality(
-              textDirection: TextDirection.rtl,
-              child: Scaffold(body: SellerAdsTab()),
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [sellerCenterRepositoryProvider.overrideWithValue(repo)],
+            child: MaterialApp(
+              theme: AppThemeData.lightTheme,
+              darkTheme: AppThemeData.darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const Directionality(
+                textDirection: TextDirection.rtl,
+                child: Scaffold(body: SellerAdsTab()),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('إعلاناتي'), findsOneWidget);
-      expect(find.text('شقة فاخرة بمدينة نصر'), findsOneWidget);
-      expect(find.text('240'), findsOneWidget);
-      expect(find.byKey(const Key('my_ad_menu_ad-rtl-1')), findsOneWidget);
-    });
+        expect(find.text('إعلاناتي'), findsOneWidget);
+        expect(find.text('شقة فاخرة بمدينة نصر'), findsOneWidget);
+        expect(find.text('240'), findsOneWidget);
+        expect(find.byKey(const Key('my_ad_menu_ad-rtl-1')), findsOneWidget);
+      },
+    );
 
     testWidgets(
-        'AdRejectionSheet displays real reason & notes and does not invent text when omitted',
-        (tester) async {
-      final adWithoutReason = _makeAd(
-        id: 'rej-empty',
-        moderationStatus: 'rejected',
-        publicationStatus: 'unpublished',
-      );
-      final repo = _FakeSellerCenterRepository();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sellerCenterRepositoryProvider.overrideWithValue(repo),
-          ],
-          child: MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Scaffold(
-                body: AdRejectionSheet(
-                  ad: adWithoutReason,
-                  onEditAndResubmit: () {},
+      'AdRejectionSheet displays real reason & notes and does not invent text when omitted',
+      (tester) async {
+        final adWithoutReason = _makeAd(
+          id: 'rej-empty',
+          moderationStatus: 'rejected',
+          publicationStatus: 'unpublished',
+        );
+        final repo = _FakeSellerCenterRepository();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [sellerCenterRepositoryProvider.overrideWithValue(repo)],
+            child: MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Scaffold(
+                  body: AdRejectionSheet(
+                    ad: adWithoutReason,
+                    onEditAndResubmit: () {},
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('لم يرفق الخادم نص سبب الرفض'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('rejection_edit_resubmit_button')),
-        findsOneWidget,
-      );
-    });
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('لم يرفق الخادم نص سبب الرفض'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('rejection_edit_resubmit_button')),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets(
-        'AdPerformanceSheet renders real 7d/30d metrics and daily chart from API',
-        (tester) async {
-      final ad = _makeAd(
-        id: 'perf-1',
-        viewsCount: 512,
-        favoritesCount: 34,
-        inquiriesCount: 9,
-        contactRevealsCount: 6,
-      );
-      final repo = _FakeSellerCenterRepository();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sellerCenterRepositoryProvider.overrideWithValue(repo),
-          ],
-          child: MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Scaffold(body: AdPerformanceSheet(ad: ad)),
+      'AdPerformanceSheet renders real 7d/30d metrics and daily chart from API',
+      (tester) async {
+        final ad = _makeAd(
+          id: 'perf-1',
+          viewsCount: 512,
+          favoritesCount: 34,
+          inquiriesCount: 9,
+          contactRevealsCount: 6,
+        );
+        final repo = _FakeSellerCenterRepository();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [sellerCenterRepositoryProvider.overrideWithValue(repo)],
+            child: MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Scaffold(body: AdPerformanceSheet(ad: ad)),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('512'), findsOneWidget);
-      expect(find.text('84'), findsOneWidget);
-      expect(find.text('290'), findsOneWidget);
-      expect(find.text('320'), findsOneWidget);
-      expect(find.byKey(const Key('ad_performance_daily_chart')), findsOneWidget);
-    });
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('512'), findsOneWidget);
+        expect(find.text('84'), findsOneWidget);
+        expect(find.text('290'), findsOneWidget);
+        expect(find.text('320'), findsOneWidget);
+        expect(
+          find.byKey(const Key('ad_performance_daily_chart')),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('MyAdCard renders correctly in Light Mode LTR', (tester) async {
       final ad = _makeAd(id: 'ltr-1', title: 'Modern Villa in New Cairo');

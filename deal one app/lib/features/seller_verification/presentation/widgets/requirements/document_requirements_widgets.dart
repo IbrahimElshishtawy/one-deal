@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -155,8 +155,8 @@ class DocumentRequirementCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: isUploaded
                   ? (AppColors.isDark(context)
-                      ? AppColors.darkSuccessTint
-                      : AppColors.successTint)
+                        ? AppColors.darkSuccessTint
+                        : AppColors.successTint)
                   : DealOneTokens.softTileBgOf(context),
               borderRadius: AppRadii.md,
             ),

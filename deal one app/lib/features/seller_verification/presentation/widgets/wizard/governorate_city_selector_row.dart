@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/locations/domain/entities/location_entity.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
@@ -39,8 +39,9 @@ class GovernorateCitySelectorRow extends StatelessWidget {
         .where((g) => g.id == selectedGovernorateId)
         .firstOrNull;
     final cities = selectedGov?.cities ?? const <CityEntity>[];
-    final selectedCity =
-        cities.where((c) => c.id == selectedCityId).firstOrNull;
+    final selectedCity = cities
+        .where((c) => c.id == selectedCityId)
+        .firstOrNull;
 
     final combinedError = governorateError ?? cityError;
 
@@ -254,8 +255,9 @@ class GovernorateCitySelectorRow extends StatelessWidget {
                             labelOf(item),
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight:
-                                  active ? FontWeight.w800 : FontWeight.w500,
+                              fontWeight: active
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
                               color: active
                                   ? WizardTheme.primaryNavy(sheetCtx)
                                   : WizardTheme.primaryInk(sheetCtx),
@@ -336,7 +338,7 @@ class _SelectorBox extends StatelessWidget {
                     color: hasValue
                         ? WizardTheme.primaryInk(context)
                         : WizardTheme.hintInk(context)
-                            .withValues(alpha: disabled ? 0.65 : 1.0),
+                              .withValues(alpha: disabled ? 0.65 : 1.0),
                   ),
                 ),
               ),

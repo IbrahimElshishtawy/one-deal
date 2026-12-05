@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -49,10 +49,9 @@ class _SupportRequestDetailsPageState
     setState(() => _sendingReply = true);
 
     try {
-      await ref.read(userSettingsRepositoryProvider).replyToSupportTicket(
-            ticketId: widget.ticketId,
-            message: text,
-          );
+      await ref
+          .read(userSettingsRepositoryProvider)
+          .replyToSupportTicket(ticketId: widget.ticketId, message: text);
       _replyController.clear();
       ref.invalidate(supportTicketDetailProvider(widget.ticketId));
       ref.invalidate(supportTicketsProvider);
@@ -61,7 +60,9 @@ class _SupportRequestDetailsPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -120,7 +121,9 @@ class _SupportRequestDetailsPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -191,8 +194,9 @@ class _SupportRequestDetailsPageState
                                 // Summary card
                                 Container(
                                   padding: const EdgeInsets.all(AppSpacing.lg),
-                                  decoration:
-                                      DealOneTokens.cardDecoration(context),
+                                  decoration: DealOneTokens.cardDecoration(
+                                    context,
+                                  ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -210,14 +214,14 @@ class _SupportRequestDetailsPageState
                                                 );
                                                 ScaffoldMessenger.of(context)
                                                     .showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(
-                                                      isArabic
-                                                          ? 'تم نسخ الرقم المرجعي'
-                                                          : 'Reference number copied',
-                                                    ),
-                                                  ),
-                                                );
+                                                      SnackBar(
+                                                        content: Text(
+                                                          isArabic
+                                                              ? 'تم نسخ الرقم المرجعي'
+                                                              : 'Reference number copied',
+                                                        ),
+                                                      ),
+                                                    );
                                               },
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
@@ -229,10 +233,10 @@ class _SupportRequestDetailsPageState
                                                         fontSize: 12.5,
                                                         fontWeight:
                                                             FontWeight.w800,
-                                                        color: DealOneTokens
-                                                            .primaryAccentOf(
-                                                          context,
-                                                        ),
+                                                        color:
+                                                            DealOneTokens.primaryAccentOf(
+                                                              context,
+                                                            ),
                                                       ),
                                                     ),
                                                   ),
@@ -240,10 +244,10 @@ class _SupportRequestDetailsPageState
                                                   Icon(
                                                     Icons.copy_rounded,
                                                     size: 14,
-                                                    color: DealOneTokens
-                                                        .textSecondaryOf(
-                                                      context,
-                                                    ),
+                                                    color:
+                                                        DealOneTokens.textSecondaryOf(
+                                                          context,
+                                                        ),
                                                   ),
                                                 ],
                                               ),
@@ -288,7 +292,8 @@ class _SupportRequestDetailsPageState
                                           ),
                                         ),
                                       ),
-                                      if (ticket.relatedListingTitle != null) ...[
+                                      if (ticket.relatedListingTitle !=
+                                          null) ...[
                                         const SizedBox(height: AppSpacing.md),
                                         _InfoBlock(
                                           label: isArabic
@@ -298,7 +303,8 @@ class _SupportRequestDetailsPageState
                                         ),
                                       ],
                                       if (ticket.stepsToReproduce != null &&
-                                          ticket.stepsToReproduce!
+                                          ticket
+                                              .stepsToReproduce!
                                               .isNotEmpty) ...[
                                         const SizedBox(height: AppSpacing.md),
                                         _InfoBlock(
@@ -309,7 +315,8 @@ class _SupportRequestDetailsPageState
                                         ),
                                       ],
                                       if (ticket.expectedBehavior != null &&
-                                          ticket.expectedBehavior!
+                                          ticket
+                                              .expectedBehavior!
                                               .isNotEmpty) ...[
                                         const SizedBox(height: AppSpacing.sm),
                                         _InfoBlock(
@@ -320,7 +327,8 @@ class _SupportRequestDetailsPageState
                                         ),
                                       ],
                                       if (ticket.actualBehavior != null &&
-                                          ticket.actualBehavior!
+                                          ticket
+                                              .actualBehavior!
                                               .isNotEmpty) ...[
                                         const SizedBox(height: AppSpacing.sm),
                                         _InfoBlock(
@@ -339,7 +347,9 @@ class _SupportRequestDetailsPageState
                                               : 'Diagnostic Metadata',
                                           value: ticket.deviceInfo!.entries
                                               .where((e) => e.value != null)
-                                              .map((e) => '${e.key}: ${e.value}')
+                                              .map(
+                                                (e) => '${e.key}: ${e.value}',
+                                              )
                                               .join(' • '),
                                         ),
                                       ],
@@ -382,10 +392,12 @@ class _SupportRequestDetailsPageState
                                 if (ticket.statusHistory.isNotEmpty) ...[
                                   const SizedBox(height: AppSpacing.lg),
                                   Container(
-                                    padding:
-                                        const EdgeInsets.all(AppSpacing.lg),
-                                    decoration:
-                                        DealOneTokens.cardDecoration(context),
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.lg,
+                                    ),
+                                    decoration: DealOneTokens.cardDecoration(
+                                      context,
+                                    ),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -403,12 +415,15 @@ class _SupportRequestDetailsPageState
                                           ),
                                         ),
                                         const SizedBox(height: AppSpacing.md),
-                                        for (var i = 0;
-                                            i < ticket.statusHistory.length;
-                                            i++)
+                                        for (
+                                          var i = 0;
+                                          i < ticket.statusHistory.length;
+                                          i++
+                                        )
                                           SupportTimelineItem(
                                             item: ticket.statusHistory[i],
-                                            isLast: i ==
+                                            isLast:
+                                                i ==
                                                 ticket.statusHistory.length - 1,
                                           ),
                                       ],
@@ -420,8 +435,9 @@ class _SupportRequestDetailsPageState
                                 const SizedBox(height: AppSpacing.lg),
                                 Container(
                                   padding: const EdgeInsets.all(AppSpacing.lg),
-                                  decoration:
-                                      DealOneTokens.cardDecoration(context),
+                                  decoration: DealOneTokens.cardDecoration(
+                                    context,
+                                  ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -448,8 +464,8 @@ class _SupportRequestDetailsPageState
                                             fontSize: 13,
                                             color:
                                                 DealOneTokens.textSecondaryOf(
-                                              context,
-                                            ),
+                                                  context,
+                                                ),
                                           ),
                                         )
                                       else
@@ -476,15 +492,15 @@ class _SupportRequestDetailsPageState
                                                   filled: true,
                                                   fillColor:
                                                       DealOneTokens.inputFillOf(
-                                                    context,
-                                                  ),
+                                                        context,
+                                                      ),
                                                   border: OutlineInputBorder(
                                                     borderRadius: AppRadii.md,
                                                     borderSide: BorderSide(
-                                                      color: DealOneTokens
-                                                          .cardBorderOf(
-                                                        context,
-                                                      ),
+                                                      color:
+                                                          DealOneTokens.cardBorderOf(
+                                                            context,
+                                                          ),
                                                     ),
                                                   ),
                                                 ),
@@ -506,9 +522,9 @@ class _SupportRequestDetailsPageState
                                                       height: 18,
                                                       child:
                                                           CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                        color: Colors.white,
-                                                      ),
+                                                            strokeWidth: 2,
+                                                            color: Colors.white,
+                                                          ),
                                                     )
                                                   : const Icon(
                                                       Icons.send_rounded,
@@ -521,14 +537,15 @@ class _SupportRequestDetailsPageState
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor:
                                                 DealOneTokens.textSecondaryOf(
-                                              context,
-                                            ),
+                                                  context,
+                                                ),
                                             shape: const RoundedRectangleBorder(
                                               borderRadius: AppRadii.md,
                                             ),
                                           ),
-                                          onPressed:
-                                              _closing ? null : _confirmClose,
+                                          onPressed: _closing
+                                              ? null
+                                              : _confirmClose,
                                           icon: const Icon(
                                             Icons.check_circle_outline_rounded,
                                             size: 18,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -108,7 +108,8 @@ class NotificationsPage extends ConsumerWidget {
     final todayItems = <UserNotificationEntity>[];
     final earlierItems = <UserNotificationEntity>[];
     for (final n in filtered) {
-      final isToday = n.createdAt.year == now.year &&
+      final isToday =
+          n.createdAt.year == now.year &&
           n.createdAt.month == now.month &&
           n.createdAt.day == now.day;
       if (isToday) {
@@ -154,9 +155,7 @@ class NotificationsPage extends ConsumerWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              isArabic
-                                  ? 'تحديد الكل كمقروء'
-                                  : 'Mark all read',
+                              isArabic ? 'تحديد الكل كمقروء' : 'Mark all read',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -190,96 +189,87 @@ class NotificationsPage extends ConsumerWidget {
               child: state.isLoading && state.items.isEmpty
                   ? const DealOneLoadingList(itemCount: 4, itemHeight: 118)
                   : state.error != null && state.items.isEmpty
-                      ? DealOneErrorStateView(
-                          error: state.error!,
-                          onRetry: controller.loadInitial,
-                        )
-                      : filtered.isEmpty
-                          ? NonNotificationEmptyState(
-                              onBrowseProperties: () =>
-                                  context.go(RouteNames.realEstate),
-                            )
-                          : RefreshIndicator(
-                              color: DealOneTokens.navy,
-                              onRefresh: controller.loadInitial,
-                              child: ListView(
-                                padding: EdgeInsets.fromLTRB(
-                                  hPad,
-                                  AppSpacing.xs,
-                                  hPad,
-                                  AppSpacing.xxl,
-                                ),
-                                children: [
-                                  if (todayItems.isNotEmpty) ...[
-                                    _DateGroupHeader(
-                                      title: isArabic ? 'اليوم' : 'Today',
-                                      trailingText: isArabic
-                                          ? '${todayItems.where((n) => !n.isRead).length} إشعارات جديدة'
-                                          : '${todayItems.where((n) => !n.isRead).length} new',
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    for (final item in todayItems) ...[
-                                      NotificationItemCard(
-                                        notification: item,
-                                        onTap: () => _handleNotificationTap(
-                                          context,
-                                          ref,
-                                          item,
+                  ? DealOneErrorStateView(
+                      error: state.error!,
+                      onRetry: controller.loadInitial,
+                    )
+                  : filtered.isEmpty
+                  ? NonNotificationEmptyState(
+                      onBrowseProperties: () =>
+                          context.go(RouteNames.realEstate),
+                    )
+                  : RefreshIndicator(
+                      color: DealOneTokens.navy,
+                      onRefresh: controller.loadInitial,
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          hPad,
+                          AppSpacing.xs,
+                          hPad,
+                          AppSpacing.xxl,
+                        ),
+                        children: [
+                          if (todayItems.isNotEmpty) ...[
+                            _DateGroupHeader(
+                              title: isArabic ? 'اليوم' : 'Today',
+                              trailingText: isArabic
+                                  ? '${todayItems.where((n) => !n.isRead).length} إشعارات جديدة'
+                                  : '${todayItems.where((n) => !n.isRead).length} new',
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            for (final item in todayItems) ...[
+                              NotificationItemCard(
+                                notification: item,
+                                onTap: () =>
+                                    _handleNotificationTap(context, ref, item),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                            ],
+                          ],
+                          if (earlierItems.isNotEmpty) ...[
+                            _DateGroupHeader(
+                              title: isArabic ? 'سابقاً' : 'Earlier',
+                              trailingText: isArabic
+                                  ? 'تمت المراجعة'
+                                  : 'Reviewed',
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            for (final item in earlierItems) ...[
+                              NotificationItemCard(
+                                notification: item,
+                                onTap: () =>
+                                    _handleNotificationTap(context, ref, item),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                            ],
+                          ],
+                          if (state.hasMore)
+                            Center(
+                              child: OutlinedButton(
+                                onPressed: state.isLoadingMore
+                                    ? null
+                                    : controller.loadMore,
+                                child: state.isLoadingMore
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
                                         ),
+                                      )
+                                    : Text(
+                                        isArabic ? 'عرض المزيد' : 'Load More',
                                       ),
-                                      const SizedBox(height: AppSpacing.md),
-                                    ],
-                                  ],
-                                  if (earlierItems.isNotEmpty) ...[
-                                    _DateGroupHeader(
-                                      title: isArabic ? 'سابقاً' : 'Earlier',
-                                      trailingText: isArabic
-                                          ? 'تمت المراجعة'
-                                          : 'Reviewed',
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    for (final item in earlierItems) ...[
-                                      NotificationItemCard(
-                                        notification: item,
-                                        onTap: () => _handleNotificationTap(
-                                          context,
-                                          ref,
-                                          item,
-                                        ),
-                                      ),
-                                      const SizedBox(height: AppSpacing.md),
-                                    ],
-                                  ],
-                                  if (state.hasMore)
-                                    Center(
-                                      child: OutlinedButton(
-                                        onPressed: state.isLoadingMore
-                                            ? null
-                                            : controller.loadMore,
-                                        child: state.isLoadingMore
-                                            ? const SizedBox(
-                                                width: 18,
-                                                height: 18,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                ),
-                                              )
-                                            : Text(
-                                                isArabic
-                                                    ? 'عرض المزيد'
-                                                    : 'Load More',
-                                              ),
-                                      ),
-                                    ),
-                                  DealOnePrivacyFooter(
-                                    title: isArabic
-                                        ? 'جميع التنبيهات مشفرة وتخضع لسياسة الخصوصية'
-                                        : 'All notifications are encrypted under Deal One privacy policy',
-                                  ),
-                                ],
                               ),
                             ),
+                          DealOnePrivacyFooter(
+                            title: isArabic
+                                ? 'جميع التنبيهات مشفرة وتخضع لسياسة الخصوصية'
+                                : 'All notifications are encrypted under Deal One privacy policy',
+                          ),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),
@@ -292,10 +282,7 @@ class _DateGroupHeader extends StatelessWidget {
   final String title;
   final String trailingText;
 
-  const _DateGroupHeader({
-    required this.title,
-    required this.trailingText,
-  });
+  const _DateGroupHeader({required this.title, required this.trailingText});
 
   @override
   Widget build(BuildContext context) {

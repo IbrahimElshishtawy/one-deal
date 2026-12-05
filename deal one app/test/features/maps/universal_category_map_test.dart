@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -48,14 +48,10 @@ class FakeCategoryMapRepository implements CategoryMapRepository {
 
     if (query.query.trim().isNotEmpty) {
       final q = query.query.trim().toLowerCase();
-      items = items
-          .where((p) => p.title.toLowerCase().contains(q))
-          .toList();
+      items = items.where((p) => p.title.toLowerCase().contains(q)).toList();
     }
     if (query.listingKind != null) {
-      items = items
-          .where((p) => p.listingKind == query.listingKind)
-          .toList();
+      items = items.where((p) => p.listingKind == query.listingKind).toList();
     }
     if (query.condition != null) {
       items = items.where((p) => p.condition == query.condition).toList();
@@ -186,102 +182,106 @@ void main() {
   });
 
   group('2. Category Isolation, Zero Mock Locations, Bounds & Clustering', () {
-    test('Strict category isolation prevents mixing places across sections', () async {
-      final repo = FakeCategoryMapRepository(
-        datasetByCategory: {
-          'real-estate': [
-            _makePlace(
-              id: 're_1',
-              title: 'شقة بالتجمع',
-              categorySlug: 'real-estate',
-              lat: 30.01,
-              lng: 31.43,
-            ),
-            // Simulate a leaked item from another category: must be filtered out!
-            _makePlace(
-              id: 'car_leaked',
-              title: 'سيارة مستعملة',
-              categorySlug: 'cars',
-              lat: 30.02,
-              lng: 31.44,
-            ),
-          ],
-          'cars': [
-            _makePlace(
-              id: 'car_1',
-              title: 'معرض سيارات النخبة',
-              categorySlug: 'cars',
-              lat: 30.05,
-              lng: 31.25,
-            ),
-          ],
-        },
-      );
+    test(
+      'Strict category isolation prevents mixing places across sections',
+      () async {
+        final repo = FakeCategoryMapRepository(
+          datasetByCategory: {
+            'real-estate': [
+              _makePlace(
+                id: 're_1',
+                title: 'شقة بالتجمع',
+                categorySlug: 'real-estate',
+                lat: 30.01,
+                lng: 31.43,
+              ),
+              // Simulate a leaked item from another category: must be filtered out!
+              _makePlace(
+                id: 'car_leaked',
+                title: 'سيارة مستعملة',
+                categorySlug: 'cars',
+                lat: 30.02,
+                lng: 31.44,
+              ),
+            ],
+            'cars': [
+              _makePlace(
+                id: 'car_1',
+                title: 'معرض سيارات النخبة',
+                categorySlug: 'cars',
+                lat: 30.05,
+                lng: 31.25,
+              ),
+            ],
+          },
+        );
 
-      final container = ProviderContainer(
-        overrides: [
-          categoryMapRepositoryProvider.overrideWithValue(repo),
-          mapLocationServiceProvider.overrideWithValue(
-            FakeLocationService(
-              const MapLocationRequestResult(
-                status: MapLocationPermissionStatus.denied,
+        final container = ProviderContainer(
+          overrides: [
+            categoryMapRepositoryProvider.overrideWithValue(repo),
+            mapLocationServiceProvider.overrideWithValue(
+              FakeLocationService(
+                const MapLocationRequestResult(
+                  status: MapLocationPermissionStatus.denied,
+                ),
               ),
             ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      final reController = container.read(
-        categoryMapControllerProvider('real-estate').notifier,
-      );
-      await reController.ensureInitialized();
-
-      final reState = container.read(
-        categoryMapControllerProvider('real-estate'),
-      );
-      expect(reState.filteredPlaces.map((p) => p.id), equals(['re_1']));
-      expect(reState.mappablePlaces.length, equals(1));
-
-      // Enabling "Search all categories" explicitly allows cross-category results
-      await reController.toggleSearchAllCategories(true);
-      final allState = container.read(
-        categoryMapControllerProvider('real-estate'),
-      );
-      expect(allState.searchAllCategories, isTrue);
-      expect(allState.filteredPlaces.length, equals(3));
-    });
-
-    test('Places without coordinates are NOT fabricated into mock pins', () async {
-      final repo = FakeCategoryMapRepository(
-        datasetByCategory: {
-          'services': [
-            _makePlace(
-              id: 'srv_no_gps',
-              title: 'مكتب هندسة معمارية',
-              categorySlug: 'services',
-              lat: null,
-              lng: null,
-            ),
           ],
-        },
-      );
+        );
+        addTearDown(container.dispose);
 
-      final container = ProviderContainer(
-        overrides: [
-          categoryMapRepositoryProvider.overrideWithValue(repo),
-        ],
-      );
-      addTearDown(container.dispose);
+        final reController = container.read(
+          categoryMapControllerProvider('real-estate').notifier,
+        );
+        await reController.ensureInitialized();
 
-      await container
-          .read(categoryMapControllerProvider('services').notifier)
-          .ensureInitialized();
-      final state = container.read(categoryMapControllerProvider('services'));
-      expect(state.mappablePlaces, isEmpty);
-      expect(state.unmappedPlaces.length, equals(1));
-      expect(state.visibleClusters, isEmpty);
-    });
+        final reState = container.read(
+          categoryMapControllerProvider('real-estate'),
+        );
+        expect(reState.filteredPlaces.map((p) => p.id), equals(['re_1']));
+        expect(reState.mappablePlaces.length, equals(1));
+
+        // Enabling "Search all categories" explicitly allows cross-category results
+        await reController.toggleSearchAllCategories(true);
+        final allState = container.read(
+          categoryMapControllerProvider('real-estate'),
+        );
+        expect(allState.searchAllCategories, isTrue);
+        expect(allState.filteredPlaces.length, equals(3));
+      },
+    );
+
+    test(
+      'Places without coordinates are NOT fabricated into mock pins',
+      () async {
+        final repo = FakeCategoryMapRepository(
+          datasetByCategory: {
+            'services': [
+              _makePlace(
+                id: 'srv_no_gps',
+                title: 'مكتب هندسة معمارية',
+                categorySlug: 'services',
+                lat: null,
+                lng: null,
+              ),
+            ],
+          },
+        );
+
+        final container = ProviderContainer(
+          overrides: [categoryMapRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(container.dispose);
+
+        await container
+            .read(categoryMapControllerProvider('services').notifier)
+            .ensureInitialized();
+        final state = container.read(categoryMapControllerProvider('services'));
+        expect(state.mappablePlaces, isEmpty);
+        expect(state.unmappedPlaces.length, equals(1));
+        expect(state.visibleClusters, isEmpty);
+      },
+    );
 
     test('Marker clustering handles 150 dense locations efficiently and expands on zoom', () {
       final densePlaces = List<MapPlaceEntity>.generate(150, (i) {
@@ -315,98 +315,109 @@ void main() {
       expect(zoomedInClusters.every((c) => !c.isCluster), isTrue);
     });
 
-    test('Markers outside visible bounding box are excluded from rendering', () async {
-      final repo = FakeCategoryMapRepository(
-        datasetByCategory: {
-          'fashion': [
-            _makePlace(
-              id: 'f_cairo',
-              title: 'بوتيك وسط البلد',
-              categorySlug: 'fashion',
-              lat: 30.0444,
-              lng: 31.2357,
-            ),
-            _makePlace(
-              id: 'f_alex',
-              title: 'بوتيك الإسكندرية',
-              categorySlug: 'fashion',
-              lat: 31.2001,
-              lng: 29.9187,
-            ),
-          ],
-        },
-      );
+    test(
+      'Markers outside visible bounding box are excluded from rendering',
+      () async {
+        final repo = FakeCategoryMapRepository(
+          datasetByCategory: {
+            'fashion': [
+              _makePlace(
+                id: 'f_cairo',
+                title: 'بوتيك وسط البلد',
+                categorySlug: 'fashion',
+                lat: 30.0444,
+                lng: 31.2357,
+              ),
+              _makePlace(
+                id: 'f_alex',
+                title: 'بوتيك الإسكندرية',
+                categorySlug: 'fashion',
+                lat: 31.2001,
+                lng: 29.9187,
+              ),
+            ],
+          },
+        );
 
-      final container = ProviderContainer(
-        overrides: [categoryMapRepositoryProvider.overrideWithValue(repo)],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [categoryMapRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(container.dispose);
 
-      final notifier = container.read(
-        categoryMapControllerProvider('fashion').notifier,
-      );
-      await notifier.ensureInitialized();
+        final notifier = container.read(
+          categoryMapControllerProvider('fashion').notifier,
+        );
+        await notifier.ensureInitialized();
 
-      notifier.onCameraChanged(
-        center: const LatLng(30.0444, 31.2357),
-        zoom: 12.0,
-        bounds: const MapBoundingBox(
-          south: 29.95,
-          west: 31.10,
-          north: 30.15,
-          east: 31.35,
-        ),
-      );
+        notifier.onCameraChanged(
+          center: const LatLng(30.0444, 31.2357),
+          zoom: 12.0,
+          bounds: const MapBoundingBox(
+            south: 29.95,
+            west: 31.10,
+            north: 30.15,
+            east: 31.35,
+          ),
+        );
 
-      final state = container.read(categoryMapControllerProvider('fashion'));
-      expect(state.inBoundsMappablePlaces.map((p) => p.id), equals(['f_cairo']));
-    });
+        final state = container.read(categoryMapControllerProvider('fashion'));
+        expect(
+          state.inBoundsMappablePlaces.map((p) => p.id),
+          equals(['f_cairo']),
+        );
+      },
+    );
 
-    test('State is preserved independently per category when switching sections', () async {
-      final repo = FakeCategoryMapRepository(
-        datasetByCategory: {
-          'real-estate': [
-            _makePlace(
-              id: 're_1',
-              title: 'فيلا التجمع',
-              categorySlug: 'real-estate',
-              lat: 30.01,
-              lng: 31.43,
-            ),
-          ],
-          'cars': [
-            _makePlace(
-              id: 'car_1',
-              title: 'معرض سيارات',
-              categorySlug: 'cars',
-              lat: 30.05,
-              lng: 31.25,
-            ),
-          ],
-        },
-      );
+    test(
+      'State is preserved independently per category when switching sections',
+      () async {
+        final repo = FakeCategoryMapRepository(
+          datasetByCategory: {
+            'real-estate': [
+              _makePlace(
+                id: 're_1',
+                title: 'فيلا التجمع',
+                categorySlug: 'real-estate',
+                lat: 30.01,
+                lng: 31.43,
+              ),
+            ],
+            'cars': [
+              _makePlace(
+                id: 'car_1',
+                title: 'معرض سيارات',
+                categorySlug: 'cars',
+                lat: 30.05,
+                lng: 31.25,
+              ),
+            ],
+          },
+        );
 
-      final container = ProviderContainer(
-        overrides: [categoryMapRepositoryProvider.overrideWithValue(repo)],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [categoryMapRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(container.dispose);
 
-      await container
-          .read(categoryMapControllerProvider('real-estate').notifier)
-          .submitSearch('فيلا');
-      await container
-          .read(categoryMapControllerProvider('cars').notifier)
-          .submitSearch('معرض');
+        await container
+            .read(categoryMapControllerProvider('real-estate').notifier)
+            .submitSearch('فيلا');
+        await container
+            .read(categoryMapControllerProvider('cars').notifier)
+            .submitSearch('معرض');
 
-      expect(
-        container.read(categoryMapControllerProvider('real-estate')).searchQuery,
-        equals('فيلا'),
-      );
-      expect(
-        container.read(categoryMapControllerProvider('cars')).searchQuery,
-        equals('معرض'),
-      );
-    });
+        expect(
+          container
+              .read(categoryMapControllerProvider('real-estate'))
+              .searchQuery,
+          equals('فيلا'),
+        );
+        expect(
+          container.read(categoryMapControllerProvider('cars')).searchQuery,
+          equals('معرض'),
+        );
+      },
+    );
   });
 
   group('3. CategoryMapPage Widget Validation (UI, Permissions, Errors)', () {
@@ -451,9 +462,18 @@ void main() {
         // Location permission must NOT be requested automatically on mount
         expect(locationService.callCount, equals(0));
         expect(find.text('خريطة الأجهزة والديكور'), findsOneWidget);
-        expect(find.byKey(const Key('category_map_search_input')), findsOneWidget);
-        expect(find.byKey(const Key('map_filter_chip_all_categories')), findsOneWidget);
-        expect(find.byKey(const Key('section_bottom_nav_home-appliances')), findsOneWidget);
+        expect(
+          find.byKey(const Key('category_map_search_input')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('map_filter_chip_all_categories')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('section_bottom_nav_home-appliances')),
+          findsOneWidget,
+        );
 
         // Tap current location -> shows rationale dialog first
         await tester.tap(find.byKey(const Key('map_current_location_btn')));
@@ -464,7 +484,10 @@ void main() {
         await tester.tap(find.text('متابعة'));
         await tester.pumpAndSettle();
         expect(locationService.callCount, equals(1));
-        expect(find.byKey(const Key('map_location_denied_banner')), findsOneWidget);
+        expect(
+          find.byKey(const Key('map_location_denied_banner')),
+          findsOneWidget,
+        );
 
         // Select place programmatically and verify preview card + directions button render without overflow
         final container = ProviderScope.containerOf(
@@ -478,37 +501,43 @@ void main() {
 
         // Selecting a marker MUST NOT reload the map or re-fetch API
         expect(repo.recordedQueries.length, equals(fetchesBeforeSelect));
-        expect(find.byKey(const Key('map_place_preview_app_1')), findsOneWidget);
-        expect(find.byKey(const Key('map_preview_open_details_btn')), findsOneWidget);
-        expect(find.byKey(const Key('map_preview_directions_btn')), findsOneWidget);
+        expect(
+          find.byKey(const Key('map_place_preview_app_1')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('map_preview_open_details_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('map_preview_directions_btn')),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
 
-    testWidgets(
-      'Handles API / network failure gracefully with retry button',
-      (tester) async {
-        final repo = FakeCategoryMapRepository(datasetByCategory: const {})
-          ..errorToThrow = Exception('Network unreachable');
+    testWidgets('Handles API / network failure gracefully with retry button', (
+      tester,
+    ) async {
+      final repo = FakeCategoryMapRepository(datasetByCategory: const {})
+        ..errorToThrow = Exception('Network unreachable');
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              categoryMapRepositoryProvider.overrideWithValue(repo),
-            ],
-            child: const MaterialApp(
-              home: Directionality(
-                textDirection: TextDirection.rtl,
-                child: CategoryMapPage(categorySlug: 'cars'),
-              ),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [categoryMapRepositoryProvider.overrideWithValue(repo)],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: CategoryMapPage(categorySlug: 'cars'),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('خريطة السيارات والصيانة'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(find.text('خريطة السيارات والصيانة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

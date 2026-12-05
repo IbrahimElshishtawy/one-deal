@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/application/notifiers/seller_verification_wizard_notifier.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
@@ -37,20 +37,17 @@ class DashedDocumentUploadTile extends StatelessWidget {
     final borderColor = hasError
         ? WizardTheme.danger(context)
         : hasFile
-            ? WizardTheme.success(context)
-            : WizardTheme.dashedBorder(context);
+        ? WizardTheme.success(context)
+        : WizardTheme.dashedBorder(context);
 
     final bgColor = hasError
         ? WizardTheme.dangerSoft(context)
         : hasFile
-            ? WizardTheme.successSoft(context)
-            : WizardTheme.cardBg(context);
+        ? WizardTheme.successSoft(context)
+        : WizardTheme.cardBg(context);
 
     return CustomPaint(
-      painter: DashedRRectPainter(
-        color: borderColor,
-        radius: 16,
-      ),
+      painter: DashedRRectPainter(color: borderColor, radius: 16),
       child: Material(
         color: bgColor,
         borderRadius: BorderRadius.circular(16),
@@ -64,16 +61,16 @@ class DashedDocumentUploadTile extends StatelessWidget {
             child: slot.isUploading
                 ? _buildUploadingState(context, isArabic)
                 : slot.localFile != null && !hasError
-                    ? _buildLocalPreviewState(context, isArabic)
-                    : slot.confirmedDocument != null &&
-                            slot.confirmedDocument!.status.isAcceptedOrUploaded &&
-                            !hasError
-                        ? _buildConfirmedState(context, isArabic)
-                        : _buildIdleOrErrorState(
-                            context,
-                            hasError: hasError,
-                            errorText: effectiveError,
-                          ),
+                ? _buildLocalPreviewState(context, isArabic)
+                : slot.confirmedDocument != null &&
+                      slot.confirmedDocument!.status.isAcceptedOrUploaded &&
+                      !hasError
+                ? _buildConfirmedState(context, isArabic)
+                : _buildIdleOrErrorState(
+                    context,
+                    hasError: hasError,
+                    errorText: effectiveError,
+                  ),
           ),
         ),
       ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/conversations/domain/entities/chat_settings_entity.dart';
@@ -71,11 +71,7 @@ class InboxConversationMeta extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isPinned) ...[
-              Icon(
-                Icons.push_pin_rounded,
-                size: 14,
-                color: accent,
-              ),
+              Icon(Icons.push_pin_rounded, size: 14, color: accent),
               const SizedBox(width: 4),
             ],
             if (hasUnread)
@@ -99,11 +95,7 @@ class InboxConversationMeta extends StatelessWidget {
                 ),
               )
             else if (showReadReceipts)
-              Icon(
-                Icons.done_all_rounded,
-                size: 16,
-                color: accent,
-              ),
+              Icon(Icons.done_all_rounded, size: 16, color: accent),
           ],
         ),
       ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -74,7 +74,8 @@ class SellerInformationFormPage extends ConsumerWidget {
                           ),
                           const SizedBox(height: AppSpacing.md),
                           DropdownButtonFormField<BusinessAccountType>(
-                            initialValue: typeState.selectedBusinessType ==
+                            initialValue:
+                                typeState.selectedBusinessType ==
                                     BusinessAccountType.individual
                                 ? BusinessAccountType.company
                                 : typeState.selectedBusinessType,
@@ -90,19 +91,22 @@ class SellerInformationFormPage extends ConsumerWidget {
                                 borderRadius: AppRadii.md,
                               ),
                             ),
-                            items: const [
-                              BusinessAccountType.company,
-                              BusinessAccountType.office,
-                              BusinessAccountType.store,
-                              BusinessAccountType.factory,
-                            ]
-                                .map(
-                                  (t) => DropdownMenuItem(
-                                    value: t,
-                                    child: Text(s.businessEntityTypeLabel(t)),
-                                  ),
-                                )
-                                .toList(growable: false),
+                            items:
+                                const [
+                                      BusinessAccountType.company,
+                                      BusinessAccountType.office,
+                                      BusinessAccountType.store,
+                                      BusinessAccountType.factory,
+                                    ]
+                                    .map(
+                                      (t) => DropdownMenuItem(
+                                        value: t,
+                                        child: Text(
+                                          s.businessEntityTypeLabel(t),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(growable: false),
                             onChanged: (v) {
                               if (v != null) {
                                 ref
@@ -132,14 +136,14 @@ class SellerInformationFormPage extends ConsumerWidget {
                             value: formState.contactPersonName,
                             errorText: formState
                                 .fieldErrors['authorizedRepresentativeName'],
-                            onChanged: (v) => formNotifier.updateField(
-                              contactPersonName: v,
-                            ),
+                            onChanged: (v) =>
+                                formNotifier.updateField(contactPersonName: v),
                           ),
                         ] else ...[
                           SellerNameField(
                             value: formState.fullName,
-                            errorText: formState.fieldErrors['fullName'] ??
+                            errorText:
+                                formState.fieldErrors['fullName'] ??
                                 formState.fieldErrors['businessName'],
                             onChanged: (v) =>
                                 formNotifier.updateField(fullName: v),
@@ -245,7 +249,9 @@ class SellerInformationFormPage extends ConsumerWidget {
                               forceRefresh: true,
                             );
                         if (context.mounted) {
-                          context.push(RouteNames.sellerVerificationRequirements);
+                          context.push(
+                            RouteNames.sellerVerificationRequirements,
+                          );
                         }
                       }
                     },

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/theme/app_theme_data.dart';
@@ -128,146 +128,169 @@ class _FakeSellerSettingsRepository implements SellerSettingsRepository {
 
 void main() {
   group('Seller Settings UI & Integration Tests (RTL, Dark/Light)', () {
-    testWidgets('SellerSettingsPage renders all 5 settings hubs in RTL Dark Mode',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppThemeData.lightTheme,
-          darkTheme: AppThemeData.darkTheme,
-          themeMode: ThemeMode.dark,
-          home: const Directionality(
-            textDirection: TextDirection.rtl,
-            child: SellerSettingsPage(),
+    testWidgets(
+      'SellerSettingsPage renders all 5 settings hubs in RTL Dark Mode',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppThemeData.lightTheme,
+            darkTheme: AppThemeData.darkTheme,
+            themeMode: ThemeMode.dark,
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: SellerSettingsPage(),
+            ),
           ),
-        ),
-      );
-      expect(find.byKey(const Key('settings_business_profile_tile')), findsOneWidget);
-      expect(find.byKey(const Key('settings_permissions_tile')), findsOneWidget);
-      expect(find.byKey(const Key('settings_notifications_tile')), findsOneWidget);
-      expect(find.byKey(const Key('settings_communication_tile')), findsOneWidget);
-      expect(find.byKey(const Key('settings_security_tile')), findsOneWidget);
-    });
+        );
+        expect(
+          find.byKey(const Key('settings_business_profile_tile')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('settings_permissions_tile')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('settings_notifications_tile')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('settings_communication_tile')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('settings_security_tile')), findsOneWidget);
+      },
+    );
 
     testWidgets(
-        'BusinessProfilePage loads profile, shows ONLY approved category settings, and saves',
-        (tester) async {
-      final repo = _FakeSellerSettingsRepository();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sellerSettingsRepositoryProvider.overrideWithValue(repo),
-          ],
-          child: const MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: BusinessProfilePage(),
+      'BusinessProfilePage loads profile, shows ONLY approved category settings, and saves',
+      (tester) async {
+        final repo = _FakeSellerSettingsRepository();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sellerSettingsRepositoryProvider.overrideWithValue(repo),
+            ],
+            child: const MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: BusinessProfilePage(),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('شركة ديل ون للعقارات'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('العقارات والأراضي'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('العقارات والأراضي'), findsOneWidget);
-      expect(find.text('السيارات والصيانة'), findsNothing);
-    });
+        expect(find.text('شركة ديل ون للعقارات'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('العقارات والأراضي'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('العقارات والأراضي'), findsOneWidget);
+        expect(find.text('السيارات والصيانة'), findsNothing);
+      },
+    );
 
     testWidgets(
-        'NotificationPreferencesPage toggles push and keeps Security Alerts locked ON',
-        (tester) async {
-      final repo = _FakeSellerSettingsRepository();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sellerSettingsRepositoryProvider.overrideWithValue(repo),
-          ],
-          child: const MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: NotificationPreferencesPage(),
+      'NotificationPreferencesPage toggles push and keeps Security Alerts locked ON',
+      (tester) async {
+        final repo = _FakeSellerSettingsRepository();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sellerSettingsRepositoryProvider.overrideWithValue(repo),
+            ],
+            child: const MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: NotificationPreferencesPage(),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('notif_push_switch')));
-      await tester.pumpAndSettle();
-      expect(repo.calls, contains('updateNotificationPreferences:push=false'));
+        await tester.tap(find.byKey(const Key('notif_push_switch')));
+        await tester.pumpAndSettle();
+        expect(
+          repo.calls,
+          contains('updateNotificationPreferences:push=false'),
+        );
 
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('notif_security_alerts_locked')),
-        300,
-      );
-      final locked = tester.widget<SwitchListTile>(
-        find.byKey(const Key('notif_security_alerts_locked')),
-      );
-      expect(locked.value, isTrue);
-      expect(locked.onChanged, isNull);
-    });
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('notif_security_alerts_locked')),
+          300,
+        );
+        final locked = tester.widget<SwitchListTile>(
+          find.byKey(const Key('notif_security_alerts_locked')),
+        );
+        expect(locked.value, isTrue);
+        expect(locked.onChanged, isNull);
+      },
+    );
 
-    testWidgets('CommunicationSettingsPage toggles phone visibility and saves',
-        (tester) async {
-      final repo = _FakeSellerSettingsRepository();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sellerSettingsRepositoryProvider.overrideWithValue(repo),
-          ],
-          child: const MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: CommunicationSettingsPage(),
+    testWidgets(
+      'CommunicationSettingsPage toggles phone visibility and saves',
+      (tester) async {
+        final repo = _FakeSellerSettingsRepository();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sellerSettingsRepositoryProvider.overrideWithValue(repo),
+            ],
+            child: const MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: CommunicationSettingsPage(),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('comm_show_phone_switch')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('comm_show_phone_switch')));
+        await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const Key('save_communication_settings_button')),
-      );
-      await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView), const Offset(0, -400));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('save_communication_settings_button')),
+        );
+        await tester.pumpAndSettle();
 
-      expect(
-        repo.calls,
-        contains('updateCommunicationSettings:showPhone=false'),
-      );
-    });
+        expect(
+          repo.calls,
+          contains('updateCommunicationSettings:showPhone=false'),
+        );
+      },
+    );
 
-    testWidgets('SecurityPrivacyPage lists active sessions and revokes individual session',
-        (tester) async {
-      final repo = _FakeSellerSettingsRepository();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sellerSettingsRepositoryProvider.overrideWithValue(repo),
-          ],
-          child: const MaterialApp(
-            home: Directionality(
-              textDirection: TextDirection.rtl,
-              child: SecurityPrivacyPage(),
+    testWidgets(
+      'SecurityPrivacyPage lists active sessions and revokes individual session',
+      (tester) async {
+        final repo = _FakeSellerSettingsRepository();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sellerSettingsRepositoryProvider.overrideWithValue(repo),
+            ],
+            child: const MaterialApp(
+              home: Directionality(
+                textDirection: TextDirection.rtl,
+                child: SecurityPrivacyPage(),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Android Pixel 8'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('revoke_session_sess-1')));
-      await tester.pumpAndSettle();
+        expect(find.text('Android Pixel 8'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('revoke_session_sess-1')));
+        await tester.pumpAndSettle();
 
-      expect(repo.calls, contains('revokeSession:sess-1'));
-    });
+        expect(repo.calls, contains('revokeSession:sess-1'));
+      },
+    );
   });
 }

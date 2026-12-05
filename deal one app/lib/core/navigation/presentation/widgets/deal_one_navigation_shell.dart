@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,8 +32,10 @@ class DealOneNavigationShellScope extends InheritedWidget {
   /// WITHOUT registering an inherited dependency on [activeIndex], so
   /// descendants do not rebuild on every tab switch.
   static bool isInsideShell(BuildContext context) =>
-      context.getElementForInheritedWidgetOfExactType<
-          DealOneNavigationShellScope>() !=
+      context
+          .getElementForInheritedWidgetOfExactType<
+            DealOneNavigationShellScope
+          >() !=
       null;
 
   @override
@@ -145,10 +147,7 @@ class _DealOneAnimatedBranchContainerState
 class DealOneNavigationShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
 
-  const DealOneNavigationShell({
-    super.key,
-    required this.navigationShell,
-  });
+  const DealOneNavigationShell({super.key, required this.navigationShell});
 
   @override
   ConsumerState<DealOneNavigationShell> createState() =>
@@ -204,8 +203,8 @@ class _DealOneNavigationShellState
       final targetTab = tabParam != null
           ? ActivityHubTab.fromQuery(tabParam)
           : (currentTab == ActivityHubTab.favorites
-              ? _lastOrdersTab
-              : currentTab);
+                ? _lastOrdersTab
+                : currentTab);
       if (currentTab != targetTab) {
         ref.read(activityHubControllerProvider.notifier).selectTab(targetTab);
       }
@@ -218,10 +217,7 @@ class _DealOneNavigationShellState
       if (index == widget.navigationShell.currentIndex) {
         return;
       }
-      widget.navigationShell.goBranch(
-        index,
-        initialLocation: false,
-      );
+      widget.navigationShell.goBranch(index, initialLocation: false);
       return;
     }
 
@@ -331,10 +327,7 @@ class _DealOneNavigationShellState
 class DealOneSellerTabBottomBar extends ConsumerWidget {
   final int activeIndex;
 
-  const DealOneSellerTabBottomBar({
-    super.key,
-    required this.activeIndex,
-  });
+  const DealOneSellerTabBottomBar({super.key, required this.activeIndex});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -374,7 +367,9 @@ class DealOneSellerTabBottomBar extends ConsumerWidget {
           context.go(selected.route);
         } else if (selected.id == 'add') {
           context.push(
-            RouteNames.createListingFor(capabilities.preferredSellerSectionSlug),
+            RouteNames.createListingFor(
+              capabilities.preferredSellerSectionSlug,
+            ),
           );
         } else {
           context.go(selected.route);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,10 +64,12 @@ class _ActivePreviewsPageState extends ConsumerState<ActivePreviewsPage> {
               b.status != BookingStatus.rejected,
         )
         .toList();
-    final confirmedCount =
-        activeItems.where((b) => b.status == BookingStatus.confirmed).length;
-    final pendingCount =
-        activeItems.where((b) => b.status == BookingStatus.pending).length;
+    final confirmedCount = activeItems
+        .where((b) => b.status == BookingStatus.confirmed)
+        .length;
+    final pendingCount = activeItems
+        .where((b) => b.status == BookingStatus.pending)
+        .length;
     final visibleItems = _filterBookings(allItems);
 
     return Scaffold(
@@ -219,8 +221,9 @@ class _ActivePreviewsPageState extends ConsumerState<ActivePreviewsPage> {
                           description: isArabic
                               ? 'يمكنك حجز معاينة لأي عقار ومتابعة الموعد والمسار من هنا.'
                               : 'Book a property viewing and track your schedule and directions here.',
-                          actionLabel:
-                              isArabic ? 'حجز معاينة جديدة' : 'Book a Preview',
+                          actionLabel: isArabic
+                              ? 'حجز معاينة جديدة'
+                              : 'Book a Preview',
                           actionIcon: Icons.add_rounded,
                           onAction: () => _openNewPreviewSheet(context),
                         ),
@@ -239,32 +242,29 @@ class _ActivePreviewsPageState extends ConsumerState<ActivePreviewsPage> {
                     AppSpacing.xxxl,
                   ),
                   sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        if (index == visibleItems.length) {
-                          return Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.sm),
-                            child: _FlexibilityPolicyCard(isArabic: isArabic),
-                          );
-                        }
-                        final booking = visibleItems[index];
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      if (index == visibleItems.length) {
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                          child: _ActivePreviewCard(
-                            booking: booking,
-                            isArabic: isArabic,
-                            onOpenRoute: () => context.push(
-                              RouteNames.previewRoute,
-                              extra: booking,
-                            ),
-                            onReschedule: () =>
-                                _openNewPreviewSheet(context, initial: booking),
-                            onCancel: () => _confirmCancel(booking, isArabic),
-                          ),
+                          padding: const EdgeInsets.only(top: AppSpacing.sm),
+                          child: _FlexibilityPolicyCard(isArabic: isArabic),
                         );
-                      },
-                      childCount: visibleItems.length + 1,
-                    ),
+                      }
+                      final booking = visibleItems[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: _ActivePreviewCard(
+                          booking: booking,
+                          isArabic: isArabic,
+                          onOpenRoute: () => context.push(
+                            RouteNames.previewRoute,
+                            extra: booking,
+                          ),
+                          onReschedule: () =>
+                              _openNewPreviewSheet(context, initial: booking),
+                          onCancel: () => _confirmCancel(booking, isArabic),
+                        ),
+                      );
+                    }, childCount: visibleItems.length + 1),
                   ),
                 ),
             ],
@@ -421,8 +421,10 @@ class _ActivePreviewCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: isConfirmed
                       ? const Color(0xFFECFDF5)
@@ -447,8 +449,8 @@ class _ActivePreviewCard extends StatelessWidget {
                       isConfirmed
                           ? (isArabic ? 'معاينة مؤكدة' : 'Confirmed Preview')
                           : (isArabic
-                              ? 'بإنتظار تأكيد المالك'
-                              : 'Awaiting Owner Confirmation'),
+                                ? 'بإنتظار تأكيد المالك'
+                                : 'Awaiting Owner Confirmation'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -629,11 +631,11 @@ class _ActivePreviewCard extends StatelessWidget {
                       Text(
                         isConfirmed
                             ? (isArabic
-                                ? 'مستشار المعاينة العقارية'
-                                : 'Real Estate Preview Advisor')
+                                  ? 'مستشار المعاينة العقارية'
+                                  : 'Real Estate Preview Advisor')
                             : (isArabic
-                                ? 'الجهة المسوقة المعتمدة'
-                                : 'Verified Listing Agency'),
+                                  ? 'الجهة المسوقة المعتمدة'
+                                  : 'Verified Listing Agency'),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: DealOneTokens.textSecondaryOf(context),
@@ -870,7 +872,9 @@ class _FlexibilityPolicyCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isArabic ? 'سياسة مرونة المعاينات' : 'Flexible Viewing Policy',
+                  isArabic
+                      ? 'سياسة مرونة المعاينات'
+                      : 'Flexible Viewing Policy',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

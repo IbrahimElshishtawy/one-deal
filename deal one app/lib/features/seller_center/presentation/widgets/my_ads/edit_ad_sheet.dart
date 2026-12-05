@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -184,7 +184,9 @@ class _EditAdSheetState extends State<EditAdSheet> {
                 validator: (v) {
                   final parsed = double.tryParse((v ?? '').trim());
                   if (parsed == null || parsed < 0) {
-                    return isArabic ? 'أدخل سعراً صحيحاً' : 'Enter a valid price';
+                    return isArabic
+                        ? 'أدخل سعراً صحيحاً'
+                        : 'Enter a valid price';
                   }
                   return null;
                 },
@@ -232,9 +234,7 @@ class _EditAdSheetState extends State<EditAdSheet> {
                         ),
                         onPressed: () => _submit(resubmit: true),
                         child: Text(
-                          isArabic
-                              ? 'حفظ وإرسال للمراجعة'
-                              : 'Save & Submit',
+                          isArabic ? 'حفظ وإرسال للمراجعة' : 'Save & Submit',
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),

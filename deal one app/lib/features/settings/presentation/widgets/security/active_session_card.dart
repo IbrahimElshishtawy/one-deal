@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -64,7 +64,8 @@ class ActiveSessionCard extends StatelessWidget {
     final (deviceLabel, icon) = _parseDevice(session.userAgent, isArabic);
     final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
     final lastUsed = dateFmt.format(session.lastUsedAt.toLocal());
-    final expires = DateFormat('yyyy-MM-dd').format(session.expiresAt.toLocal());
+    final expires = DateFormat('yyyy-MM-dd')
+        .format(session.expiresAt.toLocal());
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -122,8 +123,9 @@ class ActiveSessionCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: DealOneTokens.successGreen
-                              .withValues(alpha: 0.12),
+                          color: DealOneTokens.successGreen.withValues(
+                            alpha: 0.12,
+                          ),
                           borderRadius: AppRadii.full,
                         ),
                         child: Text(
@@ -163,7 +165,9 @@ class ActiveSessionCard extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: DealOneTokens.dangerRed,
                         side: BorderSide(
-                          color: DealOneTokens.dangerRed.withValues(alpha: 0.45),
+                          color: DealOneTokens.dangerRed.withValues(
+                            alpha: 0.45,
+                          ),
                         ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,

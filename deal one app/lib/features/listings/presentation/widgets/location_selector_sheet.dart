@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/locations/domain/entities/location_entity.dart';
@@ -120,8 +120,11 @@ class _LocationSelectorSheet extends ConsumerWidget {
                                   : null,
                               onTap: () {
                                 ref
-                                    .read(selectedGovernorateProvider.notifier)
-                                    .state = gov;
+                                        .read(
+                                          selectedGovernorateProvider.notifier,
+                                        )
+                                        .state =
+                                    gov;
                                 ref.read(selectedCityProvider.notifier).state =
                                     null;
                                 Navigator.of(context).pop();
@@ -141,13 +144,16 @@ class _LocationSelectorSheet extends ConsumerWidget {
                                     : null,
                                 onTap: () {
                                   ref
-                                      .read(
-                                        selectedGovernorateProvider.notifier,
-                                      )
-                                      .state = gov;
+                                          .read(
+                                            selectedGovernorateProvider
+                                                .notifier,
+                                          )
+                                          .state =
+                                      gov;
                                   ref
-                                      .read(selectedCityProvider.notifier)
-                                      .state = city;
+                                          .read(selectedCityProvider.notifier)
+                                          .state =
+                                      city;
                                   Navigator.of(context).pop();
                                 },
                               ),
@@ -156,9 +162,8 @@ class _LocationSelectorSheet extends ConsumerWidget {
                       },
                     );
                   },
-                  loading: () => const Center(
-                    child: CircularProgressIndicator.adaptive(),
-                  ),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator.adaptive()),
                   error: (err, _) => Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

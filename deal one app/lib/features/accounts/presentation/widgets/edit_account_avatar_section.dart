@@ -1,5 +1,6 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -99,10 +100,12 @@ class EditAccountAvatarSection extends StatelessWidget {
                 Flexible(
                   child: Text(
                     isUploading
-                        ? (isArabic ? 'جاري رفع الصورة...' : 'Uploading photo...')
+                        ? (isArabic
+                              ? 'جاري رفع الصورة...'
+                              : 'Uploading photo...')
                         : (isArabic
-                            ? 'تغيير الصورة الشخصية'
-                            : 'Change Profile Photo'),
+                              ? 'تغيير الصورة الشخصية'
+                              : 'Change Profile Photo'),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -39,7 +39,8 @@ class VerifiedSellerProfilePage extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: statusAsync.when(
-                  loading: () => const VerificationLoadingSkeleton(cardCount: 2),
+                  loading: () =>
+                      const VerificationLoadingSkeleton(cardCount: 2),
                   error: (err, _) => DealOneErrorStateView(
                     error: err,
                     onRetry: () =>
@@ -54,8 +55,8 @@ class VerifiedSellerProfilePage extends ConsumerWidget {
                     }
                     final displayName =
                         snapshot.application?.businessName ??
-                            profileAsync.valueOrNull?.fullName ??
-                            'Deal One Seller';
+                        profileAsync.valueOrNull?.fullName ??
+                        'Deal One Seller';
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -70,12 +71,14 @@ class VerifiedSellerProfilePage extends ConsumerWidget {
                         const SizedBox(height: AppSpacing.md),
                         SellerVerificationSummary(
                           snapshot: snapshot,
-                          onTrackTap: () => context
-                              .push(RouteNames.sellerVerificationTracking),
-                          onUpgradeTap: snapshot
-                                  .capabilities.canUpgradeToBusiness
-                              ? () => context
-                                  .push(RouteNames.sellerVerificationUpgrade)
+                          onTrackTap: () => context.push(
+                            RouteNames.sellerVerificationTracking,
+                          ),
+                          onUpgradeTap:
+                              snapshot.capabilities.canUpgradeToBusiness
+                              ? () => context.push(
+                                  RouteNames.sellerVerificationUpgrade,
+                                )
                               : null,
                         ),
                         const SizedBox(height: AppSpacing.md),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
@@ -167,9 +167,18 @@ void main() {
           300,
           scrollable: find.byType(Scrollable).first,
         );
-        expect(find.byKey(const Key('create_listing_preview_btn')), findsOneWidget);
-        expect(find.byKey(const Key('create_listing_draft_btn')), findsOneWidget);
-        expect(find.byKey(const Key('create_listing_submit_btn')), findsOneWidget);
+        expect(
+          find.byKey(const Key('create_listing_preview_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('create_listing_draft_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('create_listing_submit_btn')),
+          findsOneWidget,
+        );
       },
     );
   });

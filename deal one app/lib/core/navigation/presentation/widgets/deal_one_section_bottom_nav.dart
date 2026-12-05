@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
@@ -112,156 +112,162 @@ class DealOneSectionBottomNav extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(hPad, 6, hPad, 10),
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          heightFactor: 1.0,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: DealOneBottomNavTokens.maxBarWidth,
-            ),
-            child: MediaQuery.withClampedTextScaling(
-              minScaleFactor: 1.0,
-              maxScaleFactor: 1.2,
-              child: Container(
-                key: Key('section_bottom_nav_$sectionId'),
-                padding: EdgeInsets.symmetric(
-                  horizontal: isSmall ? 6.0 : 10.0,
-                  vertical: 8.0,
-                ),
-                decoration: BoxDecoration(
-                  color: DealOneBottomNavTokens.barBackgroundOf(context),
-                  borderRadius: BorderRadius.circular(
-                    DealOneBottomNavTokens.floatingBarRadius,
+          padding: EdgeInsetsDirectional.fromSTEB(hPad, 6, hPad, 10),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: 1.0,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: DealOneBottomNavTokens.maxBarWidth,
+              ),
+              child: MediaQuery.withClampedTextScaling(
+                minScaleFactor: 1.0,
+                maxScaleFactor: 1.2,
+                child: Container(
+                  key: Key('section_bottom_nav_$sectionId'),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isSmall ? 6.0 : 10.0,
+                    vertical: 8.0,
                   ),
-                  border: Border.all(
-                    color: DealOneBottomNavTokens.barBorderOf(context),
-                    width: 1.0,
+                  decoration: BoxDecoration(
+                    color: DealOneBottomNavTokens.barBackgroundOf(context),
+                    borderRadius: BorderRadius.circular(
+                      DealOneBottomNavTokens.floatingBarRadius,
+                    ),
+                    border: Border.all(
+                      color: DealOneBottomNavTokens.barBorderOf(context),
+                      width: 1.0,
+                    ),
+                    boxShadow: DealOneBottomNavTokens.floatingBarShadowOf(
+                      context,
+                    ),
                   ),
-                  boxShadow: DealOneBottomNavTokens.floatingBarShadowOf(
-                    context,
-                  ),
-                ),
-                child: IntrinsicHeight(
-                  child: Stack(
-                    children: [
-                      ActiveNavigationIndicator(
-                        activeIndex: activeIndex,
-                        itemCount: items.length,
-                      ),
-                      Row(
-                        children: List.generate(items.length, (index) {
-                          final item = items[index];
-                          final isRoleDependentSlot =
-                              item.visibilityRule ==
-                                  NavigationVisibilityRule.buyerOnly ||
-                              item.visibilityRule ==
-                                  NavigationVisibilityRule.sellerOnly;
+                  child: IntrinsicHeight(
+                    child: Stack(
+                      children: [
+                        ActiveNavigationIndicator(
+                          activeIndex: activeIndex,
+                          itemCount: items.length,
+                        ),
+                        Row(
+                          children: List.generate(items.length, (index) {
+                            final item = items[index];
+                            final isRoleDependentSlot =
+                                item.visibilityRule ==
+                                    NavigationVisibilityRule.buyerOnly ||
+                                item.visibilityRule ==
+                                    NavigationVisibilityRule.sellerOnly;
 
-                          // Never flash Favorites then swap to Seller Action while
-                          // backend account permissions are loading.
-                          if (isRoleDependentSlot && capabilities.isLoading) {
+                            // Never flash Favorites then swap to Seller Action while
+                            // backend account permissions are loading.
+                            if (isRoleDependentSlot && capabilities.isLoading) {
+                              return Expanded(
+                                child: _RoleSlotLoadingPlaceholder(
+                                  key: const Key(
+                                    'section_nav_role_slot_loading',
+                                  ),
+                                  isSmall: isSmall,
+                                ),
+                              );
+                            }
+
+                            final isActive =
+                                activeIndex >= 0 && index == activeIndex;
+                            final label = item.localizedLabel(isArabic);
+                            final fgColor = isActive
+                                ? DealOneBottomNavTokens.activeForegroundOf(
+                                    context,
+                                  )
+                                : DealOneBottomNavTokens.inactiveForegroundOf(
+                                    context,
+                                  );
+
                             return Expanded(
-                              child: _RoleSlotLoadingPlaceholder(
-                                key: const Key('section_nav_role_slot_loading'),
-                                isSmall: isSmall,
+                              child: Semantics(
+                                button: true,
+                                selected: isActive,
+                                label: label,
+                                child: InkWell(
+                                  key: Key('section_nav_tab_${item.id}'),
+                                  onTap: () =>
+                                      _navigateToItem(context, ref, item),
+                                  borderRadius: BorderRadius.circular(
+                                    DealOneBottomNavTokens.activePillRadius,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                      vertical: 6,
+                                    ),
+                                    child: TweenAnimationBuilder<Color?>(
+                                      duration: transitionDuration,
+                                      curve: DealOneBottomNavTokens
+                                          .transitionCurve,
+                                      tween: ColorTween(end: fgColor),
+                                      builder: (context, animatedColor, _) {
+                                        final color = animatedColor ?? fgColor;
+                                        return Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            AnimatedScale(
+                                              scale: isActive
+                                                  ? DealOneBottomNavTokens
+                                                        .activeIconScale
+                                                  : 1.0,
+                                              duration: transitionDuration,
+                                              curve: DealOneBottomNavTokens
+                                                  .transitionCurve,
+                                              child: _SectionNavIconWithBadge(
+                                                icon: isActive
+                                                    ? item.activeIcon
+                                                    : item.inactiveIcon,
+                                                isActive: isActive,
+                                                size: isSmall ? 20 : 22,
+                                                color: color,
+                                                badgeKey: item.badgeKey,
+                                                iconSwitchDuration:
+                                                    iconSwitchDuration,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            AnimatedDefaultTextStyle(
+                                              duration: transitionDuration,
+                                              curve: DealOneBottomNavTokens
+                                                  .transitionCurve,
+                                              style: TextStyle(
+                                                fontFamily:
+                                                    DealOneBottomNavTokens
+                                                        .fontFamily,
+                                                fontSize: isSmall ? 10.5 : 11.5,
+                                                fontWeight: isActive
+                                                    ? DealOneBottomNavTokens
+                                                          .activeFontWeight
+                                                    : DealOneBottomNavTokens
+                                                          .inactiveFontWeight,
+                                                color: color,
+                                                height: 1.15,
+                                              ),
+                                              child: Text(
+                                                label,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
                               ),
                             );
-                          }
-
-                          final isActive = activeIndex >= 0 && index == activeIndex;
-                          final label = item.localizedLabel(isArabic);
-                          final fgColor = isActive
-                              ? DealOneBottomNavTokens.activeForegroundOf(
-                                  context,
-                                )
-                              : DealOneBottomNavTokens.inactiveForegroundOf(
-                                  context,
-                                );
-
-                          return Expanded(
-                            child: Semantics(
-                              button: true,
-                              selected: isActive,
-                              label: label,
-                              child: InkWell(
-                                key: Key('section_nav_tab_${item.id}'),
-                                onTap: () =>
-                                    _navigateToItem(context, ref, item),
-                                borderRadius: BorderRadius.circular(
-                                  DealOneBottomNavTokens.activePillRadius,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 2,
-                                    vertical: 6,
-                                  ),
-                                  child: TweenAnimationBuilder<Color?>(
-                                    duration: transitionDuration,
-                                    curve: DealOneBottomNavTokens.transitionCurve,
-                                    tween: ColorTween(end: fgColor),
-                                    builder: (context, animatedColor, _) {
-                                      final color = animatedColor ?? fgColor;
-                                      return Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          AnimatedScale(
-                                            scale: isActive
-                                                ? DealOneBottomNavTokens
-                                                    .activeIconScale
-                                                : 1.0,
-                                            duration: transitionDuration,
-                                            curve: DealOneBottomNavTokens
-                                                .transitionCurve,
-                                            child: _SectionNavIconWithBadge(
-                                              icon: isActive
-                                                  ? item.activeIcon
-                                                  : item.inactiveIcon,
-                                              isActive: isActive,
-                                              size: isSmall ? 20 : 22,
-                                              color: color,
-                                              badgeKey: item.badgeKey,
-                                              iconSwitchDuration:
-                                                  iconSwitchDuration,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          AnimatedDefaultTextStyle(
-                                            duration: transitionDuration,
-                                            curve: DealOneBottomNavTokens
-                                                .transitionCurve,
-                                            style: TextStyle(
-                                              fontFamily: DealOneBottomNavTokens
-                                                  .fontFamily,
-                                              fontSize: isSmall ? 10.5 : 11.5,
-                                              fontWeight: isActive
-                                                  ? DealOneBottomNavTokens
-                                                      .activeFontWeight
-                                                  : DealOneBottomNavTokens
-                                                      .inactiveFontWeight,
-                                              color: color,
-                                              height: 1.15,
-                                            ),
-                                            child: Text(
-                                              label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              textAlign: TextAlign.center,
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ],
+                          }),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -269,7 +275,6 @@ class DealOneSectionBottomNav extends ConsumerWidget {
           ),
         ),
       ),
-    ),
     );
   }
 }
@@ -360,16 +365,12 @@ class _SectionNavIconWithBadge extends ConsumerWidget {
 class _RoleSlotLoadingPlaceholder extends StatelessWidget {
   final bool isSmall;
 
-  const _RoleSlotLoadingPlaceholder({
-    super.key,
-    required this.isSmall,
-  });
+  const _RoleSlotLoadingPlaceholder({super.key, required this.isSmall});
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = DealOneBottomNavTokens.inactiveForegroundOf(
-      context,
-    ).withValues(alpha: 0.18);
+    final baseColor = DealOneBottomNavTokens.inactiveForegroundOf(context)
+        .withValues(alpha: 0.18);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
@@ -380,10 +381,7 @@ class _RoleSlotLoadingPlaceholder extends StatelessWidget {
           Container(
             width: isSmall ? 18 : 20,
             height: isSmall ? 18 : 20,
-            decoration: BoxDecoration(
-              color: baseColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: baseColor, shape: BoxShape.circle),
           ),
           const SizedBox(height: 5),
           Container(

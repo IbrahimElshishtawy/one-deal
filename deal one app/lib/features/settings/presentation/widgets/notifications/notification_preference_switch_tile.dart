@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -70,8 +70,9 @@ class NotificationPreferenceSwitchTile extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: DealOneTokens.successGreen
-                              .withValues(alpha: 0.12),
+                          color: DealOneTokens.successGreen.withValues(
+                            alpha: 0.12,
+                          ),
                           borderRadius: AppRadii.full,
                         ),
                         child: Text(

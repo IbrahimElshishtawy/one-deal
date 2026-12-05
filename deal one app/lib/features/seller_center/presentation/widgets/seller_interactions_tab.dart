@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -40,9 +40,11 @@ class SellerInteractionsTab extends ConsumerWidget {
               return ChoiceChip(
                 label: Text(label),
                 selected: selectedType == val,
-                onSelected: (_) => ref
-                    .read(sellerInteractionsTypeFilterProvider.notifier)
-                    .state = val,
+                onSelected: (_) =>
+                    ref
+                            .read(sellerInteractionsTypeFilterProvider.notifier)
+                            .state =
+                        val,
               );
             },
           ),
@@ -110,15 +112,17 @@ class SellerInteractionsTab extends ConsumerWidget {
                               width: 38,
                               height: 38,
                               decoration: BoxDecoration(
-                                color: DealOneTokens.navy.withValues(alpha: 0.1),
+                                color: DealOneTokens.navy.withValues(
+                                  alpha: 0.1,
+                                ),
                                 borderRadius: AppRadii.md,
                               ),
                               child: Icon(
                                 item.type == 'favorite'
                                     ? Icons.favorite_rounded
                                     : item.type == 'booking'
-                                        ? Icons.event_available_outlined
-                                        : Icons.chat_bubble_outline_rounded,
+                                    ? Icons.event_available_outlined
+                                    : Icons.chat_bubble_outline_rounded,
                                 size: 18,
                                 color: DealOneTokens.navy,
                               ),
@@ -134,8 +138,9 @@ class SellerInteractionsTab extends ConsumerWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      color:
-                                          DealOneTokens.textPrimaryOf(context),
+                                      color: DealOneTokens.textPrimaryOf(
+                                        context,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 3),

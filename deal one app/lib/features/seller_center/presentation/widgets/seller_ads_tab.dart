@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -114,8 +114,9 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor:
-                  isDanger ? DealOneTokens.dangerRed : DealOneTokens.navy,
+              backgroundColor: isDanger
+                  ? DealOneTokens.dangerRed
+                  : DealOneTokens.navy,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -155,7 +156,9 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
     if (result == null || !mounted) return;
 
     try {
-      await ref.read(myAdsControllerProvider.notifier).updateListingDetails(
+      await ref
+          .read(myAdsControllerProvider.notifier)
+          .updateListingDetails(
             ad.id,
             title: result.title,
             description: result.description,
@@ -165,8 +168,8 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
       _showSnack(
         result.resubmitForReview
             ? (isArabic
-                ? 'تم حفظ التعديلات وإرسال الإعلان للمراجعة'
-                : 'Changes saved and submitted for review')
+                  ? 'تم حفظ التعديلات وإرسال الإعلان للمراجعة'
+                  : 'Changes saved and submitted for review')
             : (isArabic ? 'تم حفظ التعديلات بنجاح' : 'Changes saved'),
       );
     } catch (err) {
@@ -254,9 +257,7 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
           );
           if (!ok) return;
           await controller.archiveAd(ad.id);
-          _showSnack(
-            isArabic ? 'تمت أرشفة الإعلان' : 'Advertisement archived',
-          );
+          _showSnack(isArabic ? 'تمت أرشفة الإعلان' : 'Advertisement archived');
         case MyAdAction.markSoldOrRented:
           final target = MyAdLifecycleRules.soldOrRentedTarget(ad);
           await controller.updateAvailability(ad.id, target);
@@ -320,8 +321,9 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
     );
     if (!ok || !mounted) return;
 
-    final res =
-        await ref.read(myAdsControllerProvider.notifier).bulkArchiveSelected();
+    final res = await ref
+        .read(myAdsControllerProvider.notifier)
+        .bulkArchiveSelected();
     if (!mounted) return;
     _showSnack(
       isArabic
@@ -360,7 +362,7 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
   }
 
   ({IconData icon, String title, String description, bool showCreateCta})
-      _emptyStateForFilter(
+  _emptyStateForFilter(
     MyAdsStatusFilter filter,
     String searchQuery,
     bool isArabic,
@@ -538,8 +540,9 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab> {
                           actionLabel: empty.showCreateCta
                               ? (isArabic ? 'إضافة إعلان' : 'Create Ad')
                               : null,
-                          actionIcon:
-                              empty.showCreateCta ? Icons.add_rounded : null,
+                          actionIcon: empty.showCreateCta
+                              ? Icons.add_rounded
+                              : null,
                           onAction: empty.showCreateCta
                               ? () => _openCreateAd()
                               : null,

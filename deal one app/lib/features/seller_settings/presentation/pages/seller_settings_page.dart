@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -31,7 +31,9 @@ class SellerSettingsPage extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           _SectionTitle(
-            title: isArabic ? 'النشاط التجاري والصلاحيات' : 'Business & Permissions',
+            title: isArabic
+                ? 'النشاط التجاري والصلاحيات'
+                : 'Business & Permissions',
           ),
           const SizedBox(height: AppSpacing.sm),
           _SettingsGroupCard(
@@ -63,7 +65,9 @@ class SellerSettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           _SectionTitle(
-            title: isArabic ? 'التنبيهات والتواصل' : 'Notifications & Communication',
+            title: isArabic
+                ? 'التنبيهات والتواصل'
+                : 'Notifications & Communication',
           ),
           const SizedBox(height: AppSpacing.sm),
           _SettingsGroupCard(
@@ -72,7 +76,9 @@ class SellerSettingsPage extends StatelessWidget {
                 key: const Key('settings_notifications_tile'),
                 icon: Icons.notifications_active_outlined,
                 color: DealOneTokens.amberWarm,
-                title: isArabic ? 'تفضيلات الإشعارات' : 'Notification Preferences',
+                title: isArabic
+                    ? 'تفضيلات الإشعارات'
+                    : 'Notification Preferences',
                 subtitle: isArabic
                     ? 'التحكم في إشعارات الإعلانات والرسائل والتفاعلات والحساب'
                     : 'Control ad, message, engagement & account alerts',

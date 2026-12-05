@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -10,10 +10,7 @@ import 'package:market_space/core/utils/responsive_utils.dart';
 class DealOneFloatingBottomNav extends StatelessWidget {
   final int activeIndex;
 
-  const DealOneFloatingBottomNav({
-    super.key,
-    required this.activeIndex,
-  });
+  const DealOneFloatingBottomNav({super.key, required this.activeIndex});
 
   @override
   Widget build(BuildContext context) {
@@ -52,10 +49,7 @@ class DealOneFloatingBottomNav extends StatelessWidget {
           alignment: Alignment.bottomCenter,
           heightFactor: 1.0,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 560,
-              minHeight: 62,
-            ),
+            constraints: const BoxConstraints(maxWidth: 560, minHeight: 62),
             child: Container(
               padding: EdgeInsets.symmetric(
                 horizontal: isSmall ? 8 : 12,

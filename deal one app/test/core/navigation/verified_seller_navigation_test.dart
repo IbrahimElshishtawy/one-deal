@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
@@ -30,56 +30,66 @@ void main() {
 
   group('Verified seller bottom navigation & drawer', () {
     test('sellerPrimaryItems exposes Home, Listings, Add, Chat, Profile', () {
-      final ids =
-          DealOneNavigationRoutes.sellerPrimaryItems.map((e) => e.id).toList();
+      final ids = DealOneNavigationRoutes.sellerPrimaryItems
+          .map((e) => e.id)
+          .toList();
       final labelsAr = DealOneNavigationRoutes.sellerPrimaryItems
           .map((e) => e.labelAr)
           .toList();
 
       expect(ids, ['home', 'listings', 'add', 'chat', 'profile']);
-      expect(labelsAr, ['الرئيسية', 'الإعلانات', 'إضافة', 'الشات', 'البروفايل']);
+      expect(labelsAr, [
+        'الرئيسية',
+        'الإعلانات',
+        'إضافة',
+        'الشات',
+        'البروفايل',
+      ]);
     });
 
-    testWidgets('DealOneBottomNavigation renders all 5 seller items without overflow on 360dp', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'DealOneBottomNavigation renders all 5 seller items without overflow on 360dp',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      int? tapped;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: Scaffold(
-              bottomNavigationBar: DealOneBottomNavigation(
-                items: DealOneNavigationRoutes.sellerPrimaryItems,
-                activeIndex: 0,
-                onTabSelected: (i) => tapped = i,
+        int? tapped;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                bottomNavigationBar: DealOneBottomNavigation(
+                  items: DealOneNavigationRoutes.sellerPrimaryItems,
+                  activeIndex: 0,
+                  onTabSelected: (i) => tapped = i,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pumpAndSettle();
-      expect(find.text('الرئيسية'), findsOneWidget);
-      expect(find.text('الإعلانات'), findsOneWidget);
-      expect(find.text('إضافة'), findsOneWidget);
-      expect(find.text('الشات'), findsOneWidget);
-      expect(find.text('البروفايل'), findsOneWidget);
-      expect(find.text('المفضلة'), findsNothing);
-      expect(find.text('طلباتي'), findsNothing);
+        await tester.pumpAndSettle();
+        expect(find.text('الرئيسية'), findsOneWidget);
+        expect(find.text('الإعلانات'), findsOneWidget);
+        expect(find.text('إضافة'), findsOneWidget);
+        expect(find.text('الشات'), findsOneWidget);
+        expect(find.text('البروفايل'), findsOneWidget);
+        expect(find.text('المفضلة'), findsNothing);
+        expect(find.text('طلباتي'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('deal_one_nav_item_add')));
-      expect(tapped, 2);
-    });
+        await tester.tap(find.byKey(const Key('deal_one_nav_item_add')));
+        expect(tapped, 2);
+      },
+    );
 
     test('Drawer includes Orders and Favorites for verified sellers and hides them for buyers', () {
-      final sellerMainDrawer =
-          CategoryDrawerRegistry.resolve('deal_one', verifiedSellerCapabilities);
+      final sellerMainDrawer = CategoryDrawerRegistry.resolve(
+        'deal_one',
+        verifiedSellerCapabilities,
+      );
       final sellerMainAllIds = [
         ...sellerMainDrawer.categoryActions.map((i) => i.id),
         ...sellerMainDrawer.accountManagementItems.map((i) => i.id),
@@ -102,10 +112,13 @@ void main() {
       expect(otherAccountIds, contains('drawer_account_orders'));
       expect(otherAccountIds, contains('drawer_account_favorites'));
 
-      final buyerMainDrawer =
-          CategoryDrawerRegistry.resolve('deal_one', buyerCapabilities);
-      final buyerAccountIds =
-          buyerMainDrawer.accountManagementItems.map((i) => i.id).toList();
+      final buyerMainDrawer = CategoryDrawerRegistry.resolve(
+        'deal_one',
+        buyerCapabilities,
+      );
+      final buyerAccountIds = buyerMainDrawer.accountManagementItems
+          .map((i) => i.id)
+          .toList();
       expect(buyerAccountIds, isNot(contains('drawer_account_orders')));
       expect(buyerAccountIds, isNot(contains('drawer_account_favorites')));
     });

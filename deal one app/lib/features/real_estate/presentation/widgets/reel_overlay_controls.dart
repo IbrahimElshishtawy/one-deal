@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -270,7 +270,9 @@ class ReelOverlayControls extends StatelessWidget {
                       ),
 
                       // Compact Specs Pill
-                      if (rooms != null || baths != null || finishing != null) ...[
+                      if (rooms != null ||
+                          baths != null ||
+                          finishing != null) ...[
                         const SizedBox(height: AppSpacing.sm),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -331,7 +333,9 @@ class ReelOverlayControls extends StatelessWidget {
                       icon: isFavorite
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      iconColor: isFavorite ? DealOneTokens.dangerRed : Colors.white,
+                      iconColor: isFavorite
+                          ? DealOneTokens.dangerRed
+                          : Colors.white,
                       label: '${item.favoritesCount}',
                       onTap: onToggleFavorite,
                     ),

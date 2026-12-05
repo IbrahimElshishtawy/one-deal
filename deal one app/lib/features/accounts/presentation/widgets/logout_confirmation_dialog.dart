@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -26,7 +26,10 @@ class LogoutConfirmationDialog extends StatelessWidget {
         ),
       ),
       transitionBuilder: (_, anim, _, child) {
-        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+        );
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
@@ -133,7 +136,9 @@ class LogoutConfirmationDialog extends StatelessWidget {
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: const RoundedRectangleBorder(borderRadius: AppRadii.md),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.md,
+                  ),
                 ),
                 onPressed: () => Navigator.of(context).pop(true),
                 icon: const Icon(Icons.logout_rounded, size: 19),
@@ -154,7 +159,9 @@ class LogoutConfirmationDialog extends StatelessWidget {
                   backgroundColor: DealOneTokens.softTileBgOf(context),
                   foregroundColor: DealOneTokens.textPrimaryOf(context),
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: const RoundedRectangleBorder(borderRadius: AppRadii.md),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.md,
+                  ),
                 ),
                 onPressed: () => Navigator.of(context).pop(false),
                 child: Text(

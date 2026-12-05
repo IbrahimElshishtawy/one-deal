@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -42,10 +42,12 @@ class DealOneHomeHeader extends ConsumerWidget {
     final cachedName = session.isAuthenticated
         ? ref.watch(activeUserDisplayNameProvider)?.trim()
         : null;
-    final isVerifyingUser = session.isAuthenticated &&
+    final isVerifyingUser =
+        session.isAuthenticated &&
         (profileAsync?.isLoading ?? false) &&
         profile == null;
-    final hasVerificationError = session.isAuthenticated &&
+    final hasVerificationError =
+        session.isAuthenticated &&
         (profileAsync?.hasError ?? false) &&
         profile == null;
     final profileName = profile?.fullName.trim();
@@ -53,12 +55,12 @@ class DealOneHomeHeader extends ConsumerWidget {
     final userName = !session.isAuthenticated
         ? (isArabic ? 'مرحباً بك' : 'Welcome Guest')
         : (profileName != null && profileName.isNotEmpty)
-            ? profileName
-            : (cachedName != null && cachedName.isNotEmpty)
-                ? cachedName
-                : (profilePhone != null && profilePhone.isNotEmpty)
-                    ? profilePhone
-                    : (isArabic ? 'مستخدم Deal One' : 'Deal One User');
+        ? profileName
+        : (cachedName != null && cachedName.isNotEmpty)
+        ? cachedName
+        : (profilePhone != null && profilePhone.isNotEmpty)
+        ? profilePhone
+        : (isArabic ? 'مستخدم Deal One' : 'Deal One User');
     final avatarUrl = profile?.avatarUrl;
     final selectedGov = ref.watch(selectedGovernorateProvider);
     final selectedCity = ref.watch(selectedCityProvider);
@@ -66,8 +68,8 @@ class DealOneHomeHeader extends ConsumerWidget {
     final locationDisplay = selectedCity != null
         ? '${isArabic ? selectedGov?.nameAr ?? '' : selectedGov?.nameEn ?? ''} - ${isArabic ? selectedCity.nameAr : selectedCity.nameEn}'
         : selectedGov != null
-            ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
-            : (isArabic ? 'الغربية - طنطا' : 'Gharbia - Tanta');
+        ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
+        : (isArabic ? 'الغربية - طنطا' : 'Gharbia - Tanta');
 
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(hPad, 12, hPad, 6),
@@ -173,57 +175,56 @@ class DealOneHomeHeader extends ConsumerWidget {
                               isSmall: isSmall,
                             )
                           : hasVerificationError
-                              ? InkWell(
-                                  key: const Key('header_user_name_retry'),
-                                  onTap: () =>
-                                      ref.invalidate(userProfileProvider),
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          (cachedName != null &&
-                                                  cachedName.isNotEmpty)
-                                              ? cachedName
-                                              : (isArabic
-                                                  ? 'تعذر التحقق • إعادة'
-                                                  : 'Verify account • Retry'),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: isSmall ? 13.5 : 15,
-                                            fontWeight: FontWeight.w700,
-                                            color: isDark
-                                                ? AppColors.darkTextPrimary
-                                                : DealOneDesignColors.navy,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        Icons.refresh_rounded,
-                                        size: 15,
+                          ? InkWell(
+                              key: const Key('header_user_name_retry'),
+                              onTap: () => ref.invalidate(userProfileProvider),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      (cachedName != null &&
+                                              cachedName.isNotEmpty)
+                                          ? cachedName
+                                          : (isArabic
+                                                ? 'تعذر التحقق • إعادة'
+                                                : 'Verify account • Retry'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: isSmall ? 13.5 : 15,
+                                        fontWeight: FontWeight.w700,
                                         color: isDark
-                                            ? Colors.white70
+                                            ? AppColors.darkTextPrimary
                                             : DealOneDesignColors.navy,
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                )
-                              : Text(
-                                  userName,
-                                  key: const Key('header_user_name_text'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: isSmall ? 14.5 : 16.5,
-                                    fontWeight: FontWeight.w800,
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    Icons.refresh_rounded,
+                                    size: 15,
                                     color: isDark
-                                        ? AppColors.darkTextPrimary
+                                        ? Colors.white70
                                         : DealOneDesignColors.navy,
                                   ),
-                                ),
+                                ],
+                              ),
+                            )
+                          : Text(
+                              userName,
+                              key: const Key('header_user_name_text'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: isSmall ? 14.5 : 16.5,
+                                fontWeight: FontWeight.w800,
+                                color: isDark
+                                    ? AppColors.darkTextPrimary
+                                    : DealOneDesignColors.navy,
+                              ),
+                            ),
                     ),
                     if (sectionBadge != null && sectionBadge!.isNotEmpty) ...[
                       const SizedBox(width: 6),
@@ -317,7 +318,8 @@ class DealOneHomeHeader extends ConsumerWidget {
               icon: Icons.menu_rounded,
               tooltip: isArabic ? 'العودة للرئيسية' : 'Back to Main Hub',
               size: isSmall ? 38 : 42,
-              onTap: onBackPressed ??
+              onTap:
+                  onBackPressed ??
                   () {
                     if (context.canPop()) {
                       context.pop();
@@ -333,7 +335,9 @@ class DealOneHomeHeader extends ConsumerWidget {
               size: isSmall ? 38 : 42,
               onTap: () {
                 final current = ref.read(appLocaleProvider);
-                ref.read(appLocaleProvider.notifier).setLocale(
+                ref
+                    .read(appLocaleProvider.notifier)
+                    .setLocale(
                       current.languageCode == 'ar'
                           ? const Locale('en')
                           : const Locale('ar'),
@@ -406,10 +410,7 @@ class _HeaderUserNameLoading extends StatelessWidget {
   final bool isDark;
   final bool isSmall;
 
-  const _HeaderUserNameLoading({
-    required this.isDark,
-    required this.isSmall,
-  });
+  const _HeaderUserNameLoading({required this.isDark, required this.isSmall});
 
   @override
   Widget build(BuildContext context) {

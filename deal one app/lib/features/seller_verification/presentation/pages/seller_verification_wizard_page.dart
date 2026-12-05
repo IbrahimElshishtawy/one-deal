@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -143,7 +143,8 @@ class _SellerVerificationWizardPageState
     final govAsync = ref.watch(governoratesProvider);
 
     final governorates = govAsync.valueOrNull ?? const <GovernorateEntity>[];
-    final showLoaderOverlay = wizardState.isSubmitting ||
+    final showLoaderOverlay =
+        wizardState.isSubmitting ||
         wizardState.submissionStage == WizardSubmissionStage.failed;
 
     return PopScope(
@@ -169,113 +170,104 @@ class _SellerVerificationWizardPageState
                     child: wizardState.isInitialLoading
                         ? const VerificationLoadingShimmer()
                         : wizardState.initialFailure != null &&
-                                wizardState.statusSnapshot == null
-                            ? Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: DealOneErrorStateView(
-                                  error: wizardState.initialFailure!,
-                                  onRetry: () =>
-                                      notifier.initialize(forceRefresh: true),
+                              wizardState.statusSnapshot == null
+                        ? Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: DealOneErrorStateView(
+                              error: wizardState.initialFailure!,
+                              onRetry: () =>
+                                  notifier.initialize(forceRefresh: true),
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            controller: _scrollController,
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 560,
                                 ),
-                              )
-                            : SingleChildScrollView(
-                                controller: _scrollController,
-                                keyboardDismissBehavior:
-                                    ScrollViewKeyboardDismissBehavior.onDrag,
-                                padding:
-                                    const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                                child: Center(
-                                  child: ConstrainedBox(
-                                    constraints:
-                                        const BoxConstraints(maxWidth: 560),
-                                    child: AnimatedSwitcher(
-                                      duration:
-                                          const Duration(milliseconds: 240),
-                                      child: switch (wizardState.currentStep) {
-                                        1 => _buildStep1(
-                                            context,
-                                            isArabic: isArabic,
-                                            state: wizardState,
-                                            notifier: notifier,
-                                            govAsync: govAsync,
-                                            governorates: governorates,
-                                          ),
-                                        2 => _buildStep2(
-                                            context,
-                                            isArabic: isArabic,
-                                            state: wizardState,
-                                            notifier: notifier,
-                                          ),
-                                        _ => KeyedSubtree(
-                                            key: const ValueKey('wizard_step_3'),
-                                            child: VerificationStep3StatusView(
-                                              snapshot:
-                                                  wizardState.statusSnapshot,
-                                              application: wizardState
-                                                      .submittedApplication ??
-                                                  wizardState.statusSnapshot
-                                                      ?.application,
-                                              officeName:
-                                                  wizardState.officeName,
-                                              activityCode:
-                                                  wizardState.activityCode,
-                                              identityMode:
-                                                  wizardState.identityMode,
-                                              onTrackTap: () => context.push(
-                                                RouteNames
-                                                    .sellerVerificationTracking,
-                                              ),
-                                              onDevApproveTap: () async {
-                                                final ok = await notifier
-                                                    .devApproveForTesting();
-                                                if (ok && context.mounted) {
-                                                  ref.invalidate(
-                                                    sellerVerificationBadgeProvider,
-                                                  );
-                                                  ref.invalidate(
-                                                    myAccountsProvider,
-                                                  );
-                                                  ref.invalidate(
-                                                    activeAccountProvider,
-                                                  );
-                                                  _scrollToTop();
-                                                } else if (context.mounted) {
-                                                  final err = ref
-                                                      .read(
-                                                        sellerVerificationWizardProvider,
-                                                      )
-                                                      .submissionErrorMessage;
-                                                  if (err != null) {
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(err),
-                                                        backgroundColor:
-                                                            WizardTheme.danger(
-                                                          context,
-                                                        ),
-                                                      ),
-                                                    );
-                                                  }
-                                                }
-                                              },
-                                              isDevApproving:
-                                                  wizardState.isDevApproving,
-                                              onEditResubmitTap: () {
-                                                notifier
-                                                    .startEditingFromStatus();
-                                                _scrollToTop();
-                                              },
-                                              onReturnHomeTap: () =>
-                                                  context.go(RouteNames.root),
-                                            ),
-                                          ),
-                                      },
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 240),
+                                  child: switch (wizardState.currentStep) {
+                                    1 => _buildStep1(
+                                      context,
+                                      isArabic: isArabic,
+                                      state: wizardState,
+                                      notifier: notifier,
+                                      govAsync: govAsync,
+                                      governorates: governorates,
                                     ),
-                                  ),
+                                    2 => _buildStep2(
+                                      context,
+                                      isArabic: isArabic,
+                                      state: wizardState,
+                                      notifier: notifier,
+                                    ),
+                                    _ => KeyedSubtree(
+                                      key: const ValueKey('wizard_step_3'),
+                                      child: VerificationStep3StatusView(
+                                        snapshot: wizardState.statusSnapshot,
+                                        application:
+                                            wizardState.submittedApplication ??
+                                            wizardState
+                                                .statusSnapshot
+                                                ?.application,
+                                        officeName: wizardState.officeName,
+                                        activityCode: wizardState.activityCode,
+                                        identityMode: wizardState.identityMode,
+                                        onTrackTap: () => context.push(
+                                          RouteNames.sellerVerificationTracking,
+                                        ),
+                                        onDevApproveTap: () async {
+                                          final ok = await notifier
+                                              .devApproveForTesting();
+                                          if (ok && context.mounted) {
+                                            ref.invalidate(
+                                              sellerVerificationBadgeProvider,
+                                            );
+                                            ref.invalidate(myAccountsProvider);
+                                            ref.invalidate(
+                                              activeAccountProvider,
+                                            );
+                                            _scrollToTop();
+                                          } else if (context.mounted) {
+                                            final err = ref
+                                                .read(
+                                                  sellerVerificationWizardProvider,
+                                                )
+                                                .submissionErrorMessage;
+                                            if (err != null) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(err),
+                                                      backgroundColor:
+                                                          WizardTheme.danger(
+                                                            context,
+                                                          ),
+                                                    ),
+                                                  );
+                                            }
+                                          }
+                                        },
+                                        isDevApproving:
+                                            wizardState.isDevApproving,
+                                        onEditResubmitTap: () {
+                                          notifier.startEditingFromStatus();
+                                          _scrollToTop();
+                                        },
+                                        onReturnHomeTap: () =>
+                                            context.go(RouteNames.root),
+                                      ),
+                                    ),
+                                  },
                                 ),
                               ),
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -366,7 +358,9 @@ class _SellerVerificationWizardPageState
         ),
         const SizedBox(height: 16),
         VerificationTrustBannerCard(
-          title: isArabic ? 'ضمان توثيق الحسابات' : 'Account Verification Assurance',
+          title: isArabic
+              ? 'ضمان توثيق الحسابات'
+              : 'Account Verification Assurance',
           body: isArabic
               ? 'تخضع جميع المكاتب العقارية للمراجعة السريعة لضمان موثوقية العروض للعملاء.'
               : 'All seller accounts undergo fast verification review to guarantee trusted offers for buyers.',
@@ -403,8 +397,9 @@ class _SellerVerificationWizardPageState
           )
         : null;
 
-    final primaryPair =
-        SellerVerificationAlgorithms.documentPairForMode(state.identityMode);
+    final primaryPair = SellerVerificationAlgorithms.documentPairForMode(
+      state.identityMode,
+    );
     final slot1 = state.slotFor(primaryPair.$1);
     final slot2 = state.slotFor(primaryPair.$2);
 
@@ -454,8 +449,9 @@ class _SellerVerificationWizardPageState
             helperStatusText: state.nationalIdNumber.isEmpty
                 ? null
                 : (nidAnalysis?.isValid == true
-                    ? (nidAnalysis!.localizedGovernorate(isArabic) ?? '14/14 ✓')
-                    : '${state.nationalIdNumber.length}/14'),
+                      ? (nidAnalysis!.localizedGovernorate(isArabic) ??
+                            '14/14 ✓')
+                      : '${state.nationalIdNumber.length}/14'),
             helperStatusValid: nidAnalysis?.isValid == true,
             onChanged: notifier.setNationalId,
           ),
@@ -537,7 +533,8 @@ class _SellerVerificationWizardPageState
             label: isArabic
                 ? 'صورة البطاقة الشخصية (الوجه والظهر)'
                 : 'National ID Photo (Front & Back)',
-            hasError: state.fieldErrors.containsKey('national_id_front') ||
+            hasError:
+                state.fieldErrors.containsKey('national_id_front') ||
                 state.fieldErrors.containsKey('national_id_back'),
           ),
           const SizedBox(height: 10),
@@ -605,7 +602,8 @@ class _SellerVerificationWizardPageState
             label: isArabic
                 ? 'مستندات السجل التجاري والبطاقة الضريبية'
                 : 'Commercial Register & Tax Card',
-            hasError: state.fieldErrors.containsKey('commercial_register') ||
+            hasError:
+                state.fieldErrors.containsKey('commercial_register') ||
                 state.fieldErrors.containsKey('tax_card'),
           ),
           const SizedBox(height: 10),

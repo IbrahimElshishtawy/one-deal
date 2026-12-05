@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,9 +56,10 @@ class _AppliancesDecorHomePageState
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 340) {
       ref
-          .read(sectionHomeControllerProvider(
-            AppliancesDecorHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(AppliancesDecorHomePage.sectionSlug)
+                .notifier,
+          )
           .loadMore();
     }
   }
@@ -73,9 +74,10 @@ class _AppliancesDecorHomePageState
     );
     if (updated != null && mounted) {
       await ref
-          .read(sectionHomeControllerProvider(
-            AppliancesDecorHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(AppliancesDecorHomePage.sectionSlug)
+                .notifier,
+          )
           .applyFilters(updated);
     }
   }
@@ -83,9 +85,7 @@ class _AppliancesDecorHomePageState
   void _openSearch() {
     ref.read(searchQueryProvider.notifier).state = '';
     ref.read(searchActiveQueryDtoProvider.notifier).state =
-        const SearchQueryDto(
-          categorySlug: AppliancesDecorHomePage.sectionSlug,
-        );
+        const SearchQueryDto(categorySlug: AppliancesDecorHomePage.sectionSlug);
     context.push(RouteNames.search);
   }
 
@@ -107,21 +107,22 @@ class _AppliancesDecorHomePageState
     final allSubs = feed?.section.subcategories ?? const [];
     final segmentSubs = _activeSegment == 0
         ? allSubs
-            .where(
-              (c) =>
-                  !c.slug.contains('decor') && !c.slug.contains('furniture'),
-            )
-            .toList()
+              .where(
+                (c) =>
+                    !c.slug.contains('decor') && !c.slug.contains('furniture'),
+              )
+              .toList()
         : allSubs
-            .where(
-              (c) => c.slug.contains('decor') || c.slug.contains('furniture'),
-            )
-            .toList();
+              .where(
+                (c) => c.slug.contains('decor') || c.slug.contains('furniture'),
+              )
+              .toList();
     final visibleSubs = segmentSubs.isNotEmpty ? segmentSubs : allSubs;
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: true,
       drawer: const AppliancesDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
@@ -166,9 +167,7 @@ class _AppliancesDecorHomePageState
                 ),
               ),
               if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(
-                  child: DealOneSectionLoading(),
-                )
+                const SliverToBoxAdapter(child: DealOneSectionLoading())
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(
                   child: DealOneSectionErrorCard(
@@ -194,8 +193,9 @@ class _AppliancesDecorHomePageState
                     firstLabel: isArabic
                         ? 'الأجهزة الكهربائية'
                         : 'Electrical Appliances',
-                    secondLabel:
-                        isArabic ? 'الديكور والأثاث' : 'Decor & Furniture',
+                    secondLabel: isArabic
+                        ? 'الديكور والأثاث'
+                        : 'Decor & Furniture',
                     selectedIndex: _activeSegment,
                     onChanged: (idx) {
                       setState(() => _activeSegment = idx);
@@ -244,8 +244,9 @@ class _AppliancesDecorHomePageState
                           child: InkWell(
                             onTap: () => controller.applyFilters(
                               selected
-                                  ? state.filters
-                                      .copyWith(clearSubcategory: true)
+                                  ? state.filters.copyWith(
+                                      clearSubcategory: true,
+                                    )
                                   : state.filters.copyWith(
                                       subcategorySlug: sub.slug,
                                     ),
@@ -326,7 +327,9 @@ class _AppliancesDecorHomePageState
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator.adaptive()),
+                      child: Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
                     ),
                   )
                 else if (state.listingsError != null && state.listings.isEmpty)
@@ -371,14 +374,14 @@ class _AppliancesDecorHomePageState
                         child: state.isLoadingMore
                             ? const CircularProgressIndicator.adaptive()
                             : state.hasMore
-                                ? OutlinedButton.icon(
-                                    onPressed: controller.loadMore,
-                                    icon: const Icon(Icons.expand_more_rounded),
-                                    label: Text(
-                                      isArabic ? 'عرض المزيد' : 'Load More',
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            ? OutlinedButton.icon(
+                                onPressed: controller.loadMore,
+                                icon: const Icon(Icons.expand_more_rounded),
+                                label: Text(
+                                  isArabic ? 'عرض المزيد' : 'Load More',
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),
@@ -387,7 +390,9 @@ class _AppliancesDecorHomePageState
                   SliverToBoxAdapter(
                     child: SuppliersStripSection(
                       sectionKey: 'appliances_sellers',
-                      title: isArabic ? 'معارض وبائعون بالقرب منك' : 'Nearby Sellers',
+                      title: isArabic
+                          ? 'معارض وبائعون بالقرب منك'
+                          : 'Nearby Sellers',
                       actionLabel: isArabic ? 'عرض الكل' : 'View All',
                       providers: feed.providers,
                       onActionTap: _openSearch,
@@ -445,9 +450,7 @@ class _InstallmentPromoCard extends StatelessWidget {
         children: [
           // Top Image Header matching Home 3 PNG
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(18),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
             child: Container(
               constraints: const BoxConstraints(minHeight: 118),
               width: double.infinity,

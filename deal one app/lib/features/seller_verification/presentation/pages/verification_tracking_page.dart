@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -123,7 +123,8 @@ class _VerificationTrackingPageState
                         VerificationSubmittedInfo(application: app),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      if (snapshot.sellerStatus == VerificationStatus.rejected &&
+                      if (snapshot.sellerStatus ==
+                              VerificationStatus.rejected &&
                           app?.rejectionReason != null) ...[
                         VerificationRejectionReasonCard(
                           reason: app!.rejectionReason!,
@@ -138,8 +139,8 @@ class _VerificationTrackingPageState
                               VerificationStatus.needsChanges &&
                           app != null) ...[
                         VerificationCorrectionNotice(
-                          reason: app.correctionReason ??
-                              s.correctionNoticeTitle,
+                          reason:
+                              app.correctionReason ?? s.correctionNoticeTitle,
                           affectedFields: app.correctionFields,
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -152,10 +153,11 @@ class _VerificationTrackingPageState
                           VerificationStatus.approved) ...[
                         VerificationApprovedCard(
                           snapshot: snapshot,
-                          onUpgradeTap: snapshot
-                                  .capabilities.canUpgradeToBusiness
-                              ? () => context
-                                  .push(RouteNames.sellerVerificationUpgrade)
+                          onUpgradeTap:
+                              snapshot.capabilities.canUpgradeToBusiness
+                              ? () => context.push(
+                                  RouteNames.sellerVerificationUpgrade,
+                                )
                               : null,
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -163,7 +165,8 @@ class _VerificationTrackingPageState
                       if (snapshot.sellerStatus ==
                           VerificationStatus.suspended) ...[
                         VerificationSuspendedCard(
-                          reason: snapshot.sellerSuspensionReason ??
+                          reason:
+                              snapshot.sellerSuspensionReason ??
                               app?.suspensionReason,
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -186,7 +189,8 @@ class _VerificationTrackingPageState
                               : () async {
                                   final renewed = await ref
                                       .read(
-                                          verificationTrackingProvider.notifier)
+                                        verificationTrackingProvider.notifier,
+                                      )
                                       .startRenewal();
                                   if (renewed != null && context.mounted) {
                                     ref.invalidate(
@@ -205,7 +209,8 @@ class _VerificationTrackingPageState
                               : () async {
                                   final ok = await ref
                                       .read(
-                                          verificationTrackingProvider.notifier)
+                                        verificationTrackingProvider.notifier,
+                                      )
                                       .withdrawApplication();
                                   if (ok && context.mounted) {
                                     ref.invalidate(
@@ -224,9 +229,7 @@ class _VerificationTrackingPageState
                                 },
                           icon: const Icon(Icons.undo_rounded),
                           label: Text(
-                            s.isArabic
-                                ? 'سحب الطلب'
-                                : 'Withdraw Application',
+                            s.isArabic ? 'سحب الطلب' : 'Withdraw Application',
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -255,7 +258,9 @@ class _VerificationTrackingPageState
     ref
         .read(documentUploadProvider.notifier)
         .hydrateExistingDocuments(app.documents);
-    ref.read(verificationRequirementsProvider.notifier).load(
+    ref
+        .read(verificationRequirementsProvider.notifier)
+        .load(
           sellerType: app.sellerType,
           marketplaceSections: app.marketplaceSections,
           forceRefresh: true,

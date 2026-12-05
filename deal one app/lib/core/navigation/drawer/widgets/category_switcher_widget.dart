@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/drawer/config/category_drawer_registry.dart';
 import 'package:market_space/core/navigation/drawer/models/drawer_item_config.dart';
@@ -31,8 +31,7 @@ class CategorySwitcherWidget extends StatelessWidget {
     final animDuration = disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 220);
-    final activeColor =
-        isDark ? const Color(0xFF93C5FD) : DealOneTokens.navy;
+    final activeColor = isDark ? const Color(0xFF93C5FD) : DealOneTokens.navy;
     final activeTileBg = isDark
         ? const Color(0xFF60A5FA).withValues(alpha: 0.16)
         : DealOneTokens.navy.withValues(alpha: 0.08);
@@ -114,8 +113,9 @@ class CategorySwitcherWidget extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 13.5,
-                  fontWeight:
-                      isMainHubActive ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: isMainHubActive
+                      ? FontWeight.w700
+                      : FontWeight.w600,
                   color: isMainHubActive
                       ? activeColor
                       : DealOneTokens.textPrimaryOf(context),

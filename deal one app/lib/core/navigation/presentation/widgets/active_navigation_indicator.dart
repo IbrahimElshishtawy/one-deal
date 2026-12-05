@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 
 /// Sliding `#1B2A4A` pill indicator that moves smoothly behind the active tab
@@ -58,8 +58,9 @@ class ActiveNavigationIndicator extends StatelessWidget {
                     borderRadius: BorderRadius.circular(
                       DealOneBottomNavTokens.activePillRadius,
                     ),
-                    boxShadow:
-                        DealOneBottomNavTokens.activePillShadowOf(context),
+                    boxShadow: DealOneBottomNavTokens.activePillShadowOf(
+                      context,
+                    ),
                   ),
                 ),
               ),

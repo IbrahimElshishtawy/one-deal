@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -44,9 +44,8 @@ class CartTabView extends ConsumerWidget {
     if (confirmed == true) {
       await ref.read(cartProvider.notifier).removeItem(item.id);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.cartRemovedSuccess)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.cartRemovedSuccess)));
       }
     }
   }
@@ -63,9 +62,8 @@ class CartTabView extends ConsumerWidget {
     }
     await ref.read(cartProvider.notifier).removeItem(item.id);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.cartSavedForLaterSuccess)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.cartSavedForLaterSuccess)));
     }
   }
 
@@ -102,10 +100,7 @@ class CartTabView extends ConsumerWidget {
                 ref.read(cartProvider.notifier).loadCart(refresh: true),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                SizedBox(height: 60),
-                CartEmptyState(),
-              ],
+              children: const [SizedBox(height: 60), CartEmptyState()],
             ),
           );
         }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -142,7 +142,9 @@ class _LegalContentViewState extends ConsumerState<_LegalContentView> {
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w800,
-                                      color: DealOneTokens.textPrimaryOf(context),
+                                      color: DealOneTokens.textPrimaryOf(
+                                        context,
+                                      ),
                                     ),
                                   ),
                                   Text(
@@ -261,13 +263,10 @@ class _LegalContentViewState extends ConsumerState<_LegalContentView> {
 
                             final officialSections =
                                 (doc.isOfficialContent &&
-                                        body != null &&
-                                        body.trim().isNotEmpty)
-                                    ? _parseOfficialSections(
-                                        body,
-                                        fallbackTitle,
-                                      )
-                                    : const <(String, String)>[];
+                                    body != null &&
+                                    body.trim().isNotEmpty)
+                                ? _parseOfficialSections(body, fallbackTitle)
+                                : const <(String, String)>[];
 
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -278,15 +277,18 @@ class _LegalContentViewState extends ConsumerState<_LegalContentView> {
                                 if (!doc.isOfficialContent ||
                                     officialSections.isEmpty) ...[
                                   Container(
-                                    padding:
-                                        const EdgeInsets.all(AppSpacing.md),
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.md,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: DealOneTokens.amber
-                                          .withValues(alpha: 0.10),
+                                      color: DealOneTokens.amber.withValues(
+                                        alpha: 0.10,
+                                      ),
                                       borderRadius: AppRadii.lg,
                                       border: Border.all(
-                                        color: DealOneTokens.amber
-                                            .withValues(alpha: 0.35),
+                                        color: DealOneTokens.amber.withValues(
+                                          alpha: 0.35,
+                                        ),
                                       ),
                                     ),
                                     child: Row(
@@ -310,8 +312,8 @@ class _LegalContentViewState extends ConsumerState<_LegalContentView> {
                                               height: 1.5,
                                               color:
                                                   DealOneTokens.textPrimaryOf(
-                                                context,
-                                              ),
+                                                    context,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -367,18 +369,18 @@ class _LegalContentViewState extends ConsumerState<_LegalContentView> {
                                       : Icons.description_outlined,
                                   title: isTerms
                                       ? (isArabic
-                                          ? 'سياسة الخصوصية'
-                                          : 'Privacy Policy')
+                                            ? 'سياسة الخصوصية'
+                                            : 'Privacy Policy')
                                       : (isArabic
-                                          ? 'الشروط والأحكام'
-                                          : 'Terms & Conditions'),
+                                            ? 'الشروط والأحكام'
+                                            : 'Terms & Conditions'),
                                   subtitle: isTerms
                                       ? (isArabic
-                                          ? 'تعرّف على كيفية حماية بياناتك وخصوصيتك'
-                                          : 'Learn how we collect, use, and protect your data')
+                                            ? 'تعرّف على كيفية حماية بياناتك وخصوصيتك'
+                                            : 'Learn how we collect, use, and protect your data')
                                       : (isArabic
-                                          ? 'اطّلع على شروط استخدام منصة ديل ون'
-                                          : 'Review the rules for using Deal One'),
+                                            ? 'اطّلع على شروط استخدام منصة ديل ون'
+                                            : 'Review the rules for using Deal One'),
                                   onTap: () => context.push(
                                     isTerms
                                         ? RouteNames.privacy

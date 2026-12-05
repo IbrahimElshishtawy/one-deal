@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -25,8 +25,9 @@ class MediaPickerUploadSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.border;
-    final surfaceColor =
-        isDark ? AppColors.darkSurfaceSecondary : AppColors.surfaceSecondary;
+    final surfaceColor = isDark
+        ? AppColors.darkSurfaceSecondary
+        : AppColors.surfaceSecondary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,7 +49,9 @@ class MediaPickerUploadSection extends ConsumerWidget {
               child: _AddButton(
                 icon: Icons.videocam_outlined,
                 label: 'أضف فيديو',
-                sublabel: state.video != null ? 'تم اختيار فيديو' : 'حتى دقيقتين',
+                sublabel: state.video != null
+                    ? 'تم اختيار فيديو'
+                    : 'حتى دقيقتين',
                 enabled: state.video == null,
                 onTap: () => _pickVideo(context, notifier),
               ),
@@ -111,7 +114,9 @@ class MediaPickerUploadSection extends ConsumerWidget {
                   'أضف صوراً وفيديو لإبراز إعلانك',
                   style: TextStyle(
                     fontSize: 13,
-                    color: isDark ? AppColors.darkTextMuted : AppColors.textMuted,
+                    color: isDark
+                        ? AppColors.darkTextMuted
+                        : AppColors.textMuted,
                   ),
                 ),
               ],
@@ -128,18 +133,14 @@ class MediaPickerUploadSection extends ConsumerWidget {
   ) async {
     final picker = ImagePicker();
     try {
-      final files = await picker.pickMultiImage(
-        limit: 10,
-        imageQuality: 100,
-      );
+      final files = await picker.pickMultiImage(limit: 10, imageQuality: 100);
       if (files.isNotEmpty) {
         await notifier.addImages(files);
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذّر اختيار الصور: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذّر اختيار الصور: $e')));
       }
     }
   }
@@ -159,9 +160,8 @@ class MediaPickerUploadSection extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذّر اختيار الفيديو: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذّر اختيار الفيديو: $e')));
       }
     }
   }
@@ -194,10 +194,8 @@ class _ReorderableImageGrid extends StatelessWidget {
         onReorderItem: (oldIndex, newIndex) {
           notifier.reorderImages(oldIndex, newIndex);
         },
-        proxyDecorator: (child, index, animation) => Material(
-          color: Colors.transparent,
-          child: child,
-        ),
+        proxyDecorator: (child, index, animation) =>
+            Material(color: Colors.transparent, child: child),
         children: images.asMap().entries.map((entry) {
           final item = entry.value;
           return Padding(
@@ -278,16 +276,14 @@ class _ImageTile extends StatelessWidget {
             _buildProgressRing(),
 
           // ── Done checkmark
-          if (item.status == MediaUploadStatus.done)
-            _buildDoneOverlay(),
+          if (item.status == MediaUploadStatus.done) _buildDoneOverlay(),
 
           // ── Error state
           if (item.status == MediaUploadStatus.error)
             _buildErrorOverlay(context),
 
           // ── Compression badge
-          if (item.compressedSize > 0 &&
-              item.status == MediaUploadStatus.done)
+          if (item.compressedSize > 0 && item.status == MediaUploadStatus.done)
             Positioned(
               top: 4,
               left: 4,
@@ -483,8 +479,9 @@ class _VideoRow extends StatelessWidget {
                     value: item.status == MediaUploadStatus.compressing
                         ? null
                         : item.progress,
-                    backgroundColor:
-                        isDark ? AppColors.darkBorder : AppColors.border,
+                    backgroundColor: isDark
+                        ? AppColors.darkBorder
+                        : AppColors.border,
                     color: DealOneDesignColors.navy,
                     minHeight: 4,
                     borderRadius: BorderRadius.circular(2),
@@ -628,7 +625,9 @@ class _SectionLabel extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
           ),
         ),
         if (hint != null) ...[
@@ -670,5 +669,3 @@ class _CompressionBadge extends StatelessWidget {
     );
   }
 }
-
-

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -93,27 +93,28 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
         social['instagram'] = _instagramCtrl.text.trim();
       }
 
-      final updated =
-          await ref.read(sellerSettingsRepositoryProvider).updateBusinessProfile({
-        'businessName': _nameCtrl.text.trim(),
-        'businessType': _businessType,
-        'description': _descCtrl.text.trim(),
-        'contactPhone': _phoneCtrl.text.trim(),
-        if (_emailCtrl.text.trim().isNotEmpty)
-          'contactEmail': _emailCtrl.text.trim(),
-        'city': _cityCtrl.text.trim(),
-        'district': _districtCtrl.text.trim(),
-        'address': _addressCtrl.text.trim(),
-        if (_selectedLocation.hasValidCoordinates)
-          'latitude': _selectedLocation.latitude,
-        if (_selectedLocation.hasValidCoordinates)
-          'longitude': _selectedLocation.longitude,
-        'websiteUrl': _websiteCtrl.text.trim(),
-        'logoUrl': _logoCtrl.text.trim(),
-        'coverImageUrl': _coverCtrl.text.trim(),
-        'workingHours': {'summary': _workingHoursCtrl.text.trim()},
-        'socialLinks': social,
-      });
+      final updated = await ref
+          .read(sellerSettingsRepositoryProvider)
+          .updateBusinessProfile({
+            'businessName': _nameCtrl.text.trim(),
+            'businessType': _businessType,
+            'description': _descCtrl.text.trim(),
+            'contactPhone': _phoneCtrl.text.trim(),
+            if (_emailCtrl.text.trim().isNotEmpty)
+              'contactEmail': _emailCtrl.text.trim(),
+            'city': _cityCtrl.text.trim(),
+            'district': _districtCtrl.text.trim(),
+            'address': _addressCtrl.text.trim(),
+            if (_selectedLocation.hasValidCoordinates)
+              'latitude': _selectedLocation.latitude,
+            if (_selectedLocation.hasValidCoordinates)
+              'longitude': _selectedLocation.longitude,
+            'websiteUrl': _websiteCtrl.text.trim(),
+            'logoUrl': _logoCtrl.text.trim(),
+            'coverImageUrl': _coverCtrl.text.trim(),
+            'workingHours': {'summary': _workingHoursCtrl.text.trim()},
+            'socialLinks': social,
+          });
 
       ref.invalidate(businessProfileProvider);
       if (!mounted) return;
@@ -122,11 +123,11 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
           content: Text(
             updated.requiresReverificationReview
                 ? (isArabic
-                    ? 'تم حفظ الملف التجاري. تم تسجيل تغيير البيانات الموثّقة للمراجعة.'
-                    : 'Business profile saved. Verified identity change logged for review.')
+                      ? 'تم حفظ الملف التجاري. تم تسجيل تغيير البيانات الموثّقة للمراجعة.'
+                      : 'Business profile saved. Verified identity change logged for review.')
                 : (isArabic
-                    ? 'تم حفظ الملف التجاري بنجاح'
-                    : 'Business profile saved successfully'),
+                      ? 'تم حفظ الملف التجاري بنجاح'
+                      : 'Business profile saved successfully'),
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -135,7 +136,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
           backgroundColor: DealOneTokens.dangerRed,
           behavior: SnackBarBehavior.floating,
         ),
@@ -227,7 +230,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+            content: Text(
+              ErrorPresenter.present(err, isArabic: isArabic).message,
+            ),
             backgroundColor: DealOneTokens.dangerRed,
           ),
         );
@@ -246,42 +251,102 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
     switch (slug) {
       case 'real-estate':
         return [
-          (key: 'agencyName', label: isArabic ? 'اسم المكتب العقاري' : 'Agency Name'),
-          (key: 'propertyTypes', label: isArabic ? 'أنواع العقارات' : 'Property Types'),
-          (key: 'coveredAreas', label: isArabic ? 'المناطق المغطاة' : 'Covered Areas'),
-          (key: 'licenseNumber', label: isArabic ? 'رقم الترخيص (اختياري)' : 'License Number'),
+          (
+            key: 'agencyName',
+            label: isArabic ? 'اسم المكتب العقاري' : 'Agency Name',
+          ),
+          (
+            key: 'propertyTypes',
+            label: isArabic ? 'أنواع العقارات' : 'Property Types',
+          ),
+          (
+            key: 'coveredAreas',
+            label: isArabic ? 'المناطق المغطاة' : 'Covered Areas',
+          ),
+          (
+            key: 'licenseNumber',
+            label: isArabic ? 'رقم الترخيص (اختياري)' : 'License Number',
+          ),
         ];
       case 'building-materials':
         return [
-          (key: 'storeName', label: isArabic ? 'اسم المتجر / المورد' : 'Store / Supplier Name'),
-          (key: 'materialSpecialties', label: isArabic ? 'أنواع المواد والتخصصات' : 'Material Specialties'),
-          (key: 'supplyAreas', label: isArabic ? 'مناطق التوريد' : 'Supply Areas'),
-          (key: 'deliveryInfo', label: isArabic ? 'معلومات التوصيل' : 'Delivery Info'),
+          (
+            key: 'storeName',
+            label: isArabic ? 'اسم المتجر / المورد' : 'Store / Supplier Name',
+          ),
+          (
+            key: 'materialSpecialties',
+            label: isArabic ? 'أنواع المواد والتخصصات' : 'Material Specialties',
+          ),
+          (
+            key: 'supplyAreas',
+            label: isArabic ? 'مناطق التوريد' : 'Supply Areas',
+          ),
+          (
+            key: 'deliveryInfo',
+            label: isArabic ? 'معلومات التوصيل' : 'Delivery Info',
+          ),
         ];
       case 'home-services':
         return [
-          (key: 'serviceSpecialties', label: isArabic ? 'التخصصات والخدمات' : 'Service Specialties'),
-          (key: 'serviceAreas', label: isArabic ? 'مناطق تقديم الخدمة' : 'Service Areas'),
-          (key: 'availabilitySchedule', label: isArabic ? 'مواعيد التوافر' : 'Availability'),
-          (key: 'professionalAccreditation', label: isArabic ? 'الاعتماد المهني' : 'Accreditation'),
+          (
+            key: 'serviceSpecialties',
+            label: isArabic ? 'التخصصات والخدمات' : 'Service Specialties',
+          ),
+          (
+            key: 'serviceAreas',
+            label: isArabic ? 'مناطق تقديم الخدمة' : 'Service Areas',
+          ),
+          (
+            key: 'availabilitySchedule',
+            label: isArabic ? 'مواعيد التوافر' : 'Availability',
+          ),
+          (
+            key: 'professionalAccreditation',
+            label: isArabic ? 'الاعتماد المهني' : 'Accreditation',
+          ),
         ];
       case 'home-appliances':
         return [
           (key: 'storeName', label: isArabic ? 'اسم المتجر' : 'Store Name'),
-          (key: 'productTypes', label: isArabic ? 'أنواع المنتجات' : 'Product Types'),
-          (key: 'deliveryAreas', label: isArabic ? 'مناطق التوصيل' : 'Delivery Areas'),
+          (
+            key: 'productTypes',
+            label: isArabic ? 'أنواع المنتجات' : 'Product Types',
+          ),
+          (
+            key: 'deliveryAreas',
+            label: isArabic ? 'مناطق التوصيل' : 'Delivery Areas',
+          ),
         ];
       case 'cars':
         return [
-          (key: 'activityType', label: isArabic ? 'نوع النشاط (معرض / صيانة)' : 'Activity Type'),
-          (key: 'specialties', label: isArabic ? 'التخصصات والماركات' : 'Specialties'),
-          (key: 'serviceAreas', label: isArabic ? 'مناطق الخدمة' : 'Service Areas'),
+          (
+            key: 'activityType',
+            label: isArabic ? 'نوع النشاط (معرض / صيانة)' : 'Activity Type',
+          ),
+          (
+            key: 'specialties',
+            label: isArabic ? 'التخصصات والماركات' : 'Specialties',
+          ),
+          (
+            key: 'serviceAreas',
+            label: isArabic ? 'مناطق الخدمة' : 'Service Areas',
+          ),
         ];
       case 'fashion':
         return [
-          (key: 'storeName', label: isArabic ? 'اسم المتجر / البراند' : 'Store / Brand Name'),
-          (key: 'productTypes', label: isArabic ? 'أنواع المنتجات' : 'Product Types'),
-          (key: 'deliveryPolicy', label: isArabic ? 'سياسة التوصيل' : 'Delivery Policy'),
+          (
+            key: 'storeName',
+            label: isArabic ? 'اسم المتجر / البراند' : 'Store / Brand Name',
+          ),
+          (
+            key: 'productTypes',
+            label: isArabic ? 'أنواع المنتجات' : 'Product Types',
+          ),
+          (
+            key: 'deliveryPolicy',
+            label: isArabic ? 'سياسة التوصيل' : 'Delivery Policy',
+          ),
         ];
       default:
         return const [];
@@ -293,7 +358,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
       case 'real-estate':
         return isArabic ? 'العقارات والأراضي' : 'Real Estate & Land';
       case 'building-materials':
-        return isArabic ? 'مواد البناء والكهرباء' : 'Building Materials & Electricity';
+        return isArabic
+            ? 'مواد البناء والكهرباء'
+            : 'Building Materials & Electricity';
       case 'home-services':
         return isArabic ? 'الخدمات والهندسة' : 'Services & Engineering';
       case 'home-appliances':
@@ -357,7 +424,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
                               )
                             else
                               Container(
-                                color: DealOneTokens.navy.withValues(alpha: 0.12),
+                                color: DealOneTokens.navy.withValues(
+                                  alpha: 0.12,
+                                ),
                               ),
                             if (_logoCtrl.text.trim().isNotEmpty)
                               Align(
@@ -386,7 +455,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
                   key: const Key('business_name_field'),
                   controller: _nameCtrl,
                   decoration: InputDecoration(
-                    labelText: isArabic ? 'اسم النشاط التجاري' : 'Business Name',
+                    labelText: isArabic
+                        ? 'اسم النشاط التجاري'
+                        : 'Business Name',
                     border: const OutlineInputBorder(borderRadius: AppRadii.md),
                   ),
                   validator: (v) => (v == null || v.trim().length < 2)
@@ -416,8 +487,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
                   controller: _descCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText:
-                        isArabic ? 'وصف النشاط التجاري' : 'Business Description',
+                    labelText: isArabic
+                        ? 'وصف النشاط التجاري'
+                        : 'Business Description',
                     border: const OutlineInputBorder(borderRadius: AppRadii.md),
                   ),
                 ),
@@ -429,8 +501,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
                         controller: _phoneCtrl,
                         keyboardType: TextInputType.phone,
                         decoration: InputDecoration(
-                          labelText:
-                              isArabic ? 'هاتف التواصل التجاري' : 'Contact Phone',
+                          labelText: isArabic
+                              ? 'هاتف التواصل التجاري'
+                              : 'Contact Phone',
                           border: const OutlineInputBorder(
                             borderRadius: AppRadii.md,
                           ),
@@ -443,8 +516,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          labelText:
-                              isArabic ? 'بريد النشاط' : 'Business Email',
+                          labelText: isArabic
+                              ? 'بريد النشاط'
+                              : 'Business Email',
                           border: const OutlineInputBorder(
                             borderRadius: AppRadii.md,
                           ),
@@ -515,8 +589,9 @@ class _BusinessProfilePageState extends ConsumerState<BusinessProfilePage> {
                 TextFormField(
                   controller: _websiteCtrl,
                   decoration: InputDecoration(
-                    labelText:
-                        isArabic ? 'الموقع الإلكتروني (اختياري)' : 'Website URL',
+                    labelText: isArabic
+                        ? 'الموقع الإلكتروني (اختياري)'
+                        : 'Website URL',
                     border: const OutlineInputBorder(borderRadius: AppRadii.md),
                   ),
                 ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,7 +31,11 @@ class _FixedSessionNotifier extends SessionNotifier {
 }
 
 class _StubSellerListingsController extends SellerListingsController {
-  _StubSellerListingsController(super.ref, super.slug, SellerListingsState fixed) {
+  _StubSellerListingsController(
+    super.ref,
+    super.slug,
+    SellerListingsState fixed,
+  ) {
     state = fixed;
   }
 
@@ -97,7 +101,10 @@ List<Override> _baseOverrides({
     sessionProvider.overrideWith(
       () => _FixedSessionNotifier(
         capabilities.isAuthenticated
-            ? const SessionState(status: SessionStatus.authenticated, userId: 'u1')
+            ? const SessionState(
+                status: SessionStatus.authenticated,
+                userId: 'u1',
+              )
             : const SessionState.unauthenticated(),
       ),
     ),
@@ -110,9 +117,8 @@ List<Override> _baseOverrides({
       ),
     ),
     conversationsListProvider.overrideWith((ref) async => const []),
-    providerIncomingBookingsProvider(slug).overrideWith(
-      (ref) async => incomingBookings,
-    ),
+    providerIncomingBookingsProvider(slug)
+        .overrideWith((ref) async => incomingBookings),
     supplierOpenRfqsProvider(slug).overrideWith((ref) async => openRfqs),
   ];
 }
@@ -128,23 +134,33 @@ void main() {
   ];
 
   group('Phase 05 & 11 — Capability Matrix Across All 10 Account Types', () {
-    test('1. Buyer/Guest account has zero business overviews in all 6 categories', () {
-      for (final slug in allSixSlugs) {
-        final container = ProviderContainer(
-          overrides: _baseOverrides(
-            capabilities: const AccountCapabilities.guest(),
-            slug: slug,
-          ),
-        );
-        addTearDown(container.dispose);
-        expect(container.read(categoryBusinessOverviewProvider(slug)), isNull);
-      }
-    });
+    test(
+      '1. Buyer/Guest account has zero business overviews in all 6 categories',
+      () {
+        for (final slug in allSixSlugs) {
+          final container = ProviderContainer(
+            overrides: _baseOverrides(
+              capabilities: const AccountCapabilities.guest(),
+              slug: slug,
+            ),
+          );
+          addTearDown(container.dispose);
+          expect(
+            container.read(categoryBusinessOverviewProvider(slug)),
+            isNull,
+          );
+        }
+      },
+    );
 
     test('2. Account without activated capabilities (pending/loading) shows zero flicker & null overview', () {
       final pendingCaps = AccountCapabilities(
         isAuthenticated: true,
-        activeAccount: _account(id: 'a1', type: 'company', verification: 'pending'),
+        activeAccount: _account(
+          id: 'a1',
+          type: 'company',
+          verification: 'pending',
+        ),
       );
       const loadingCaps = AccountCapabilities.loading();
 
@@ -162,62 +178,69 @@ void main() {
       }
     });
 
-    test('3 & 4. Real Estate Seller & Engineering Service Provider capabilities', () {
-      final officeCaps = AccountCapabilities(
-        isAuthenticated: true,
-        activeAccount: _account(id: 'o1', type: 'office', name: 'Al-Nour Office'),
-      );
-
-      final reContainer = ProviderContainer(
-        overrides: _baseOverrides(
-          capabilities: officeCaps,
-          slug: MapCategoryRegistry.realEstateSlug,
-          listings: [
-            _listing(
-              id: 'l1',
-              slug: 'real-estate',
-              publicationStatus: 'published',
-              moderationStatus: 'approved',
-              viewsCount: 42,
-            ),
-            _listing(
-              id: 'l2',
-              slug: 'real-estate',
-              publicationStatus: 'unpublished',
-              moderationStatus: 'pending',
-              viewsCount: 0,
-            ),
-          ],
-        ),
-      );
-      addTearDown(reContainer.dispose);
-
-      final reOverview = reContainer.read(
-        categoryBusinessOverviewProvider(MapCategoryRegistry.realEstateSlug),
-      );
-      expect(reOverview, isNotNull);
-      expect(reOverview!.totalListings, 2);
-      expect(reOverview.publishedListings, 1);
-      expect(reOverview.pendingModerationListings, 1);
-      expect(reOverview.totalViews, 42);
-
-      // Office cannot act as Building Materials supplier
-      final bmContainer = ProviderContainer(
-        overrides: _baseOverrides(
-          capabilities: officeCaps,
-          slug: MapCategoryRegistry.buildingMaterialsSlug,
-        ),
-      );
-      addTearDown(bmContainer.dispose);
-      expect(
-        bmContainer.read(
-          categoryBusinessOverviewProvider(
-            MapCategoryRegistry.buildingMaterialsSlug,
+    test(
+      '3 & 4. Real Estate Seller & Engineering Service Provider capabilities',
+      () {
+        final officeCaps = AccountCapabilities(
+          isAuthenticated: true,
+          activeAccount: _account(
+            id: 'o1',
+            type: 'office',
+            name: 'Al-Nour Office',
           ),
-        ),
-        isNull,
-      );
-    });
+        );
+
+        final reContainer = ProviderContainer(
+          overrides: _baseOverrides(
+            capabilities: officeCaps,
+            slug: MapCategoryRegistry.realEstateSlug,
+            listings: [
+              _listing(
+                id: 'l1',
+                slug: 'real-estate',
+                publicationStatus: 'published',
+                moderationStatus: 'approved',
+                viewsCount: 42,
+              ),
+              _listing(
+                id: 'l2',
+                slug: 'real-estate',
+                publicationStatus: 'unpublished',
+                moderationStatus: 'pending',
+                viewsCount: 0,
+              ),
+            ],
+          ),
+        );
+        addTearDown(reContainer.dispose);
+
+        final reOverview = reContainer.read(
+          categoryBusinessOverviewProvider(MapCategoryRegistry.realEstateSlug),
+        );
+        expect(reOverview, isNotNull);
+        expect(reOverview!.totalListings, 2);
+        expect(reOverview.publishedListings, 1);
+        expect(reOverview.pendingModerationListings, 1);
+        expect(reOverview.totalViews, 42);
+
+        // Office cannot act as Building Materials supplier
+        final bmContainer = ProviderContainer(
+          overrides: _baseOverrides(
+            capabilities: officeCaps,
+            slug: MapCategoryRegistry.buildingMaterialsSlug,
+          ),
+        );
+        addTearDown(bmContainer.dispose);
+        expect(
+          bmContainer.read(
+            categoryBusinessOverviewProvider(
+              MapCategoryRegistry.buildingMaterialsSlug,
+            ),
+          ),
+          isNull,
+        );
+      },
+    );
 
     test('5. Building Materials Supplier (factory) sees RFQs & Quotations, not Real Estate', () {
       final factoryCaps = AccountCapabilities(
@@ -308,7 +331,11 @@ void main() {
       // 8. Automotive Maintenance Provider ONLY (office)
       final maintProviderCaps = AccountCapabilities(
         isAuthenticated: true,
-        activeAccount: _account(id: 'm1', type: 'office', name: 'Pro Auto Care'),
+        activeAccount: _account(
+          id: 'm1',
+          type: 'office',
+          name: 'Pro Auto Care',
+        ),
       );
       final maintContainer = ProviderContainer(
         overrides: _baseOverrides(
@@ -327,7 +354,11 @@ void main() {
       // 10. Multi-Capability Account (company) sees BOTH car sales & maintenance
       final multiCaps = AccountCapabilities(
         isAuthenticated: true,
-        activeAccount: _account(id: 'c1', type: 'company', name: 'DealOne Auto Group'),
+        activeAccount: _account(
+          id: 'c1',
+          type: 'company',
+          name: 'DealOne Auto Group',
+        ),
       );
       final multiContainer = ProviderContainer(
         overrides: _baseOverrides(
@@ -345,155 +376,199 @@ void main() {
     });
   });
 
-  group('Phase 06 & 09 — Widget Visibility, Separation, RTL/LTR, Dark/Light', () {
-    testWidgets('Cars Home renders ONLY Automotive Sales card for store seller (no maintenance)', (
-      tester,
-    ) async {
-      final storeCaps = AccountCapabilities(
-        isAuthenticated: true,
-        activeAccount: _account(id: 's1', type: 'store', name: 'Cairo Motors'),
-      );
+  group(
+    'Phase 06 & 09 — Widget Visibility, Separation, RTL/LTR, Dark/Light',
+    () {
+      testWidgets(
+        'Cars Home renders ONLY Automotive Sales card for store seller (no maintenance)',
+        (tester) async {
+          final storeCaps = AccountCapabilities(
+            isAuthenticated: true,
+            activeAccount: _account(
+              id: 's1',
+              type: 'store',
+              name: 'Cairo Motors',
+            ),
+          );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _baseOverrides(
-            capabilities: storeCaps,
-            slug: MapCategoryRegistry.carsSlug,
-          ),
-          child: MaterialApp(
-            theme: AppThemeData.lightTheme,
-            darkTheme: AppThemeData.darkTheme,
-            themeMode: ThemeMode.dark,
-            home: const Directionality(
-              textDirection: TextDirection.rtl,
-              child: Scaffold(
-                body: SingleChildScrollView(
-                  child: RoleBasedBusinessSection(
-                    categorySlug: MapCategoryRegistry.carsSlug,
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: _baseOverrides(
+                capabilities: storeCaps,
+                slug: MapCategoryRegistry.carsSlug,
+              ),
+              child: MaterialApp(
+                theme: AppThemeData.lightTheme,
+                darkTheme: AppThemeData.darkTheme,
+                themeMode: ThemeMode.dark,
+                home: const Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Scaffold(
+                    body: SingleChildScrollView(
+                      child: RoleBasedBusinessSection(
+                        categorySlug: MapCategoryRegistry.carsSlug,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+          );
+          await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('business_overview_card_cars_sales')), findsOneWidget);
-      expect(find.byKey(const Key('business_overview_card_cars_maintenance')), findsNothing);
-    });
-
-    testWidgets('Cars Home renders ONLY Maintenance card for office service center (no car sales)', (
-      tester,
-    ) async {
-      final officeCaps = AccountCapabilities(
-        isAuthenticated: true,
-        activeAccount: _account(id: 'm1', type: 'office', name: 'Pro Auto Care'),
+          expect(
+            find.byKey(const Key('business_overview_card_cars_sales')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('business_overview_card_cars_maintenance')),
+            findsNothing,
+          );
+        },
       );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _baseOverrides(
-            capabilities: officeCaps,
-            slug: MapCategoryRegistry.carsSlug,
-          ),
-          child: const MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: RoleBasedBusinessSection(
-                  categorySlug: MapCategoryRegistry.carsSlug,
+      testWidgets(
+        'Cars Home renders ONLY Maintenance card for office service center (no car sales)',
+        (tester) async {
+          final officeCaps = AccountCapabilities(
+            isAuthenticated: true,
+            activeAccount: _account(
+              id: 'm1',
+              type: 'office',
+              name: 'Pro Auto Care',
+            ),
+          );
+
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: _baseOverrides(
+                capabilities: officeCaps,
+                slug: MapCategoryRegistry.carsSlug,
+              ),
+              child: const MaterialApp(
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: RoleBasedBusinessSection(
+                      categorySlug: MapCategoryRegistry.carsSlug,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const Key('business_overview_card_cars_sales')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const Key('business_overview_card_cars_maintenance')),
+            findsOneWidget,
+          );
+        },
       );
-      await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('business_overview_card_cars_sales')), findsNothing);
-      expect(find.byKey(const Key('business_overview_card_cars_maintenance')), findsOneWidget);
-    });
-
-    testWidgets('Buyer sees zero business widgets in RoleBasedBusinessSection', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: _baseOverrides(
-            capabilities: const AccountCapabilities.guest(),
-            slug: MapCategoryRegistry.realEstateSlug,
-          ),
-          child: const MaterialApp(
-            home: Scaffold(
-              body: RoleBasedBusinessSection(
-                categorySlug: MapCategoryRegistry.realEstateSlug,
+      testWidgets(
+        'Buyer sees zero business widgets in RoleBasedBusinessSection',
+        (tester) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: _baseOverrides(
+                capabilities: const AccountCapabilities.guest(),
+                slug: MapCategoryRegistry.realEstateSlug,
+              ),
+              child: const MaterialApp(
+                home: Scaffold(
+                  body: RoleBasedBusinessSection(
+                    categorySlug: MapCategoryRegistry.realEstateSlug,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const Key('role_based_business_section_real-estate')),
+            findsNothing,
+          );
+        },
       );
-      await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('role_based_business_section_real-estate')), findsNothing);
-    });
+      testWidgets(
+        'RecentlyViewedSectionWidget hides when empty and renders when items exist',
+        (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          final container = ProviderContainer();
+          addTearDown(container.dispose);
 
-    testWidgets('RecentlyViewedSectionWidget hides when empty and renders when items exist', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            home: Scaffold(
-              body: RecentlyViewedSectionWidget(categorySlug: 'real-estate'),
-            ),
-          ),
-        ),
-      );
-      expect(find.byKey(const Key('recently_viewed_section_real-estate')), findsNothing);
-
-      await container.read(recentlyViewedProvider.notifier).recordView(
-        _listing(id: 're-99', slug: 'real-estate'),
-        sectionSlug: 'real-estate',
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('recently_viewed_section_real-estate')), findsOneWidget);
-      expect(find.text('Listing re-99'), findsOneWidget);
-    });
-
-    testWidgets('SuppliersStripSection renders verified provider cards cleanly', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: SuppliersStripSection(
-              sectionKey: 'test_suppliers',
-              title: 'Nearby Suppliers',
-              providers: [
-                SectionProviderItem(
-                  id: 'p1',
-                  displayName: 'Al-Ezz Steel Hub',
-                  slug: 'al-ezz',
-                  accountType: 'factory',
-                  isVerified: true,
-                  specialtyAr: 'حديد تسليح',
-                  specialtyEn: 'Steel Rebar',
-                  listingsCount: 14,
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: const MaterialApp(
+                home: Scaffold(
+                  body: RecentlyViewedSectionWidget(
+                    categorySlug: 'real-estate',
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+          expect(
+            find.byKey(const Key('recently_viewed_section_real-estate')),
+            findsNothing,
+          );
+
+          await container
+              .read(recentlyViewedProvider.notifier)
+              .recordView(
+                _listing(id: 're-99', slug: 'real-estate'),
+                sectionSlug: 'real-estate',
+              );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const Key('recently_viewed_section_real-estate')),
+            findsOneWidget,
+          );
+          expect(find.text('Listing re-99'), findsOneWidget);
+        },
       );
 
-      expect(find.byKey(const Key('suppliers_strip_test_suppliers')), findsOneWidget);
-      expect(find.text('Al-Ezz Steel Hub'), findsOneWidget);
-    });
-  });
+      testWidgets(
+        'SuppliersStripSection renders verified provider cards cleanly',
+        (tester) async {
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SuppliersStripSection(
+                  sectionKey: 'test_suppliers',
+                  title: 'Nearby Suppliers',
+                  providers: [
+                    SectionProviderItem(
+                      id: 'p1',
+                      displayName: 'Al-Ezz Steel Hub',
+                      slug: 'al-ezz',
+                      accountType: 'factory',
+                      isVerified: true,
+                      specialtyAr: 'حديد تسليح',
+                      specialtyEn: 'Steel Rebar',
+                      listingsCount: 14,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+
+          expect(
+            find.byKey(const Key('suppliers_strip_test_suppliers')),
+            findsOneWidget,
+          );
+          expect(find.text('Al-Ezz Steel Hub'), findsOneWidget);
+        },
+      );
+    },
+  );
 }

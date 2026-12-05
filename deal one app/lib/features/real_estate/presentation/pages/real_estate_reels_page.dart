@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -108,15 +108,17 @@ class _RealEstateReelsPageState extends ConsumerState<RealEstateReelsPage>
     try {
       final conv = await ref
           .read(conversationsRepositoryProvider)
-          .startOrGetConversation(item.listingId, currentUserId: session.userId);
+          .startOrGetConversation(
+            item.listingId,
+            currentUserId: session.userId,
+          );
       if (mounted) {
         context.push('/conversations/${conv.id}', extra: conv);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -153,7 +155,8 @@ class _RealEstateReelsPageState extends ConsumerState<RealEstateReelsPage>
     final controller = ref.read(reelsFeedControllerProvider.notifier);
     final favIds = ref.watch(favoriteIdsProvider);
 
-    final items = (widget.initialItems != null && widget.initialItems!.isNotEmpty)
+    final items =
+        (widget.initialItems != null && widget.initialItems!.isNotEmpty)
         ? widget.initialItems!
         : state.items;
 
@@ -207,8 +210,7 @@ class _RealEstateReelsPageState extends ConsumerState<RealEstateReelsPage>
                   description: isArabic
                       ? 'سيتم عرض جولات الفيديو العقارية هنا فور نشرها وتجهيزها.'
                       : 'Property video tours will appear here as soon as they are published.',
-                  actionLabel:
-                      isArabic ? 'تصفح العقارات' : 'Browse Properties',
+                  actionLabel: isArabic ? 'تصفح العقارات' : 'Browse Properties',
                   actionIcon: Icons.home_work_outlined,
                   onAction: () => context.go(RouteNames.realEstate),
                 ),
@@ -335,7 +337,9 @@ class _RealEstateReelsPageState extends ConsumerState<RealEstateReelsPage>
                         .toggleFavorite(item.listingId),
                     onShare: () {
                       Clipboard.setData(
-                        ClipboardData(text: '${item.title} — ${item.listingId}'),
+                        ClipboardData(
+                          text: '${item.title} — ${item.listingId}',
+                        ),
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

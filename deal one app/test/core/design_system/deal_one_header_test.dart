@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/core/design_system/deal_one_header.dart';
@@ -51,11 +51,7 @@ Widget _wrapHeader({
     child: MaterialApp(
       home: Directionality(
         textDirection: textDirection,
-        child: const Scaffold(
-          body: SafeArea(
-            child: DealOneHomeHeader(),
-          ),
-        ),
+        child: const Scaffold(body: SafeArea(child: DealOneHomeHeader())),
       ),
     ),
   );
@@ -63,103 +59,110 @@ Widget _wrapHeader({
 
 void main() {
   group('DealOneHomeHeader user verification & loading', () {
-    testWidgets('shows loading indicator while verifying user, then displays verified name', (
-      tester,
-    ) async {
-      final completer = Completer<UserProfileEntity>();
-      final fakeRepo = _FakeUserProfileRepository(() => completer.future);
+    testWidgets(
+      'shows loading indicator while verifying user, then displays verified name',
+      (tester) async {
+        final completer = Completer<UserProfileEntity>();
+        final fakeRepo = _FakeUserProfileRepository(() => completer.future);
 
-      await tester.pumpWidget(
-        _wrapHeader(
-          overrides: [
-            sessionProvider.overrideWith(
-              () => _FakeSessionNotifier(
-                const SessionState.authenticated(userId: 'user-1'),
+        await tester.pumpWidget(
+          _wrapHeader(
+            overrides: [
+              sessionProvider.overrideWith(
+                () => _FakeSessionNotifier(
+                  const SessionState.authenticated(userId: 'user-1'),
+                ),
               ),
-            ),
-            userProfileRepositoryProvider.overrideWithValue(fakeRepo),
-          ],
-        ),
-      );
-
-      // While GET /users/me is in-flight, the top bar shows the loading state.
-      await tester.pump();
-      expect(find.byKey(const Key('header_user_name_loading')), findsOneWidget);
-      expect(find.byKey(const Key('header_user_name_text')), findsNothing);
-
-      // Complete verification with the real logged-in user profile.
-      completer.complete(
-        const UserProfileEntity(
-          id: 'user-1',
-          phone: '+201012345678',
-          fullName: 'إبراهيم الششتاوي',
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('header_user_name_loading')), findsNothing);
-      expect(find.byKey(const Key('header_user_name_text')), findsOneWidget);
-      expect(find.text('إبراهيم الششتاوي'), findsOneWidget);
-    });
-
-    testWidgets('shows retry control when verification fails and reloads on tap', (
-      tester,
-    ) async {
-      var attempt = 0;
-      final fakeRepo = _FakeUserProfileRepository(() async {
-        attempt++;
-        if (attempt == 1) {
-          throw Exception('Network error');
-        }
-        return const UserProfileEntity(
-          id: 'user-2',
-          phone: '+201099999999',
-          fullName: 'أحمد محمود',
+              userProfileRepositoryProvider.overrideWithValue(fakeRepo),
+            ],
+          ),
         );
-      });
 
-      await tester.pumpWidget(
-        _wrapHeader(
-          overrides: [
-            sessionProvider.overrideWith(
-              () => _FakeSessionNotifier(
-                const SessionState.authenticated(userId: 'user-2'),
+        // While GET /users/me is in-flight, the top bar shows the loading state.
+        await tester.pump();
+        expect(
+          find.byKey(const Key('header_user_name_loading')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('header_user_name_text')), findsNothing);
+
+        // Complete verification with the real logged-in user profile.
+        completer.complete(
+          const UserProfileEntity(
+            id: 'user-1',
+            phone: '+201012345678',
+            fullName: 'إبراهيم الششتاوي',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('header_user_name_loading')), findsNothing);
+        expect(find.byKey(const Key('header_user_name_text')), findsOneWidget);
+        expect(find.text('إبراهيم الششتاوي'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'shows retry control when verification fails and reloads on tap',
+      (tester) async {
+        var attempt = 0;
+        final fakeRepo = _FakeUserProfileRepository(() async {
+          attempt++;
+          if (attempt == 1) {
+            throw Exception('Network error');
+          }
+          return const UserProfileEntity(
+            id: 'user-2',
+            phone: '+201099999999',
+            fullName: 'أحمد محمود',
+          );
+        });
+
+        await tester.pumpWidget(
+          _wrapHeader(
+            overrides: [
+              sessionProvider.overrideWith(
+                () => _FakeSessionNotifier(
+                  const SessionState.authenticated(userId: 'user-2'),
+                ),
               ),
-            ),
-            userProfileRepositoryProvider.overrideWithValue(fakeRepo),
-          ],
-        ),
-      );
+              userProfileRepositoryProvider.overrideWithValue(fakeRepo),
+            ],
+          ),
+        );
 
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('header_user_name_retry')), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('header_user_name_retry')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('header_user_name_retry')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('header_user_name_retry')));
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('header_user_name_retry')), findsNothing);
-      expect(find.text('أحمد محمود'), findsOneWidget);
-      expect(attempt, 2);
-    });
+        expect(find.byKey(const Key('header_user_name_retry')), findsNothing);
+        expect(find.text('أحمد محمود'), findsOneWidget);
+        expect(attempt, 2);
+      },
+    );
 
-    testWidgets('shows guest greeting when unauthenticated and ignores stale cached name', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrapHeader(
-          overrides: [
-            sessionProvider.overrideWith(
-              () => _FakeSessionNotifier(const SessionState.unauthenticated()),
-            ),
-            activeUserDisplayNameProvider.overrideWith((ref) => 'اسم قديم'),
-          ],
-        ),
-      );
+    testWidgets(
+      'shows guest greeting when unauthenticated and ignores stale cached name',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapHeader(
+            overrides: [
+              sessionProvider.overrideWith(
+                () =>
+                    _FakeSessionNotifier(const SessionState.unauthenticated()),
+              ),
+              activeUserDisplayNameProvider.overrideWith((ref) => 'اسم قديم'),
+            ],
+          ),
+        );
 
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('header_user_name_loading')), findsNothing);
-      expect(find.text('مرحباً بك'), findsOneWidget);
-      expect(find.text('اسم قديم'), findsNothing);
-    });
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('header_user_name_loading')), findsNothing);
+        expect(find.text('مرحباً بك'), findsOneWidget);
+        expect(find.text('اسم قديم'), findsNothing);
+      },
+    );
   });
 }

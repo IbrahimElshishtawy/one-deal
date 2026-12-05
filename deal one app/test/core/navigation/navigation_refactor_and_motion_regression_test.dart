@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -138,7 +138,10 @@ void main() {
         approvedSectionSlugs: {'cars'},
       );
 
-      final config = SectionNavigationRegistry.resolveConfig('cars', carStoreCaps);
+      final config = SectionNavigationRegistry.resolveConfig(
+        'cars',
+        carStoreCaps,
+      );
       expect(config.items.last.id, SectionNavigationRegistry.myListingsTabId);
       expect(
         config.items.last.destination,
@@ -159,11 +162,14 @@ void main() {
       );
     });
 
-    test('defaultConfig does not duplicate RouteNames.root on Categories tab', () {
-      final items = SectionNavigationRegistry.defaultConfig.items;
-      expect(items[0].destination, RouteNames.root);
-      expect(items[1].destination, RouteNames.search);
-    });
+    test(
+      'defaultConfig does not duplicate RouteNames.root on Categories tab',
+      () {
+        final items = SectionNavigationRegistry.defaultConfig.items;
+        expect(items[0].destination, RouteNames.root);
+        expect(items[1].destination, RouteNames.search);
+      },
+    );
   });
 
   group('Main Hub Drawer & Dark Mode Fixes', () {
@@ -182,35 +188,40 @@ void main() {
       expect(chatItem.queryParameters, isEmpty);
     });
 
-    testWidgets('Main Hub Drawer allows navigating to Real Estate (not a no-op)', (tester) async {
-      String? navigatedRoute;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            accountCapabilitiesProvider.overrideWithValue(
-              const AccountCapabilities.guest(),
-            ),
-            myAccountsProvider.overrideWith((ref) async => const []),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: DealOneNavigationDrawer(
-                activeCategorySlug: 'deal_one',
-                onRouteSelected: (route) => navigatedRoute = route,
+    testWidgets(
+      'Main Hub Drawer allows navigating to Real Estate (not a no-op)',
+      (tester) async {
+        String? navigatedRoute;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              accountCapabilitiesProvider.overrideWithValue(
+                const AccountCapabilities.guest(),
+              ),
+              myAccountsProvider.overrideWith((ref) async => const []),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: DealOneNavigationDrawer(
+                  activeCategorySlug: 'deal_one',
+                  onRouteSelected: (route) => navigatedRoute = route,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('drawer_category_real-estate')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('drawer_category_real-estate')));
+        await tester.pumpAndSettle();
 
-      expect(navigatedRoute, RouteNames.realEstate);
-    });
+        expect(navigatedRoute, RouteNames.realEstate);
+      },
+    );
 
-    testWidgets('DrawerSettingsWidget adapts icon color in Dark Mode', (tester) async {
+    testWidgets('DrawerSettingsWidget adapts icon color in Dark Mode', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData.dark(),
@@ -226,211 +237,240 @@ void main() {
   });
 
   group('DealOneSectionBottomNav Active Indicator & Reduce Motion', () {
-    testWidgets('Unmatched activeTabId hides active pill instead of highlighting Home', (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            accountCapabilitiesProvider.overrideWithValue(
-              const AccountCapabilities.guest(),
-            ),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              bottomNavigationBar: DealOneSectionBottomNav(
-                sectionId: 'cars',
-                activeTabId: SectionNavigationRegistry.chatTabId,
+    testWidgets(
+      'Unmatched activeTabId hides active pill instead of highlighting Home',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              accountCapabilitiesProvider.overrideWithValue(
+                const AccountCapabilities.guest(),
+              ),
+            ],
+            child: const MaterialApp(
+              home: Scaffold(
+                bottomNavigationBar: DealOneSectionBottomNav(
+                  sectionId: 'cars',
+                  activeTabId: SectionNavigationRegistry.chatTabId,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final indicator = tester.widget<ActiveNavigationIndicator>(
-        find.byType(ActiveNavigationIndicator),
-      );
-      expect(indicator.activeIndex, -1);
+        final indicator = tester.widget<ActiveNavigationIndicator>(
+          find.byType(ActiveNavigationIndicator),
+        );
+        expect(indicator.activeIndex, -1);
 
-      final animatedOpacity = tester.widget<AnimatedOpacity>(
-        find.descendant(
-          of: find.byType(ActiveNavigationIndicator),
-          matching: find.byType(AnimatedOpacity),
-        ),
-      );
-      expect(animatedOpacity.opacity, 0.0);
-    });
-  });
-
-  group('DealOneAnimatedBranchContainer State Preservation & Rapid Switching', () {
-    testWidgets('Preserves scroll state across rapid tab switches and settles offstage', (tester) async {
-      final scrollController = ScrollController();
-      addTearDown(scrollController.dispose);
-      int currentIndex = 0;
-
-      late StateSetter outerSetState;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: StatefulBuilder(
-            builder: (context, setState) {
-              outerSetState = setState;
-              return Scaffold(
-                body: DealOneAnimatedBranchContainer(
-                  currentIndex: currentIndex,
-                  children: [
-                    ListView.builder(
-                      controller: scrollController,
-                      itemCount: 50,
-                      itemBuilder: (_, i) => ListTile(title: Text('Home Item $i')),
-                    ),
-                    const Center(child: Text('Favorites View')),
-                    const Center(child: Text('Orders View')),
-                    const Center(child: Text('Profile View')),
-                  ],
-                ),
-              );
-            },
+        final animatedOpacity = tester.widget<AnimatedOpacity>(
+          find.descendant(
+            of: find.byType(ActiveNavigationIndicator),
+            matching: find.byType(AnimatedOpacity),
           ),
-        ),
-      );
-
-      scrollController.jumpTo(350);
-      await tester.pump();
-      expect(scrollController.offset, 350);
-
-      // Rapidly switch tabs without settling in between
-      outerSetState(() => currentIndex = 1);
-      await tester.pump(const Duration(milliseconds: 50));
-      outerSetState(() => currentIndex = 2);
-      await tester.pump(const Duration(milliseconds: 50));
-      outerSetState(() => currentIndex = 3);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Profile View'), findsOneWidget);
-      expect(find.text('Favorites View'), findsNothing);
-
-      // Return to Home and verify scroll position was preserved
-      outerSetState(() => currentIndex = 0);
-      await tester.pumpAndSettle();
-      expect(scrollController.offset, 350);
-    });
+        );
+        expect(animatedOpacity.opacity, 0.0);
+      },
+    );
   });
+
+  group(
+    'DealOneAnimatedBranchContainer State Preservation & Rapid Switching',
+    () {
+      testWidgets(
+        'Preserves scroll state across rapid tab switches and settles offstage',
+        (tester) async {
+          final scrollController = ScrollController();
+          addTearDown(scrollController.dispose);
+          int currentIndex = 0;
+
+          late StateSetter outerSetState;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: StatefulBuilder(
+                builder: (context, setState) {
+                  outerSetState = setState;
+                  return Scaffold(
+                    body: DealOneAnimatedBranchContainer(
+                      currentIndex: currentIndex,
+                      children: [
+                        ListView.builder(
+                          controller: scrollController,
+                          itemCount: 50,
+                          itemBuilder: (_, i) =>
+                              ListTile(title: Text('Home Item $i')),
+                        ),
+                        const Center(child: Text('Favorites View')),
+                        const Center(child: Text('Orders View')),
+                        const Center(child: Text('Profile View')),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+
+          scrollController.jumpTo(350);
+          await tester.pump();
+          expect(scrollController.offset, 350);
+
+          // Rapidly switch tabs without settling in between
+          outerSetState(() => currentIndex = 1);
+          await tester.pump(const Duration(milliseconds: 50));
+          outerSetState(() => currentIndex = 2);
+          await tester.pump(const Duration(milliseconds: 50));
+          outerSetState(() => currentIndex = 3);
+          await tester.pumpAndSettle();
+
+          expect(find.text('Profile View'), findsOneWidget);
+          expect(find.text('Favorites View'), findsNothing);
+
+          // Return to Home and verify scroll position was preserved
+          outerSetState(() => currentIndex = 0);
+          await tester.pumpAndSettle();
+          expect(scrollController.offset, 350);
+        },
+      );
+    },
+  );
 
   group('SessionRouteGuard & Dead-End Prevention', () {
-    testWidgets('Protects seller, business center, create listing, and conversation routes', (tester) async {
-      final guard = SessionRouteGuard(
-        tokenProvider: _FakeTokenProvider(false),
-        isAuthenticatedProvider: () => false,
-      );
-
-      late BuildContext capturedContext;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) {
-              capturedContext = context;
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-
-      for (final path in [
-        RouteNames.createListing,
-        RouteNames.sellerCenter,
-        RouteNames.sellerSettings,
-        RouteNames.businessCenter,
-        '/business-center/activities/123',
-        RouteNames.myMemberships,
-        '/sections/real-estate/onboarding',
-        '/seller/cars/listings',
-        RouteNames.conversations,
-        '/conversations/conv-1',
-      ]) {
-        final redirect = await guard.evaluateRedirect(capturedContext, path);
-        expect(
-          redirect,
-          startsWith('${RouteNames.login}?redirect='),
-          reason: '$path must redirect unauthenticated users to login',
+    testWidgets(
+      'Protects seller, business center, create listing, and conversation routes',
+      (tester) async {
+        final guard = SessionRouteGuard(
+          tokenProvider: _FakeTokenProvider(false),
+          isAuthenticatedProvider: () => false,
         );
-      }
-    });
 
-    testWidgets('VerificationAppBar renders Home escape button when stack cannot pop', (tester) async {
-      String? lastLocation;
-      final router = GoRouter(
-        initialLocation: RouteNames.sellerVerificationTracking,
-        routes: [
-          GoRoute(
-            path: RouteNames.root,
-            builder: (_, _) {
-              lastLocation = RouteNames.root;
-              return const Scaffold(body: Text('Root Home'));
-            },
-          ),
-          GoRoute(
-            path: RouteNames.sellerVerificationTracking,
-            builder: (_, _) => const Scaffold(
-              appBar: VerificationAppBar(title: 'Track'),
-              body: Text('Tracking'),
+        late BuildContext capturedContext;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                capturedContext = context;
+                return const SizedBox.shrink();
+              },
             ),
           ),
-        ],
-      );
+        );
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-      await tester.pumpAndSettle();
+        for (final path in [
+          RouteNames.createListing,
+          RouteNames.sellerCenter,
+          RouteNames.sellerSettings,
+          RouteNames.businessCenter,
+          '/business-center/activities/123',
+          RouteNames.myMemberships,
+          '/sections/real-estate/onboarding',
+          '/seller/cars/listings',
+          RouteNames.conversations,
+          '/conversations/conv-1',
+        ]) {
+          final redirect = await guard.evaluateRedirect(capturedContext, path);
+          expect(
+            redirect,
+            startsWith('${RouteNames.login}?redirect='),
+            reason: '$path must redirect unauthenticated users to login',
+          );
+        }
+      },
+    );
 
-      expect(find.byIcon(Icons.home_outlined), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.home_outlined));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'VerificationAppBar renders Home escape button when stack cannot pop',
+      (tester) async {
+        String? lastLocation;
+        final router = GoRouter(
+          initialLocation: RouteNames.sellerVerificationTracking,
+          routes: [
+            GoRoute(
+              path: RouteNames.root,
+              builder: (_, _) {
+                lastLocation = RouteNames.root;
+                return const Scaffold(body: Text('Root Home'));
+              },
+            ),
+            GoRoute(
+              path: RouteNames.sellerVerificationTracking,
+              builder: (_, _) => const Scaffold(
+                appBar: VerificationAppBar(title: 'Track'),
+                body: Text('Tracking'),
+              ),
+            ),
+          ],
+        );
 
-      expect(lastLocation, RouteNames.root);
-      expect(find.text('Root Home'), findsOneWidget);
-    });
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.home_outlined));
+        await tester.pumpAndSettle();
+
+        expect(lastLocation, RouteNames.root);
+        expect(find.text('Root Home'), findsOneWidget);
+      },
+    );
 
     test('SessionRouteGuard.isSafeRedirectTarget blocks auth loops & malformed paths', () {
-      expect(SessionRouteGuard.isSafeRedirectTarget('/seller-center?tab=1'), isTrue);
+      expect(
+        SessionRouteGuard.isSafeRedirectTarget('/seller-center?tab=1'),
+        isTrue,
+      );
       expect(SessionRouteGuard.isSafeRedirectTarget('/profile'), isTrue);
       expect(SessionRouteGuard.isSafeRedirectTarget('/login'), isFalse);
       expect(SessionRouteGuard.isSafeRedirectTarget('/login?foo=1'), isFalse);
       expect(SessionRouteGuard.isSafeRedirectTarget('/sign-up'), isFalse);
-      expect(SessionRouteGuard.isSafeRedirectTarget('/otp-verification'), isFalse);
-      expect(SessionRouteGuard.isSafeRedirectTarget('/verification-success'), isFalse);
+      expect(
+        SessionRouteGuard.isSafeRedirectTarget('/otp-verification'),
+        isFalse,
+      );
+      expect(
+        SessionRouteGuard.isSafeRedirectTarget('/verification-success'),
+        isFalse,
+      );
       expect(SessionRouteGuard.isSafeRedirectTarget('//evil.com'), isFalse);
-      expect(SessionRouteGuard.isSafeRedirectTarget('https://evil.com'), isFalse);
+      expect(
+        SessionRouteGuard.isSafeRedirectTarget('https://evil.com'),
+        isFalse,
+      );
       expect(SessionRouteGuard.isSafeRedirectTarget(null), isFalse);
     });
 
-    testWidgets('DealOneSubPageHeader falls back to RouteNames.root when stack cannot pop', (tester) async {
-      final router = GoRouter(
-        initialLocation: RouteNames.settings,
-        routes: [
-          GoRoute(
-            path: RouteNames.root,
-            builder: (_, _) => const Scaffold(body: Text('Root Landing')),
-          ),
-          GoRoute(
-            path: RouteNames.settings,
-            builder: (_, _) => const Scaffold(
-              body: SafeArea(
-                child: Column(
-                  children: [
-                    DealOneSubPageHeader(title: 'Settings'),
-                  ],
+    testWidgets(
+      'DealOneSubPageHeader falls back to RouteNames.root when stack cannot pop',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: RouteNames.settings,
+          routes: [
+            GoRoute(
+              path: RouteNames.root,
+              builder: (_, _) => const Scaffold(body: Text('Root Landing')),
+            ),
+            GoRoute(
+              path: RouteNames.settings,
+              builder: (_, _) => const Scaffold(
+                body: SafeArea(
+                  child: Column(
+                    children: [DealOneSubPageHeader(title: 'Settings')],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      );
+          ],
+        );
 
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(InkWell).first);
-      await tester.pumpAndSettle();
+        await tester.tap(find.byType(InkWell).first);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Root Landing'), findsOneWidget);
-    });
+        expect(find.text('Root Landing'), findsOneWidget);
+      },
+    );
   });
 }

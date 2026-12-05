@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -60,9 +60,9 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
 
   Future<void> _refreshAll() async {
     await Future.wait([
-      ref.read(mainHubControllerProvider.notifier).loadInitial(
-            forceRefresh: true,
-          ),
+      ref
+          .read(mainHubControllerProvider.notifier)
+          .loadInitial(forceRefresh: true),
       ref.read(paginatedLatestListingsProvider.notifier).loadInitial(),
     ]);
   }
@@ -103,8 +103,9 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
     final insideShell = DealOneNavigationShellScope.isInsideShell(context);
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: !insideShell,
       drawer: const DealOneNavigationDrawer(activeCategorySlug: 'deal_one'),
       bottomNavigationBar: insideShell
@@ -309,25 +310,26 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
                         child: latestState.isLoadingMore
                             ? const CircularProgressIndicator.adaptive()
                             : latestState.hasMore
-                                ? OutlinedButton.icon(
-                                    onPressed: () => ref
-                                        .read(paginatedLatestListingsProvider
-                                            .notifier)
-                                        .loadMore(),
-                                    icon: const Icon(Icons.expand_more_rounded),
-                                    label: Text(
-                                      isArabic ? 'عرض المزيد' : 'Load More',
-                                    ),
-                                  )
-                                : Text(
-                                    isArabic
-                                        ? 'تم عرض جميع الإعلانات المتاحة'
-                                        : 'You have reached the end',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textMutedOf(context),
-                                    ),
-                                  ),
+                            ? OutlinedButton.icon(
+                                onPressed: () => ref
+                                    .read(
+                                      paginatedLatestListingsProvider.notifier,
+                                    )
+                                    .loadMore(),
+                                icon: const Icon(Icons.expand_more_rounded),
+                                label: Text(
+                                  isArabic ? 'عرض المزيد' : 'Load More',
+                                ),
+                              )
+                            : Text(
+                                isArabic
+                                    ? 'تم عرض جميع الإعلانات المتاحة'
+                                    : 'You have reached the end',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textMutedOf(context),
+                                ),
+                              ),
                       ),
                     ),
                   ),

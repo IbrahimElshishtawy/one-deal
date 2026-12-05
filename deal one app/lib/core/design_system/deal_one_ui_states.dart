@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
@@ -41,7 +41,8 @@ class DealOneSubPageHeader extends StatelessWidget {
         children: [
           if (showBackButton) ...[
             _HeaderBackButton(
-              onPressed: onBack ??
+              onPressed:
+                  onBack ??
                   () {
                     final router = GoRouter.maybeOf(context);
                     if (router != null) {
@@ -179,7 +180,8 @@ class DealOneAvatar extends StatelessWidget {
       ),
     );
 
-    final effectiveBadge = badge ??
+    final effectiveBadge =
+        badge ??
         (isVerified
             ? Container(
                 width: size * 0.34,
@@ -207,11 +209,7 @@ class DealOneAvatar extends StatelessWidget {
           children: [
             avatar,
             if (effectiveBadge != null)
-              PositionedDirectional(
-                bottom: -2,
-                end: -2,
-                child: effectiveBadge,
-              ),
+              PositionedDirectional(bottom: -2, end: -2, child: effectiveBadge),
           ],
         ),
       ),
@@ -250,7 +248,10 @@ class DealOneEmptyStateView extends StatelessWidget {
     final hPad = context.horizontalScreenPadding;
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: AppSpacing.xxl),
+        padding: EdgeInsets.symmetric(
+          horizontal: hPad,
+          vertical: AppSpacing.xxl,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
@@ -301,11 +302,7 @@ class DealOneEmptyStateView extends StatelessWidget {
                               width: 2.5,
                             ),
                           ),
-                          child: Icon(
-                            badgeIcon,
-                            size: 16,
-                            color: Colors.white,
-                          ),
+                          child: Icon(badgeIcon, size: 16, color: Colors.white),
                         ),
                       ),
                   ],
@@ -321,7 +318,9 @@ class DealOneEmptyStateView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: DealOneTokens.softTileBgOf(context),
                     borderRadius: AppRadii.full,
-                    border: Border.all(color: DealOneTokens.cardBorderOf(context)),
+                    border: Border.all(
+                      color: DealOneTokens.cardBorderOf(context),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
@@ -33,7 +33,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
 
   @override
   Future<({List<SellerListingItemEntity> items, int total, int totalPages})>
-      getSellerListings({
+  getSellerListings({
     String? status,
     String? availability,
     String? search,
@@ -41,7 +41,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
     int page = 1,
     int limit = 20,
   }) async =>
-          (items: const <SellerListingItemEntity>[], total: 0, totalPages: 1);
+      (items: const <SellerListingItemEntity>[], total: 0, totalPages: 1);
 
   @override
   Future<MyAdsStatusCounts> getSellerListingsStats() async =>
@@ -70,8 +70,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   Future<({int succeeded, int failed})> bulkListingAction({
     required String action,
     required List<String> listingIds,
-  }) async =>
-      (succeeded: listingIds.length, failed: 0);
+  }) async => (succeeded: listingIds.length, failed: 0);
 
   @override
   Future<void> updateListingPublicationStatus(
@@ -105,16 +104,15 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
     String? type,
     int page = 1,
     int limit = 20,
-  }) async =>
-      const SellerInteractionsResultEntity(
-        views: 420,
-        contactRequests: 9,
-        favorites: 18,
-        inquiries: 6,
-        bookings: 2,
-        items: [],
-        total: 0,
-      );
+  }) async => const SellerInteractionsResultEntity(
+    views: 420,
+    contactRequests: 9,
+    favorites: 18,
+    inquiries: 6,
+    bookings: 2,
+    items: [],
+    total: 0,
+  );
 
   @override
   Future<List<SellerInboxConversationEntity>> getSellerConversations({
@@ -123,8 +121,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
     bool unreadOnly = false,
     int page = 1,
     int limit = 20,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<List<SellerDealEntity>> getDeals({
@@ -132,8 +129,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
     String? search,
     int page = 1,
     int limit = 20,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<SellerDealEntity> createDeal({
@@ -143,8 +139,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
     double? agreedPrice,
     SellerDealStatus status = SellerDealStatus.newInquiry,
     String? notes,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<SellerDealEntity> updateDeal(
@@ -152,8 +147,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
     SellerDealStatus? status,
     double? agreedPrice,
     String? notes,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<void> deleteDeal(String dealId) async {}

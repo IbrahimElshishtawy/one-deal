@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -36,7 +36,8 @@ class _SellerOnboardingEntryPageState
     final state = ref.watch(sellerOnboardingProvider);
     final snapshot = state.snapshot;
 
-    final hasExistingApp = snapshot != null &&
+    final hasExistingApp =
+        snapshot != null &&
         snapshot.sellerStatus != VerificationStatus.notSubmitted;
 
     return Scaffold(
@@ -44,8 +45,9 @@ class _SellerOnboardingEntryPageState
       appBar: VerificationAppBar(title: s.onboardingTitle),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () =>
-              ref.read(sellerOnboardingProvider.notifier).load(forceRefresh: true),
+          onRefresh: () => ref
+              .read(sellerOnboardingProvider.notifier)
+              .load(forceRefresh: true),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -70,8 +72,9 @@ class _SellerOnboardingEntryPageState
                       if (hasExistingApp) ...[
                         ExistingApplicationStatusCard(
                           snapshot: snapshot,
-                          onTrackTap: () =>
-                              context.push(RouteNames.sellerVerificationTracking),
+                          onTrackTap: () => context.push(
+                            RouteNames.sellerVerificationTracking,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                       ],
@@ -87,7 +90,9 @@ class _SellerOnboardingEntryPageState
                             if (snapshot?.application != null) {
                               ref
                                   .read(sellerTypeSelectionProvider.notifier)
-                                  .hydrateFromApplication(snapshot!.application);
+                                  .hydrateFromApplication(
+                                    snapshot!.application,
+                                  );
                               ref
                                   .read(sellerInformationProvider.notifier)
                                   .hydrateFromApplication(snapshot.application);

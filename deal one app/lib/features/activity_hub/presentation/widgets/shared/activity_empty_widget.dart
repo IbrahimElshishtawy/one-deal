@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/shared/widgets/app_empty_state.dart';
 
@@ -25,10 +25,7 @@ class ActivityEmptyWidget extends StatelessWidget {
       message: message,
       icon: icon,
       action: actionLabel != null && onActionTap != null
-          ? ElevatedButton(
-              onPressed: onActionTap,
-              child: Text(actionLabel!),
-            )
+          ? ElevatedButton(onPressed: onActionTap, child: Text(actionLabel!))
           : null,
     );
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/theme/app_colors.dart';
 
@@ -70,7 +70,10 @@ class _AppNetworkImageState extends State<AppNetworkImage>
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     );
-    final isTest = WidgetsBinding.instance.runtimeType.toString().toLowerCase().contains('test') ||
+    final isTest =
+        WidgetsBinding.instance.runtimeType.toString().toLowerCase().contains(
+          'test',
+        ) ||
         WidgetsBinding.instance is! WidgetsFlutterBinding;
     if (!isTest) {
       _shimmerController.repeat();
@@ -145,17 +148,11 @@ class _AppNetworkImageState extends State<AppNetworkImage>
     if (widget.shape == BoxShape.circle) {
       content = ClipOval(child: content);
     } else if (widget.borderRadius != null) {
-      content = ClipRRect(
-        borderRadius: widget.borderRadius!,
-        child: content,
-      );
+      content = ClipRRect(borderRadius: widget.borderRadius!, child: content);
     }
 
     if (widget.aspectRatio != null) {
-      content = AspectRatio(
-        aspectRatio: widget.aspectRatio!,
-        child: content,
-      );
+      content = AspectRatio(aspectRatio: widget.aspectRatio!, child: content);
     }
 
     return content;
@@ -196,7 +193,9 @@ class _AppNetworkImageState extends State<AppNetworkImage>
     return Container(
       width: widget.width,
       height: widget.height,
-      color: isDark ? AppColors.darkSurfaceSecondary : AppColors.surfaceSecondary,
+      color: isDark
+          ? AppColors.darkSurfaceSecondary
+          : AppColors.surfaceSecondary,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxDim = constraints.biggest.shortestSide;
@@ -205,11 +204,15 @@ class _AppNetworkImageState extends State<AppNetworkImage>
               child: Icon(
                 widget.fallbackIcon,
                 size: (maxDim * 0.75).clamp(8.0, 16.0),
-                color: isDark ? AppColors.darkIconSecondary : AppColors.iconSecondary,
+                color: isDark
+                    ? AppColors.darkIconSecondary
+                    : AppColors.iconSecondary,
               ),
             );
           }
-          final isSmall = (widget.height != null && widget.height! < 60) || (maxDim.isFinite && maxDim < 60);
+          final isSmall =
+              (widget.height != null && widget.height! < 60) ||
+              (maxDim.isFinite && maxDim < 60);
           return Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -222,22 +225,30 @@ class _AppNetworkImageState extends State<AppNetworkImage>
                     Icon(
                       widget.fallbackIcon,
                       size: isSmall ? 18.0 : 28.0,
-                      color: isDark ? AppColors.darkIconSecondary : AppColors.iconSecondary,
+                      color: isDark
+                          ? AppColors.darkIconSecondary
+                          : AppColors.iconSecondary,
                     ),
-                    if (widget.enableRetry && (!maxDim.isFinite || maxDim >= 60)) ...[
+                    if (widget.enableRetry &&
+                        (!maxDim.isFinite || maxDim >= 60)) ...[
                       const SizedBox(height: 4.0),
                       InkWell(
                         onTap: _handleRetry,
                         borderRadius: BorderRadius.circular(16.0),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6.0,
+                            vertical: 2.0,
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.refresh_rounded,
                                 size: 14.0,
-                                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                                color: isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.textSecondary,
                               ),
                               const SizedBox(width: 2.0),
                               Text(
@@ -245,7 +256,9 @@ class _AppNetworkImageState extends State<AppNetworkImage>
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
-                                  color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.textSecondary,
                                 ),
                               ),
                             ],

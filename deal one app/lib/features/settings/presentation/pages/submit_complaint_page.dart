@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -181,7 +181,9 @@ class _SubmitComplaintPageState extends ConsumerState<SubmitComplaintPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -206,12 +208,21 @@ class _SubmitComplaintPageState extends ConsumerState<SubmitComplaintPage> {
     final hPad = context.horizontalScreenPadding;
 
     final categories = <(String, String)>[
-      ('fraud', isArabic ? 'احتيال أو نشاط مريب' : 'Fraud or Suspicious Activity'),
-      ('misleading_listing', isArabic ? 'إعلان مضلل أو غير مطابق' : 'Misleading Listing'),
+      (
+        'fraud',
+        isArabic ? 'احتيال أو نشاط مريب' : 'Fraud or Suspicious Activity',
+      ),
+      (
+        'misleading_listing',
+        isArabic ? 'إعلان مضلل أو غير مطابق' : 'Misleading Listing',
+      ),
       ('seller_complaint', isArabic ? 'شكوى ضد بائع' : 'Seller Complaint'),
       ('buyer_complaint', isArabic ? 'شكوى ضد مشتري' : 'Buyer Complaint'),
       ('harassment', isArabic ? 'مضايقة أو إساءة' : 'Harassment or Abuse'),
-      ('marketplace_dispute', isArabic ? 'نزاع في معاملة' : 'Marketplace Dispute'),
+      (
+        'marketplace_dispute',
+        isArabic ? 'نزاع في معاملة' : 'Marketplace Dispute',
+      ),
       ('other', isArabic ? 'شكوى أخرى' : 'Other Complaint'),
     ];
 

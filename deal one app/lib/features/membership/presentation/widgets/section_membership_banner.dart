@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -114,12 +114,16 @@ class SectionMembershipBanner extends ConsumerWidget {
                       return;
                     }
                     if (item.isApproved) {
-                      final mode = normalized == MapCategoryRegistry.servicesSlug
+                      final mode =
+                          normalized == MapCategoryRegistry.servicesSlug
                           ? 'services'
-                          : normalized == MapCategoryRegistry.buildingMaterialsSlug
-                              ? 'products'
-                              : 'listings';
-                      context.push(RouteNames.sellerManagementFor(normalized, mode));
+                          : normalized ==
+                                MapCategoryRegistry.buildingMaterialsSlug
+                          ? 'products'
+                          : 'listings';
+                      context.push(
+                        RouteNames.sellerManagementFor(normalized, mode),
+                      );
                       return;
                     }
                     context.push(RouteNames.sectionOnboardingFor(normalized));
@@ -154,7 +158,9 @@ class SectionMembershipBanner extends ConsumerWidget {
         return _BannerVisual(
           icon: Icons.storefront_rounded,
           accentColor: DealOneTokens.navy,
-          iconBgColor: DealOneTokens.navy.withValues(alpha: isDark ? 0.28 : 0.10),
+          iconBgColor: DealOneTokens.navy.withValues(
+            alpha: isDark ? 0.28 : 0.10,
+          ),
           bgColor: surface,
           borderColor: border,
           title: item.section.joinCta(isArabic),
@@ -172,7 +178,9 @@ class SectionMembershipBanner extends ConsumerWidget {
           iconBgColor: DealOneTokens.navy.withValues(alpha: 0.14),
           bgColor: surface,
           borderColor: border,
-          title: isArabic ? 'مسودة طلب انضمام غير مكتملة' : 'Incomplete Application Draft',
+          title: isArabic
+              ? 'مسودة طلب انضمام غير مكتملة'
+              : 'Incomplete Application Draft',
           subtitle: isArabic
               ? 'استكمل بيانات ومستندات طلبك لقسم ${item.section.nameAr} ثم أرسله للمراجعة.'
               : 'Complete your application details and documents for ${item.section.nameEn}.',
@@ -189,8 +197,12 @@ class SectionMembershipBanner extends ConsumerWidget {
           bgColor: surface,
           borderColor: const Color(0xFFD97706).withValues(alpha: 0.4),
           title: item.status == SectionMembershipStatus.underReview
-              ? (isArabic ? 'طلبك قيد المراجعة حالياً' : 'Application Under Review')
-              : (isArabic ? 'تم استلام طلب الانضمام' : 'Application Pending Review'),
+              ? (isArabic
+                    ? 'طلبك قيد المراجعة حالياً'
+                    : 'Application Under Review')
+              : (isArabic
+                    ? 'تم استلام طلب الانضمام'
+                    : 'Application Pending Review'),
           subtitle: isArabic
               ? 'فريق ديل وان يراجع طلبك لقسم ${item.section.nameAr}. سيتم إشعارك فور اتخاذ القرار.'
               : 'Deal One team is reviewing your ${item.section.nameEn} application.',
@@ -204,12 +216,14 @@ class SectionMembershipBanner extends ConsumerWidget {
           iconBgColor: const Color(0xFFEA580C).withValues(alpha: 0.15),
           bgColor: surface,
           borderColor: const Color(0xFFEA580C).withValues(alpha: 0.5),
-          title: isArabic ? 'مطلوب استكمال معلومات إضافية' : 'More Information Required',
+          title: isArabic
+              ? 'مطلوب استكمال معلومات إضافية'
+              : 'More Information Required',
           subtitle: (msg != null && msg.isNotEmpty)
               ? msg
               : (isArabic
-                  ? 'يرجى تحديث البيانات والمستندات المطلوبة وإعادة إرسال الطلب.'
-                  : 'Please update the requested fields/documents and resubmit.'),
+                    ? 'يرجى تحديث البيانات والمستندات المطلوبة وإعادة إرسال الطلب.'
+                    : 'Please update the requested fields/documents and resubmit.'),
           actionLabel: isArabic ? 'تعديل وإعادة الإرسال' : 'Update & Resubmit',
           actionIcon: Icons.refresh_rounded,
         );
@@ -226,8 +240,8 @@ class SectionMembershipBanner extends ConsumerWidget {
           subtitle: (reason != null && reason.isNotEmpty)
               ? (isArabic ? 'السبب: $reason' : 'Reason: $reason')
               : (isArabic
-                  ? 'يمكنك مراجعة الملاحظات وإعادة التقديم.'
-                  : 'You can review the feedback and resubmit.'),
+                    ? 'يمكنك مراجعة الملاحظات وإعادة التقديم.'
+                    : 'You can review the feedback and resubmit.'),
           actionLabel: isArabic ? 'إعادة التقديم' : 'Resubmit Application',
           actionIcon: Icons.replay_rounded,
         );
@@ -240,13 +254,17 @@ class SectionMembershipBanner extends ConsumerWidget {
           iconBgColor: const Color(0xFFDC2626).withValues(alpha: 0.14),
           bgColor: surface,
           borderColor: const Color(0xFFDC2626).withValues(alpha: 0.5),
-          title: isArabic ? 'العضوية موقوفة في هذا القسم' : 'Membership Suspended',
+          title: isArabic
+              ? 'العضوية موقوفة في هذا القسم'
+              : 'Membership Suspended',
           subtitle: (reason != null && reason.isNotEmpty)
               ? (isArabic ? 'السبب: $reason' : 'Reason: $reason')
               : (isArabic
-                  ? 'تم إيقاف صلاحيات النشر مؤقتاً. تواصل مع الدعم الفني.'
-                  : 'Publishing permissions are suspended. Contact support.'),
-          actionLabel: isArabic ? 'عرض التفاصيل والدعم' : 'View Details & Support',
+                    ? 'تم إيقاف صلاحيات النشر مؤقتاً. تواصل مع الدعم الفني.'
+                    : 'Publishing permissions are suspended. Contact support.'),
+          actionLabel: isArabic
+              ? 'عرض التفاصيل والدعم'
+              : 'View Details & Support',
           actionIcon: Icons.support_agent_rounded,
         );
 
@@ -258,7 +276,9 @@ class SectionMembershipBanner extends ConsumerWidget {
           bgColor: surface,
           borderColor: const Color(0xFF16A34A).withValues(alpha: 0.4),
           title: item.activityName(isArabic) ?? item.section.name(isArabic),
-          subtitle: isArabic ? 'عضوية مفعّلة ومعتمدة' : 'Approved business membership',
+          subtitle: isArabic
+              ? 'عضوية مفعّلة ومعتمدة'
+              : 'Approved business membership',
           actionLabel: isArabic ? 'فتح لوحة القسم' : 'Open Section Dashboard',
           actionIcon: Icons.dashboard_rounded,
         );

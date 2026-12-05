@@ -1,5 +1,5 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -126,7 +126,8 @@ Future<void> bootstrap(AppConfig config) async {
       ),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      CrashCacheRecoveryService(logger: dependencies.logger).markBootCompleted();
+      CrashCacheRecoveryService(logger: dependencies.logger)
+          .markBootCompleted();
     });
   } catch (error, stackTrace) {
     final fallbackLogger = AppLoggerImpl(isLoggingEnabled: true);

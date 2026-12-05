@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -17,7 +17,9 @@ class BusinessApplicationsSummaryWidget extends ConsumerWidget {
 
     return BusinessCenterSectionShell(
       key: const Key('business_applications_summary_widget'),
-      title: isArabic ? 'طلبات الانضمام والتوثيق' : 'Applications & Verification',
+      title: isArabic
+          ? 'طلبات الانضمام والتوثيق'
+          : 'Applications & Verification',
       icon: Icons.verified_user_outlined,
       trailing: TextButton(
         onPressed: () => context.push(RouteNames.myMemberships),

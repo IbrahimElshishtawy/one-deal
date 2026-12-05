@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -55,9 +55,10 @@ class _CarsMaintenanceHomePageState
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 340) {
       ref
-          .read(sectionHomeControllerProvider(
-            CarsMaintenanceHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(CarsMaintenanceHomePage.sectionSlug)
+                .notifier,
+          )
           .loadMore();
     }
   }
@@ -72,9 +73,10 @@ class _CarsMaintenanceHomePageState
     );
     if (updated != null && mounted) {
       await ref
-          .read(sectionHomeControllerProvider(
-            CarsMaintenanceHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(CarsMaintenanceHomePage.sectionSlug)
+                .notifier,
+          )
           .applyFilters(updated);
     }
   }
@@ -105,8 +107,9 @@ class _CarsMaintenanceHomePageState
     final subs = feed?.section.subcategories ?? const [];
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: true,
       drawer: const AutomotiveDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
@@ -151,9 +154,7 @@ class _CarsMaintenanceHomePageState
                 ),
               ),
               if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(
-                  child: DealOneSectionLoading(),
-                )
+                const SliverToBoxAdapter(child: DealOneSectionLoading())
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(
                   child: DealOneSectionErrorCard(
@@ -188,8 +189,9 @@ class _CarsMaintenanceHomePageState
                     firstLabel: isArabic
                         ? 'السيارات وقطع الغيار'
                         : 'Cars & Spare Parts',
-                    secondLabel:
-                        isArabic ? 'الورش والصيانة' : 'Workshops & Service',
+                    secondLabel: isArabic
+                        ? 'الورش والصيانة'
+                        : 'Workshops & Service',
                     selectedIndex: _activeSegment,
                     onChanged: (idx) {
                       setState(() => _activeSegment = idx);
@@ -233,8 +235,9 @@ class _CarsMaintenanceHomePageState
                           child: InkWell(
                             onTap: () => controller.applyFilters(
                               selected
-                                  ? state.filters
-                                      .copyWith(clearSubcategory: true)
+                                  ? state.filters.copyWith(
+                                      clearSubcategory: true,
+                                    )
                                   : state.filters.copyWith(
                                       subcategorySlug: sub.slug,
                                     ),
@@ -296,12 +299,7 @@ class _CarsMaintenanceHomePageState
                 // 2-Column Emergency Roadside Cards matching PNG
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      hPad,
-                      14,
-                      hPad,
-                      6,
-                    ),
+                    padding: EdgeInsetsDirectional.fromSTEB(hPad, 14, hPad, 6),
                     child: Row(
                       children: [
                         Expanded(
@@ -329,8 +327,9 @@ class _CarsMaintenanceHomePageState
                             subtitle: isArabic
                                 ? 'ونش إنقاذ يجيلك في ثواني'
                                 : 'Fast tow truck dispatch',
-                            ctaLabel:
-                                isArabic ? 'اطلب ونش إنقاذ' : 'Call Tow Truck',
+                            ctaLabel: isArabic
+                                ? 'اطلب ونش إنقاذ'
+                                : 'Call Tow Truck',
                             onTap: () => _openSearch(query: 'ونش'),
                           ),
                         ),
@@ -351,7 +350,9 @@ class _CarsMaintenanceHomePageState
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator.adaptive()),
+                      child: Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
                     ),
                   )
                 else if (state.listings.isEmpty)
@@ -383,14 +384,14 @@ class _CarsMaintenanceHomePageState
                         child: state.isLoadingMore
                             ? const CircularProgressIndicator.adaptive()
                             : state.hasMore
-                                ? OutlinedButton.icon(
-                                    onPressed: controller.loadMore,
-                                    icon: const Icon(Icons.expand_more_rounded),
-                                    label: Text(
-                                      isArabic ? 'عرض المزيد' : 'Load More',
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            ? OutlinedButton.icon(
+                                onPressed: controller.loadMore,
+                                icon: const Icon(Icons.expand_more_rounded),
+                                label: Text(
+                                  isArabic ? 'عرض المزيد' : 'Load More',
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_logo.dart';
 import 'package:market_space/core/navigation/drawer/widgets/drawer_logout_widget.dart';
@@ -36,10 +36,7 @@ class DrawerFooterWidget extends StatelessWidget {
                 side: BorderSide(color: DealOneTokens.cardBorderOf(context)),
               ),
               clipBehavior: Clip.antiAlias,
-              child: DrawerLogoutWidget(
-                isArabic: isArabic,
-                onLogout: onLogout,
-              ),
+              child: DrawerLogoutWidget(isArabic: isArabic, onLogout: onLogout),
             ),
             const SizedBox(height: AppSpacing.sm),
           ],

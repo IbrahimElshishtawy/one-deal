@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -64,12 +64,13 @@ class SellerAnalyticsTab extends ConsumerWidget {
                   GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: AppSpacing.sm,
-                      crossAxisSpacing: AppSpacing.sm,
-                      mainAxisExtent: 98,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: AppSpacing.sm,
+                          crossAxisSpacing: AppSpacing.sm,
+                          mainAxisExtent: 98,
+                        ),
                     children: [
                       _MetricTile(
                         label: isArabic ? 'إجمالي الإعلانات' : 'Total Ads',
@@ -88,7 +89,9 @@ class SellerAnalyticsTab extends ConsumerWidget {
                         value: '${data.customerInquiries}',
                       ),
                       _MetricTile(
-                        label: isArabic ? 'صفقات مكتملة (CRM)' : 'Completed Deals',
+                        label: isArabic
+                            ? 'صفقات مكتملة (CRM)'
+                            : 'Completed Deals',
                         value: '${data.completedSellerReportedDeals}',
                       ),
                       _MetricTile(
@@ -246,8 +249,9 @@ class _RealActivityBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visible =
-        points.length > 10 ? points.sublist(points.length - 10) : points;
+    final visible = points.length > 10
+        ? points.sublist(points.length - 10)
+        : points;
     final maxVal = visible.fold<int>(
       1,
       (m, p) => (p.inquiries + p.deals) > m ? (p.inquiries + p.deals) : m,

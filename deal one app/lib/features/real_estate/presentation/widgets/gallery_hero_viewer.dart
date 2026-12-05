@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -28,7 +28,10 @@ class GalleryHeroViewer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final height = (MediaQuery.sizeOf(context).height * 0.34).clamp(220.0, 340.0);
+    final height = (MediaQuery.sizeOf(context).height * 0.34).clamp(
+      220.0,
+      340.0,
+    );
 
     return ClipRRect(
       borderRadius: AppRadii.xl,

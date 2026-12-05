@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Filter definition specific to a Deal One category on the map.
 class MapCategoryFilterOption {

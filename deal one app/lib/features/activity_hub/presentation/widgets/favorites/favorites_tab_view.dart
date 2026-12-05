@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -61,11 +61,9 @@ class FavoritesTabView extends ConsumerWidget {
                         isFiltered: isFiltered,
                         onResetFilters: () {
                           ref
-                                  .read(
-                                    favoritesFilterCategoryProvider.notifier,
-                                  )
-                                  .state =
-                              MarketplaceSectorCategory.all;
+                              .read(favoritesFilterCategoryProvider.notifier)
+                              .state = MarketplaceSectorCategory
+                              .all;
                           ref
                               .read(activityHubControllerProvider.notifier)
                               .clearSearch();
@@ -112,7 +110,9 @@ class FavoritesTabView extends ConsumerWidget {
                             .toggleFavorite(fav.listing.id);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(l10n.favoritesRemovedSuccess)),
+                            SnackBar(
+                              content: Text(l10n.favoritesRemovedSuccess),
+                            ),
                           );
                         }
                       },

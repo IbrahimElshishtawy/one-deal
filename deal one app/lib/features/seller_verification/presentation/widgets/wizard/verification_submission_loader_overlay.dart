@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/application/notifiers/seller_verification_wizard_notifier.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
@@ -38,11 +38,15 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
       ),
       (
         WizardSubmissionStage.uploadingDocuments,
-        isArabic ? 'رفع وتشفير المستندات ($pct%)' : 'Encrypting & uploading docs ($pct%)',
+        isArabic
+            ? 'رفع وتشفير المستندات ($pct%)'
+            : 'Encrypting & uploading docs ($pct%)',
       ),
       (
         WizardSubmissionStage.submittingApplication,
-        isArabic ? 'إرسال الطلب للمراجعة الرسمية' : 'Submitting for verification',
+        isArabic
+            ? 'إرسال الطلب للمراجعة الرسمية'
+            : 'Submitting for verification',
       ),
     ];
 
@@ -100,8 +104,8 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
                   isFailed
                       ? (isArabic ? 'تعذر إرسال الطلب' : 'Submission Failed')
                       : (isArabic
-                          ? 'جاري تجهيز وإرسال طلب التوثيق'
-                          : 'Submitting Verification Request'),
+                            ? 'جاري تجهيز وإرسال طلب التوثيق'
+                            : 'Submitting Verification Request'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 16.5,
@@ -113,12 +117,12 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
                 Text(
                   isFailed
                       ? (errorMessage ??
-                          (isArabic
-                              ? 'حدث خطأ أثناء معالجة طلبك. يرجى المحاولة مرة أخرى.'
-                              : 'An error occurred while processing your request.'))
+                            (isArabic
+                                ? 'حدث خطأ أثناء معالجة طلبك. يرجى المحاولة مرة أخرى.'
+                                : 'An error occurred while processing your request.'))
                       : (isArabic
-                          ? 'يرجى الانتظار قليلاً حتى يكتمل رفع المستندات بأمان...'
-                          : 'Please wait while we securely upload your documents...'),
+                            ? 'يرجى الانتظار قليلاً حتى يكتمل رفع المستندات بأمان...'
+                            : 'Please wait while we securely upload your documents...'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12.5,
@@ -143,7 +147,8 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
                   ...steps.map((item) {
                     final stepStage = item.$1;
                     final label = item.$2;
-                    final isDone = stepStage.index < stage.index ||
+                    final isDone =
+                        stepStage.index < stage.index ||
                         stage == WizardSubmissionStage.completed;
                     final isActive = stepStage == stage;
 
@@ -161,19 +166,18 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
                                     color: WizardTheme.success(context),
                                   )
                                 : isActive
-                                    ? Padding(
-                                        padding: const EdgeInsets.all(2),
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color:
-                                              WizardTheme.primaryNavy(context),
-                                        ),
-                                      )
-                                    : Icon(
-                                        Icons.radio_button_unchecked_rounded,
-                                        size: 19,
-                                        color: WizardTheme.hintInk(context),
-                                      ),
+                                ? Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: WizardTheme.primaryNavy(context),
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.radio_button_unchecked_rounded,
+                                    size: 19,
+                                    color: WizardTheme.hintInk(context),
+                                  ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -187,8 +191,8 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
                                 color: isDone
                                     ? WizardTheme.success(context)
                                     : isActive
-                                        ? WizardTheme.primaryInk(context)
-                                        : WizardTheme.secondaryInk(context),
+                                    ? WizardTheme.primaryInk(context)
+                                    : WizardTheme.secondaryInk(context),
                               ),
                             ),
                           ),
@@ -204,7 +208,9 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
                           onPressed: onDismissError,
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 46),
-                            side: BorderSide(color: WizardTheme.border(context)),
+                            side: BorderSide(
+                              color: WizardTheme.border(context),
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -223,8 +229,9 @@ class VerificationSubmissionLoaderOverlay extends StatelessWidget {
                         child: ElevatedButton(
                           onPressed: onRetry,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                WizardTheme.primaryButtonBg(context),
+                            backgroundColor: WizardTheme.primaryButtonBg(
+                              context,
+                            ),
                             foregroundColor: Colors.white,
                             minimumSize: const Size(0, 46),
                             shape: RoundedRectangleBorder(

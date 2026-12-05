@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -135,11 +135,7 @@ class ChatAppBar extends StatelessWidget {
                     ),
                     if (isVerified) ...[
                       const SizedBox(width: 4),
-                      Icon(
-                        Icons.verified_rounded,
-                        size: 15,
-                        color: accent,
-                      ),
+                      Icon(Icons.verified_rounded, size: 15, color: accent),
                     ],
                     if (isMuted) ...[
                       const SizedBox(width: 4),
@@ -155,7 +151,9 @@ class ChatAppBar extends StatelessWidget {
                 Text(
                   subtitle?.trim().isNotEmpty == true
                       ? subtitle!
-                      : (isArabic ? 'متاح عبر ديل ون' : 'Available on Deal One'),
+                      : (isArabic
+                            ? 'متاح عبر ديل ون'
+                            : 'Available on Deal One'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -180,11 +178,7 @@ class ChatAppBar extends StatelessWidget {
             key: const Key('chat_settings_button'),
             tooltip: isArabic ? 'إعدادات المحادثة' : 'Chat settings',
             onPressed: onSettingsTap,
-            icon: Icon(
-              Icons.tune_rounded,
-              size: 21,
-              color: accent,
-            ),
+            icon: Icon(Icons.tune_rounded, size: 21, color: accent),
           ),
           PopupMenuButton<ChatAppBarMenuAction>(
             key: const Key('chat_overflow_menu_button'),

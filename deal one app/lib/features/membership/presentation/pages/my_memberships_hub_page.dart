@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -43,7 +43,9 @@ class MyMembershipsHubPage extends ConsumerWidget {
             if (snapshot.items.isEmpty) {
               return DealOneEmptyStateView(
                 icon: Icons.storefront_outlined,
-                title: isArabic ? 'لا توجد أقسام متاحة' : 'No sections available',
+                title: isArabic
+                    ? 'لا توجد أقسام متاحة'
+                    : 'No sections available',
                 description: isArabic
                     ? 'سجّل الدخول لعرض عضوياتك في أقسام ديل وان.'
                     : 'Sign in to view your Deal One section memberships.',
@@ -70,10 +72,7 @@ class _SectionMembershipCard extends StatelessWidget {
   final SectionMembershipItemEntity item;
   final bool isArabic;
 
-  const _SectionMembershipCard({
-    required this.item,
-    required this.isArabic,
-  });
+  const _SectionMembershipCard({required this.item, required this.isArabic});
 
   Color _statusColor(SectionMembershipStatus status) {
     switch (status) {
@@ -136,7 +135,10 @@ class _SectionMembershipCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
@@ -178,8 +180,8 @@ class _SectionMembershipCard extends StatelessWidget {
                   final mode = slug == MapCategoryRegistry.servicesSlug
                       ? 'services'
                       : slug == MapCategoryRegistry.buildingMaterialsSlug
-                          ? 'products'
-                          : 'listings';
+                      ? 'products'
+                      : 'listings';
                   context.push(RouteNames.sellerManagementFor(slug, mode));
                 },
                 icon: const Icon(Icons.dashboard_rounded, size: 18),
@@ -207,8 +209,8 @@ class _SectionMembershipCard extends StatelessWidget {
                   item.status == SectionMembershipStatus.notApplied
                       ? item.section.joinCta(isArabic)
                       : item.status == SectionMembershipStatus.draft
-                          ? (isArabic ? 'استكمال الطلب' : 'Continue Draft')
-                          : (isArabic ? 'تحديث وإعادة الإرسال' : 'Resubmit'),
+                      ? (isArabic ? 'استكمال الطلب' : 'Continue Draft')
+                      : (isArabic ? 'تحديث وإعادة الإرسال' : 'Resubmit'),
                 ),
               ),
             ),

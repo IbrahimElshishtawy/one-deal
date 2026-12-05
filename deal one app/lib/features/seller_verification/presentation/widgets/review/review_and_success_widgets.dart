@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -150,7 +150,9 @@ class SellerInformationSummary extends StatelessWidget {
             ],
           ),
           const Divider(height: 16),
-          ...fields.entries.where((e) => e.value.trim().isNotEmpty).map(
+          ...fields.entries
+              .where((e) => e.value.trim().isNotEmpty)
+              .map(
                 (entry) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
@@ -200,7 +202,8 @@ class ReviewDocumentItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = SellerVerificationStrings.of(context);
-    final isPresent = uploadedDoc != null && uploadedDoc!.status.isAcceptedOrUploaded;
+    final isPresent =
+        uploadedDoc != null && uploadedDoc!.status.isAcceptedOrUploaded;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -210,14 +213,14 @@ class ReviewDocumentItem extends StatelessWidget {
             isPresent
                 ? Icons.check_circle_rounded
                 : requirement.isRequired
-                    ? Icons.cancel_outlined
-                    : Icons.radio_button_unchecked_rounded,
+                ? Icons.cancel_outlined
+                : Icons.radio_button_unchecked_rounded,
             size: 19,
             color: isPresent
                 ? AppColors.successOf(context)
                 : requirement.isRequired
-                    ? AppColors.errorOf(context)
-                    : AppColors.textMutedOf(context),
+                ? AppColors.errorOf(context)
+                : AppColors.textMutedOf(context),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
@@ -33,22 +33,13 @@ class MyAdCard extends StatelessWidget {
 
   ({String label, Color color}) _statusBadge(bool isArabic) {
     if (ad.isArchived) {
-      return (
-        label: isArabic ? 'مؤرشف' : 'Archived',
-        color: Colors.blueGrey,
-      );
+      return (label: isArabic ? 'مؤرشف' : 'Archived', color: Colors.blueGrey);
     }
     if (ad.isExpired) {
-      return (
-        label: isArabic ? 'منتهي' : 'Expired',
-        color: Colors.deepOrange,
-      );
+      return (label: isArabic ? 'منتهي' : 'Expired', color: Colors.deepOrange);
     }
     if (ad.isDraft) {
-      return (
-        label: isArabic ? 'مسودة' : 'Draft',
-        color: AppColors.info,
-      );
+      return (label: isArabic ? 'مسودة' : 'Draft', color: AppColors.info);
     }
     if (ad.isPendingReview) {
       return (
@@ -200,8 +191,9 @@ class MyAdCard extends StatelessWidget {
     final availability = _availabilityLabel(isArabic);
     final actions = MyAdLifecycleRules.availableActionsFor(ad);
     final categoryLabel = isArabic ? ad.categoryNameAr : ad.categoryNameEn;
-    final parentCategory =
-        isArabic ? ad.parentCategoryNameAr : ad.parentCategoryNameEn;
+    final parentCategory = isArabic
+        ? ad.parentCategoryNameAr
+        : ad.parentCategoryNameEn;
     final fullCategory = (parentCategory != null && parentCategory.isNotEmpty)
         ? '$parentCategory • $categoryLabel'
         : categoryLabel;
@@ -248,7 +240,8 @@ class MyAdCard extends StatelessWidget {
                     child: SizedBox(
                       width: 78,
                       height: 78,
-                      child: (ad.thumbnailUrl != null &&
+                      child:
+                          (ad.thumbnailUrl != null &&
                               ad.thumbnailUrl!.trim().isNotEmpty)
                           ? AppNetworkImage(
                               imageUrl: ad.thumbnailUrl!,
@@ -305,8 +298,9 @@ class MyAdCard extends StatelessWidget {
                                   icon: Icon(
                                     Icons.more_vert_rounded,
                                     size: 20,
-                                    color:
-                                        DealOneTokens.textSecondaryOf(context),
+                                    color: DealOneTokens.textSecondaryOf(
+                                      context,
+                                    ),
                                   ),
                                   onSelected: onAction,
                                   itemBuilder: (_) => actions.map((action) {
@@ -387,10 +381,7 @@ class MyAdCard extends StatelessWidget {
                 children: [
                   _StatusPill(label: badge.label, color: badge.color),
                   if (availability != null)
-                    _StatusPill(
-                      label: availability,
-                      color: Colors.purple,
-                    ),
+                    _StatusPill(label: availability, color: Colors.purple),
                   if (ad.isExpiringSoon && ad.expiresAt != null)
                     _StatusPill(
                       label: isArabic
@@ -412,8 +403,8 @@ class MyAdCard extends StatelessWidget {
                     Text(
                       ad.isPendingReview
                           ? (isArabic
-                              ? 'أُرسل: ${_formatDate(ad.updatedAt ?? displayDate)}'
-                              : 'Submitted: ${_formatDate(ad.updatedAt ?? displayDate)}')
+                                ? 'أُرسل: ${_formatDate(ad.updatedAt ?? displayDate)}'
+                                : 'Submitted: ${_formatDate(ad.updatedAt ?? displayDate)}')
                           : _formatDate(displayDate),
                       style: TextStyle(
                         fontSize: 11,
@@ -454,8 +445,8 @@ class MyAdCard extends StatelessWidget {
                             ad.rejectionReason?.trim().isNotEmpty == true
                                 ? ad.rejectionReason!
                                 : (isArabic
-                                    ? 'اضغط لعرض ملاحظات المراجعة وتعديل الإعلان'
-                                    : 'Tap to view review details & edit'),
+                                      ? 'اضغط لعرض ملاحظات المراجعة وتعديل الإعلان'
+                                      : 'Tap to view review details & edit'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -476,10 +467,7 @@ class MyAdCard extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: AppSpacing.sm),
-              Divider(
-                height: 1,
-                color: DealOneTokens.cardBorderOf(context),
-              ),
+              Divider(height: 1, color: DealOneTokens.cardBorderOf(context)),
               const SizedBox(height: AppSpacing.sm),
               // Metrics footer
               Row(
@@ -512,7 +500,9 @@ class MyAdCard extends StatelessWidget {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      onPressed: isBusy ? null : () => onAction(MyAdAction.renew),
+                      onPressed: isBusy
+                          ? null
+                          : () => onAction(MyAdAction.renew),
                       icon: const Icon(Icons.autorenew_rounded, size: 15),
                       label: Text(
                         isArabic ? 'تجديد' : 'Renew',
@@ -576,11 +566,7 @@ class _MetricChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 15,
-            color: DealOneTokens.textSecondaryOf(context),
-          ),
+          Icon(icon, size: 15, color: DealOneTokens.textSecondaryOf(context)),
           const SizedBox(width: 4),
           Text(
             value,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -113,9 +113,10 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                                   height: 7,
                                                   decoration:
                                                       const BoxDecoration(
-                                                    color: DealOneTokens.navy,
-                                                    shape: BoxShape.circle,
-                                                  ),
+                                                        color:
+                                                            DealOneTokens.navy,
+                                                        shape: BoxShape.circle,
+                                                      ),
                                                 ),
                                                 const SizedBox(width: 6),
                                                 Text(
@@ -125,10 +126,10 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                                   style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w700,
-                                                    color: DealOneTokens
-                                                        .textSecondaryOf(
-                                                      context,
-                                                    ),
+                                                    color:
+                                                        DealOneTokens.textSecondaryOf(
+                                                          context,
+                                                        ),
                                                   ),
                                                 ),
                                               ],
@@ -143,8 +144,8 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                                 fontWeight: FontWeight.w900,
                                                 color:
                                                     DealOneTokens.textPrimaryOf(
-                                                  context,
-                                                ),
+                                                      context,
+                                                    ),
                                               ),
                                             ),
                                             const SizedBox(height: 4),
@@ -155,8 +156,10 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                               style: TextStyle(
                                                 fontSize: 12.5,
                                                 height: 1.45,
-                                                color: DealOneTokens
-                                                    .textSecondaryOf(context),
+                                                color:
+                                                    DealOneTokens.textSecondaryOf(
+                                                      context,
+                                                    ),
                                               ),
                                             ),
                                           ],
@@ -190,12 +193,12 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                           style: OutlinedButton.styleFrom(
                                             backgroundColor:
                                                 DealOneTokens.softTileBgOf(
-                                              context,
-                                            ),
+                                                  context,
+                                                ),
                                             foregroundColor:
                                                 DealOneTokens.textPrimaryOf(
-                                              context,
-                                            ),
+                                                  context,
+                                                ),
                                             side: BorderSide(
                                               color: DealOneTokens.cardBorderOf(
                                                 context,
@@ -311,8 +314,8 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                             fontSize: 11.5,
                                             color:
                                                 DealOneTokens.textSecondaryOf(
-                                              context,
-                                            ),
+                                                  context,
+                                                ),
                                           ),
                                         ),
                                       ],
@@ -417,7 +420,9 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                 final visible = filtered.take(5).toList();
                                 return Column(
                                   children: visible
-                                      .map((item) => FaqAccordionItem(item: item))
+                                      .map(
+                                        (item) => FaqAccordionItem(item: item),
+                                      )
                                       .toList(),
                                 );
                               },
@@ -427,7 +432,9 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
 
                             // Quick Support Actions
                             Text(
-                              isArabic ? 'تحتاج مزيداً من المساعدة؟' : 'Need More Help?',
+                              isArabic
+                                  ? 'تحتاج مزيداً من المساعدة؟'
+                                  : 'Need More Help?',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
@@ -487,9 +494,8 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                 subtitle: isArabic
                                     ? 'متابعة حالة الشكاوى والبلاغات التقنية والردود'
                                     : 'Track status updates and support responses',
-                                onTap: () => context.push(
-                                  RouteNames.mySupportRequests,
-                                ),
+                                onTap: () =>
+                                    context.push(RouteNames.mySupportRequests),
                               ),
                               const SizedBox(height: AppSpacing.lg),
 
@@ -518,8 +524,8 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                                 fontWeight: FontWeight.w800,
                                                 color:
                                                     DealOneTokens.textPrimaryOf(
-                                                  context,
-                                                ),
+                                                      context,
+                                                    ),
                                               ),
                                             ),
                                           ),
@@ -542,8 +548,7 @@ class _HelpCenterPageState extends ConsumerState<HelpCenterPage> {
                                           child: SupportRequestListItem(
                                             ticket: ticket,
                                             onTap: () => context.push(
-                                              RouteNames
-                                                  .supportRequestDetailsFor(
+                                              RouteNames.supportRequestDetailsFor(
                                                 ticket.id,
                                               ),
                                             ),

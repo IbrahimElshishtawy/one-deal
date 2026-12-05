@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -18,9 +18,8 @@ class SupportTimelineItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formatted = DateFormat('yyyy-MM-dd HH:mm').format(
-      item.changedAt.toLocal(),
-    );
+    final formatted = DateFormat('yyyy-MM-dd HH:mm')
+        .format(item.changedAt.toLocal());
 
     return IntrinsicHeight(
       child: Row(

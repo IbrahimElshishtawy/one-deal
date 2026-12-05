@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,7 +23,8 @@ class RealEstatePropertyCard extends ConsumerWidget {
     final favIds = ref.watch(favoriteIdsProvider);
     final isFav = favIds.contains(item.id);
 
-    final isRent = item.listingKind.toLowerCase() == 'rent' ||
+    final isRent =
+        item.listingKind.toLowerCase() == 'rent' ||
         item.categorySlug.contains('rent');
     final badgeLabel = isRent
         ? (isArabic ? 'للإيجار' : 'For Rent')

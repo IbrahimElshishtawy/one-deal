@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -67,10 +67,12 @@ class LegalVersionMetaCard extends StatelessWidget {
                     ? Icons.verified_rounded
                     : Icons.pending_actions_rounded,
                 label: doc.isOfficialContent
-                    ? (isArabic ? 'نسخة رسمية معتمدة' : 'Official Published Policy')
+                    ? (isArabic
+                          ? 'نسخة رسمية معتمدة'
+                          : 'Official Published Policy')
                     : (isArabic
-                        ? 'بانتظار الاعتماد القانوني'
-                        : 'Pending Legal Approval'),
+                          ? 'بانتظار الاعتماد القانوني'
+                          : 'Pending Legal Approval'),
                 color: badgeColor,
               ),
               _MetaChip(

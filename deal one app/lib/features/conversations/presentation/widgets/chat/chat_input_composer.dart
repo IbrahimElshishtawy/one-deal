@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -88,9 +88,7 @@ class ChatInputComposer extends StatelessWidget {
                 color: DealOneTokens.textPrimaryOf(context),
               ),
               decoration: InputDecoration(
-                hintText: isArabic
-                    ? 'اكتب رسالتك هنا...'
-                    : 'Message...',
+                hintText: isArabic ? 'اكتب رسالتك هنا...' : 'Message...',
                 hintStyle: TextStyle(
                   fontSize: settings.fontSize - 0.5,
                   color: DealOneTokens.textSecondaryOf(context),

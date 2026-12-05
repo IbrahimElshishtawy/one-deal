@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/constants/app_constants.dart';
 import 'package:market_space/core/design_system/deal_one_logo.dart';
@@ -52,11 +52,7 @@ class MarketHeaderBar extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        DealOneLogo(
-          height: logoSize,
-          width: logoSize,
-          showDarkModeGlow: true,
-        ),
+        DealOneLogo(height: logoSize, width: logoSize, showDarkModeGlow: true),
         const SizedBox(width: AppSpacing.xs + 2),
         Expanded(
           child: Column(

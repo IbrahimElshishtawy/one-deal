@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
@@ -42,7 +42,11 @@ class AuthPrimaryButton extends StatelessWidget {
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         child: isLoading
-            ? const DealOneDotLoader(color: Colors.white, dotSize: 7.5, spacing: 6)
+            ? const DealOneDotLoader(
+                color: Colors.white,
+                dotSize: 7.5,
+                spacing: 6,
+              )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,

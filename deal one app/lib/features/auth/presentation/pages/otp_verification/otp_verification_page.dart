@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -172,9 +172,8 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
       final resent = await controller.resendCode();
       if (!context.mounted) return;
       if (resent) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.otpResentSuccess)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.otpResentSuccess)));
         _otpFocusNode.requestFocus();
         return;
       }
@@ -271,7 +270,9 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
           onChanged: controller.updateCode,
           onCompleted: verifyAndProceed,
         ),
-        if (!kReleaseMode && state.devOtp != null && state.devOtp!.isNotEmpty) ...[
+        if (!kReleaseMode &&
+            state.devOtp != null &&
+            state.devOtp!.isNotEmpty) ...[
           const SizedBox(height: AuthDesignTokens.spaceMd),
           Center(
             child: InkWell(
@@ -279,7 +280,10 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
               borderRadius: BorderRadius.circular(10),
               onTap: () => controller.updateCode(state.devOtp!),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AuthDesignTokens.primaryActionOf(context)
                       .withValues(alpha: 0.1),

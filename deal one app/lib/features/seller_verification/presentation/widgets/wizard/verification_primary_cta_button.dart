@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
 /// Independent full-width primary deep-navy CTA button with arrow & loading spinner.
@@ -55,10 +55,7 @@ class VerificationPrimaryCtaButton extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 20,
-                  ),
+                  const Icon(Icons.arrow_forward_rounded, size: 20),
                 ],
               ),
       ),

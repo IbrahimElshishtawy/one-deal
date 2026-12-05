@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -24,9 +24,9 @@ class DocumentUploadPage extends ConsumerWidget {
 
     final missingRequired =
         SellerVerificationValidators.findMissingRequiredDocuments(
-      requirements: reqState.requirements,
-      uploadedDocuments: uploadState.confirmedDocuments,
-    );
+          requirements: reqState.requirements,
+          uploadedDocuments: uploadState.confirmedDocuments,
+        );
     final uploadedRequiredCount =
         reqState.requiredDocs.length - missingRequired.length;
 
@@ -88,7 +88,7 @@ class DocumentUploadPage extends ConsumerWidget {
                     onPressed: uploadState.hasAnyUploading
                         ? null
                         : () =>
-                            context.push(RouteNames.sellerVerificationReview),
+                              context.push(RouteNames.sellerVerificationReview),
                   ),
                 ],
               ),

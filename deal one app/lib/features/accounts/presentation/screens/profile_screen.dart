@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -105,12 +105,14 @@ class ProfileScreen extends ConsumerWidget {
     final locationDisplay = selectedCity != null
         ? '${isArabic ? selectedGov?.nameAr ?? '' : selectedGov?.nameEn ?? ''} - ${isArabic ? selectedCity.nameAr : selectedCity.nameEn}'
         : selectedGov != null
-            ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
-            : (isArabic ? 'الغربية - طنطا' : 'Gharbia - Tanta');
+        ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
+        : (isArabic ? 'الغربية - طنطا' : 'Gharbia - Tanta');
 
     final bookingItems = bookingsState.items.valueOrNull ?? const [];
     final activeViewingsCount = bookingItems
-        .where((b) => b.status.name != 'cancelled' && b.status.name != 'rejected')
+        .where(
+          (b) => b.status.name != 'cancelled' && b.status.name != 'rejected',
+        )
         .length;
 
     return Scaffold(
@@ -125,7 +127,9 @@ class ProfileScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(userProfileProvider);
             ref.invalidate(myAccountsProvider);
-            await ref.read(bookingsProvider.notifier).loadBookings(refresh: true);
+            await ref
+                .read(bookingsProvider.notifier)
+                .loadBookings(refresh: true);
           },
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -165,7 +169,8 @@ class ProfileScreen extends ConsumerWidget {
                             ),
                             error: (err, _) => DealOneErrorStateView(
                               error: err,
-                              onRetry: () => ref.invalidate(userProfileProvider),
+                              onRetry: () =>
+                                  ref.invalidate(userProfileProvider),
                             ),
                             data: (profile) => ProfileUserCard(
                               fullName: profile.fullName.isNotEmpty
@@ -203,7 +208,8 @@ class ProfileScreen extends ConsumerWidget {
                               ProfileStatItem(
                                 label: isArabic ? 'المحادثات' : 'Chats',
                                 icon: Icons.chat_bubble_outline_rounded,
-                                count: conversationsAsync.valueOrNull?.length ?? 0,
+                                count:
+                                    conversationsAsync.valueOrNull?.length ?? 0,
                                 highlightBadge: true,
                                 onTap: () =>
                                     context.push(RouteNames.conversations),
@@ -215,8 +221,9 @@ class ProfileScreen extends ConsumerWidget {
                           // 3. Seller Verification & Business Account Banner
                           Builder(
                             builder: (_) {
-                              final verificationAsync =
-                                  ref.watch(sellerVerificationBadgeProvider);
+                              final verificationAsync = ref.watch(
+                                sellerVerificationBadgeProvider,
+                              );
                               final vSnap = verificationAsync.valueOrNull;
                               if (vSnap != null &&
                                   (vSnap.sellerStatus ==
@@ -237,9 +244,8 @@ class ProfileScreen extends ConsumerWidget {
                                       VerificationStatus.notSubmitted) {
                                 final canOpenCenter =
                                     vSnap.sellerStatus ==
-                                            VerificationStatus.approved &&
-                                        vSnap.capabilities
-                                            .canAccessSellerDashboard;
+                                        VerificationStatus.approved &&
+                                    vSnap.capabilities.canAccessSellerDashboard;
                                 return Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -260,8 +266,9 @@ class ProfileScreen extends ConsumerWidget {
                                             borderRadius: AppRadii.lg,
                                           ),
                                         ),
-                                        onPressed: () => context
-                                            .push(RouteNames.sellerCenter),
+                                        onPressed: () => context.push(
+                                          RouteNames.sellerCenter,
+                                        ),
                                         icon: const Icon(
                                           Icons.storefront_rounded,
                                         ),
@@ -282,12 +289,14 @@ class ProfileScreen extends ConsumerWidget {
                                       onTrackTap: () => context.push(
                                         RouteNames.sellerVerificationTracking,
                                       ),
-                                      onUpgradeTap: vSnap
-                                              .capabilities.canUpgradeToBusiness
+                                      onUpgradeTap:
+                                          vSnap
+                                              .capabilities
+                                              .canUpgradeToBusiness
                                           ? () => context.push(
-                                                RouteNames
-                                                    .sellerVerificationUpgrade,
-                                              )
+                                              RouteNames
+                                                  .sellerVerificationUpgrade,
+                                            )
                                           : null,
                                     ),
                                   ],
@@ -295,8 +304,8 @@ class ProfileScreen extends ConsumerWidget {
                               }
                               return ProfileBusinessBanner(
                                 accounts: accountsAsync.valueOrNull ?? const [],
-                                onStartNow: () => context
-                                    .push(RouteNames.sellerVerification),
+                                onStartNow: () =>
+                                    context.push(RouteNames.sellerVerification),
                               );
                             },
                           ),
@@ -496,10 +505,7 @@ class _NotificationBellButton extends StatelessWidget {
   final VoidCallback onTap;
   final bool hasUnread;
 
-  const _NotificationBellButton({
-    required this.onTap,
-    this.hasUnread = false,
-  });
+  const _NotificationBellButton({required this.onTap, this.hasUnread = false});
 
   @override
   Widget build(BuildContext context) {

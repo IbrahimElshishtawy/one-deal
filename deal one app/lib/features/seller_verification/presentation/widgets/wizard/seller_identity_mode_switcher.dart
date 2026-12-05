@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
 import 'package:market_space/features/seller_verification/presentation/widgets/wizard/wizard_theme.dart';
 
@@ -89,7 +89,9 @@ class _SegmentButton extends StatelessWidget {
             Icon(
               icon,
               size: 18,
-              color: isActive ? Colors.white : WizardTheme.secondaryInk(context),
+              color: isActive
+                  ? Colors.white
+                  : WizardTheme.secondaryInk(context),
             ),
             const SizedBox(width: 6),
             Flexible(

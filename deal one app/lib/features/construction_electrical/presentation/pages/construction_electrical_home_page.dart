@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -55,9 +55,11 @@ class _ConstructionElectricalHomePageState
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 340) {
       ref
-          .read(sectionHomeControllerProvider(
-            ConstructionElectricalHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(
+              ConstructionElectricalHomePage.sectionSlug,
+            ).notifier,
+          )
           .loadMore();
     }
   }
@@ -72,19 +74,22 @@ class _ConstructionElectricalHomePageState
     );
     if (updated != null && mounted) {
       await ref
-          .read(sectionHomeControllerProvider(
-            ConstructionElectricalHomePage.sectionSlug,
-          ).notifier)
+          .read(
+            sectionHomeControllerProvider(
+              ConstructionElectricalHomePage.sectionSlug,
+            ).notifier,
+          )
           .applyFilters(updated);
     }
   }
 
   void _openSearch() {
     ref.read(searchQueryProvider.notifier).state = '';
-    ref.read(searchActiveQueryDtoProvider.notifier).state =
-        const SearchQueryDto(
-          categorySlug: ConstructionElectricalHomePage.sectionSlug,
-        );
+    ref
+        .read(searchActiveQueryDtoProvider.notifier)
+        .state = const SearchQueryDto(
+      categorySlug: ConstructionElectricalHomePage.sectionSlug,
+    );
     context.push(RouteNames.search);
   }
 
@@ -106,18 +111,21 @@ class _ConstructionElectricalHomePageState
     final allSubs = feed?.section.subcategories ?? const [];
     final segmentSubs = _activeSegment == 0
         ? allSubs
-            .where(
-              (c) => !c.slug.contains('electr') && !c.slug.contains('plumb'),
-            )
-            .toList()
+              .where(
+                (c) => !c.slug.contains('electr') && !c.slug.contains('plumb'),
+              )
+              .toList()
         : allSubs
-            .where((c) => c.slug.contains('electr') || c.slug.contains('plumb'))
-            .toList();
+              .where(
+                (c) => c.slug.contains('electr') || c.slug.contains('plumb'),
+              )
+              .toList();
     final visibleSubs = segmentSubs.isNotEmpty ? segmentSubs : allSubs;
 
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.darkBackground : DealOneDesignColors.canvasLight,
+      backgroundColor: isDark
+          ? AppColors.darkBackground
+          : DealOneDesignColors.canvasLight,
       extendBody: true,
       drawer: const BuildingMaterialsDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
@@ -162,9 +170,7 @@ class _ConstructionElectricalHomePageState
                 ),
               ),
               if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(
-                  child: DealOneSectionLoading(),
-                )
+                const SliverToBoxAdapter(child: DealOneSectionLoading())
               else if (state.error != null && feed == null)
                 SliverToBoxAdapter(
                   child: DealOneSectionErrorCard(
@@ -184,8 +190,9 @@ class _ConstructionElectricalHomePageState
                 SliverToBoxAdapter(
                   child: DealOneSegmentedToggle(
                     firstLabel: isArabic ? 'مواد البناء' : 'Building Materials',
-                    secondLabel:
-                        isArabic ? 'الكهرباء والتأسيس' : 'Electrical & MEP',
+                    secondLabel: isArabic
+                        ? 'الكهرباء والتأسيس'
+                        : 'Electrical & MEP',
                     selectedIndex: _activeSegment,
                     onChanged: (idx) {
                       setState(() => _activeSegment = idx);
@@ -230,8 +237,9 @@ class _ConstructionElectricalHomePageState
                           child: InkWell(
                             onTap: () => controller.applyFilters(
                               selected
-                                  ? state.filters
-                                      .copyWith(clearSubcategory: true)
+                                  ? state.filters.copyWith(
+                                      clearSubcategory: true,
+                                    )
                                   : state.filters.copyWith(
                                       subcategorySlug: sub.slug,
                                     ),
@@ -304,7 +312,9 @@ class _ConstructionElectricalHomePageState
                   const SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator.adaptive()),
+                      child: Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
                     ),
                   )
                 else if (state.listings.isEmpty)
@@ -343,14 +353,14 @@ class _ConstructionElectricalHomePageState
                         child: state.isLoadingMore
                             ? const CircularProgressIndicator.adaptive()
                             : state.hasMore
-                                ? OutlinedButton.icon(
-                                    onPressed: controller.loadMore,
-                                    icon: const Icon(Icons.expand_more_rounded),
-                                    label: Text(
-                                      isArabic ? 'عرض المزيد' : 'Load More',
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            ? OutlinedButton.icon(
+                                onPressed: controller.loadMore,
+                                icon: const Icon(Icons.expand_more_rounded),
+                                label: Text(
+                                  isArabic ? 'عرض المزيد' : 'Load More',
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ),
                   ),
@@ -360,7 +370,9 @@ class _ConstructionElectricalHomePageState
                   SliverToBoxAdapter(
                     child: SuppliersStripSection(
                       sectionKey: 'building_materials_suppliers',
-                      title: isArabic ? 'موردون بالقرب منك' : 'Nearby Suppliers',
+                      title: isArabic
+                          ? 'موردون بالقرب منك'
+                          : 'Nearby Suppliers',
                       actionLabel: isArabic ? 'عرض الكل' : 'View All',
                       providers: feed.providers,
                       onActionTap: _openSearch,
@@ -420,8 +432,8 @@ class _ConstructionElectricalHomePageState
                               onPressed: () => context.go(
                                 RouteNames.activityHubFor(
                                   tab: 'rfq',
-                                  categorySlug:
-                                      ConstructionElectricalHomePage.sectionSlug,
+                                  categorySlug: ConstructionElectricalHomePage
+                                      .sectionSlug,
                                 ),
                               ),
                               icon: const Icon(

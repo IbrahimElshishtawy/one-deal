@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -113,7 +113,8 @@ class _PhotoGalleryPageState extends ConsumerState<PhotoGalleryPage> {
             .toList();
         final favIds = ref.watch(favoriteIdsProvider);
         final isFav = favIds.contains(item.id);
-        final isRent = item.listingKind.toLowerCase() == 'rent' ||
+        final isRent =
+            item.listingKind.toLowerCase() == 'rent' ||
             item.categorySlug.contains('rent');
 
         return Scaffold(
@@ -168,8 +169,9 @@ class _PhotoGalleryPageState extends ConsumerState<PhotoGalleryPage> {
                             item.price,
                             currency: item.currency,
                             isArabic: isArabic,
-                            unitSuffix:
-                                isRent ? (isArabic ? 'شهرياً' : 'mo') : null,
+                            unitSuffix: isRent
+                                ? (isArabic ? 'شهرياً' : 'mo')
+                                : null,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -290,8 +292,10 @@ class _PhotoGalleryPageState extends ConsumerState<PhotoGalleryPage> {
                             GalleryHeroViewer(
                               listingId: item.id,
                               images: images,
-                              currentIndex:
-                                  _currentIndex.clamp(0, images.length - 1),
+                              currentIndex: _currentIndex.clamp(
+                                0,
+                                images.length - 1,
+                              ),
                               pageController: _pageController,
                               onPageChanged: (idx) =>
                                   setState(() => _currentIndex = idx),
@@ -328,8 +332,9 @@ class _PhotoGalleryPageState extends ConsumerState<PhotoGalleryPage> {
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
-                                      color:
-                                          DealOneTokens.textPrimaryOf(context),
+                                      color: DealOneTokens.textPrimaryOf(
+                                        context,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -355,8 +360,10 @@ class _PhotoGalleryPageState extends ConsumerState<PhotoGalleryPage> {
 
                             GalleryThumbnailGrid(
                               images: images,
-                              currentIndex:
-                                  _currentIndex.clamp(0, images.length - 1),
+                              currentIndex: _currentIndex.clamp(
+                                0,
+                                images.length - 1,
+                              ),
                               onSelectImage: (idx) {
                                 if (idx == _currentIndex) {
                                   _openFullscreenZoom(item, images);

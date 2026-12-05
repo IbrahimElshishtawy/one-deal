@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,7 +23,8 @@ class FashionBrandCard extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final favIds = ref.watch(favoriteIdsProvider);
     final isFav = favIds.contains(item.id);
-    final brand = item.attributes['brand']?.toString() ??
+    final brand =
+        item.attributes['brand']?.toString() ??
         (isArabic ? item.categoryNameAr : item.categoryNameEn);
 
     return Material(

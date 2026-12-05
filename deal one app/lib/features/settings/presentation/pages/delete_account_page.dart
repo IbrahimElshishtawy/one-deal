@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -68,7 +68,9 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          isArabic ? 'تأكيد نهائي لحذف الحساب' : 'Final Account Deletion Confirmation',
+          isArabic
+              ? 'تأكيد نهائي لحذف الحساب'
+              : 'Final Account Deletion Confirmation',
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         content: Text(
@@ -97,7 +99,9 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
 
     setState(() => _submitting = true);
     try {
-      await ref.read(userSettingsRepositoryProvider).deleteAccountSecurely(
+      await ref
+          .read(userSettingsRepositoryProvider)
+          .deleteAccountSecurely(
             confirmUnderstood: true,
             password: eligibility.requiresPasswordVerification
                 ? _passwordCtrl.text
@@ -173,12 +177,14 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                               Container(
                                 padding: const EdgeInsets.all(AppSpacing.md),
                                 decoration: BoxDecoration(
-                                  color: DealOneTokens.dangerRed
-                                      .withValues(alpha: 0.1),
+                                  color: DealOneTokens.dangerRed.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   borderRadius: AppRadii.lg,
                                   border: Border.all(
-                                    color: DealOneTokens.dangerRed
-                                        .withValues(alpha: 0.35),
+                                    color: DealOneTokens.dangerRed.withValues(
+                                      alpha: 0.35,
+                                    ),
                                   ),
                                 ),
                                 child: Column(
@@ -226,8 +232,9 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                               // Marketplace Obligations Summary
                               Container(
                                 padding: const EdgeInsets.all(AppSpacing.md),
-                                decoration:
-                                    DealOneTokens.cardDecoration(context),
+                                decoration: DealOneTokens.cardDecoration(
+                                  context,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -256,7 +263,8 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                                           : 'Active Confirmed Inspections',
                                       count: eligibility
                                           .activeConfirmedBookingsCount,
-                                      isBlocking: eligibility
+                                      isBlocking:
+                                          eligibility
                                               .activeConfirmedBookingsCount >
                                           0,
                                     ),
@@ -301,8 +309,9 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                               else
                                 Container(
                                   padding: const EdgeInsets.all(AppSpacing.md),
-                                  decoration:
-                                      DealOneTokens.cardDecoration(context),
+                                  decoration: DealOneTokens.cardDecoration(
+                                    context,
+                                  ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -326,10 +335,10 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                                           ),
                                           validator: (v) =>
                                               (v == null || v.isEmpty)
-                                                  ? (isArabic
-                                                      ? 'كلمة المرور مطلوبة'
-                                                      : 'Password is required')
-                                                  : null,
+                                              ? (isArabic
+                                                    ? 'كلمة المرور مطلوبة'
+                                                    : 'Password is required')
+                                              : null,
                                         )
                                       else
                                         TextFormField(
@@ -347,8 +356,9 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                                             ),
                                           ),
                                           validator: (v) {
-                                            final val =
-                                                (v ?? '').trim().toUpperCase();
+                                            final val = (v ?? '')
+                                                .trim()
+                                                .toUpperCase();
                                             if (val != 'DELETE' &&
                                                 val != 'حذف') {
                                               return isArabic
@@ -382,10 +392,10 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                                           onChanged: _submitting
                                               ? null
                                               : (v) => setState(
-                                                    () =>
-                                                        _acknowledgeActiveListings =
-                                                            v ?? false,
-                                                  ),
+                                                  () =>
+                                                      _acknowledgeActiveListings =
+                                                          v ?? false,
+                                                ),
                                           title: Text(
                                             isArabic
                                                 ? 'أوافق على أرشفة إعلاناتي النشطة (${eligibility.activeListingsCount}) عند حذف الحساب'
@@ -406,9 +416,9 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                                         onChanged: _submitting
                                             ? null
                                             : (v) => setState(
-                                                  () => _confirmUnderstood =
-                                                      v ?? false,
-                                                ),
+                                                () => _confirmUnderstood =
+                                                    v ?? false,
+                                              ),
                                         title: Text(
                                           isArabic
                                               ? 'أفهم أن حذف الحساب إجراء دائم وسيتم إنهاء جميع الجلسات النشطة'
@@ -435,16 +445,16 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                                         onPressed: _submitting
                                             ? null
                                             : () =>
-                                                _submitDeletion(eligibility),
+                                                  _submitDeletion(eligibility),
                                         icon: _submitting
                                             ? const SizedBox(
                                                 width: 18,
                                                 height: 18,
                                                 child:
                                                     CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  color: Colors.white,
-                                                ),
+                                                      strokeWidth: 2,
+                                                      color: Colors.white,
+                                                    ),
                                               )
                                             : const Icon(
                                                 Icons.delete_forever_rounded,

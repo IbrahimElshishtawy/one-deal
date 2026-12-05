@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -59,7 +59,9 @@ class BusinessListingsSummaryWidget extends ConsumerWidget {
               ),
               if (data.items.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                ...data.items.take(3).map(
+                ...data.items
+                    .take(3)
+                    .map(
                       (item) => ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -80,7 +82,10 @@ class BusinessListingsSummaryWidget extends ConsumerWidget {
                             color: DealOneTokens.textSecondaryOf(context),
                           ),
                         ),
-                        trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                        ),
                         onTap: () => context.push('/listings/${item.id}'),
                       ),
                     ),

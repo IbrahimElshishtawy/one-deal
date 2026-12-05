@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -27,25 +27,13 @@ class SellerPermissionsSettingsPage extends ConsumerWidget {
           color: DealOneTokens.successGreen,
         );
       case SellerCategoryPermissionStatus.pending:
-        return (
-          label: status.label(isArabic),
-          color: DealOneTokens.amberWarm,
-        );
+        return (label: status.label(isArabic), color: DealOneTokens.amberWarm);
       case SellerCategoryPermissionStatus.rejected:
-        return (
-          label: status.label(isArabic),
-          color: DealOneTokens.dangerRed,
-        );
+        return (label: status.label(isArabic), color: DealOneTokens.dangerRed);
       case SellerCategoryPermissionStatus.suspended:
-        return (
-          label: status.label(isArabic),
-          color: Colors.deepOrange,
-        );
+        return (label: status.label(isArabic), color: Colors.deepOrange);
       case SellerCategoryPermissionStatus.notRequested:
-        return (
-          label: status.label(isArabic),
-          color: Colors.blueGrey,
-        );
+        return (label: status.label(isArabic), color: Colors.blueGrey);
     }
   }
 
@@ -118,7 +106,9 @@ class SellerPermissionsSettingsPage extends ConsumerWidget {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+            content: Text(
+              ErrorPresenter.present(err, isArabic: isArabic).message,
+            ),
             backgroundColor: DealOneTokens.dangerRed,
           ),
         );
@@ -177,8 +167,9 @@ class SellerPermissionsSettingsPage extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color:
-                            DealOneTokens.successGreen.withValues(alpha: 0.12),
+                        color: DealOneTokens.successGreen.withValues(
+                          alpha: 0.12,
+                        ),
                         borderRadius: AppRadii.md,
                       ),
                       child: const Icon(
@@ -192,7 +183,9 @@ class SellerPermissionsSettingsPage extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isArabic ? 'حالة توثيق البائع' : 'Seller Verification',
+                            isArabic
+                                ? 'حالة توثيق البائع'
+                                : 'Seller Verification',
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
@@ -255,8 +248,9 @@ class SellerPermissionsSettingsPage extends ConsumerWidget {
                 children: summary.permissions.map((cat) {
                   final style = _statusStyle(cat.status, isArabic);
                   final canRequest =
-                      cat.status == SellerCategoryPermissionStatus.notRequested ||
-                          cat.status == SellerCategoryPermissionStatus.rejected;
+                      cat.status ==
+                          SellerCategoryPermissionStatus.notRequested ||
+                      cat.status == SellerCategoryPermissionStatus.rejected;
                   return Container(
                     margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -324,11 +318,11 @@ class SellerPermissionsSettingsPage extends ConsumerWidget {
                                 cat.status ==
                                         SellerCategoryPermissionStatus.rejected
                                     ? (isArabic
-                                        ? 'إعادة التقديم'
-                                        : 'Resubmit Request')
+                                          ? 'إعادة التقديم'
+                                          : 'Resubmit Request')
                                     : (isArabic
-                                        ? 'طلب الانضمام للقسم'
-                                        : 'Request Access'),
+                                          ? 'طلب الانضمام للقسم'
+                                          : 'Request Access'),
                               ),
                             ),
                           ),

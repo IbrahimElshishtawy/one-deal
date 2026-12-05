@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -78,8 +78,8 @@ class BusinessActivityCard extends StatelessWidget {
                       final mode = slug == MapCategoryRegistry.servicesSlug
                           ? 'services'
                           : slug == MapCategoryRegistry.buildingMaterialsSlug
-                              ? 'products'
-                              : 'listings';
+                          ? 'products'
+                          : 'listings';
                       context.push(RouteNames.sellerManagementFor(slug, mode));
                     },
                     style: ElevatedButton.styleFrom(
@@ -93,8 +93,9 @@ class BusinessActivityCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 OutlinedButton(
                   key: Key('activity_details_btn_$slug'),
-                  onPressed: () =>
-                      context.push(RouteNames.businessActivityDetailsFor(activity.id)),
+                  onPressed: () => context.push(
+                    RouteNames.businessActivityDetailsFor(activity.id),
+                  ),
                   child: Text(isArabic ? 'التفاصيل' : 'Details'),
                 ),
               ],
@@ -102,7 +103,8 @@ class BusinessActivityCard extends StatelessWidget {
           ] else if (activity.status == SectionMembershipStatus.notApplied ||
               activity.status == SectionMembershipStatus.draft ||
               activity.status == SectionMembershipStatus.rejected ||
-              activity.status == SectionMembershipStatus.needsMoreInformation) ...[
+              activity.status ==
+                  SectionMembershipStatus.needsMoreInformation) ...[
             if (activity.rejectionReason != null &&
                 activity.rejectionReason!.isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -121,7 +123,9 @@ class BusinessActivityCard extends StatelessWidget {
                 child: Text(
                   activity.status == SectionMembershipStatus.notApplied
                       ? activity.section.joinCta(isArabic)
-                      : (isArabic ? 'استكمال / إعادة التقديم' : 'Continue / Resubmit'),
+                      : (isArabic
+                            ? 'استكمال / إعادة التقديم'
+                            : 'Continue / Resubmit'),
                 ),
               ),
             ),

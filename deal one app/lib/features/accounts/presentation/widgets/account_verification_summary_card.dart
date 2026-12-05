@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -23,7 +23,10 @@ class AccountVerificationSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final hasEmail = profile.email != null && profile.email!.trim().isNotEmpty;
-    final sellerStatusLabel = _sellerStatusLabel(profile.sellerStatus, isArabic);
+    final sellerStatusLabel = _sellerStatusLabel(
+      profile.sellerStatus,
+      isArabic,
+    );
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -73,7 +76,9 @@ class AccountVerificationSummaryCard extends StatelessWidget {
               child: Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton.icon(
-                  onPressed: isSendingEmailVerification ? null : onVerifyEmailTap,
+                  onPressed: isSendingEmailVerification
+                      ? null
+                      : onVerifyEmailTap,
                   icon: isSendingEmailVerification
                       ? const SizedBox(
                           width: 14,
@@ -148,11 +153,7 @@ class _StatusRow extends StatelessWidget {
   final String value;
   final Widget? badge;
 
-  const _StatusRow({
-    required this.label,
-    required this.value,
-    this.badge,
-  });
+  const _StatusRow({required this.label, required this.value, this.badge});
 
   @override
   Widget build(BuildContext context) {
@@ -183,10 +184,7 @@ class _StatusRow extends StatelessWidget {
             ],
           ),
         ),
-        if (badge != null) ...[
-          const SizedBox(width: 8),
-          badge!,
-        ],
+        if (badge != null) ...[const SizedBox(width: 8), badge!],
       ],
     );
   }

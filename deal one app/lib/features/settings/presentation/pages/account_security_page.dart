@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -74,11 +74,11 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
           content: Text(
             hasPassword
                 ? (isArabic
-                    ? 'تم تغيير كلمة المرور بنجاح وإنهاء الجلسات الأخرى.'
-                    : 'Password changed successfully. Other sessions were revoked.')
+                      ? 'تم تغيير كلمة المرور بنجاح وإنهاء الجلسات الأخرى.'
+                      : 'Password changed successfully. Other sessions were revoked.')
                 : (isArabic
-                    ? 'تم تعيين كلمة المرور بنجاح.'
-                    : 'Password set successfully.'),
+                      ? 'تم تعيين كلمة المرور بنجاح.'
+                      : 'Password set successfully.'),
           ),
         ),
       );
@@ -87,7 +87,9 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: DealOneTokens.dangerRed,
-          content: Text(ErrorPresenter.present(err, isArabic: isArabic).message),
+          content: Text(
+            ErrorPresenter.present(err, isArabic: isArabic).message,
+          ),
         ),
       );
     } finally {
@@ -149,17 +151,17 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
                                   settings: settings,
                                   activeSessionsCount:
                                       sessionsAsync.valueOrNull?.length,
-                                  onManageSessionsTap: () => context.push(
-                                    RouteNames.activeSessions,
-                                  ),
+                                  onManageSessionsTap: () =>
+                                      context.push(RouteNames.activeSessions),
                                 ),
                                 const SizedBox(height: AppSpacing.lg),
 
                                 // Password form card
                                 Container(
                                   padding: const EdgeInsets.all(AppSpacing.lg),
-                                  decoration:
-                                      DealOneTokens.cardDecoration(context),
+                                  decoration: DealOneTokens.cardDecoration(
+                                    context,
+                                  ),
                                   child: Form(
                                     key: _formKey,
                                     child: Column(
@@ -169,11 +171,11 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
                                         Text(
                                           hasPassword
                                               ? (isArabic
-                                                  ? 'تغيير كلمة المرور'
-                                                  : 'Change Password')
+                                                    ? 'تغيير كلمة المرور'
+                                                    : 'Change Password')
                                               : (isArabic
-                                                  ? 'تعيين كلمة مرور للحساب'
-                                                  : 'Set Account Password'),
+                                                    ? 'تعيين كلمة مرور للحساب'
+                                                    : 'Set Account Password'),
                                           style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w800,
@@ -186,17 +188,17 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
                                         Text(
                                           hasPassword
                                               ? (isArabic
-                                                  ? 'عند تغيير كلمة المرور، سيتم تسجيل الخروج تلقائياً من جميع الأجهزة الأخرى.'
-                                                  : 'Changing your password will automatically sign out all other devices.')
+                                                    ? 'عند تغيير كلمة المرور، سيتم تسجيل الخروج تلقائياً من جميع الأجهزة الأخرى.'
+                                                    : 'Changing your password will automatically sign out all other devices.')
                                               : (isArabic
-                                                  ? 'أضف كلمة مرور قوية لتأمين حسابك وتمكين تسجيل الدخول بكلمة المرور.'
-                                                  : 'Add a strong password to protect your account and enable password login.'),
+                                                    ? 'أضف كلمة مرور قوية لتأمين حسابك وتمكين تسجيل الدخول بكلمة المرور.'
+                                                    : 'Add a strong password to protect your account and enable password login.'),
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             color:
                                                 DealOneTokens.textSecondaryOf(
-                                              context,
-                                            ),
+                                                  context,
+                                                ),
                                           ),
                                         ),
                                         const SizedBox(height: AppSpacing.lg),
@@ -291,23 +293,23 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
                                               elevation: 0,
                                               shape:
                                                   const RoundedRectangleBorder(
-                                                borderRadius: AppRadii.md,
-                                              ),
+                                                    borderRadius: AppRadii.md,
+                                                  ),
                                             ),
                                             onPressed: _isSubmitting
                                                 ? null
                                                 : () => _submitPassword(
-                                                      hasPassword,
-                                                    ),
+                                                    hasPassword,
+                                                  ),
                                             icon: _isSubmitting
                                                 ? const SizedBox(
                                                     width: 18,
                                                     height: 18,
                                                     child:
                                                         CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
+                                                          strokeWidth: 2,
+                                                          color: Colors.white,
+                                                        ),
                                                   )
                                                 : const Icon(
                                                     Icons.lock_reset_rounded,
@@ -316,11 +318,11 @@ class _AccountSecurityPageState extends ConsumerState<AccountSecurityPage> {
                                             label: Text(
                                               hasPassword
                                                   ? (isArabic
-                                                      ? 'تحديث كلمة المرور'
-                                                      : 'Update Password')
+                                                        ? 'تحديث كلمة المرور'
+                                                        : 'Update Password')
                                                   : (isArabic
-                                                      ? 'تعيين كلمة المرور'
-                                                      : 'Set Password'),
+                                                        ? 'تعيين كلمة المرور'
+                                                        : 'Set Password'),
                                               style: const TextStyle(
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.w800,

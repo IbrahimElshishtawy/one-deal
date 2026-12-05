@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -34,9 +34,7 @@ class InboxAppBar extends StatelessWidget {
 
     String subtitleText;
     if (viewingArchived) {
-      subtitleText = isArabic
-          ? 'المحادثات المؤرشفة'
-          : 'Archived conversations';
+      subtitleText = isArabic ? 'المحادثات المؤرشفة' : 'Archived conversations';
     } else if (unreadCount > 0) {
       subtitleText = isArabic
           ? '$unreadCount رسائل غير مقروءة'
@@ -121,11 +119,7 @@ class InboxAppBar extends StatelessWidget {
                 color: accent.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.tune_rounded,
-                size: 19,
-                color: accent,
-              ),
+              child: Icon(Icons.tune_rounded, size: 19, color: accent),
             ),
           ),
         ],

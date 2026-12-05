@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -68,10 +68,10 @@ class AccountSettingsPage extends ConsumerWidget {
                             final email = settings?.email ?? profile.email;
                             final isPhoneVerified =
                                 settings?.isPhoneVerified ??
-                                    profile.isPhoneVerified;
+                                profile.isPhoneVerified;
                             final isEmailVerified =
                                 settings?.isEmailVerified ??
-                                    profile.isEmailVerified;
+                                profile.isEmailVerified;
                             final hasPassword = settings?.hasPassword ?? false;
 
                             return Column(
@@ -90,8 +90,8 @@ class AccountSettingsPage extends ConsumerWidget {
                                       subtitle: profile.fullName.isNotEmpty
                                           ? profile.fullName
                                           : (isArabic
-                                              ? 'الاسم والصورة الشخصية والبريد'
-                                              : 'Name, profile photo, and email'),
+                                                ? 'الاسم والصورة الشخصية والبريد'
+                                                : 'Name, profile photo, and email'),
                                       onTap: () =>
                                           context.push(RouteNames.editAccount),
                                     ),
@@ -112,18 +112,18 @@ class AccountSettingsPage extends ConsumerWidget {
                                       title: isArabic
                                           ? 'البريد الإلكتروني'
                                           : 'Email Address',
-                                      subtitle: (email != null &&
-                                              email.isNotEmpty)
+                                      subtitle:
+                                          (email != null && email.isNotEmpty)
                                           ? email
                                           : (isArabic
-                                              ? 'أضف بريدك الإلكتروني لتوثيق الحساب'
-                                              : 'Add your email to verify account'),
+                                                ? 'أضف بريدك الإلكتروني لتوثيق الحساب'
+                                                : 'Add your email to verify account'),
                                       trailing:
                                           (email != null && email.isNotEmpty)
-                                              ? VerificationStatusBadge(
-                                                  isVerified: isEmailVerified,
-                                                )
-                                              : null,
+                                          ? VerificationStatusBadge(
+                                              isVerified: isEmailVerified,
+                                            )
+                                          : null,
                                       onTap: () =>
                                           context.push(RouteNames.editAccount),
                                     ),
@@ -142,11 +142,11 @@ class AccountSettingsPage extends ConsumerWidget {
                                           : 'Account Security & Password',
                                       subtitle: hasPassword
                                           ? (isArabic
-                                              ? 'كلمة المرور مفعّلة — اضغط للتحديث'
-                                              : 'Password enabled — tap to change')
+                                                ? 'كلمة المرور مفعّلة — اضغط للتحديث'
+                                                : 'Password enabled — tap to change')
                                           : (isArabic
-                                              ? 'لم يتم تعيين كلمة مرور بعد — اضغط للإعداد'
-                                              : 'No password set yet — tap to set one'),
+                                                ? 'لم يتم تعيين كلمة مرور بعد — اضغط للإعداد'
+                                                : 'No password set yet — tap to set one'),
                                       onTap: () => context.push(
                                         RouteNames.accountSecurity,
                                       ),
@@ -212,8 +212,9 @@ class AccountSettingsPage extends ConsumerWidget {
                                           ? 'مراجعة الالتزامات وحذف الحساب بأمان'
                                           : 'Review obligations and delete account securely',
                                       isDestructive: true,
-                                      onTap: () => context
-                                          .push(RouteNames.deleteAccount),
+                                      onTap: () => context.push(
+                                        RouteNames.deleteAccount,
+                                      ),
                                     ),
                                   ],
                                 ),

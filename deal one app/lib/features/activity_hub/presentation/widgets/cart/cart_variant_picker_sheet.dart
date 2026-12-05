@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:market_space/app/app_localization.dart';
@@ -51,12 +51,7 @@ class _CartVariantPickerSheetState
     'Navy',
     'Beige',
   ];
-  static const List<String> _defaultColorsAr = [
-    'أسود',
-    'أبيض',
-    'كحلي',
-    'بيج',
-  ];
+  static const List<String> _defaultColorsAr = ['أسود', 'أبيض', 'كحلي', 'بيج'];
 
   String? _selectedSize;
   String? _selectedColor;
@@ -103,9 +98,8 @@ class _CartVariantPickerSheetState
           children: [
             Text(
               l10n.cartSelectVariantTitle,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
             Text(

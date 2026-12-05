@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:market_space/core/constants/app_constants.dart';
@@ -12,43 +12,43 @@ void main() {
       expect(AppConstants.logoAssetPath, 'assets/image/logo.png');
     });
 
-    testWidgets('DealOneLogo renders assets/image/logo.png with BoxFit.contain', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Center(child: DealOneLogo(height: 96)),
+    testWidgets(
+      'DealOneLogo renders assets/image/logo.png with BoxFit.contain',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(body: Center(child: DealOneLogo(height: 96))),
           ),
-        ),
-      );
+        );
 
-      final image = tester.widget<Image>(find.byType(Image));
-      expect(image.fit, BoxFit.contain);
-      expect(image.image, isA<AssetImage>());
-      expect(
-        (image.image as AssetImage).assetName,
-        'assets/image/logo.png',
-      );
-    });
+        final image = tester.widget<Image>(find.byType(Image));
+        expect(image.fit, BoxFit.contain);
+        expect(image.image, isA<AssetImage>());
+        expect((image.image as AssetImage).assetName, 'assets/image/logo.png');
+      },
+    );
 
-    testWidgets('DrawerFooterWidget displays DealOneLogo and DealOne branding', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DrawerFooterWidget(
-              isAuthenticated: false,
-              isArabic: false,
-              onLogout: () {},
+    testWidgets(
+      'DrawerFooterWidget displays DealOneLogo and DealOne branding',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DrawerFooterWidget(
+                isAuthenticated: false,
+                isArabic: false,
+                onLogout: () {},
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.byKey(const Key('drawer_footer_brand_logo')), findsOneWidget);
-      expect(find.text('DealOne — Unified Marketplace'), findsOneWidget);
-    });
+        expect(
+          find.byKey(const Key('drawer_footer_brand_logo')),
+          findsOneWidget,
+        );
+        expect(find.text('DealOne — Unified Marketplace'), findsOneWidget);
+      },
+    );
   });
 }

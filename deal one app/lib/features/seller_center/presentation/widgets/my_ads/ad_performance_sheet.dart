@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -258,8 +258,9 @@ class _DailyViewsChart extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: points.map((p) {
                 final ratio = (p.views / maxViews).clamp(0.06, 1.0);
-                final shortLabel =
-                    p.date.length >= 10 ? p.date.substring(5, 10) : p.date;
+                final shortLabel = p.date.length >= 10
+                    ? p.date.substring(5, 10)
+                    : p.date;
                 return Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/marketplace/section_home_models.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -10,11 +10,7 @@ class SupplierCardWidget extends StatelessWidget {
   final SectionProviderItem provider;
   final VoidCallback? onTap;
 
-  const SupplierCardWidget({
-    super.key,
-    required this.provider,
-    this.onTap,
-  });
+  const SupplierCardWidget({super.key, required this.provider, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -23,8 +19,8 @@ class SupplierCardWidget extends StatelessWidget {
     final specialty = isArabic && provider.specialtyAr.isNotEmpty
         ? provider.specialtyAr
         : (provider.specialtyEn.isNotEmpty
-            ? provider.specialtyEn
-            : provider.accountType);
+              ? provider.specialtyEn
+              : provider.accountType);
 
     return Material(
       color: isDark ? AppColors.darkSurface : Colors.white,
@@ -50,14 +46,17 @@ class SupplierCardWidget extends StatelessWidget {
                 child: SizedBox(
                   width: 48,
                   height: 48,
-                  child: (provider.logoUrl != null &&
+                  child:
+                      (provider.logoUrl != null &&
                           provider.logoUrl!.trim().isNotEmpty)
                       ? AppNetworkImage(
                           imageUrl: provider.logoUrl!,
                           fit: BoxFit.cover,
                         )
                       : Container(
-                          color: DealOneDesignColors.navy.withValues(alpha: 0.1),
+                          color: DealOneDesignColors.navy.withValues(
+                            alpha: 0.1,
+                          ),
                           child: Icon(
                             Icons.storefront_rounded,
                             color: isDark

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:market_space/app/app_localization.dart';
@@ -34,9 +34,7 @@ class RfqTabView extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(hPad, AppSpacing.sm, hPad, 0),
           child: Row(
             children: [
-              Expanded(
-                child: ActivitySectionHeader(title: l10n.rfqTitle),
-              ),
+              Expanded(child: ActivitySectionHeader(title: l10n.rfqTitle)),
               ActivityActionButton(
                 label: l10n.rfqCreateAction,
                 icon: Icons.add_rounded,

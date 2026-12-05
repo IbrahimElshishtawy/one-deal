@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -52,32 +52,32 @@ class VerificationStatusCard extends StatelessWidget {
 
     final (Color accent, Color bg, IconData icon) = switch (status) {
       VerificationStatus.approved => (
-          AppColors.successOf(context),
-          isDark ? AppColors.darkSuccessTint : AppColors.successTint,
-          Icons.verified_rounded,
-        ),
+        AppColors.successOf(context),
+        isDark ? AppColors.darkSuccessTint : AppColors.successTint,
+        Icons.verified_rounded,
+      ),
       VerificationStatus.rejected || VerificationStatus.suspended => (
-          AppColors.errorOf(context),
-          isDark ? AppColors.darkErrorTint : AppColors.errorTint,
-          Icons.gpp_bad_outlined,
-        ),
+        AppColors.errorOf(context),
+        isDark ? AppColors.darkErrorTint : AppColors.errorTint,
+        Icons.gpp_bad_outlined,
+      ),
       VerificationStatus.needsChanges || VerificationStatus.expired => (
-          AppColors.warningOf(context),
-          isDark ? AppColors.darkWarningTint : AppColors.warningTint,
-          Icons.edit_note_rounded,
-        ),
+        AppColors.warningOf(context),
+        isDark ? AppColors.darkWarningTint : AppColors.warningTint,
+        Icons.edit_note_rounded,
+      ),
       VerificationStatus.pending || VerificationStatus.underReview => (
-          AppColors.infoOf(context),
-          isDark ? AppColors.darkInfoTint : AppColors.infoTint,
-          Icons.hourglass_top_rounded,
-        ),
+        AppColors.infoOf(context),
+        isDark ? AppColors.darkInfoTint : AppColors.infoTint,
+        Icons.hourglass_top_rounded,
+      ),
       VerificationStatus.draft ||
       VerificationStatus.notSubmitted ||
       VerificationStatus.withdrawn => (
-          DealOneTokens.textSecondaryOf(context),
-          DealOneTokens.softTileBgOf(context),
-          Icons.assignment_outlined,
-        ),
+        DealOneTokens.textSecondaryOf(context),
+        DealOneTokens.softTileBgOf(context),
+        Icons.assignment_outlined,
+      ),
     };
 
     return VerificationSectionCard(
@@ -204,7 +204,8 @@ class VerificationTimelineItem extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (item.reason != null && item.reason!.trim().isNotEmpty) ...[
+                  if (item.reason != null &&
+                      item.reason!.trim().isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(
                       item.reason!,

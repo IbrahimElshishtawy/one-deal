@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -24,14 +24,12 @@ class AdRejectionSheet extends ConsumerWidget {
     final analytics = ref.watch(listingAnalyticsProvider(ad.id)).valueOrNull;
     final history = analytics?.moderationHistory ?? const [];
     final latestDecision = history.isNotEmpty ? history.first : null;
-    final effectiveReason =
-        ad.rejectionReason?.trim().isNotEmpty == true
-            ? ad.rejectionReason!.trim()
-            : latestDecision?.rejectionReason?.trim();
-    final effectiveNotes =
-        ad.moderationNotes?.trim().isNotEmpty == true
-            ? ad.moderationNotes!.trim()
-            : latestDecision?.adminNotes?.trim();
+    final effectiveReason = ad.rejectionReason?.trim().isNotEmpty == true
+        ? ad.rejectionReason!.trim()
+        : latestDecision?.rejectionReason?.trim();
+    final effectiveNotes = ad.moderationNotes?.trim().isNotEmpty == true
+        ? ad.moderationNotes!.trim()
+        : latestDecision?.adminNotes?.trim();
     final hasReason = effectiveReason != null && effectiveReason.isNotEmpty;
     final hasNotes = effectiveNotes != null && effectiveNotes.isNotEmpty;
     final decisionDate = (latestDecision?.createdAt ?? ad.updatedAt)?.toLocal();
@@ -81,9 +79,11 @@ class AdRejectionSheet extends ConsumerWidget {
                       Text(
                         ad.isChangesRequired
                             ? (isArabic
-                                ? 'مطلوب تعديلات على الإعلان'
-                                : 'Changes Required')
-                            : (isArabic ? 'سبب رفض الإعلان' : 'Rejection Details'),
+                                  ? 'مطلوب تعديلات على الإعلان'
+                                  : 'Changes Required')
+                            : (isArabic
+                                  ? 'سبب رفض الإعلان'
+                                  : 'Rejection Details'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,

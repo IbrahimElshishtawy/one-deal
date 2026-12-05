@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -41,7 +41,9 @@ class ChatDateSeparator extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white.withValues(alpha: 0.9) : Colors.white,
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.9)
+                  : Colors.white,
             ),
           ),
         ),

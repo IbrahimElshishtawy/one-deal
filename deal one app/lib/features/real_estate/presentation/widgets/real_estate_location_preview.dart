@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -78,8 +78,7 @@ class RealEstateLocationPreview extends StatelessWidget {
                         ),
                         children: [
                           TileLayer(
-                            urlTemplate:
-                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                             userAgentPackageName: 'com.dealone.marketspace',
                           ),
                         ],
@@ -95,7 +94,10 @@ class RealEstateLocationPreview extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: DealOneTokens.navy,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2.5),
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 2.5,
+                              ),
                             ),
                             child: const Icon(
                               Icons.apartment_rounded,

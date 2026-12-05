@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/app/app_localization.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_empty_widget.dart';

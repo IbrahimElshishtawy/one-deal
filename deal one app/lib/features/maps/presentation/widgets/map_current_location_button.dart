@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -117,11 +117,7 @@ class _ControlButton extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget child;
 
-  const _ControlButton({
-    super.key,
-    required this.onTap,
-    required this.child,
-  });
+  const _ControlButton({super.key, required this.onTap, required this.child});
 
   @override
   Widget build(BuildContext context) {

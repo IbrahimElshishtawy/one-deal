@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -31,66 +31,66 @@ class RealEstateSpecsGrid extends StatelessWidget {
       final key = entry.key.toLowerCase();
       final valStr = entry.value is bool
           ? (entry.value == true
-              ? (isArabic ? 'متوفر' : 'Yes')
-              : (isArabic ? 'غير متوفر' : 'No'))
+                ? (isArabic ? 'متوفر' : 'Yes')
+                : (isArabic ? 'غير متوفر' : 'No'))
           : entry.value.toString();
 
       final meta = switch (key) {
         'rooms' => (
-            icon: Icons.bed_outlined,
-            title: isArabic ? '$valStr غرف' : '$valStr Rooms',
-            subtitle: isArabic ? 'غرف النوم' : 'Bedrooms',
-          ),
+          icon: Icons.bed_outlined,
+          title: isArabic ? '$valStr غرف' : '$valStr Rooms',
+          subtitle: isArabic ? 'غرف النوم' : 'Bedrooms',
+        ),
         'baths' => (
-            icon: Icons.bathtub_outlined,
-            title: isArabic ? '$valStr حمام' : '$valStr Baths',
-            subtitle: isArabic ? 'الحمامات' : 'Bathrooms',
-          ),
+          icon: Icons.bathtub_outlined,
+          title: isArabic ? '$valStr حمام' : '$valStr Baths',
+          subtitle: isArabic ? 'الحمامات' : 'Bathrooms',
+        ),
         'area_sqm' || 'land_area_sqm' => (
-            icon: Icons.square_foot_rounded,
-            title: isArabic ? '$valStr م²' : '$valStr m²',
-            subtitle: isArabic ? 'صافي المساحة' : 'Net Area',
-          ),
+          icon: Icons.square_foot_rounded,
+          title: isArabic ? '$valStr م²' : '$valStr m²',
+          subtitle: isArabic ? 'صافي المساحة' : 'Net Area',
+        ),
         'finishing' => (
-            icon: Icons.auto_awesome_outlined,
-            title: valStr,
-            subtitle: isArabic ? 'التشطيب' : 'Finishing',
-          ),
+          icon: Icons.auto_awesome_outlined,
+          title: valStr,
+          subtitle: isArabic ? 'التشطيب' : 'Finishing',
+        ),
         'floor' => (
-            icon: Icons.apartment_rounded,
-            title: isArabic ? 'الدور $valStr' : 'Floor $valStr',
-            subtitle: isArabic ? 'الطابق' : 'Level',
-          ),
+          icon: Icons.apartment_rounded,
+          title: isArabic ? 'الدور $valStr' : 'Floor $valStr',
+          subtitle: isArabic ? 'الطابق' : 'Level',
+        ),
         'view' || 'direction' => (
-            icon: Icons.explore_outlined,
-            title: valStr,
-            subtitle: isArabic ? 'الإطلالة' : 'Orientation',
-          ),
+          icon: Icons.explore_outlined,
+          title: valStr,
+          subtitle: isArabic ? 'الإطلالة' : 'Orientation',
+        ),
         'elevator' || 'elevators' => (
-            icon: Icons.elevator_outlined,
-            title: valStr,
-            subtitle: isArabic ? 'المصاعد' : 'Elevators',
-          ),
+          icon: Icons.elevator_outlined,
+          title: valStr,
+          subtitle: isArabic ? 'المصاعد' : 'Elevators',
+        ),
         'gas' || 'utilities' => (
-            icon: Icons.local_fire_department_outlined,
-            title: valStr,
-            subtitle: isArabic ? 'المرافق' : 'Utilities',
-          ),
+          icon: Icons.local_fire_department_outlined,
+          title: valStr,
+          subtitle: isArabic ? 'المرافق' : 'Utilities',
+        ),
         'parking' || 'garage' => (
-            icon: Icons.local_parking_rounded,
-            title: valStr,
-            subtitle: isArabic ? 'جراج خاص' : 'Parking',
-          ),
+          icon: Icons.local_parking_rounded,
+          title: valStr,
+          subtitle: isArabic ? 'جراج خاص' : 'Parking',
+        ),
         'furnished' => (
-            icon: Icons.chair_outlined,
-            title: valStr,
-            subtitle: isArabic ? 'الفرش' : 'Furnished',
-          ),
+          icon: Icons.chair_outlined,
+          title: valStr,
+          subtitle: isArabic ? 'الفرش' : 'Furnished',
+        ),
         _ => (
-            icon: Icons.check_circle_outline_rounded,
-            title: valStr,
-            subtitle: key.replaceAll('_', ' '),
-          ),
+          icon: Icons.check_circle_outline_rounded,
+          title: valStr,
+          subtitle: key.replaceAll('_', ' '),
+        ),
       };
 
       result.add(

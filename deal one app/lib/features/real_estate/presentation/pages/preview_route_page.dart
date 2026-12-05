@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -78,8 +78,8 @@ class _PreviewRoutePageState extends State<PreviewRoutePage> {
     final address = booking?.address.isNotEmpty == true
         ? booking!.address
         : (isArabic
-            ? 'طنطا، الحي المتميز (امتداد شارع النادي الرئيسي)'
-            : 'Tanta, Al-Hay Al-Motamayez');
+              ? 'طنطا، الحي المتميز (امتداد شارع النادي الرئيسي)'
+              : 'Tanta, Al-Hay Al-Motamayez');
     final advisorName = booking?.providerName.isNotEmpty == true
         ? booking!.providerName
         : (isArabic ? 'م. حسام الدين شلبي' : 'Eng. Hossam El-Din');
@@ -427,9 +427,9 @@ class _PreviewRoutePageState extends State<PreviewRoutePage> {
                               isArabic: isArabic,
                               unitSuffix:
                                   (booking.listingKind ?? '').toLowerCase() ==
-                                          'rent'
-                                      ? (isArabic ? 'شهرياً' : 'mo')
-                                      : null,
+                                      'rent'
+                                  ? (isArabic ? 'شهرياً' : 'mo')
+                                  : null,
                             ),
                             style: const TextStyle(
                               fontSize: 15,
@@ -500,8 +500,9 @@ class _PreviewRoutePageState extends State<PreviewRoutePage> {
                                   isArabic ? 'تاريخ المعاينة' : 'Viewing Date',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color:
-                                        DealOneTokens.textSecondaryOf(context),
+                                    color: DealOneTokens.textSecondaryOf(
+                                      context,
+                                    ),
                                   ),
                                 ),
                                 Text(
