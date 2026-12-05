@@ -2,20 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/routing/route_names.dart';
 
-/// Single source of truth mapping Deal One's 4 primary bottom navigation items
-/// to their real application routes.
+/// Single source of truth mapping Deal One's primary bottom navigation items
+/// (Buyer and Verified Seller) to their real application routes and actions.
 class DealOneNavigationRoutes {
   DealOneNavigationRoutes._();
 
+  static const String menuItemId = 'menu';
+
+  /// 5-slot primary bottom navigation bar for Buyers (RTL right-to-left):
+  /// Favorites | Orders | Home (center cradle) | Profile | Menu (opens drawer)
   static const List<DealOneNavigationItem> primaryItems = [
-    DealOneNavigationItem(
-      tab: DealOneNavTab.home,
-      labelAr: 'الرئيسية',
-      labelEn: 'Home',
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      route: RouteNames.root,
-    ),
     DealOneNavigationItem(
       tab: DealOneNavTab.favorites,
       labelAr: 'المفضلة',
@@ -28,9 +24,17 @@ class DealOneNavigationRoutes {
       tab: DealOneNavTab.orders,
       labelAr: 'طلباتي',
       labelEn: 'Orders',
-      icon: Icons.assignment_outlined,
-      activeIcon: Icons.assignment_rounded,
+      icon: Icons.article_outlined,
+      activeIcon: Icons.article_rounded,
       route: RouteNames.activityHub,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.home,
+      labelAr: 'الرئيسية',
+      labelEn: 'Home',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      route: RouteNames.root,
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.profile,
@@ -40,20 +44,21 @@ class DealOneNavigationRoutes {
       activeIcon: Icons.person_rounded,
       route: RouteNames.profile,
     ),
-  ];
-
-  /// 5-tab primary bottom navigation bar for verified sellers:
-  /// Home | Listings (Seller Center) | Add | Chat | Profile
-  /// (Orders & Favorites remain accessible from the Navigation Drawer.)
-  static const List<DealOneNavigationItem> sellerPrimaryItems = [
     DealOneNavigationItem(
       tab: DealOneNavTab.home,
-      labelAr: 'الرئيسية',
-      labelEn: 'Home',
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      route: RouteNames.root,
+      customId: menuItemId,
+      labelAr: 'القائمة',
+      labelEn: 'Menu',
+      icon: Icons.menu_rounded,
+      activeIcon: Icons.menu_rounded,
+      route: '',
     ),
+  ];
+
+  /// 5-tab primary bottom navigation bar for verified Sellers (RTL right-to-left):
+  /// Listings (Seller Center) | Add | Home (center cradle) | Chat | Profile
+  /// (Orders & Favorites remain accessible from the Navigation Drawer.)
+  static const List<DealOneNavigationItem> sellerPrimaryItems = [
     DealOneNavigationItem(
       tab: DealOneNavTab.orders,
       customId: 'listings',
@@ -71,6 +76,14 @@ class DealOneNavigationRoutes {
       icon: Icons.add_circle_outline_rounded,
       activeIcon: Icons.add_circle_rounded,
       route: RouteNames.createListing,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.home,
+      labelAr: 'الرئيسية',
+      labelEn: 'Home',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      route: RouteNames.root,
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.orders,
@@ -91,6 +104,16 @@ class DealOneNavigationRoutes {
     ),
   ];
 
+  /// Maps a GoRouter [StatefulNavigationShell] branch index ([DealOneNavTab.index])
+  /// to the corresponding visual slot index in [primaryItems].
+  static int buyerActiveIndexForBranch(int branchIndex) {
+    final tab = DealOneNavTab.fromIndex(branchIndex);
+    final idx = primaryItems.indexWhere(
+      (item) => item.customId == null && item.tab == tab,
+    );
+    return idx >= 0 ? idx : 2;
+  }
+
   /// Authoritative single source of truth mapping a matched GoRouter location
   /// to the selected index in [sellerPrimaryItems] (never hardcoded per screen).
   static int sellerActiveIndexForLocation(String location) {
@@ -99,13 +122,14 @@ class DealOneNavigationRoutes {
 
     if (path == RouteNames.profile) return 4;
     if (path.startsWith(RouteNames.conversations)) return 3;
-    if (path.startsWith(RouteNames.createListing)) return 2;
+    if (path == RouteNames.root || path.isEmpty) return 2;
+    if (path.startsWith(RouteNames.createListing)) return 1;
     if (path.startsWith(RouteNames.sellerCenter) ||
         path.startsWith('/seller/') ||
         path.startsWith(RouteNames.businessCenter)) {
-      return 1;
+      return 0;
     }
-    return 0;
+    return 2;
   }
 
   /// Resolves a route path/URI (including deep links with query params)
@@ -135,6 +159,10 @@ class DealOneNavigationRoutes {
   }
 
   static String routeForTab(DealOneNavTab tab) {
-    return primaryItems[tab.index].route;
+    final match = primaryItems.firstWhere(
+      (item) => item.customId == null && item.tab == tab,
+      orElse: () => primaryItems[2],
+    );
+    return match.route;
   }
 }

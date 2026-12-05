@@ -8,6 +8,7 @@ import 'package:market_space/app/app_localization.dart';
 import 'package:market_space/app/app_router.dart';
 import 'package:market_space/core/cache/hybrid_cache_manager.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
+import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_bottom_navigation.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
@@ -267,27 +268,54 @@ List<Override> _routerTestOverrides() {
 
 void main() {
   group('DealOneNavigationRoutes Unit Tests', () {
-    test('defines exact 4 canonical tabs in RTL order', () {
+    test('defines exact 5 buyer slots in RTL order with Home centered', () {
       final items = DealOneNavigationRoutes.primaryItems;
-      expect(items.length, 4);
-      expect(items.map((e) => e.tab).toList(), [
-        DealOneNavTab.home,
-        DealOneNavTab.favorites,
-        DealOneNavTab.orders,
-        DealOneNavTab.profile,
+      expect(items.length, 5);
+      expect(items.map((e) => e.id).toList(), [
+        'favorites',
+        'orders',
+        'home',
+        'profile',
+        'menu',
       ]);
       expect(items.map((e) => e.labelAr).toList(), [
-        'الرئيسية',
         'المفضلة',
         'طلباتي',
+        'الرئيسية',
         'البروفايل',
+        'القائمة',
       ]);
       expect(items.map((e) => e.route).toList(), [
-        RouteNames.root,
         RouteNames.favorites,
         RouteNames.activityHub,
+        RouteNames.root,
         RouteNames.profile,
+        '',
       ]);
+      expect(
+        DealOneNavigationRoutes.buyerActiveIndexForBranch(
+          DealOneNavTab.favorites.index,
+        ),
+        0,
+      );
+      expect(
+        DealOneNavigationRoutes.buyerActiveIndexForBranch(
+          DealOneNavTab.orders.index,
+        ),
+        1,
+      );
+      expect(
+        DealOneNavigationRoutes.buyerActiveIndexForBranch(
+          DealOneNavTab.home.index,
+        ),
+        2,
+      );
+      expect(
+        DealOneNavigationRoutes.buyerActiveIndexForBranch(
+          DealOneNavTab.profile.index,
+        ),
+        3,
+      );
     });
 
     test('resolves deep links and detail routes accurately', () {
@@ -326,9 +354,9 @@ void main() {
 
   group('DealOneBottomNavigation Component & Animation Tests', () {
     testWidgets(
-      'renders all 4 states with exact RTL order, design tokens, and constant bar height',
+      'renders all 4 active states + menu with exact RTL order, curved center circle, and constant bar height',
       (tester) async {
-        int activeIndex = 0;
+        int activeIndex = 2; // Home centered
         late StateSetter setLocalState;
 
         await tester.pumpWidget(
@@ -352,33 +380,39 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify RTL right-to-left horizontal order:
-        // الرئيسية (rightmost) > المفضلة > طلباتي > البروفايل (leftmost)
-        final homeX = tester.getCenter(find.text('الرئيسية')).dx;
+        // المفضلة (rightmost) > طلباتي > الرئيسية (center) > البروفايل > القائمة (leftmost)
         final favX = tester.getCenter(find.text('المفضلة')).dx;
         final ordersX = tester.getCenter(find.text('طلباتي')).dx;
+        final homeX = tester.getCenter(find.text('الرئيسية')).dx;
         final profileX = tester.getCenter(find.text('البروفايل')).dx;
-        expect(homeX, greaterThan(favX));
+        final menuX = tester.getCenter(find.text('القائمة')).dx;
         expect(favX, greaterThan(ordersX));
-        expect(ordersX, greaterThan(profileX));
+        expect(ordersX, greaterThan(homeX));
+        expect(homeX, greaterThan(profileX));
+        expect(profileX, greaterThan(menuX));
 
-        // Verify active pill token color (#1B2A4A) & radius (12px)
-        final pillDecor =
+        // Verify center circle is filled dark navy (#1B2B48) when Home (index 2) is active
+        final activeCenterDecor =
             tester
-                    .widget<DecoratedBox>(
-                      find.byKey(const Key('deal_one_nav_active_pill')),
+                    .widget<AnimatedContainer>(
+                      find.byKey(const Key('deal_one_nav_center_circle_home')),
                     )
                     .decoration
                 as BoxDecoration;
-        expect(pillDecor.color, const Color(0xFF1B2A4A));
-        expect(pillDecor.borderRadius, BorderRadius.circular(12));
+        expect(activeCenterDecor.color, const Color(0xFF1B2B48));
+        expect(activeCenterDecor.shape, BoxShape.circle);
+        expect(
+          find.byKey(const Key('deal_one_nav_active_circle')),
+          findsNothing,
+        );
 
-        // Record bar height across all 4 states — must stay strictly constant
+        // Record bar height across all 4 tab states — must stay strictly constant
         final initialBarSize = tester.getSize(
           find.byKey(const Key('deal_one_bottom_navigation_bar')),
         );
-        final pillPositions = <double>[];
+        final sideCirclePositions = <double>[];
 
-        for (var idx = 0; idx < 4; idx++) {
+        for (final idx in [0, 1, 3]) {
           setLocalState(() => activeIndex = idx);
           await tester.pumpAndSettle();
           final currentSize = tester.getSize(
@@ -386,17 +420,87 @@ void main() {
           );
           expect(currentSize.height, equals(initialBarSize.height));
           expect(currentSize.width, equals(initialBarSize.width));
-          pillPositions.add(
+
+          // Center circle becomes white with thin border when side tab is active
+          final inactiveCenterDecor =
+              tester
+                      .widget<AnimatedContainer>(
+                        find.byKey(
+                          const Key('deal_one_nav_center_circle_home'),
+                        ),
+                      )
+                      .decoration
+                  as BoxDecoration;
+          expect(inactiveCenterDecor.color, Colors.white);
+          expect(inactiveCenterDecor.border, isNotNull);
+
+          // Side active circle appears on the active side tab
+          expect(
+            find.byKey(const Key('deal_one_nav_active_circle')),
+            findsOneWidget,
+          );
+          sideCirclePositions.add(
             tester
-                .getCenter(find.byKey(const Key('deal_one_nav_active_pill')))
+                .getCenter(find.byKey(const Key('deal_one_nav_active_circle')))
                 .dx,
           );
         }
 
-        // In RTL, pill moves from right to left across indices 0 -> 1 -> 2 -> 3
-        expect(pillPositions[0], greaterThan(pillPositions[1]));
-        expect(pillPositions[1], greaterThan(pillPositions[2]));
-        expect(pillPositions[2], greaterThan(pillPositions[3]));
+        // In RTL, side circle moves right-to-left across indices 0 -> 1 -> 3
+        expect(sideCirclePositions[0], greaterThan(sideCirclePositions[1]));
+        expect(sideCirclePositions[1], greaterThan(sideCirclePositions[2]));
+      },
+    );
+
+    testWidgets(
+      'active navy circle glides and morphs smoothly mid-flight between center and side tabs',
+      (tester) async {
+        int activeIndex = 2; // Start at center (الرئيسية)
+        late StateSetter setLocalState;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                bottomNavigationBar: StatefulBuilder(
+                  builder: (context, setState) {
+                    setLocalState = setState;
+                    return DealOneBottomNavigation(
+                      activeIndex: activeIndex,
+                      onTabSelected: (i) => setState(() => activeIndex = i),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final centerPos = tester.getCenter(
+          find.byKey(const Key('deal_one_nav_center_circle_home')),
+        );
+        final favTextX = tester.getCenter(find.text('المفضلة')).dx;
+
+        // Transition from Center (index 2) to Favorites (index 0, rightmost)
+        setLocalState(() => activeIndex = 0);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+
+        // Mid-flight: gliding circle is strictly between center and rightmost tab
+        final midFlightFinder = find.byKey(
+          const Key('deal_one_nav_active_circle'),
+        );
+        expect(midFlightFinder, findsOneWidget);
+        final midPos = tester.getCenter(midFlightFinder);
+        expect(midPos.dx, greaterThan(centerPos.dx));
+        expect(midPos.dx, lessThan(favTextX));
+
+        // Settle and verify it lands cleanly on Favorites
+        await tester.pumpAndSettle();
+        final settledPos = tester.getCenter(midFlightFinder);
+        expect((settledPos.dx - favTextX).abs(), lessThan(1.0));
       },
     );
 
@@ -407,7 +511,7 @@ void main() {
             textDirection: TextDirection.ltr,
             child: Scaffold(
               bottomNavigationBar: DealOneBottomNavigation(
-                activeIndex: 0,
+                activeIndex: 2,
                 onTabSelected: (_) {},
               ),
             ),
@@ -416,13 +520,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final homeX = tester.getCenter(find.text('Home')).dx;
       final favX = tester.getCenter(find.text('Favorites')).dx;
       final ordersX = tester.getCenter(find.text('Orders')).dx;
+      final homeX = tester.getCenter(find.text('Home')).dx;
       final profileX = tester.getCenter(find.text('Profile')).dx;
-      expect(homeX, lessThan(favX));
+      final menuX = tester.getCenter(find.text('Menu')).dx;
       expect(favX, lessThan(ordersX));
-      expect(ordersX, lessThan(profileX));
+      expect(ordersX, lessThan(homeX));
+      expect(homeX, lessThan(profileX));
+      expect(profileX, lessThan(menuX));
     });
 
     testWidgets(
@@ -509,7 +615,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Starts on Home with single DealOneBottomNavigation
+        // 1. Starts on Home (centered at visual index 2) with single DealOneBottomNavigation
         expect(find.byType(DealOneBottomNavigation), findsOneWidget);
         expect(
           tester
@@ -517,10 +623,10 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.home.index,
+          2,
         );
 
-        // 2. Tap Favorites -> navigates to /favorites & updates active index
+        // 2. Tap Favorites -> navigates to /favorites & updates active index to 0
         await tester.tap(find.byKey(const Key('deal_one_nav_item_favorites')));
         await tester.pumpAndSettle();
         expect(
@@ -529,10 +635,10 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.favorites.index,
+          0,
         );
 
-        // 3. Tap Orders -> navigates to /activity-hub & updates active index
+        // 3. Tap Orders -> navigates to /activity-hub & updates active index to 1
         await tester.tap(find.byKey(const Key('deal_one_nav_item_orders')));
         await tester.pumpAndSettle();
         expect(
@@ -541,10 +647,10 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.orders.index,
+          1,
         );
 
-        // 4. Tap Profile -> navigates to /profile & updates active index
+        // 4. Tap Profile -> navigates to /profile & updates active index to 3
         await tester.tap(find.byKey(const Key('deal_one_nav_item_profile')));
         await tester.pumpAndSettle();
         expect(
@@ -553,9 +659,18 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.profile.index,
+          3,
         );
         expect(find.text('مصطفى هيكل'), findsOneWidget);
+
+        // 4b. Tap Menu (القائمة) -> opens DealOneNavigationDrawer from Profile tab
+        await tester.tap(find.byKey(const Key('deal_one_nav_item_menu')));
+        await tester.pumpAndSettle();
+        expect(find.byType(DealOneNavigationDrawer), findsOneWidget);
+        Navigator.of(
+          tester.element(find.byType(DealOneNavigationDrawer)),
+        ).pop();
+        await tester.pumpAndSettle();
 
         // 5. Tapping already-active Profile tab is a safe no-op
         await tester.tap(find.byKey(const Key('deal_one_nav_item_profile')));
@@ -566,7 +681,7 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.profile.index,
+          3,
         );
 
         // 6. Pushing detail screen (Edit Account) hides bottom navigation bar
@@ -584,10 +699,10 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.profile.index,
+          3,
         );
 
-        // 7. Deep link to /activity-hub?tab=bookings activates Orders tab & bookings subtab
+        // 7. Deep link to /activity-hub?tab=bookings activates Orders tab (visual index 1) & bookings subtab
         router.go('${RouteNames.activityHub}?tab=bookings');
         await tester.pumpAndSettle();
         expect(
@@ -596,7 +711,7 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.orders.index,
+          1,
         );
         final container = ProviderScope.containerOf(
           tester.element(find.byType(DealOneNavigationShell)),
@@ -614,7 +729,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(DealOneBottomNavigation), findsOneWidget);
 
-        // 9. Android system Back on non-Home tab returns cleanly to Home tab
+        // 9. Android system Back on non-Home tab returns cleanly to Home tab (visual index 2)
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(
@@ -623,7 +738,7 @@ void main() {
                 find.byType(DealOneBottomNavigation),
               )
               .activeIndex,
-          DealOneNavTab.home.index,
+          2,
         );
 
         expect(tester.takeException(), isNull);

@@ -9,39 +9,47 @@ import 'package:market_space/features/accounts/domain/entities/account_entity.da
 
 void main() {
   group('Navigation Contract & Single Source of Truth', () {
-    test('primaryItems has stable 4-tab ordering and routes', () {
+    test('primaryItems has stable 5-slot buyer ordering with Home centered', () {
       final items = DealOneNavigationRoutes.primaryItems;
-      expect(items.length, 4);
-      expect(items.map((i) => i.tab).toList(), [
-        DealOneNavTab.home,
-        DealOneNavTab.favorites,
-        DealOneNavTab.orders,
-        DealOneNavTab.profile,
+      expect(items.length, 5);
+      expect(items.map((i) => i.id).toList(), [
+        'favorites',
+        'orders',
+        'home',
+        'profile',
+        'menu',
       ]);
       expect(items.map((i) => i.route).toList(), [
-        RouteNames.root,
         RouteNames.favorites,
         RouteNames.activityHub,
+        RouteNames.root,
         RouteNames.profile,
+        '',
       ]);
+      expect(
+        DealOneNavigationRoutes.buyerActiveIndexForBranch(
+          DealOneNavTab.home.index,
+        ),
+        2,
+      );
     });
 
-    test('sellerPrimaryItems routes Listings to unified SellerCenter (not hardcoded Real Estate)', () {
+    test('sellerPrimaryItems routes Listings to unified SellerCenter with Home centered', () {
       final items = DealOneNavigationRoutes.sellerPrimaryItems;
       expect(items.length, 5);
-      expect(items[0].route, RouteNames.root);
-      expect(items[1].route, RouteNames.sellerCenter);
-      expect(items[2].route, RouteNames.createListing);
+      expect(items[0].route, RouteNames.sellerCenter);
+      expect(items[1].route, RouteNames.createListing);
+      expect(items[2].route, RouteNames.root);
       expect(items[3].route, RouteNames.conversations);
       expect(items[4].route, RouteNames.profile);
     });
 
     test('sellerActiveIndexForLocation derives accurate active tab for all routes', () {
-      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/'), 0);
-      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller-center'), 1);
-      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/business-center'), 1);
-      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller/services/services'), 1);
-      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/listings/create?category=cars'), 2);
+      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/'), 2);
+      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller-center'), 0);
+      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/business-center'), 0);
+      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller/services/services'), 0);
+      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/listings/create?category=cars'), 1);
       expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/conversations'), 3);
       expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/profile'), 4);
     });

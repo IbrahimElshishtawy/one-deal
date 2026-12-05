@@ -104,7 +104,7 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
 
         return Scaffold(
           backgroundColor: DealOneTokens.pageBgOf(context),
-          bottomNavigationBar: const DealOneSellerTabBottomBar(activeIndex: 1),
+          bottomNavigationBar: const DealOneSellerTabBottomBar(activeIndex: 0),
           appBar: AppBar(
             backgroundColor: DealOneTokens.cardSurfaceOf(context),
             foregroundColor: DealOneTokens.textPrimaryOf(context),

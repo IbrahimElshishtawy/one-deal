@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
+import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_bottom_navigation.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
@@ -68,7 +69,10 @@ class DealOneAnimatedBranchContainer extends StatefulWidget {
 }
 
 class _DealOneAnimatedBranchContainerState
-    extends State<DealOneAnimatedBranchContainer> {
+    extends State<DealOneAnimatedBranchContainer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late Animation<double> _curvedAnimation;
   late int _previousIndex;
   int? _exitingIndex;
 
@@ -76,63 +80,118 @@ class _DealOneAnimatedBranchContainerState
   void initState() {
     super.initState();
     _previousIndex = widget.currentIndex;
+    _controller = AnimationController(
+      vsync: this,
+      duration: DealOneBottomNavTokens.tabContentDuration,
+      value: 1.0,
+    );
+    _curvedAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: DealOneBottomNavTokens.transitionCurve,
+    );
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          _exitingIndex != null) {
+        setState(() => _exitingIndex = null);
+      }
+    });
   }
 
   @override
   void didUpdateWidget(covariant DealOneAnimatedBranchContainer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentIndex != widget.currentIndex) {
+      final disableAnimations =
+          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
       _previousIndex = oldWidget.currentIndex;
-      _exitingIndex = oldWidget.currentIndex;
+      if (disableAnimations) {
+        _exitingIndex = null;
+        _controller.duration = Duration.zero;
+        _controller.value = 1.0;
+      } else {
+        _exitingIndex = oldWidget.currentIndex;
+        _controller.duration = DealOneBottomNavTokens.tabContentDuration;
+        _controller.forward(from: 0.0);
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final duration = disableAnimations
-        ? Duration.zero
-        : DealOneBottomNavTokens.tabContentDuration;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final movingForward = widget.currentIndex >= _previousIndex;
+
+    final currentVisual = DealOneNavigationRoutes.buyerActiveIndexForBranch(
+      widget.currentIndex,
+    );
+    final previousVisual = DealOneNavigationRoutes.buyerActiveIndexForBranch(
+      _previousIndex,
+    );
+    final movingForward = currentVisual >= previousVisual;
+    // In RTL, increasing visual index moves leftward (-X); in LTR, rightward (+X).
     final slideSign = (movingForward ? 1.0 : -1.0) * (isRtl ? -1.0 : 1.0);
 
-    return Stack(
-      fit: StackFit.expand,
-      children: List<Widget>.generate(widget.children.length, (index) {
-        final isActive = index == widget.currentIndex;
-        final isExiting = !disableAnimations && index == _exitingIndex;
-        final isOffstage = !isActive && !isExiting;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = disableAnimations ? 1.0 : _curvedAnimation.value;
+        return Stack(
+          fit: StackFit.expand,
+          children: List<Widget>.generate(widget.children.length, (index) {
+            final isActive = index == widget.currentIndex;
+            final isExiting =
+                !disableAnimations &&
+                index == _exitingIndex &&
+                _controller.isAnimating;
+            final isOffstage = !isActive && !isExiting;
 
-        return Offstage(
-          offstage: isOffstage,
-          child: IgnorePointer(
-            ignoring: !isActive,
-            child: TickerMode(
-              enabled: isActive,
-              child: AnimatedOpacity(
-                opacity: isActive ? 1.0 : 0.0,
-                duration: duration,
-                curve: Curves.easeOutCubic,
-                onEnd: () {
-                  if (mounted && _exitingIndex == index && !isActive) {
-                    setState(() => _exitingIndex = null);
-                  }
-                },
-                child: AnimatedSlide(
-                  offset: isActive
-                      ? Offset.zero
-                      : Offset(0.018 * slideSign, 0.0),
-                  duration: duration,
-                  curve: DealOneBottomNavTokens.transitionCurve,
-                  child: widget.children[index],
+            final double opacity;
+            final Offset slideOffset;
+            final double scale;
+            if (isActive) {
+              opacity = t.clamp(0.0, 1.0);
+              slideOffset = Offset(0.04 * (1.0 - t) * slideSign, 0.0);
+              scale = 0.985 + (0.015 * t);
+            } else if (isExiting) {
+              opacity = (1.0 - t).clamp(0.0, 1.0);
+              slideOffset = Offset(-0.028 * t * slideSign, 0.0);
+              scale = 1.0 - (0.012 * t);
+            } else {
+              opacity = 0.0;
+              slideOffset = Offset.zero;
+              scale = 1.0;
+            }
+
+            return Offstage(
+              offstage: isOffstage,
+              child: IgnorePointer(
+                ignoring: !isActive,
+                child: TickerMode(
+                  enabled: isActive,
+                  child: Opacity(
+                    opacity: opacity,
+                    child: FractionalTranslation(
+                      translation: slideOffset,
+                      child: Transform.scale(
+                        scale: scale,
+                        child: RepaintBoundary(child: widget.children[index]),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
         );
-      }),
+      },
     );
   }
 }
@@ -156,6 +215,7 @@ class DealOneNavigationShell extends ConsumerStatefulWidget {
 
 class _DealOneNavigationShellState
     extends ConsumerState<DealOneNavigationShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   ActivityHubTab _lastOrdersTab = ActivityHubTab.cart;
   int? _lastSyncedBranchIndex;
   String? _lastSyncedLocation;
@@ -213,11 +273,19 @@ class _DealOneNavigationShellState
 
   void _handleTabSelected(int index, {required bool isVerifiedSeller}) {
     if (!isVerifiedSeller) {
-      // Tapping the already-active tab is a no-op (prevents unnecessary reload/flicker).
-      if (index == widget.navigationShell.currentIndex) {
+      final items = DealOneNavigationRoutes.primaryItems;
+      if (index < 0 || index >= items.length) return;
+      final selected = items[index];
+      if (selected.id == DealOneNavigationRoutes.menuItemId) {
+        _scaffoldKey.currentState?.openDrawer();
         return;
       }
-      widget.navigationShell.goBranch(index, initialLocation: false);
+      final targetBranch = selected.tab.index;
+      // Tapping the already-active tab is a no-op (prevents unnecessary reload/flicker).
+      if (targetBranch == widget.navigationShell.currentIndex) {
+        return;
+      }
+      widget.navigationShell.goBranch(targetBranch, initialLocation: false);
       return;
     }
 
@@ -276,7 +344,7 @@ class _DealOneNavigationShellState
     if (shellBranchIndex == DealOneNavTab.profile.index) {
       return DealOneNavigationRoutes.sellerPrimaryItems.length - 1;
     }
-    return 0;
+    return 2;
   }
 
   @override
@@ -290,7 +358,10 @@ class _DealOneNavigationShellState
         : DealOneNavigationRoutes.primaryItems;
     final navActiveIndex = isVerifiedSeller
         ? _resolveSellerActiveIndex(context, activeIndex)
-        : activeIndex;
+        : DealOneNavigationRoutes.buyerActiveIndexForBranch(activeIndex);
+    final unreadChatCount = isVerifiedSeller
+        ? ref.watch(unreadChatCountProvider)
+        : 0;
 
     return PopScope(
       canPop: activeIndex == DealOneNavTab.home.index,
@@ -302,13 +373,18 @@ class _DealOneNavigationShellState
       child: DealOneNavigationShellScope(
         activeIndex: activeIndex,
         child: Scaffold(
+          key: _scaffoldKey,
           backgroundColor: DealOneTokens.pageBgOf(context),
+          drawer: const DealOneNavigationDrawer(activeCategorySlug: 'deal_one'),
           body: widget.navigationShell,
           bottomNavigationBar: isKeyboardOpen
               ? const SizedBox.shrink()
               : DealOneBottomNavigation(
                   items: navItems,
                   activeIndex: navActiveIndex,
+                  badgeCounts: unreadChatCount > 0
+                      ? {'chat': unreadChatCount}
+                      : const {},
                   onTabSelected: (index) => _handleTabSelected(
                     index,
                     isVerifiedSeller: isVerifiedSeller,
@@ -353,10 +429,12 @@ class DealOneSellerTabBottomBar extends ConsumerWidget {
         ? DealOneNavigationRoutes.sellerActiveIndexForLocation(location)
         : activeIndex;
     final safeIndex = derivedIndex.clamp(0, items.length - 1);
+    final unreadChatCount = ref.watch(unreadChatCountProvider);
 
     return DealOneBottomNavigation(
       items: items,
       activeIndex: safeIndex,
+      badgeCounts: unreadChatCount > 0 ? {'chat': unreadChatCount} : const {},
       onTabSelected: (index) {
         if (index == safeIndex || index < 0 || index >= items.length) {
           return;

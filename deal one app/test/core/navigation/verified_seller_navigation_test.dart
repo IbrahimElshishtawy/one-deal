@@ -29,26 +29,29 @@ void main() {
   );
 
   group('Verified seller bottom navigation & drawer', () {
-    test('sellerPrimaryItems exposes Home, Listings, Add, Chat, Profile', () {
-      final ids = DealOneNavigationRoutes.sellerPrimaryItems
-          .map((e) => e.id)
-          .toList();
-      final labelsAr = DealOneNavigationRoutes.sellerPrimaryItems
-          .map((e) => e.labelAr)
-          .toList();
+    test(
+      'sellerPrimaryItems exposes Listings, Add, Home (centered), Chat, Profile',
+      () {
+        final ids = DealOneNavigationRoutes.sellerPrimaryItems
+            .map((e) => e.id)
+            .toList();
+        final labelsAr = DealOneNavigationRoutes.sellerPrimaryItems
+            .map((e) => e.labelAr)
+            .toList();
 
-      expect(ids, ['home', 'listings', 'add', 'chat', 'profile']);
-      expect(labelsAr, [
-        'الرئيسية',
-        'الإعلانات',
-        'إضافة',
-        'الشات',
-        'البروفايل',
-      ]);
-    });
+        expect(ids, ['listings', 'add', 'home', 'chat', 'profile']);
+        expect(labelsAr, [
+          'الإعلانات',
+          'إضافة',
+          'الرئيسية',
+          'الشات',
+          'البروفايل',
+        ]);
+      },
+    );
 
     testWidgets(
-      'DealOneBottomNavigation renders all 5 seller items without overflow on 360dp',
+      'DealOneBottomNavigation renders all 5 seller items in curved layout without overflow on 360dp',
       (tester) async {
         tester.view.physicalSize = const Size(360, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -63,7 +66,7 @@ void main() {
               child: Scaffold(
                 bottomNavigationBar: DealOneBottomNavigation(
                   items: DealOneNavigationRoutes.sellerPrimaryItems,
-                  activeIndex: 0,
+                  activeIndex: 2,
                   onTabSelected: (i) => tapped = i,
                 ),
               ),
@@ -72,16 +75,32 @@ void main() {
         );
 
         await tester.pumpAndSettle();
-        expect(find.text('الرئيسية'), findsOneWidget);
         expect(find.text('الإعلانات'), findsOneWidget);
         expect(find.text('إضافة'), findsOneWidget);
+        expect(find.text('الرئيسية'), findsOneWidget);
         expect(find.text('الشات'), findsOneWidget);
         expect(find.text('البروفايل'), findsOneWidget);
         expect(find.text('المفضلة'), findsNothing);
         expect(find.text('طلباتي'), findsNothing);
 
+        // Verify RTL horizontal order with الرئيسية centered
+        final listingsX = tester.getCenter(find.text('الإعلانات')).dx;
+        final addX = tester.getCenter(find.text('إضافة')).dx;
+        final homeX = tester.getCenter(find.text('الرئيسية')).dx;
+        final chatX = tester.getCenter(find.text('الشات')).dx;
+        final profileX = tester.getCenter(find.text('البروفايل')).dx;
+        expect(listingsX, greaterThan(addX));
+        expect(addX, greaterThan(homeX));
+        expect(homeX, greaterThan(chatX));
+        expect(chatX, greaterThan(profileX));
+
+        expect(
+          find.byKey(const Key('deal_one_nav_center_circle_home')),
+          findsOneWidget,
+        );
+
         await tester.tap(find.byKey(const Key('deal_one_nav_item_add')));
-        expect(tapped, 2);
+        expect(tapped, 1);
       },
     );
 

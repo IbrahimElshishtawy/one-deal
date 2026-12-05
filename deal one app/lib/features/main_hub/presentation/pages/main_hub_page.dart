@@ -107,7 +107,9 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
           ? AppColors.darkBackground
           : DealOneDesignColors.canvasLight,
       extendBody: !insideShell,
-      drawer: const DealOneNavigationDrawer(activeCategorySlug: 'deal_one'),
+      drawer: insideShell
+          ? null
+          : const DealOneNavigationDrawer(activeCategorySlug: 'deal_one'),
       bottomNavigationBar: insideShell
           ? null
           : const DealOneFloatingBottomNav(activeIndex: 0),

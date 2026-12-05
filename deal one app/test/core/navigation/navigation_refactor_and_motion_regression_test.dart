@@ -10,7 +10,7 @@ import 'package:market_space/core/navigation/drawer/config/categories/automotive
 import 'package:market_space/core/navigation/drawer/config/category_drawer_registry.dart';
 import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
 import 'package:market_space/core/navigation/drawer/widgets/drawer_settings_widget.dart';
-import 'package:market_space/core/navigation/presentation/widgets/active_navigation_indicator.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_curved_nav_bar.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
@@ -259,18 +259,22 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final indicator = tester.widget<ActiveNavigationIndicator>(
-          find.byType(ActiveNavigationIndicator),
+        final curvedNav = tester.widget<DealOneCurvedNavBar>(
+          find.byType(DealOneCurvedNavBar),
         );
-        expect(indicator.activeIndex, -1);
-
-        final animatedOpacity = tester.widget<AnimatedOpacity>(
-          find.descendant(
-            of: find.byType(ActiveNavigationIndicator),
-            matching: find.byType(AnimatedOpacity),
-          ),
+        expect(curvedNav.activeIndex, -1);
+        expect(
+          find.byKey(const Key('deal_one_nav_active_circle')),
+          findsNothing,
         );
-        expect(animatedOpacity.opacity, 0.0);
+        final centerDecor =
+            tester
+                    .widget<AnimatedContainer>(
+                      find.byKey(const Key('deal_one_nav_center_circle_map')),
+                    )
+                    .decoration
+                as BoxDecoration;
+        expect(centerDecor.color, Colors.white);
       },
     );
   });
