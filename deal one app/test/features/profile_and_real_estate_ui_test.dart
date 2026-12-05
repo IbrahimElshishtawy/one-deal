@@ -1,6 +1,9 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+// ignore_for_file: deprecated_member_use, unnecessary_import
+
+import 'package:cupertino_ui/cupertino_ui.dart'
+    hide GlobalCupertinoLocalizations;
 import 'package:dio/dio.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +38,6 @@ import 'package:market_space/features/real_estate/presentation/pages/real_estate
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_map_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_reels_page.dart';
 import 'package:market_space/l10n/generated/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
 
 class _FakeSessionNotifier extends SessionNotifier {
   final SessionState initial;
@@ -212,7 +214,7 @@ Widget _wrapApp({
     child: MaterialApp(
       locale: locale,
       supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: const [
+      localizationsDelegates: [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+// ignore_for_file: deprecated_member_use
+
+import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +12,6 @@ import 'package:market_space/features/locations/domain/entities/location_entity.
 import 'package:market_space/features/locations/domain/models/location_model.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/locations/presentation/widgets/location_picker_widget.dart';
-import 'package:material_ui/material_ui.dart';
 
 class _FakeDeviceLocationProvider implements DeviceLocationProvider {
   bool serviceEnabled = true;
