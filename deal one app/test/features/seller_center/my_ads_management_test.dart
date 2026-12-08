@@ -545,7 +545,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('إعلاناتي'), findsOneWidget);
+        expect(find.text('إدارة المنشورات'), findsOneWidget);
         expect(find.text('شقة فاخرة بمدينة نصر'), findsOneWidget);
         expect(find.text('240'), findsOneWidget);
         expect(find.byKey(const Key('my_ad_menu_ad-rtl-1')), findsOneWidget);

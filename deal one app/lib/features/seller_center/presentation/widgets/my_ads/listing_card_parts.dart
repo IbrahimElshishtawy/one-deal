@@ -388,11 +388,13 @@ class _MetricPill extends StatelessWidget {
 /// Compact action trigger button on each listing card that opens [ListingActionBottomSheetWidget]
 /// so cards remain uncluttered and never show disallowed actions.
 class ListingActionsWidget extends StatelessWidget {
+  final String? listingId;
   final bool isBusy;
   final VoidCallback onOpenMenu;
 
   const ListingActionsWidget({
     super.key,
+    this.listingId,
     required this.isBusy,
     required this.onOpenMenu,
   });
@@ -412,6 +414,7 @@ class ListingActionsWidget extends StatelessWidget {
     }
 
     return IconButton(
+      key: listingId != null ? Key('my_ad_menu_$listingId') : null,
       tooltip: isArabic ? 'إجراءات المنشور' : 'Listing actions',
       onPressed: onOpenMenu,
       icon: const Icon(Icons.more_vert_rounded, size: 20),

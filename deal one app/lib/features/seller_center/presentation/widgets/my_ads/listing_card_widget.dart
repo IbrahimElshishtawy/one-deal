@@ -101,6 +101,7 @@ class ListingCardWidget extends StatelessWidget {
                             ),
                             if (!isSelectionMode)
                               ListingActionsWidget(
+                                listingId: listing.id,
                                 isBusy: isBusy,
                                 onOpenMenu: onOpenActionsSheet,
                               ),
