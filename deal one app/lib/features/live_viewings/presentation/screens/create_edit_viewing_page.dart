@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/features/live_viewings/application/providers/live_viewings_providers.dart';
@@ -312,7 +312,7 @@ class _CreateEditViewingPageState extends ConsumerState<CreateEditViewingPage> {
                 )
               else
                 DropdownButtonFormField<String>(
-                  value: _selectedPropertyId,
+                  initialValue: _selectedPropertyId,
                   isExpanded: true,
                   decoration: InputDecoration(
                     filled: true,

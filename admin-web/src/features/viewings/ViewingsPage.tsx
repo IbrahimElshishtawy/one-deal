@@ -312,9 +312,9 @@ export function ViewingsPage() {
           data={viewingsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
           isLoading={viewingsQuery.isLoading}
-          error={viewingsQuery.error}
+          error={viewingsQuery.error ? (viewingsQuery.error as Error).message : null}
           onRetry={() => viewingsQuery.refetch()}
-          pagination={viewingsQuery.data?.pagination}
+          meta={viewingsQuery.data?.pagination}
           onPageChange={setPage}
           search={search}
           onSearchChange={(val) => {
@@ -445,9 +445,9 @@ export function ViewingsPage() {
           data={reportsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
           isLoading={reportsQuery.isLoading}
-          error={reportsQuery.error}
+          error={reportsQuery.error ? (reportsQuery.error as Error).message : null}
           onRetry={() => reportsQuery.refetch()}
-          pagination={reportsQuery.data?.pagination}
+          meta={reportsQuery.data?.pagination}
           onPageChange={setPage}
           filters={
             <Select

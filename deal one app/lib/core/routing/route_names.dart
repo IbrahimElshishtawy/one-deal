@@ -151,6 +151,7 @@ class RouteNames {
   static const String realEstateReels = '/real-estate/reels';
   static const String search = '/search';
   static const String listingDetail = '/listings/:id';
+  static String listingDetailFor(String id) => '/listings/$id';
   static const String onboarding = '/onboarding';
   static const String signUp = '/sign-up';
   static const String otpVerification = '/otp-verification';

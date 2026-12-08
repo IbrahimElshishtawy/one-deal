@@ -62,7 +62,7 @@ class PropertyUpcomingViewingsSection extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: 14),
               child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-            error: (_, __) => Text(
+            error: (_, _) => Text(
               isArabic
                   ? 'تعذر تحميل المعاينات القادمة لهذا العقار.'
                   : 'Unable to load upcoming viewings for this property.',

@@ -181,7 +181,7 @@ class _SellerViewingsTabState extends ConsumerState<SellerViewingsTab> {
                           controller: scrollCtrl,
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                           itemCount: res.items.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (_, idx) {
                             final b = res.items[idx];
                             return Container(

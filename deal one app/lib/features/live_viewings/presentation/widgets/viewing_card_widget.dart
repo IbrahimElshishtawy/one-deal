@@ -60,7 +60,7 @@ class ViewingCardWidget extends StatelessWidget {
                         ? Image.network(
                             viewing.property.primaryImageUrl!,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _imageFallback(context),
+                            errorBuilder: (_, _, _) => _imageFallback(context),
                           )
                         : _imageFallback(context),
                   ),
