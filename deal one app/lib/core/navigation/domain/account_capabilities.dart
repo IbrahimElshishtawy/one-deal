@@ -292,6 +292,15 @@ class AccountCapabilities {
     return MapCategoryRegistry.realEstateSlug;
   }
 
+  /// Resolves the preferred section slug for incoming maintenance/service bookings.
+  String get preferredServiceBookingsSectionSlug {
+    if (isActivatedSellerForSection(MapCategoryRegistry.carsSlug) &&
+        !isActivatedSellerForSection(MapCategoryRegistry.servicesSlug)) {
+      return MapCategoryRegistry.carsSlug;
+    }
+    return MapCategoryRegistry.servicesSlug;
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

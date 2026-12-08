@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:market_space/app/app_localization.dart';
+import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -38,6 +39,7 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
   final _locationController = TextEditingController();
   final _descriptionController = TextEditingController();
   LocationModel _selectedLocation = const LocationModel();
+  String? _locationError;
 
   @override
   void initState() {
@@ -101,9 +103,16 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                     hintText: l10n.rfqRequestTitleHint,
                     border: const OutlineInputBorder(borderRadius: AppRadii.md),
                   ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? l10n.rfqValidationTitleRequired
-                      : null,
+                  validator: (v) {
+                    final trimmed = v?.trim() ?? '';
+                    if (trimmed.isEmpty) return l10n.rfqValidationTitleRequired;
+                    if (trimmed.length < 3) {
+                      return Directionality.of(context) == TextDirection.rtl
+                          ? 'يجب أن يكون العنوان 3 أحرف على الأقل'
+                          : 'Title must be at least 3 characters';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(
@@ -113,9 +122,18 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                     hintText: l10n.rfqMaterialsHint,
                     border: const OutlineInputBorder(borderRadius: AppRadii.md),
                   ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? l10n.rfqValidationMaterialsRequired
-                      : null,
+                  validator: (v) {
+                    final trimmed = v?.trim() ?? '';
+                    if (trimmed.isEmpty) {
+                      return l10n.rfqValidationMaterialsRequired;
+                    }
+                    if (trimmed.length < 2) {
+                      return Directionality.of(context) == TextDirection.rtl
+                          ? 'يرجى إدخال اسم المادة (حرفين على الأقل)'
+                          : 'Materials must be at least 2 characters';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(
@@ -138,9 +156,22 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                     setState(() {
                       _selectedLocation = loc;
                       _locationController.text = loc.displayAddress;
+                      if (_locationController.text.trim().length >= 3) {
+                        _locationError = null;
+                      }
                     });
                   },
                 ),
+                if (_locationError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _locationError!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(
                   controller: _descriptionController,
@@ -159,6 +190,41 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                     color: AppColors.textMutedOf(context),
                   ),
                 ),
+                if (rfqState.mutationError != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Builder(
+                    builder: (context) {
+                      final presented = ErrorPresenter.present(
+                        rfqState.mutationError!,
+                        isArabic:
+                            Directionality.of(context) == TextDirection.rtl,
+                      );
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.error.withValues(alpha: 0.08),
+                          borderRadius: AppRadii.md,
+                          border: Border.all(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.error.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Text(
+                          presented.message,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Theme.of(context).colorScheme.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.lg),
                 SizedBox(
                   width: double.infinity,
@@ -167,7 +233,20 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                     isLoading: rfqState.isMutating,
                     onPressed: rfqState.isBackendSupported
                         ? () async {
-                            if (!_formKey.currentState!.validate()) return;
+                            final isArabic =
+                                Directionality.of(context) == TextDirection.rtl;
+                            final locText = _locationController.text.trim();
+                            final formValid =
+                                _formKey.currentState?.validate() ?? false;
+                            if (locText.length < 3) {
+                              setState(() {
+                                _locationError = isArabic
+                                    ? 'يرجى تحديد موقع التسليم (3 أحرف على الأقل)'
+                                    : 'Please select a delivery location (at least 3 characters)';
+                              });
+                              return;
+                            }
+                            if (!formValid) return;
                             final ok = await ref
                                 .read(rfqProvider.notifier)
                                 .createRfq(
@@ -175,8 +254,7 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                                     title: _titleController.text.trim(),
                                     materials: _materialsController.text.trim(),
                                     quantity: _quantityController.text.trim(),
-                                    deliveryLocation: _locationController.text
-                                        .trim(),
+                                    deliveryLocation: locText,
                                     description:
                                         _descriptionController.text
                                             .trim()
@@ -186,6 +264,15 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                                   ),
                                 );
                             if (ok && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    isArabic
+                                        ? 'تم إرسال طلب عرض السعر بنجاح'
+                                        : 'Price request submitted successfully',
+                                  ),
+                                ),
+                              );
                               Navigator.pop(context);
                             }
                           }

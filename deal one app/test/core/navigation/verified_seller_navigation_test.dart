@@ -30,7 +30,7 @@ void main() {
 
   group('Verified seller bottom navigation & drawer', () {
     test(
-      'sellerPrimaryItems exposes Listings, Add, Home (centered), Chat, Profile',
+      'sellerPrimaryItems exposes Listings, Bookings, Home (centered), Chat, Profile',
       () {
         final ids = DealOneNavigationRoutes.sellerPrimaryItems
             .map((e) => e.id)
@@ -39,10 +39,10 @@ void main() {
             .map((e) => e.labelAr)
             .toList();
 
-        expect(ids, ['listings', 'add', 'home', 'chat', 'profile']);
+        expect(ids, ['listings', 'bookings', 'home', 'chat', 'profile']);
         expect(labelsAr, [
           'الإعلانات',
-          'إضافة',
+          'الحجوزات',
           'الرئيسية',
           'الشات',
           'البروفايل',
@@ -76,7 +76,7 @@ void main() {
 
         await tester.pumpAndSettle();
         expect(find.text('الإعلانات'), findsOneWidget);
-        expect(find.text('إضافة'), findsOneWidget);
+        expect(find.text('الحجوزات'), findsOneWidget);
         expect(find.text('الرئيسية'), findsOneWidget);
         expect(find.text('الشات'), findsOneWidget);
         expect(find.text('البروفايل'), findsOneWidget);
@@ -85,12 +85,12 @@ void main() {
 
         // Verify RTL horizontal order with الرئيسية centered
         final listingsX = tester.getCenter(find.text('الإعلانات')).dx;
-        final addX = tester.getCenter(find.text('إضافة')).dx;
+        final bookingsX = tester.getCenter(find.text('الحجوزات')).dx;
         final homeX = tester.getCenter(find.text('الرئيسية')).dx;
         final chatX = tester.getCenter(find.text('الشات')).dx;
         final profileX = tester.getCenter(find.text('البروفايل')).dx;
-        expect(listingsX, greaterThan(addX));
-        expect(addX, greaterThan(homeX));
+        expect(listingsX, greaterThan(bookingsX));
+        expect(bookingsX, greaterThan(homeX));
         expect(homeX, greaterThan(chatX));
         expect(chatX, greaterThan(profileX));
 
@@ -99,7 +99,7 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byKey(const Key('deal_one_nav_item_add')));
+        await tester.tap(find.byKey(const Key('deal_one_nav_item_bookings')));
         expect(tapped, 1);
       },
     );

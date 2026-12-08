@@ -358,6 +358,21 @@ class _DealOneNavigationShellState
         .uri
         .path;
 
+    if (selected.id == 'bookings') {
+      final capabilities = ref.read(accountCapabilitiesProvider);
+      final targetSlug = capabilities.preferredServiceBookingsSectionSlug;
+      final targetRoute =
+          '${RouteNames.sellerManagementFor(targetSlug, 'services')}?tab=incoming';
+      final currentUri = GoRouter.maybeOf(context)
+          ?.routerDelegate
+          .currentConfiguration
+          .uri
+          .toString();
+      if (currentUri == targetRoute) return;
+      context.push(targetRoute);
+      return;
+    }
+
     if (selected.id == 'add') {
       if (currentPath == RouteNames.createListing) return;
       final capabilities = ref.read(accountCapabilitiesProvider);
@@ -515,6 +530,11 @@ class DealOneSellerTabBottomBar extends ConsumerWidget {
         if (selected.id == DealOneNavTab.home.id ||
             selected.id == DealOneNavTab.profile.id) {
           context.go(selected.route);
+        } else if (selected.id == 'bookings') {
+          final targetSlug = capabilities.preferredServiceBookingsSectionSlug;
+          context.push(
+            '${RouteNames.sellerManagementFor(targetSlug, 'services')}?tab=incoming',
+          );
         } else if (selected.id == 'add') {
           context.push(
             RouteNames.createListingFor(

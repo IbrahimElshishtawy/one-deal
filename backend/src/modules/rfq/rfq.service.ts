@@ -251,9 +251,10 @@ export class RfqService {
   }
 
   async createRfq(userId: string, dto: CreateRfqDto) {
-    if (dto.categoryId) {
+    let resolvedCategoryId: string | null = dto.categoryId ?? null;
+    if (resolvedCategoryId) {
       const category = await this.prisma.category.findUnique({
-        where: { id: dto.categoryId },
+        where: { id: resolvedCategoryId },
         select: { id: true, isActive: true },
       });
       if (!category || !category.isActive) {
@@ -261,6 +262,14 @@ export class RfqService {
           'Selected category is invalid or inactive',
         );
       }
+    } else {
+      const defaultCategory = await this.prisma.category.findUnique({
+        where: { slug: 'building-materials' },
+        select: { id: true, isActive: true },
+      });
+      resolvedCategoryId = defaultCategory?.isActive
+        ? defaultCategory.id
+        : null;
     }
 
     let requiredByDateObj: Date | null = null;
@@ -313,7 +322,7 @@ export class RfqService {
         data: {
           reference: this.generateReference(),
           userId,
-          categoryId: dto.categoryId ?? null,
+          categoryId: resolvedCategoryId,
           title: dto.title.trim(),
           description: resolvedDescription,
           deliveryLocation: dto.deliveryLocation.trim(),
@@ -386,6 +395,9 @@ export class RfqService {
             OR: [
               { category: { slug: query.categorySlug } },
               { category: { parent: { slug: query.categorySlug } } },
+              ...(query.categorySlug === 'building-materials'
+                ? [{ categoryId: null }]
+                : []),
             ],
           }
         : {};

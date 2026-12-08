@@ -8,6 +8,10 @@ import 'package:market_space/core/navigation/presentation/widgets/deal_one_curve
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
+import 'package:market_space/features/activity_hub/application/providers/bookings_provider.dart';
+import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
+import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 
@@ -61,6 +65,22 @@ class DealOneSectionBottomNav extends ConsumerWidget {
       context.go(
         '${RouteNames.conversations}?section=${Uri.encodeComponent(ctxSection)}',
       );
+      return;
+    }
+
+    final destUri = Uri.tryParse(item.destination);
+    if (destUri != null && destUri.path == RouteNames.activityHub) {
+      final targetTab = ActivityHubTab.fromQuery(destUri.queryParameters['tab']);
+      ref.read(activityHubControllerProvider.notifier).selectTab(targetTab);
+      final categoryParam = destUri.queryParameters['category'];
+      if (targetTab == ActivityHubTab.bookings &&
+          categoryParam != null &&
+          categoryParam.isNotEmpty) {
+        ref
+            .read(bookingsProvider.notifier)
+            .setCategoryFilter(BookingCategory.fromBackend(categoryParam));
+      }
+      context.go(item.destination);
       return;
     }
 

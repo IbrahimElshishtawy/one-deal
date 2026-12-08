@@ -16,6 +16,8 @@ import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/building_materials_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
+import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
+import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 import 'package:market_space/features/construction_electrical/presentation/widgets/construction_material_card.dart';
@@ -429,13 +431,20 @@ class _ConstructionElectricalHomePageState
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              onPressed: () => context.go(
-                                RouteNames.activityHubFor(
-                                  tab: 'rfq',
-                                  categorySlug: ConstructionElectricalHomePage
-                                      .sectionSlug,
-                                ),
-                              ),
+                              onPressed: () {
+                                ref
+                                    .read(
+                                      activityHubControllerProvider.notifier,
+                                    )
+                                    .selectTab(ActivityHubTab.rfq);
+                                context.go(
+                                  RouteNames.activityHubFor(
+                                    tab: 'rfq',
+                                    categorySlug: ConstructionElectricalHomePage
+                                        .sectionSlug,
+                                  ),
+                                );
+                              },
                               icon: const Icon(
                                 Icons.description_outlined,
                                 size: 18,

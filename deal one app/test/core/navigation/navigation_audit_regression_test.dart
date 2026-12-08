@@ -34,11 +34,11 @@ void main() {
       );
     });
 
-    test('sellerPrimaryItems routes Listings to unified SellerCenter with Home centered', () {
+    test('sellerPrimaryItems routes Listings to unified SellerCenter and Bookings to incoming service requests with Home centered', () {
       final items = DealOneNavigationRoutes.sellerPrimaryItems;
       expect(items.length, 5);
       expect(items[0].route, RouteNames.sellerCenter);
-      expect(items[1].route, RouteNames.createListing);
+      expect(items[1].route, '/seller/services/services?tab=incoming');
       expect(items[2].route, RouteNames.root);
       expect(items[3].route, RouteNames.conversations);
       expect(items[4].route, RouteNames.profile);
@@ -49,7 +49,8 @@ void main() {
       expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller-center'), 0);
       expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/business-center'), 0);
       expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller/services/services'), 0);
-      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/listings/create?category=cars'), 1);
+      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller/services/services?tab=incoming'), 1);
+      expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/seller/cars/services?tab=incoming'), 1);
       expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/conversations'), 3);
       expect(DealOneNavigationRoutes.sellerActiveIndexForLocation('/profile'), 4);
     });

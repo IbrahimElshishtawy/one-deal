@@ -56,7 +56,7 @@ class DealOneNavigationRoutes {
   ];
 
   /// 5-tab primary bottom navigation bar for verified Sellers (RTL right-to-left):
-  /// Listings (Seller Center) | Add | Home (center cradle) | Chat | Profile
+  /// Listings (Seller Center) | Bookings (Incoming Maintenance/Services) | Home (center cradle) | Chat | Profile
   /// (Orders & Favorites remain accessible from the Navigation Drawer.)
   static const List<DealOneNavigationItem> sellerPrimaryItems = [
     DealOneNavigationItem(
@@ -70,12 +70,12 @@ class DealOneNavigationRoutes {
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.favorites,
-      customId: 'add',
-      labelAr: 'إضافة',
-      labelEn: 'Add',
-      icon: Icons.add_circle_outline_rounded,
-      activeIcon: Icons.add_circle_rounded,
-      route: RouteNames.createListing,
+      customId: 'bookings',
+      labelAr: 'الحجوزات',
+      labelEn: 'Bookings',
+      icon: Icons.calendar_month_outlined,
+      activeIcon: Icons.calendar_month_rounded,
+      route: '/seller/services/services?tab=incoming',
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.home,
@@ -123,7 +123,11 @@ class DealOneNavigationRoutes {
     if (path == RouteNames.profile) return 4;
     if (path.startsWith(RouteNames.conversations)) return 3;
     if (path == RouteNames.root || path.isEmpty) return 2;
-    if (path.startsWith(RouteNames.createListing)) return 1;
+    if (path.startsWith('/seller/') &&
+        path.endsWith('/services') &&
+        uri?.queryParameters['tab'] == 'incoming') {
+      return 1;
+    }
     if (path.startsWith(RouteNames.sellerCenter) ||
         path.startsWith('/seller/') ||
         path.startsWith(RouteNames.businessCenter)) {
