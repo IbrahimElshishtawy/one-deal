@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  CalendarClock,
   ChevronDown,
   FileText,
   Flag,
@@ -141,6 +142,12 @@ export function AppShell() {
             to: '/listings',
             label: t.nav.listings,
             icon: <ShoppingBag className="h-4 w-4" />,
+            permission: 'listings.read',
+          },
+          {
+            to: '/viewings',
+            label: t.nav.viewings,
+            icon: <CalendarClock className="h-4 w-4" />,
             permission: 'listings.read',
           },
           {

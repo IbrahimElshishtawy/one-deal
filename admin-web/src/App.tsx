@@ -12,6 +12,7 @@ import { SecurityProfilePage } from './features/auth/SecurityProfilePage';
 import { OverviewPage } from './features/overview/OverviewPage';
 import { UsersPage } from './features/users/UsersPage';
 import { ListingsPage } from './features/listings/ListingsPage';
+import { ViewingsPage } from './features/viewings/ViewingsPage';
 import { CategoriesPage } from './features/categories/CategoriesPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { VerificationPage } from './features/verification/VerificationPage';
@@ -106,6 +107,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="listings.read">
               <ListingsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/viewings"
+          element={
+            <PagePermissionGuard anyOf={['viewings.read', 'listings.read']}>
+              <ViewingsPage />
             </PagePermissionGuard>
           }
         />
