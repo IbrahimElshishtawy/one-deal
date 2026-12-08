@@ -217,7 +217,7 @@ class _AppliancesDecorHomePageState
                         childCount: state.listings.length,
                       ),
                       gridDelegate: context.responsiveProductGridDelegate(
-                        baseMainAxisExtent: 268,
+                        baseMainAxisExtent: 294,
                       ),
                     ),
                   ),

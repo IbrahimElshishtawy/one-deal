@@ -136,6 +136,19 @@ class DealOneNavigationRoutes {
     return 2;
   }
 
+  /// Returns true ONLY for top-level primary shell routes that own the
+  /// bottom navigation bar. Nested detail, edit, and sub-pages hide it.
+  static bool shouldShowPrimaryBottomBar(String location) {
+    final path = (Uri.tryParse(location)?.path ?? location).trim();
+    return path.isEmpty ||
+        path == RouteNames.root ||
+        path == RouteNames.favorites ||
+        path == RouteNames.activityHub ||
+        path == RouteNames.profile ||
+        path == RouteNames.sellerCenter ||
+        path == RouteNames.conversations;
+  }
+
   /// Resolves a route path/URI (including deep links with query params)
   /// to the corresponding [DealOneNavTab], or `null` if the route is a
   /// detail/secondary screen outside the primary 4-tab shell.

@@ -419,9 +419,15 @@ class _DealOneNavigationShellState
     final unreadChatCount = isVerifiedSeller
         ? ref.watch(unreadChatCountProvider)
         : 0;
-    final sectionSlug = GoRouterState.of(context).uri.queryParameters['section'];
+    final routerStateUri = GoRouterState.of(context).uri;
+    final sectionSlug = routerStateUri.queryParameters['section'];
     final hasSectionContext =
         sectionSlug != null && sectionSlug.trim().isNotEmpty;
+    final showBottomBar =
+        !isKeyboardOpen &&
+        DealOneNavigationRoutes.shouldShowPrimaryBottomBar(
+          routerStateUri.toString(),
+        );
 
     return PopScope(
       canPop: activeIndex == DealOneNavTab.home.index && !hasSectionContext,
@@ -455,11 +461,11 @@ class _DealOneNavigationShellState
         child: Scaffold(
           key: _scaffoldKey,
           backgroundColor: DealOneTokens.pageBgOf(context),
-          extendBody: true,
+          extendBody: showBottomBar,
           drawer: const DealOneNavigationDrawer(activeCategorySlug: 'deal_one'),
           body: widget.navigationShell,
-          bottomNavigationBar: isKeyboardOpen
-              ? const SizedBox.shrink()
+          bottomNavigationBar: !showBottomBar
+              ? null
               : hasSectionContext
               ? DealOneSectionBottomNav(
                   sectionId: sectionSlug.trim(),

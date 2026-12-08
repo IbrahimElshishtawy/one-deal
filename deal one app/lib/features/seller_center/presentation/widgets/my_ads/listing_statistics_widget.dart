@@ -36,7 +36,7 @@ class ListingStatCardWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           width: 112,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -46,7 +46,7 @@ class ListingStatCardWidget extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
@@ -79,7 +79,6 @@ class ListingStatCardWidget extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
@@ -185,8 +184,12 @@ class ListingStatisticsWidget extends StatelessWidget {
       ),
     ];
 
+    final textScale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 1.35);
+
     return SizedBox(
-      height: 82,
+      height: 88 * textScale,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

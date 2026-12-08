@@ -64,6 +64,21 @@ void main() {
       expect(DealOneNavigationRoutes.tabForLocation('/listings/123'), isNull);
       expect(DealOneNavigationRoutes.tabForLocation('/business-center'), isNull);
     });
+
+    test('shouldShowPrimaryBottomBar is true only on primary root tabs and false on nested detail/edit routes', () {
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/'), isTrue);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/favorites'), isTrue);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/activity-hub?tab=rfq'), isTrue);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/profile'), isTrue);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/seller-center'), isTrue);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/conversations'), isTrue);
+
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/listings/abc-123'), isFalse);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/favorites/listings/abc-123'), isFalse);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/seller-center/my-listings/abc-123'), isFalse);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/seller-center/my-listings/abc-123/edit'), isFalse);
+      expect(DealOneNavigationRoutes.shouldShowPrimaryBottomBar('/listings/create'), isFalse);
+    });
   });
 
   group('Per-Section Permission Isolation in Navbar & Drawer', () {

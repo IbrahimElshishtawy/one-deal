@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
-import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -683,8 +682,6 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
-      extendBody: true,
-      bottomNavigationBar: const DealOneSellerTabBottomBar(activeIndex: 1),
       body: SafeArea(
         bottom: false,
         child: Column(

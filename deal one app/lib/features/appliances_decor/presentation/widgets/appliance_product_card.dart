@@ -82,7 +82,7 @@ class ApplianceProductCard extends ConsumerWidget {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 10),
+                  padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -108,7 +108,7 @@ class ApplianceProductCard extends ConsumerWidget {
                         currency: item.currency,
                         isArabic: isArabic,
                       ),
-                      const SizedBox(height: CommerceDesignTokens.spaceSm),
+                      const SizedBox(height: 6),
                       SizedBox(
                         width: double.infinity,
                         height: 36,
