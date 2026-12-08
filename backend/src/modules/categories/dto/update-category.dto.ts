@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -29,7 +30,23 @@ export class UpdateCategoryDto {
 
   @IsOptional()
   @IsString()
+  descriptionAr?: string | null;
+
+  @IsOptional()
+  @IsString()
+  descriptionEn?: string | null;
+
+  @IsOptional()
+  @IsString()
   iconUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  bannerUrl?: string | null;
 
   @IsOptional()
   @IsUUID()
@@ -42,6 +59,29 @@ export class UpdateCategoryDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  showOnHome?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  homeProductsLimit?: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  countryCodes?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  archived?: boolean;
 }
 
 export class ReorderCategoryItemDto {

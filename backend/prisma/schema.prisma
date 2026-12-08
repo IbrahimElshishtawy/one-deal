@@ -551,24 +551,36 @@ model Project {
 // -------------------------------------------------------------
 
 model Category {
-  id        String   @id @default(uuid()) @db.Uuid
-  parentId  String?  @map("parent_id") @db.Uuid
-  nameAr    String   @map("name_ar") @db.VarChar(150)
-  nameEn    String   @map("name_en") @db.VarChar(150)
-  slug      String   @unique @db.VarChar(150)
-  iconUrl   String?  @map("icon_url") @db.VarChar(500)
-  sortOrder Int      @default(0) @map("sort_order")
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id                String    @id @default(uuid()) @db.Uuid
+  parentId          String?   @map("parent_id") @db.Uuid
+  nameAr            String    @map("name_ar") @db.VarChar(150)
+  nameEn            String    @map("name_en") @db.VarChar(150)
+  descriptionAr     String?   @map("description_ar") @db.Text
+  descriptionEn     String?   @map("description_en") @db.Text
+  slug              String    @unique @db.VarChar(150)
+  iconUrl           String?   @map("icon_url") @db.VarChar(500)
+  imageUrl          String?   @map("image_url") @db.VarChar(500)
+  bannerUrl         String?   @map("banner_url") @db.VarChar(500)
+  sortOrder         Int       @default(0) @map("sort_order")
+  isActive          Boolean   @default(true) @map("is_active")
+  isFeatured        Boolean   @default(false) @map("is_featured")
+  showOnHome        Boolean   @default(false) @map("show_on_home")
+  homeProductsLimit Int       @default(6) @map("home_products_limit")
+  countryCodes      String[]  @default(["EG"]) @map("country_codes")
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  parent   Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children Category[]      @relation("CategoryHierarchy")
+  parent      Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[]      @relation("CategoryHierarchy")
   fields      CategoryField[]
   listings    Listing[]
   bookings    Booking[]
   rfqRequests RfqRequest[]
 
   @@index([parentId])
+  @@index([parentId, isActive, sortOrder], name: "idx_categories_parent_active_sort")
+  @@index([showOnHome, isActive, sortOrder], name: "idx_categories_home_active_sort")
   @@map("categories")
 }
 

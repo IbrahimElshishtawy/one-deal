@@ -10,6 +10,7 @@ import 'package:market_space/features/accounts/presentation/screens/profile_scre
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/activity_hub/presentation/pages/activity_hub_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
+import 'package:market_space/features/appliances_decor/presentation/pages/category_landing_page.dart';
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
 import 'package:market_space/features/auth/presentation/pages/login/login_page.dart';
 import 'package:market_space/features/auth/presentation/pages/onboarding/onboarding_page.dart';
@@ -606,6 +607,22 @@ class AppRouter {
               child: CategoryMapPage(
                 categorySlug: slug,
                 focusedListing: extra is ListingItem ? extra : null,
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.categoryLanding,
+          pageBuilder: (context, state) {
+            final idOrSlug = state.pathParameters['id'] ?? 'home-appliances';
+            final fallbackTitle = state.extra is String ? state.extra as String : null;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: CategoryLandingPage(
+                categoryIdOrSlug: idOrSlug,
+                fallbackTitle: fallbackTitle,
               ),
             );
           },

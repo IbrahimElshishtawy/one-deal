@@ -3,6 +3,7 @@ import 'package:market_space/features/membership/presentation/widgets/section_me
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_header.dart';
 import 'package:market_space/core/design_system/deal_one_search_bar.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
@@ -302,20 +303,96 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                   ),
                 )
               else if (feed != null) ...[
-                // 5. Live Previews (`معاينات حية`) matching PNG
-                if (feed.livePreviews.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: DealOneSectionHeader(
-                      title: isArabic ? 'معاينات حية' : 'Live Previews',
-                      trailingIcon: Icons.videocam_outlined,
-                      actionLabel: isArabic ? 'عرض المزيد' : 'View More',
-                      onActionTap: () => context.push(RouteNames.realEstateReels),
+                // 5. Live Property Viewings (`المعاينات الحية`) entry + strip
+                SliverToBoxAdapter(
+                  child: DealOneSectionHeader(
+                    title: isArabic ? 'معاينات حية' : 'Live Property Viewings',
+                    trailingIcon: Icons.live_tv_rounded,
+                    actionLabel: isArabic ? 'عرض الكل' : 'View All',
+                    onActionTap: () => context.push(RouteNames.liveViewings),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.horizontalScreenPadding,
+                      vertical: 6,
+                    ),
+                    child: InkWell(
+                      onTap: () => context.push(RouteNames.liveViewings),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              DealOneTokens.navy,
+                              DealOneTokens.navyDeep,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.live_tv_rounded,
+                                color: DealOneTokens.amberWarm,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isArabic
+                                        ? 'المعاينات الحية للعقارات'
+                                        : 'Live Property Viewings',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isArabic
+                                        ? 'احجز معاينة فعلية أو فيديو مباشر أو أضف معاينة لعقارك'
+                                        : 'Book physical or video viewings, or schedule one for your property',
+                                    style: TextStyle(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.8),
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
+                ),
+                if (feed.livePreviews.isNotEmpty)
                   SliverToBoxAdapter(
                     child: DealOneLivePreviewsStrip(items: feed.livePreviews),
                   ),
-                ],
 
                 // 6. Property Feed Cards
                 if (state.isFiltering)

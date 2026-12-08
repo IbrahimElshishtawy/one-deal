@@ -108,6 +108,9 @@ class RouteNames {
   static String categoryMapFor(String slug) => '/map/$slug';
   static const String sectionCategories = '/categories/:categorySlug';
   static String sectionCategoriesFor(String slug) => '/categories/$slug';
+  static const String categoryLanding = '/categories/view/:id';
+  static String categoryLandingFor(String idOrSlug) =>
+      '/categories/view/$idOrSlug';
   static const String sellerManagement = '/seller/:categorySlug/:mode';
   static String sellerManagementFor(String slug, String mode) =>
       '/seller/$slug/$mode';

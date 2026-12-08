@@ -21,6 +21,9 @@ import 'package:market_space/features/search/presentation/providers/search_provi
 import 'package:market_space/features/main_hub/presentation/providers/main_hub_providers.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_hub_categories_grid.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_hub_service_card.dart';
+import 'package:market_space/features/appliances_decor/application/providers/commerce_categories_providers.dart';
+import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
+import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/home_category_section_widget.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
 /// Home 1 — Main Hub.
@@ -206,6 +209,33 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
                     ),
                   ),
 
+                // Dynamic Home Showcase Category Sections (Electronics, Furniture, Home Decor, etc.)
+                ...ref.watch(homeShowcaseSectionsProvider).maybeWhen(
+                  data: (sections) => sections
+                      .map(
+                        (section) => SliverToBoxAdapter(
+                          child: HomeCategorySectionWidget(
+                            section: section,
+                            isArabic: isArabic,
+                            onSeeMore: () => context.push(
+                              RouteNames.categoryLandingFor(section.category.id),
+                              extra: section.category
+                                  .localizedName(isArabic: isArabic),
+                            ),
+                            onSubcategoryTap: (sub) => context.push(
+                              RouteNames.categoryLandingFor(sub.id),
+                              extra: sub.localizedName(isArabic: isArabic),
+                            ),
+                            onProductTap: (product) => context.push(
+                              RouteNames.listingDetailFor(product.id),
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  orElse: () => const <Widget>[],
+                ),
+
                 // 7. Most Requested / Recommended (Responsive Grid matching PNG)
                 SliverToBoxAdapter(
                   child: DealOneSectionHeader(
@@ -349,7 +379,11 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
                 ],
               ],
 
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: CommerceDesignTokens.bottomNavClearance(context),
+                ),
+              ),
             ],
           ),
         ),

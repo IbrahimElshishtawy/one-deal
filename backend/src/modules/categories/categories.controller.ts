@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -18,6 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CategoriesService } from './categories.service';
+import { CategoryProductsQueryDto } from './dto/category-products-query.dto';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { CreateCategoryFieldDto } from './dto/create-category-field.dto';
 import {
@@ -39,14 +41,65 @@ export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Get category tree (Root & Subcategories)' })
+  @ApiOperation({ summary: 'Get recursive category tree' })
   @ApiResponse({ status: 200, description: 'Categories taxonomy returned' })
-  async getCategoryTree() {
-    return this.categoriesService.getCategoryTree();
+  async getCategoryTree(
+    @Query('countryCode') countryCode?: string,
+    @Query('featured') featured?: string,
+    @Query('showOnHome') showOnHome?: string,
+  ) {
+    return this.categoriesService.getCategoryTree({
+      countryCode,
+      featuredOnly: featured === 'true',
+      showOnHome: showOnHome === 'true',
+    });
+  }
+
+  @Get('tree')
+  @ApiOperation({ summary: 'Get full recursive category tree' })
+  async getFullTree(
+    @Query('countryCode') countryCode?: string,
+    @Query('featured') featured?: string,
+    @Query('showOnHome') showOnHome?: string,
+  ) {
+    return this.categoriesService.getCategoryTree({
+      countryCode,
+      featuredOnly: featured === 'true',
+      showOnHome: showOnHome === 'true',
+    });
+  }
+
+  @Get('home-sections')
+  @ApiOperation({
+    summary: 'Get home showcase category sections with live products from DB',
+  })
+  async getHomeSections(@Query('countryCode') countryCode?: string) {
+    return this.categoriesService.getHomeShowcaseSections(countryCode);
+  }
+
+  @Get(':id/children')
+  @ApiOperation({ summary: 'Get child subcategories for a category ID or slug' })
+  async getCategoryChildren(
+    @Param('id') id: string,
+    @Query('countryCode') countryCode?: string,
+  ) {
+    return this.categoriesService.getCategoryChildren(id, countryCode);
+  }
+
+  @Get(':id/products')
+  @ApiOperation({
+    summary:
+      'Get paginated products in a category (including all nested subcategories) with dynamic filters',
+  })
+  async getCategoryProducts(
+    @Param('id') id: string,
+    @Query() query: CategoryProductsQueryDto,
+  ) {
+    return this.categoriesService.getCategoryProducts(id, query);
   }
 
   @Get(':slug')
-  @ApiOperation({ summary: 'Get category by slug' })
+  @ApiOperation({ summary: 'Get category by slug or UUID' })
   @ApiResponse({ status: 200, description: 'Category details returned' })
   @ApiResponse({ status: 404, description: 'Category not found' })
   async getCategoryBySlug(@Param('slug') slug: string) {
@@ -54,11 +107,41 @@ export class CategoriesController {
   }
 
   @Get(':slug/fields')
-  @ApiOperation({ summary: 'Get dynamic attribute fields for a subcategory' })
+  @ApiOperation({ summary: 'Get dynamic attribute fields for a category' })
   @ApiResponse({ status: 200, description: 'Dynamic field schema returned' })
   @ApiResponse({ status: 404, description: 'Category not found' })
   async getCategoryFields(@Param('slug') slug: string) {
     return this.categoriesService.getCategoryFields(slug);
+  }
+}
+
+@ApiTags('Products')
+@Controller('products')
+export class ProductsController {
+  constructor(private readonly categoriesService: CategoriesService) {}
+
+  @Get('featured')
+  @ApiOperation({ summary: 'Get featured products across categories or within a category' })
+  async getFeatured(
+    @Query('limit') limit?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
+    return this.categoriesService.getFeaturedProducts(
+      parseInt(limit || '12', 10) || 12,
+      categoryId,
+    );
+  }
+
+  @Get('latest')
+  @ApiOperation({ summary: 'Get latest products across categories or within a category' })
+  async getLatest(
+    @Query('limit') limit?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
+    return this.categoriesService.getLatestProducts(
+      parseInt(limit || '12', 10) || 12,
+      categoryId,
+    );
   }
 }
 

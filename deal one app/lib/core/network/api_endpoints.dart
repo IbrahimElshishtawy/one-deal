@@ -260,4 +260,12 @@ class ApiEndpoints {
   static String viewingReport(String id) => '/viewings/$id/report';
   static const String sellerViewings = '/seller/viewings';
   static const String myViewings = '/users/me/viewings';
+
+  // Global Categories & Products Showcase
+  static const String categoriesTree = '/categories/tree';
+  static const String categoriesHomeSections = '/categories/home-sections';
+  static String categoryChildren(String id) => '/categories/$id/children';
+  static String categoryProducts(String id) => '/categories/$id/products';
+  static const String productsFeatured = '/products/featured';
+  static const String productsLatest = '/products/latest';
 }
