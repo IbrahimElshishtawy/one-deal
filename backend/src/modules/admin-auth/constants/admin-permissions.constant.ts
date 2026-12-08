@@ -121,6 +121,29 @@ export const ADMIN_PERMISSION_CATALOG: PermissionCatalogItem[] = [
     isSensitive: true,
   },
 
+  // Live Property Viewings
+  {
+    key: 'viewings.read',
+    module: 'viewings',
+    labelEn: 'Read Live Property Viewings',
+    labelAr: 'عرض المعاينات الحية للعقارات',
+    descriptionEn:
+      'View all live property viewings, bookings, statistics, and viewing reports',
+    descriptionAr:
+      'استعراض كافة المعاينات الحية والحجوزات والإحصائيات وبلاغات المعاينات',
+  },
+  {
+    key: 'viewings.manage',
+    module: 'viewings',
+    labelEn: 'Moderate & Suspend Property Viewings',
+    labelAr: 'إدارة وإيقاف المعاينات الحية المخالفة',
+    descriptionEn:
+      'Suspend violating property viewings, restore viewings, and resolve viewing reports',
+    descriptionAr:
+      'إيقاف المعاينات المخالفة واستعادتها ومراجعة وحسم بلاغات المعاينات',
+    isSensitive: true,
+  },
+
   // Categories
   {
     key: 'categories.read',

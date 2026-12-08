@@ -111,6 +111,9 @@ model User {
   membershipApplications      MembershipApplication[]      @relation("UserMembershipApplications")
   supportTickets              SupportTicket[]
   purchaseRequests            PurchaseRequest[]     @relation("BuyerPurchaseRequests")
+  hostedPropertyViewings      PropertyViewing[]     @relation("SellerHostedViewings")
+  propertyViewingBookings     PropertyViewingBooking[] @relation("UserPropertyViewingBookings")
+  propertyViewingReports      PropertyViewingReport[]  @relation("UserPropertyViewingReports")
 
   @@index([isDemo])
   @@index([sellerStatus])
@@ -216,6 +219,7 @@ model Account {
   sellerDeals            SellerDeal[]          @relation("AccountSellerDeals")
   purchaseRequests       PurchaseRequest[]     @relation("SellerPurchaseRequests")
   sectionMemberships     SectionMembership[]   @relation("AccountSectionMemberships")
+  propertyViewings       PropertyViewing[]     @relation("AccountPropertyViewings")
 
   @@index([isDemo])
   @@index([ownerUserId])
@@ -654,6 +658,7 @@ model Listing {
   viewEvents        ListingViewEvent[]
   supportTickets    SupportTicket[]
   purchaseRequests  PurchaseRequest[]
+  propertyViewings  PropertyViewing[]
 
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([accountId])
@@ -2140,4 +2145,91 @@ model KnowledgeBaseArticle {
 
   @@index([category, audience, isPublished], name: "idx_kb_articles_cat_audience")
   @@map("knowledge_base_articles")
+}
+
+// -------------------------------------------------------------
+// MODULE: LIVE REAL ESTATE PROPERTY VIEWINGS
+// -------------------------------------------------------------
+
+model PropertyViewing {
+  id                  String    @id @default(uuid()) @db.Uuid
+  propertyId          String    @map("property_id") @db.Uuid
+  sellerId            String    @map("seller_id") @db.Uuid
+  sellerAccountId     String    @map("seller_account_id") @db.Uuid
+  title               String    @db.VarChar(200)
+  description         String?   @db.Text
+  viewingType         String    @map("viewing_type") @db.VarChar(30) // PHYSICAL, LIVE_VIDEO, VIRTUAL_TOUR
+  scheduledDate       DateTime  @map("scheduled_date") @db.Date
+  startTime           String    @map("start_time") @db.VarChar(10)
+  endTime             String    @map("end_time") @db.VarChar(10)
+  startsAt            DateTime  @map("starts_at") @db.Timestamptz
+  endsAt              DateTime  @map("ends_at") @db.Timestamptz
+  location            String    @db.VarChar(300)
+  meetingUrl          String?   @map("meeting_url") @db.VarChar(500)
+  meetingInstructions String?   @map("meeting_instructions") @db.Text
+  capacity            Int
+  availableSlots      Int       @map("available_slots")
+  status              String    @default("SCHEDULED") @db.VarChar(25) // SCHEDULED, LIVE, COMPLETED, CANCELLED, SUSPENDED
+  cancellationReason  String?   @map("cancellation_reason") @db.Text
+  cancelledAt         DateTime? @map("cancelled_at") @db.Timestamptz
+  suspendedByStaffId  String?   @map("suspended_by_staff_id") @db.Uuid
+  suspensionReason    String?   @map("suspension_reason") @db.Text
+  reminderSentAt      DateTime? @map("reminder_sent_at") @db.Timestamptz
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  property      Listing                  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  seller        User                     @relation("SellerHostedViewings", fields: [sellerId], references: [id], onDelete: Restrict)
+  sellerAccount Account                  @relation("AccountPropertyViewings", fields: [sellerAccountId], references: [id], onDelete: Restrict)
+  bookings      PropertyViewingBooking[]
+  reports       PropertyViewingReport[]
+
+  @@index([propertyId, status, startsAt], name: "idx_property_viewings_property_status_starts")
+  @@index([sellerAccountId, status, startsAt], name: "idx_property_viewings_account_status_starts")
+  @@index([sellerId, startsAt], name: "idx_property_viewings_seller_starts")
+  @@index([status, startsAt], name: "idx_property_viewings_status_starts")
+  @@index([scheduledDate, status], name: "idx_property_viewings_date_status")
+  @@index([viewingType, status], name: "idx_property_viewings_type_status")
+  @@map("property_viewings")
+}
+
+model PropertyViewingBooking {
+  id                 String    @id @default(uuid()) @db.Uuid
+  viewingId          String    @map("viewing_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  status             String    @default("CONFIRMED") @db.VarChar(25) // CONFIRMED, CANCELLED, ATTENDED, NO_SHOW
+  notes              String?   @db.Text
+  cancellationReason String?   @map("cancellation_reason") @db.Text
+  cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz
+  bookedAt           DateTime  @default(now()) @map("booked_at") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  viewing PropertyViewing @relation(fields: [viewingId], references: [id], onDelete: Cascade)
+  user    User            @relation("UserPropertyViewingBookings", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([viewingId, userId], name: "uq_property_viewing_booking_user")
+  @@index([userId, status, bookedAt(sort: Desc)], name: "idx_property_viewing_bookings_user_status")
+  @@index([viewingId, status], name: "idx_property_viewing_bookings_viewing_status")
+  @@map("property_viewing_bookings")
+}
+
+model PropertyViewingReport {
+  id                String    @id @default(uuid()) @db.Uuid
+  viewingId         String    @map("viewing_id") @db.Uuid
+  reporterUserId    String    @map("reporter_user_id") @db.Uuid
+  reason            String    @db.VarChar(40)
+  details           String?   @db.Text
+  status            String    @default("OPEN") @db.VarChar(20) // OPEN, RESOLVED, DISMISSED
+  resolutionNotes   String?   @map("resolution_notes") @db.Text
+  resolvedByStaffId String?   @map("resolved_by_staff_id") @db.Uuid
+  resolvedAt        DateTime? @map("resolved_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  viewing  PropertyViewing @relation(fields: [viewingId], references: [id], onDelete: Cascade)
+  reporter User            @relation("UserPropertyViewingReports", fields: [reporterUserId], references: [id], onDelete: Cascade)
+
+  @@index([viewingId, status], name: "idx_property_viewing_reports_viewing_status")
+  @@index([status, createdAt(sort: Desc)], name: "idx_property_viewing_reports_status_created")
+  @@map("property_viewing_reports")
 }

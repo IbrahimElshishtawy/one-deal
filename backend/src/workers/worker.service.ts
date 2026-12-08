@@ -14,6 +14,7 @@ import { PaymentReconciliationProcessor } from './payment-reconciliation.process
 import { OutboxPublisherProcessor } from './outbox-publisher.processor';
 import { RfqExpiryProcessor } from './rfq-expiry.processor';
 import { SellerVerificationMaintenanceProcessor } from './seller-verification-maintenance.processor';
+import { ViewingRemindersProcessor } from './viewing-reminders.processor';
 import {
   NotificationProcessor,
   PushNotificationJobData,
@@ -48,6 +49,8 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly rfqExpiry?: RfqExpiryProcessor,
     @Optional()
     private readonly sellerVerificationMaintenance?: SellerVerificationMaintenanceProcessor,
+    @Optional()
+    private readonly viewingReminders?: ViewingRemindersProcessor,
   ) {}
 
   async onModuleInit() {
@@ -109,6 +112,8 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
               return await this.sellerVerificationMaintenance?.processRenewalReminders();
             case 'verification-doc-retention':
               return await this.sellerVerificationMaintenance?.processDocumentRetentionCleanup();
+            case 'viewing-reminders':
+              return await this.viewingReminders?.processUpcomingViewingReminders();
             default:
               return null;
           }
@@ -184,6 +189,14 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {
           repeat: { every: 6 * 60 * 60 * 1000 },
           jobId: 'repeat:verification-doc-retention',
+        },
+      ),
+      this.maintenanceQueue.add(
+        'viewing-reminders',
+        {},
+        {
+          repeat: { every: 10 * 60 * 1000 },
+          jobId: 'repeat:viewing-reminders',
         },
       ),
     ]);
@@ -284,6 +297,19 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     );
 
     // Seller verification expiration every 1 hour
+    registerInterval(
+      () => {
+        runWithLock('worker:viewing-reminders', 180, () =>
+          this.viewingReminders
+            ? this.viewingReminders.processUpcomingViewingReminders()
+            : Promise.resolve(),
+        ).catch((err) => {
+          this.logger.error(`Error in viewing reminders job: ${err.message}`);
+        });
+      },
+      10 * 60 * 1000,
+    );
+
     registerInterval(
       () => {
         runWithLock('worker:verification-expiry', 300, () =>

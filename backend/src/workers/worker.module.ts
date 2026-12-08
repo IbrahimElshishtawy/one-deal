@@ -9,6 +9,7 @@ import { PaymentReconciliationProcessor } from './payment-reconciliation.process
 import { OutboxPublisherProcessor } from './outbox-publisher.processor';
 import { RfqExpiryProcessor } from './rfq-expiry.processor';
 import { SellerVerificationMaintenanceProcessor } from './seller-verification-maintenance.processor';
+import { ViewingRemindersProcessor } from './viewing-reminders.processor';
 import { NotificationProcessor } from './notification.processor';
 import { WorkerService } from './worker.service';
 
@@ -22,6 +23,7 @@ import { WorkerService } from './worker.service';
     OutboxPublisherProcessor,
     RfqExpiryProcessor,
     SellerVerificationMaintenanceProcessor,
+    ViewingRemindersProcessor,
     NotificationProcessor,
     WorkerService,
   ],
@@ -30,6 +32,7 @@ import { WorkerService } from './worker.service';
     OutboxPublisherProcessor,
     RfqExpiryProcessor,
     SellerVerificationMaintenanceProcessor,
+    ViewingRemindersProcessor,
   ],
 })
 export class WorkerModule {}

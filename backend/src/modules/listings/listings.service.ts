@@ -25,6 +25,7 @@ import {
 import { formatPublicSellerVerification } from '../accounts/verification-tier.helper';
 import { SellerCategoryPermissionsService } from '../accounts/services/seller-category-permissions.service';
 import { MobileConfigService } from '../mobile-config/mobile-config.service';
+import { ViewingsService } from '../viewings/viewings.service';
 import { normalizeArabicText } from '../search/arabic-normalizer';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
@@ -49,6 +50,8 @@ export class ListingsService {
     private readonly sellerCategoryPermissions?: SellerCategoryPermissionsService,
     @Optional()
     private readonly mobileConfig?: MobileConfigService,
+    @Optional()
+    private readonly viewingsService?: ViewingsService,
   ) {
     this.publicCdnDomain = this.configService.get<string>(
       'R2_PUBLIC_DOMAIN',
@@ -877,6 +880,12 @@ export class ListingsService {
       where: { id },
       data: { publicationStatus: targetStatus },
     });
+    if (targetStatus !== PublicationStatus.PUBLISHED) {
+      await this.viewingsService?.cancelActiveViewingsForProperty(
+        id,
+        'PROPERTY_UNPUBLISHED',
+      );
+    }
     await this.invalidateFeedCache();
 
     // Record immutable security audit log
@@ -1237,6 +1246,10 @@ export class ListingsService {
         publicationStatus: 'archived',
       },
     });
+    await this.viewingsService?.cancelActiveViewingsForProperty(
+      id,
+      'PROPERTY_DELETED',
+    );
 
     await this.securityAudit.logEvent({
       action: 'LISTING_DELETED',
@@ -1278,6 +1291,12 @@ export class ListingsService {
       where: { id },
       data: { availabilityStatus },
     });
+    if (availabilityStatus !== 'available') {
+      await this.viewingsService?.cancelActiveViewingsForProperty(
+        id,
+        `PROPERTY_${availabilityStatus.toUpperCase()}`,
+      );
+    }
 
     await this.securityAudit.logEvent({
       action: 'LISTING_AVAILABILITY_UPDATED',
