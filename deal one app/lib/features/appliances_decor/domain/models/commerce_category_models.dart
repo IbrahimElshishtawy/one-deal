@@ -142,6 +142,7 @@ class CommerceProductItem {
   final String currency;
   final String? condition;
   final String? brand;
+  final Map<String, dynamic>? attributes;
   final String availabilityStatus;
   final bool isFeatured;
   final int viewsCount;
@@ -162,6 +163,7 @@ class CommerceProductItem {
     this.currency = 'EGP',
     this.condition,
     this.brand,
+    this.attributes = const {},
     this.availabilityStatus = 'available',
     this.isFeatured = false,
     this.viewsCount = 0,
@@ -175,8 +177,43 @@ class CommerceProductItem {
     this.sellerVerified = false,
   });
 
+  List<String> specHighlights({required bool isArabic}) {
+    final specs = <String>[];
+    final safeAttrs = attributes ?? const <String, dynamic>{};
+    for (final entry in safeAttrs.entries) {
+      final k = entry.key;
+      if (k.startsWith('_') || k == 'condition' || k == 'brand') continue;
+      final v = entry.value;
+      if (v == null || v is Map || v is List) continue;
+      final raw = v.toString().trim();
+      if (raw.isEmpty) continue;
+
+      if (k == 'screen_size_inch') {
+        specs.add(isArabic ? '$raw بوصة' : '$raw"');
+      } else if (k.contains('liter') || k == 'capacity_l') {
+        specs.add(isArabic ? '$raw لتر' : '${raw}L');
+      } else if (k.contains('kg') || k == 'capacity_kg') {
+        specs.add(isArabic ? '$raw كجم' : '${raw}kg');
+      } else if (k == 'warranty') {
+        specs.add(isArabic ? 'ضمان $raw' : 'Warranty: $raw');
+      } else {
+        specs.add(raw);
+      }
+      if (specs.length >= 2) break;
+    }
+
+    if (specs.isEmpty) {
+      final catName = isArabic ? categoryNameAr : categoryNameEn;
+      if (catName != null && catName.isNotEmpty) {
+        specs.add(catName);
+      }
+    }
+    return specs;
+  }
+
   factory CommerceProductItem.fromJson(Map<String, dynamic> json) {
     final seller = json['seller'] as Map<String, dynamic>?;
+    final rawAttrs = json['attributes'];
     return CommerceProductItem(
       id: (json['id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
@@ -185,6 +222,7 @@ class CommerceProductItem {
       currency: (json['currency'] ?? 'EGP').toString(),
       condition: json['condition']?.toString(),
       brand: json['brand']?.toString(),
+      attributes: rawAttrs is Map<String, dynamic> ? rawAttrs : const {},
       availabilityStatus:
           (json['availabilityStatus'] ?? 'available').toString(),
       isFeatured: json['isFeatured'] == true,

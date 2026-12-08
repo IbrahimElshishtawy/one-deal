@@ -15,11 +15,8 @@ import 'package:market_space/core/navigation/presentation/widgets/deal_one_secti
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
-import 'package:market_space/features/appliances_decor/application/providers/commerce_categories_providers.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/appliance_product_card.dart';
-import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/category_title_widget.dart';
-import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/subcategory_grid_widget.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
@@ -103,7 +100,6 @@ class _AppliancesDecorHomePageState
       sectionHomeControllerProvider(AppliancesDecorHomePage.sectionSlug)
           .notifier,
     );
-    final taxonomyAsync = ref.watch(homeAppliancesTaxonomyProvider);
     final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
     final feed = state.feed;
     final hPad = context.horizontalScreenPadding;
@@ -120,10 +116,7 @@ class _AppliancesDecorHomePageState
         bottom: false,
         child: RefreshIndicator(
           color: CommerceDesignTokens.primary,
-          onRefresh: () async {
-            ref.invalidate(homeAppliancesTaxonomyProvider);
-            await controller.loadInitial(forceRefresh: true);
-          },
+          onRefresh: () => controller.loadInitial(forceRefresh: true),
           child: CustomScrollView(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
@@ -164,59 +157,6 @@ class _AppliancesDecorHomePageState
                     ),
                   ),
                 ),
-
-              // Dynamic Global Categories Hierarchy (8 main branches from DB)
-              taxonomyAsync.when(
-                loading: () => const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    ),
-                  ),
-                ),
-                error: (_, _) => const SliverToBoxAdapter(
-                  child: SizedBox.shrink(),
-                ),
-                data: (rootNode) {
-                  final branches = rootNode?.children ?? const [];
-                  if (branches.isEmpty) {
-                    return const SliverToBoxAdapter(child: SizedBox.shrink());
-                  }
-                  return SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(
-                        top: CommerceDesignTokens.spaceLg,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: hPad),
-                            child: CategoryTitleWidget(
-                              title: isArabic
-                                  ? 'أقسام الأجهزة والأثاث والديكور'
-                                  : 'Electronics, Furniture & Decor',
-                              icon: Icons.grid_view_rounded,
-                            ),
-                          ),
-                          const SizedBox(height: CommerceDesignTokens.spaceXs),
-                          SubcategoryGridWidget(
-                            subcategories: branches,
-                            isArabic: isArabic,
-                            onSubcategoryTap: (branch) {
-                              context.push(
-                                RouteNames.categoryLandingFor(branch.id),
-                                extra: branch.localizedName(isArabic: isArabic),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
 
               if (state.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(

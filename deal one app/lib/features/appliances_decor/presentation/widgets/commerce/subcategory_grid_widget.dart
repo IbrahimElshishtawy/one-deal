@@ -23,7 +23,7 @@ class SubcategoryGridWidget extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final crossAxisCount = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
     final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.6);
-    final mainAxisExtent = 64.0 + (textScale - 1.0) * 28.0;
+    final mainAxisExtent = 78.0 + (textScale - 1.0) * 32.0;
 
     return GridView.builder(
       shrinkWrap: true,
