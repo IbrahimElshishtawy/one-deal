@@ -53,6 +53,16 @@ class RealEstateDrawer extends StatelessWidget {
       visibilityRule: NavigationVisibilityRule.sellerOnly,
       featureAvailable: true,
     ),
+    const DrawerItemConfig(
+      id: 'drawer_re_live_viewings',
+      labelAr: 'المعاينات الحية',
+      labelEn: 'Live Property Viewings',
+      icon: Icons.live_tv_rounded,
+      route: RouteNames.liveViewings,
+      categoryContext: slug,
+      visibilityRule: NavigationVisibilityRule.always,
+      featureAvailable: true,
+    ),
     DrawerItemConfig(
       id: 'drawer_re_viewings',
       labelAr: 'مواعيد المعاينات',

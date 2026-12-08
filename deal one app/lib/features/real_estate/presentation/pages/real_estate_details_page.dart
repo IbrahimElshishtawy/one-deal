@@ -22,6 +22,7 @@ import 'package:market_space/features/real_estate/presentation/widgets/real_esta
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_details_hero.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_location_preview.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_specs_grid.dart';
+import 'package:market_space/features/live_viewings/presentation/widgets/property_upcoming_viewings_section.dart';
 
 /// Real Estate Details Screen matching `Real Estate Details.png`.
 /// Connected to `GET /listings/:id`, `POST /conversations`, `POST /listings/:id/contact`, and Favorites.
@@ -526,6 +527,10 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                         onOpenMap: () =>
                             context.push(RouteNames.realEstateMap, extra: item),
                       ),
+                      const SizedBox(height: AppSpacing.xl),
+
+                      // Upcoming Live Property Viewings
+                      PropertyUpcomingViewingsSection(propertyId: item.id),
                     ],
                   ),
                 ),

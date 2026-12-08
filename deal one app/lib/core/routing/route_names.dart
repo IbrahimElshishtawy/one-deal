@@ -94,6 +94,16 @@ class RouteNames {
   static const String previewRoute = '/real-estate/previews/route';
   static const String requestInspection = '/real-estate/request-inspection';
   static const String inspectionSuccess = '/real-estate/inspection-success';
+  static const String liveViewings = '/real-estate/live-viewings';
+  static const String createLiveViewing = '/real-estate/live-viewings/create';
+  static const String myLiveViewingBookings =
+      '/real-estate/live-viewings/my-bookings';
+  static const String liveViewingDetail = '/real-estate/live-viewings/:id';
+  static String liveViewingDetailFor(String id) =>
+      '/real-estate/live-viewings/$id';
+  static const String editLiveViewing = '/real-estate/live-viewings/:id/edit';
+  static String editLiveViewingFor(String id) =>
+      '/real-estate/live-viewings/$id/edit';
   static const String categoryMap = '/map/:categorySlug';
   static String categoryMapFor(String slug) => '/map/$slug';
   static const String sectionCategories = '/categories/:categorySlug';

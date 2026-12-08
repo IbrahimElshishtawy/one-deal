@@ -251,4 +251,13 @@ class ApiEndpoints {
   static const String supportChatSession = '/support-chat/session';
   static String supportChatMessages(String sessionId) =>
       '/support-chat/session/$sessionId/messages';
+
+  // Live Property Viewings
+  static const String viewings = '/viewings';
+  static String viewingById(String id) => '/viewings/$id';
+  static String viewingBook(String id) => '/viewings/$id/book';
+  static String viewingBookings(String id) => '/viewings/$id/bookings';
+  static String viewingReport(String id) => '/viewings/$id/report';
+  static const String sellerViewings = '/seller/viewings';
+  static const String myViewings = '/users/me/viewings';
 }

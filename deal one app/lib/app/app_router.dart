@@ -45,6 +45,11 @@ import 'package:market_space/features/real_estate/presentation/pages/inspection_
 import 'package:market_space/features/real_estate/presentation/pages/preview_route_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_map_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
+import 'package:market_space/features/live_viewings/domain/models/property_viewing_models.dart';
+import 'package:market_space/features/live_viewings/presentation/screens/create_edit_viewing_page.dart';
+import 'package:market_space/features/live_viewings/presentation/screens/live_property_viewings_page.dart';
+import 'package:market_space/features/live_viewings/presentation/screens/my_viewing_bookings_page.dart';
+import 'package:market_space/features/live_viewings/presentation/screens/viewing_details_page.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/business_profile_page.dart';
@@ -523,6 +528,68 @@ class AppRouter {
               child: InspectionRequestSuccessPage(
                 args: extra is InspectionSuccessArgs ? extra : null,
               ),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.liveViewings,
+          pageBuilder: (context, state) {
+            final propertyId = state.uri.queryParameters['propertyId'];
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: LivePropertyViewingsPage(initialPropertyId: propertyId),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.createLiveViewing,
+          pageBuilder: (context, state) {
+            final propertyId = state.uri.queryParameters['propertyId'];
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: CreateEditViewingPage(preselectedPropertyId: propertyId),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.myLiveViewingBookings,
+          pageBuilder: (context, state) {
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: const MyViewingBookingsPage(),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.editLiveViewing,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: CreateEditViewingPage(
+                existingViewing:
+                    extra is PropertyViewingEntity ? extra : null,
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.liveViewingDetail,
+          pageBuilder: (context, state) {
+            final viewingId = state.pathParameters['id'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: ViewingDetailsPage(viewingId: viewingId),
             );
           },
         ),

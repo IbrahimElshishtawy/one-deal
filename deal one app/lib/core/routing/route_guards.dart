@@ -60,6 +60,8 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.deleteAccount,
     RouteNames.myRequests,
     RouteNames.inspectionAppointments,
+    RouteNames.createLiveViewing,
+    RouteNames.myLiveViewingBookings,
     RouteNames.supportTicket,
     RouteNames.submitComplaint,
     RouteNames.reportTechnicalProblem,
