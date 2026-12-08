@@ -205,15 +205,6 @@ class SectionNavigationRegistry {
       sectionName: 'الخدمات والهندسة',
       items: [
         const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.homeServices,
-          categoryContext: slug,
-        ),
-        const NavigationItemConfig(
           id: exploreTabId,
           label: 'استكشف',
           labelEn: 'Explore',
@@ -229,6 +220,15 @@ class SectionNavigationRegistry {
           activeIcon: Icons.map_rounded,
           inactiveIcon: Icons.map_outlined,
           destination: RouteNames.categoryMapFor(slug),
+          categoryContext: slug,
+        ),
+        const NavigationItemConfig(
+          id: homeTabId,
+          label: 'الرئيسية',
+          labelEn: 'Home',
+          activeIcon: Icons.home_rounded,
+          inactiveIcon: Icons.home_outlined,
+          destination: RouteNames.homeServices,
           categoryContext: slug,
         ),
         NavigationItemConfig(
@@ -285,15 +285,6 @@ class SectionNavigationRegistry {
       sectionId: slug,
       sectionName: 'مواد البناء والكهرباء',
       items: [
-        const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.buildingMaterials,
-          categoryContext: slug,
-        ),
         NavigationItemConfig(
           id: categoriesTabId,
           label: 'الأقسام',
@@ -310,6 +301,15 @@ class SectionNavigationRegistry {
           activeIcon: Icons.map_rounded,
           inactiveIcon: Icons.map_outlined,
           destination: RouteNames.categoryMapFor(slug),
+          categoryContext: slug,
+        ),
+        const NavigationItemConfig(
+          id: homeTabId,
+          label: 'الرئيسية',
+          labelEn: 'Home',
+          activeIcon: Icons.home_rounded,
+          inactiveIcon: Icons.home_outlined,
+          destination: RouteNames.buildingMaterials,
           categoryContext: slug,
         ),
         NavigationItemConfig(
@@ -370,15 +370,6 @@ class SectionNavigationRegistry {
       sectionId: slug,
       sectionName: 'الأجهزة والديكور',
       items: [
-        const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.homeAppliances,
-          categoryContext: slug,
-        ),
         NavigationItemConfig(
           id: categoriesTabId,
           label: 'الأقسام',
@@ -395,6 +386,15 @@ class SectionNavigationRegistry {
           activeIcon: Icons.map_rounded,
           inactiveIcon: Icons.map_outlined,
           destination: RouteNames.categoryMapFor(slug),
+          categoryContext: slug,
+        ),
+        const NavigationItemConfig(
+          id: homeTabId,
+          label: 'الرئيسية',
+          labelEn: 'Home',
+          activeIcon: Icons.home_rounded,
+          inactiveIcon: Icons.home_outlined,
+          destination: RouteNames.homeAppliances,
           categoryContext: slug,
         ),
         if (showCart)
@@ -455,15 +455,6 @@ class SectionNavigationRegistry {
       sectionName: 'السيارات والصيانة',
       items: [
         const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.cars,
-          categoryContext: slug,
-        ),
-        const NavigationItemConfig(
           id: exploreTabId,
           label: 'استكشف',
           labelEn: 'Explore',
@@ -479,6 +470,15 @@ class SectionNavigationRegistry {
           activeIcon: Icons.map_rounded,
           inactiveIcon: Icons.map_outlined,
           destination: RouteNames.categoryMapFor(slug),
+          categoryContext: slug,
+        ),
+        const NavigationItemConfig(
+          id: homeTabId,
+          label: 'الرئيسية',
+          labelEn: 'Home',
+          activeIcon: Icons.home_rounded,
+          inactiveIcon: Icons.home_outlined,
+          destination: RouteNames.cars,
           categoryContext: slug,
         ),
         NavigationItemConfig(
@@ -559,15 +559,6 @@ class SectionNavigationRegistry {
       sectionId: slug,
       sectionName: 'الأزياء والإكسسوارات',
       items: [
-        const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.fashion,
-          categoryContext: slug,
-        ),
         NavigationItemConfig(
           id: categoriesTabId,
           label: 'الأقسام',
@@ -584,6 +575,15 @@ class SectionNavigationRegistry {
           activeIcon: Icons.map_rounded,
           inactiveIcon: Icons.map_outlined,
           destination: RouteNames.categoryMapFor(slug),
+          categoryContext: slug,
+        ),
+        const NavigationItemConfig(
+          id: homeTabId,
+          label: 'الرئيسية',
+          labelEn: 'Home',
+          activeIcon: Icons.home_rounded,
+          inactiveIcon: Icons.home_outlined,
+          destination: RouteNames.fashion,
           categoryContext: slug,
         ),
         if (showCart)

@@ -5,6 +5,7 @@ import 'package:market_space/core/navigation/config/navigation_item_config.dart'
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_curved_nav_bar.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
@@ -23,12 +24,14 @@ class DealOneSectionBottomNav extends ConsumerWidget {
   final String sectionId;
   final String activeTabId;
   final ValueChanged<NavigationItemConfig>? onItemTap;
+  final bool allowInsideShell;
 
   const DealOneSectionBottomNav({
     super.key,
     required this.sectionId,
     this.activeTabId = 'home',
     this.onItemTap,
+    this.allowInsideShell = false,
   });
 
   void _navigateToItem(
@@ -69,6 +72,11 @@ class DealOneSectionBottomNav extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Avoid rendering a duplicate bottom bar when hosted inside DealOneNavigationShell.
+    if (!allowInsideShell && DealOneNavigationShellScope.isInsideShell(context)) {
+      return const SizedBox.shrink();
+    }
+
     // Hide cleanly when software keyboard is open.
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return const SizedBox.shrink();
@@ -82,9 +90,11 @@ class DealOneSectionBottomNav extends ConsumerWidget {
 
     final router = GoRouter.maybeOf(context);
     final canPopRoute = router?.canPop() ?? Navigator.of(context).canPop();
-    final sectionHomeDestination = items.isNotEmpty
-        ? items.first.destination
-        : RouteNames.root;
+    final sectionHomeDestination = items
+            .where((i) => i.id == SectionNavigationRegistry.homeTabId)
+            .firstOrNull
+            ?.destination ??
+        RouteNames.root;
 
     final curvedItems = items.map((item) {
       final isRoleDependentSlot =

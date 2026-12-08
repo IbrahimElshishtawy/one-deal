@@ -308,6 +308,8 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                     child: DealOneSectionHeader(
                       title: isArabic ? 'معاينات حية' : 'Live Previews',
                       trailingIcon: Icons.videocam_outlined,
+                      actionLabel: isArabic ? 'عرض المزيد' : 'View More',
+                      onActionTap: () => context.push(RouteNames.realEstateReels),
                     ),
                   ),
                   SliverToBoxAdapter(

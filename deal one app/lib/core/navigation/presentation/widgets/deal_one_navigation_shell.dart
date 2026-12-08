@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
+import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_bottom_navigation.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
@@ -402,9 +404,12 @@ class _DealOneNavigationShellState
     final unreadChatCount = isVerifiedSeller
         ? ref.watch(unreadChatCountProvider)
         : 0;
+    final sectionSlug = GoRouterState.of(context).uri.queryParameters['section'];
+    final hasSectionContext =
+        sectionSlug != null && sectionSlug.trim().isNotEmpty;
 
     return PopScope(
-      canPop: activeIndex == DealOneNavTab.home.index,
+      canPop: activeIndex == DealOneNavTab.home.index && !hasSectionContext,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         final hasKeys =
@@ -414,6 +419,16 @@ class _DealOneNavigationShellState
             : null;
         if (branchNav != null && branchNav.canPop()) {
           branchNav.pop();
+          return;
+        }
+        if (hasSectionContext) {
+          final sectionHome = SectionNavigationRegistry.getConfig(
+            sectionSlug.trim(),
+          ).items
+              .where((i) => i.id == SectionNavigationRegistry.homeTabId)
+              .firstOrNull
+              ?.destination;
+          context.go(sectionHome ?? RouteNames.root);
           return;
         }
         if (activeIndex != DealOneNavTab.home.index) {
@@ -430,6 +445,12 @@ class _DealOneNavigationShellState
           body: widget.navigationShell,
           bottomNavigationBar: isKeyboardOpen
               ? const SizedBox.shrink()
+              : hasSectionContext
+              ? DealOneSectionBottomNav(
+                  sectionId: sectionSlug.trim(),
+                  activeTabId: SectionNavigationRegistry.chatTabId,
+                  allowInsideShell: true,
+                )
               : DealOneBottomNavigation(
                   items: navItems,
                   activeIndex: navActiveIndex,

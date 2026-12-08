@@ -157,26 +157,31 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final canPopRoute =
         GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
 
+    final insideShell = DealOneNavigationShellScope.isInsideShell(context);
     final hasSectionContext =
         widget.sectionSlug != null && widget.sectionSlug!.trim().isNotEmpty;
     final browseTarget = hasSectionContext
         ? SectionNavigationRegistry.getConfig(widget.sectionSlug!)
-              .items
-              .first
-              .destination
+                  .items
+                  .where((i) => i.id == SectionNavigationRegistry.homeTabId)
+                  .firstOrNull
+                  ?.destination ??
+              RouteNames.root
         : RouteNames.root;
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
-      extendBody: hasSectionContext,
-      bottomNavigationBar: hasSectionContext
+      extendBody: !insideShell && hasSectionContext,
+      bottomNavigationBar: insideShell
+          ? null
+          : hasSectionContext
           ? DealOneSectionBottomNav(
               sectionId: widget.sectionSlug!,
               activeTabId: SectionNavigationRegistry.chatTabId,
             )
           : const DealOneSellerTabBottomBar(activeIndex: 3),
       body: SafeArea(
-        bottom: !hasSectionContext,
+        bottom: insideShell || !hasSectionContext,
         child: Column(
           children: [
             InboxAppBar(
