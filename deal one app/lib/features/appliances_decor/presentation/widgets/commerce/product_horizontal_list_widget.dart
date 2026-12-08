@@ -19,8 +19,8 @@ class ProductHorizontalListWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     if (products.isEmpty) return const SizedBox.shrink();
     final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
-    final cardWidth = (MediaQuery.sizeOf(context).width * 0.44).clamp(160.0, 210.0);
-    final listHeight = (242.0 * textScale).clamp(242.0, 320.0);
+    final cardWidth = (MediaQuery.sizeOf(context).width * 0.44).clamp(160.0, 200.0);
+    final listHeight = (278.0 * textScale).clamp(278.0, 360.0);
 
     return SizedBox(
       height: listHeight,

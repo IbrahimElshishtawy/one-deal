@@ -37,7 +37,7 @@ class ProductCardWidget extends StatelessWidget {
                 children: [
                   ProductImageWidget(
                     imageUrl: product.primaryImageUrl,
-                    aspectRatio: 1.32,
+                    aspectRatio: 1.42,
                     borderRadius: CommerceDesignTokens.radiusLg,
                   ),
                   if (product.condition != null &&
@@ -78,14 +78,14 @@ class ProductCardWidget extends StatelessWidget {
                 ],
               ),
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 10, 10),
+                padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (product.brand != null && product.brand!.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
+                        padding: const EdgeInsets.only(bottom: 2),
                         child: Text(
                           product.brand!,
                           maxLines: 1,
@@ -97,21 +97,24 @@ class ProductCardWidget extends StatelessWidget {
                       product.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: CommerceDesignTokens.titleSmall(context),
+                      style: CommerceDesignTokens.titleSmall(context).copyWith(
+                        fontSize: 12.5,
+                        height: 1.25,
+                      ),
                     ),
-                    const SizedBox(height: CommerceDesignTokens.spaceSm),
+                    const SizedBox(height: 5),
                     ProductPriceWidget(
                       price: product.price,
                       currency: product.currency,
                       isArabic: isArabic,
                     ),
                     if (product.location.isNotEmpty) ...[
-                      const SizedBox(height: CommerceDesignTokens.spaceXs),
+                      const SizedBox(height: 3),
                       Row(
                         children: [
                           Icon(
                             Icons.location_on_outlined,
-                            size: 13,
+                            size: 12.5,
                             color: CommerceDesignTokens.textSecondaryOf(context),
                           ),
                           const SizedBox(width: 3),
@@ -120,7 +123,8 @@ class ProductCardWidget extends StatelessWidget {
                               product.location,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: CommerceDesignTokens.caption(context),
+                              style: CommerceDesignTokens.caption(context)
+                                  .copyWith(fontSize: 11),
                             ),
                           ),
                         ],
