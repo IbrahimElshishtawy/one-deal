@@ -28,6 +28,14 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
       getSellerListings({
     String? status,
     String? availability,
+    String? categoryId,
+    String? categorySlug,
+    String? subcategoryId,
+    double? minPrice,
+    double? maxPrice,
+    String? createdFrom,
+    String? createdTo,
+    String? expiresBefore,
     String? search,
     String? sort,
     int page = 1,
@@ -44,6 +52,19 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
             availability.isNotEmpty &&
             availability != 'all')
           'availability': availability,
+        if (categoryId != null && categoryId.isNotEmpty)
+          'categoryId': categoryId,
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
+        if (subcategoryId != null && subcategoryId.isNotEmpty)
+          'subcategoryId': subcategoryId,
+        'minPrice': ?minPrice,
+        'maxPrice': ?maxPrice,
+        if (createdFrom != null && createdFrom.isNotEmpty)
+          'createdFrom': createdFrom,
+        if (createdTo != null && createdTo.isNotEmpty) 'createdTo': createdTo,
+        if (expiresBefore != null && expiresBefore.isNotEmpty)
+          'expiresBefore': expiresBefore,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
         if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
@@ -64,6 +85,16 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
       totalPages:
           (meta['totalPages'] is num) ? (meta['totalPages'] as num).toInt() : 1,
     );
+  }
+
+  @override
+  Future<SellerListingDetailEntity> getSellerListingDetail(
+    String listingId,
+  ) async {
+    final res = await apiClient.get(
+      ApiEndpoints.sellerCenterListingDetail(listingId),
+    );
+    return SellerListingDetailEntity.fromJson(_unwrapMap(res.data));
   }
 
   @override
@@ -145,6 +176,13 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
     String? title,
     String? description,
     double? price,
+    List<String>? mediaKeys,
+    String? city,
+    String? governorate,
+    String? district,
+    String? fullAddress,
+    int? availableQuantity,
+    Map<String, dynamic>? attributes,
   }) async {
     final payload = <String, dynamic>{};
     if (title != null && title.trim().isNotEmpty) {
@@ -155,6 +193,27 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
     }
     if (price != null) {
       payload['price'] = price;
+    }
+    if (mediaKeys != null) {
+      payload['mediaKeys'] = mediaKeys;
+    }
+    if (city != null) {
+      payload['city'] = city.trim();
+    }
+    if (governorate != null) {
+      payload['governorate'] = governorate.trim();
+    }
+    if (district != null) {
+      payload['district'] = district.trim();
+    }
+    if (fullAddress != null) {
+      payload['fullAddress'] = fullAddress.trim();
+    }
+    if (availableQuantity != null) {
+      payload['availableQuantity'] = availableQuantity;
+    }
+    if (attributes != null) {
+      payload['attributes'] = attributes;
     }
     if (payload.isEmpty) return;
     await apiClient.patch(

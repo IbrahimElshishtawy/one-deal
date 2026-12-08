@@ -182,6 +182,10 @@ class RouteNames {
   static const String sellerVerificationUpgrade =
       '/seller-verification/upgrade';
   static const String sellerCenter = '/seller-center';
+  static String sellerListingDetailFor(String id) =>
+      '/seller-center/my-listings/$id';
+  static String sellerListingEditFor(String id, {bool resubmit = false}) =>
+      '/seller-center/my-listings/$id/edit${resubmit ? '?resubmit=true' : ''}';
   static const String sellerSettings = '/seller-center/settings';
   static const String sellerSettingsBusinessProfile =
       '/seller-center/settings/business-profile';
@@ -306,4 +310,6 @@ class RouteNames {
   static const String sellerVerificationUpgradeName =
       'seller_verification_upgrade';
   static const String sellerCenterName = 'seller_center';
+  static const String sellerListingDetailName = 'seller_listing_detail';
+  static const String sellerListingEditName = 'seller_listing_edit';
 }

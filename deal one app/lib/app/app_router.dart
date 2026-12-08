@@ -53,6 +53,8 @@ import 'package:market_space/features/live_viewings/presentation/screens/my_view
 import 'package:market_space/features/live_viewings/presentation/screens/viewing_details_page.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
+import 'package:market_space/features/seller_center/presentation/pages/seller_edit_listing_page.dart';
+import 'package:market_space/features/seller_center/presentation/pages/seller_listing_detail_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/business_profile_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/communication_settings_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/notification_preferences_page.dart';
@@ -295,6 +297,35 @@ class AppRouter {
                   routes: [
                     listingDetailChildRoute(
                       nameOverride: '${RouteNames.listingDetailName}_seller',
+                    ),
+                    GoRoute(
+                      path: 'my-listings/:id',
+                      name: RouteNames.sellerListingDetailName,
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: SellerListingDetailPage(
+                              listingId: state.pathParameters['id'] ?? '',
+                            ),
+                          ),
+                      routes: [
+                        GoRoute(
+                          path: 'edit',
+                          name: RouteNames.sellerListingEditName,
+                          pageBuilder: (context, state) =>
+                              AppPageTransitions.buildCinematicPage(
+                                context: context,
+                                state: state,
+                                child: SellerEditListingPage(
+                                  listingId: state.pathParameters['id'] ?? '',
+                                  submitAfterSave:
+                                      state.uri.queryParameters['resubmit'] ==
+                                          'true',
+                                ),
+                              ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

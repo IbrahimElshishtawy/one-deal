@@ -140,6 +140,14 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   getSellerListings({
     String? status,
     String? availability,
+    String? categoryId,
+    String? categorySlug,
+    String? subcategoryId,
+    double? minPrice,
+    double? maxPrice,
+    String? createdFrom,
+    String? createdTo,
+    String? expiresBefore,
     String? search,
     String? sort,
     int page = 1,
@@ -147,6 +155,10 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }) async {
     return (items: const <SellerListingItemEntity>[], total: 0, totalPages: 1);
   }
+
+  @override
+  Future<SellerListingDetailEntity> getSellerListingDetail(String listingId) =>
+      throw UnimplementedError();
 
   @override
   Future<MyAdsStatusCounts> getSellerListingsStats() async =>
@@ -191,6 +203,13 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
     String? title,
     String? description,
     double? price,
+    List<String>? mediaKeys,
+    String? city,
+    String? governorate,
+    String? district,
+    String? fullAddress,
+    int? availableQuantity,
+    Map<String, dynamic>? attributes,
   }) => throw UnimplementedError();
 
   @override

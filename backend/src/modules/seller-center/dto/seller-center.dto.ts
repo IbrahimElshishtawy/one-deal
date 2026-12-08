@@ -28,7 +28,7 @@ export class SellerListingsQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(30)
-  status?: string; // published, unpublished, hidden, archived, expired, pending, draft, rejected
+  status?: string; // all, active, published, unpublished, hidden, paused, archived, expired, pending, pending_review, draft, rejected, changes_required, sold, completed, admin_suspended
 
   @IsOptional()
   @IsString()
@@ -36,13 +36,68 @@ export class SellerListingsQueryDto {
   availability?: string;
 
   @IsOptional()
+  @IsUUID()
+  categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  categorySlug?: string;
+
+  @IsOptional()
+  @IsUUID()
+  subcategoryId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  minPrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  maxPrice?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  createdFrom?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  createdTo?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  expiresBefore?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(100)
   search?: string;
 
   @IsOptional()
-  @IsIn(['newest', 'oldest', 'most_viewed', 'least_viewed'])
-  sort?: 'newest' | 'oldest' | 'most_viewed' | 'least_viewed';
+  @IsIn([
+    'newest',
+    'oldest',
+    'recently_updated',
+    'highest_price',
+    'lowest_price',
+    'most_viewed',
+    'least_viewed',
+  ])
+  sort?:
+    | 'newest'
+    | 'oldest'
+    | 'recently_updated'
+    | 'highest_price'
+    | 'lowest_price'
+    | 'most_viewed'
+    | 'least_viewed';
 
   @IsOptional()
   @Type(() => Number)
@@ -59,8 +114,8 @@ export class SellerListingsQueryDto {
 }
 
 export class BulkListingsActionDto {
-  @IsIn(['archive', 'delete_drafts'])
-  action!: 'archive' | 'delete_drafts';
+  @IsIn(['archive', 'delete_drafts', 'pause', 'resume'])
+  action!: 'archive' | 'delete_drafts' | 'pause' | 'resume';
 
   @IsArray()
   @ArrayMinSize(1)

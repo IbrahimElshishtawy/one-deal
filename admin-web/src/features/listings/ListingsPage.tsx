@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
@@ -30,9 +31,25 @@ interface ListingRow {
   moderationStatus: string;
   publicationStatus: string;
   availabilityStatus: string;
+  isAdminSuspended?: boolean;
+  adminSuspensionReason?: string | null;
+  rejectionReason?: string | null;
+  moderationNotes?: string | null;
   createdAt: string;
+  updatedAt?: string;
+  expiresAt?: string | null;
   category: { id: string; nameAr: string; nameEn: string };
-  account: { id: string; displayName: string; owner: { fullName: string; phone: string } };
+  account: {
+    id: string;
+    displayName: string;
+    accountType?: string;
+    verificationStatus?: string;
+    owner: {
+      fullName: string;
+      phone: string;
+      moderationStatus?: string;
+    };
+  };
   media: Array<{ id: string; publicUrl: string; thumbnailUrl: string | null }>;
   _count: { reports: number };
 }
@@ -55,9 +72,18 @@ interface ListingDetailResponse {
 export function ListingsPage() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
+  const [searchParams] = useSearchParams();
 
   const [page, setPage] = useState(1);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() => searchParams.get('q') ?? '');
+
+  useEffect(() => {
+    const paramQ = searchParams.get('q');
+    if (paramQ !== null && paramQ !== q) {
+      setPage(1);
+      setQ(paramQ);
+    }
+  }, [searchParams]);
   const [moderationStatus, setModerationStatus] = useState('all');
   const [publicationStatus, setPublicationStatus] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -122,6 +148,14 @@ export function ListingsPage() {
     <div className="space-y-4">
       <h2 className="text-2xl font-bold">{t.nav.listings}</h2>
 
+      {mutation.error && (
+        <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+          {mutation.error instanceof ApiClientError
+            ? mutation.error.message
+            : 'Action failed. Please retry.'}
+        </div>
+      )}
+
       <DataTable
         rowKey={(r) => r.id}
         data={query.data?.items ?? []}
@@ -145,12 +179,16 @@ export function ListingsPage() {
                 setPage(1);
                 setModerationStatus(e.target.value);
               }}
-              className="w-40"
+              className="w-44"
             >
               <option value="all">Mod: {t.common.all}</option>
               <option value="pending">{t.common.pending}</option>
               <option value="approved">{t.common.approved}</option>
               <option value="rejected">{t.common.rejected}</option>
+              <option value="changes_required">
+                {locale === 'ar' ? 'مطلوب تعديل' : 'Changes Required'}
+              </option>
+              <option value="draft">{locale === 'ar' ? 'مسودة' : 'Draft'}</option>
             </Select>
             <Select
               value={publicationStatus}
@@ -158,11 +196,15 @@ export function ListingsPage() {
                 setPage(1);
                 setPublicationStatus(e.target.value);
               }}
-              className="w-40"
+              className="w-44"
             >
               <option value="all">Pub: {t.common.all}</option>
               <option value="published">{t.common.published}</option>
+              <option value="unpublished">
+                {locale === 'ar' ? 'غير منشور' : 'Unpublished'}
+              </option>
               <option value="hidden">{t.common.hidden}</option>
+              <option value="expired">{locale === 'ar' ? 'منتهي' : 'Expired'}</option>
               <option value="archived">{t.common.archived}</option>
             </Select>
           </div>
@@ -198,7 +240,12 @@ export function ListingsPage() {
           {
             key: 'publication',
             header: locale === 'ar' ? 'النشر' : 'Publication',
-            render: (l) => <StatusBadge status={l.publicationStatus} />,
+            render: (l) => (
+              <div className="flex flex-wrap gap-1">
+                <StatusBadge status={l.publicationStatus} />
+                {l.isAdminSuspended && <StatusBadge status="admin_suspended" />}
+              </div>
+            ),
           },
           {
             key: 'actions',
@@ -302,7 +349,34 @@ export function ListingsPage() {
               <StatusBadge status={detailQuery.data.listing.moderationStatus} />
               <StatusBadge status={detailQuery.data.listing.publicationStatus} />
               <StatusBadge status={detailQuery.data.listing.availabilityStatus} />
+              {detailQuery.data.listing.isAdminSuspended && (
+                <StatusBadge status="admin_suspended" />
+              )}
             </div>
+
+            {detailQuery.data.listing.rejectionReason && (
+              <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-800 dark:text-rose-200">
+                <strong>Rejection Reason:</strong>{' '}
+                {detailQuery.data.listing.rejectionReason}
+              </div>
+            )}
+
+            {detailQuery.data.listing.isAdminSuspended &&
+              detailQuery.data.listing.adminSuspensionReason && (
+                <div className="rounded-lg border border-orange-500/40 bg-orange-500/10 p-3 text-xs text-orange-800 dark:text-orange-200">
+                  <strong>Admin Suspension Reason:</strong>{' '}
+                  {detailQuery.data.listing.adminSuspensionReason}
+                </div>
+              )}
+
+            {detailQuery.data.listing.moderationNotes &&
+              detailQuery.data.listing.moderationNotes !==
+                detailQuery.data.listing.rejectionReason && (
+                <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+                  <strong>Moderation Notes:</strong>{' '}
+                  {detailQuery.data.listing.moderationNotes}
+                </div>
+              )}
 
             <p className="text-muted-foreground whitespace-pre-wrap">
               {detailQuery.data.listing.description}
@@ -321,13 +395,26 @@ export function ListingsPage() {
               </div>
             )}
 
-            <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+            <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-1">
+              <p>
+                <strong>Seller Account:</strong>{' '}
+                {detailQuery.data.listing.account.displayName}
+                {detailQuery.data.listing.account.accountType
+                  ? ` (${detailQuery.data.listing.account.accountType})`
+                  : ''}
+                {detailQuery.data.listing.account.verificationStatus
+                  ? ` • Verification: ${detailQuery.data.listing.account.verificationStatus}`
+                  : ''}
+              </p>
               <p>
                 <strong>Owner:</strong>{' '}
                 {detailQuery.data.listing.account.owner.fullName} (
                 {detailQuery.data.listing.account.owner.phone})
+                {detailQuery.data.listing.account.owner.moderationStatus
+                  ? ` • Status: ${detailQuery.data.listing.account.owner.moderationStatus}`
+                  : ''}
               </p>
-              <p className="mt-1">
+              <p>
                 <strong>Attributes:</strong>{' '}
                 {JSON.stringify(detailQuery.data.listing.attributes)}
               </p>
@@ -335,17 +422,27 @@ export function ListingsPage() {
 
             <div>
               <h4 className="mb-2 font-semibold">Moderation History</h4>
-              <div className="max-h-40 overflow-y-auto rounded-lg border divide-y text-xs">
+              <div className="max-h-44 overflow-y-auto rounded-lg border divide-y text-xs">
                 {detailQuery.data.moderationHistory.length === 0 ? (
                   <p className="p-3 text-muted-foreground">No moderation logs yet.</p>
                 ) : (
                   detailQuery.data.moderationHistory.map((h) => (
-                    <div key={h.id} className="flex justify-between p-2.5">
+                    <div key={h.id} className="flex justify-between gap-2 p-2.5">
                       <div>
-                        <span className="font-semibold uppercase">{h.action}</span>{' '}
-                        {h.notes && `— ${h.notes}`}
+                        <span className="font-semibold uppercase">{h.action}</span>
+                        {h.reasonCode && (
+                          <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                            {h.reasonCode}
+                          </span>
+                        )}
+                        {h.notes && ` — ${h.notes}`}
+                        {h.staff?.fullName && (
+                          <span className="ml-1 text-muted-foreground">
+                            (by {h.staff.fullName})
+                          </span>
+                        )}
                       </div>
-                      <span className="text-muted-foreground">
+                      <span className="shrink-0 text-muted-foreground">
                         {new Date(h.createdAt).toLocaleString()}
                       </span>
                     </div>
@@ -368,9 +465,12 @@ export function ListingsPage() {
         description="This updates live marketplace visibility and records an immutable moderation log."
         requireReason={
           confirmAction?.action === 'reject' ||
-          confirmAction?.action === 'request-changes'
+          confirmAction?.action === 'request-changes' ||
+          confirmAction?.action === 'hide'
         }
-        destructive={confirmAction?.action === 'reject'}
+        destructive={
+          confirmAction?.action === 'reject' || confirmAction?.action === 'hide'
+        }
         loading={mutation.isPending}
         onConfirm={(reason) => {
           if (!confirmAction) return;

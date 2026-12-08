@@ -24,9 +24,13 @@ class AdRejectionSheet extends ConsumerWidget {
     final analytics = ref.watch(listingAnalyticsProvider(ad.id)).valueOrNull;
     final history = analytics?.moderationHistory ?? const [];
     final latestDecision = history.isNotEmpty ? history.first : null;
-    final effectiveReason = ad.rejectionReason?.trim().isNotEmpty == true
-        ? ad.rejectionReason!.trim()
-        : latestDecision?.rejectionReason?.trim();
+    final effectiveReason = ad.isAdminSuspended
+        ? (ad.adminSuspensionReason?.trim().isNotEmpty == true
+            ? ad.adminSuspensionReason!.trim()
+            : latestDecision?.rejectionReason?.trim())
+        : (ad.rejectionReason?.trim().isNotEmpty == true
+            ? ad.rejectionReason!.trim()
+            : latestDecision?.rejectionReason?.trim());
     final effectiveNotes = ad.moderationNotes?.trim().isNotEmpty == true
         ? ad.moderationNotes!.trim()
         : latestDecision?.adminNotes?.trim();
@@ -77,13 +81,17 @@ class AdRejectionSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        ad.isChangesRequired
+                        ad.isAdminSuspended
                             ? (isArabic
-                                  ? 'مطلوب تعديلات على الإعلان'
-                                  : 'Changes Required')
-                            : (isArabic
-                                  ? 'سبب رفض الإعلان'
-                                  : 'Rejection Details'),
+                                  ? 'إيقاف إداري للمنشور'
+                                  : 'Admin Suspension Details')
+                            : ad.isChangesRequired
+                                ? (isArabic
+                                      ? 'مطلوب تعديلات على الإعلان'
+                                      : 'Changes Required')
+                                : (isArabic
+                                      ? 'سبب رفض الإعلان'
+                                      : 'Rejection Details'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
@@ -167,32 +175,34 @@ class AdRejectionSheet extends ConsumerWidget {
                 ],
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                key: const Key('rejection_edit_resubmit_button'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DealOneTokens.navy,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: AppRadii.md,
+            if (!ad.isAdminSuspended) ...[
+              const SizedBox(height: AppSpacing.lg),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  key: const Key('rejection_edit_resubmit_button'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: DealOneTokens.navy,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadii.md,
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    onEditAndResubmit();
+                  },
+                  icon: const Icon(Icons.edit_note_rounded),
+                  label: Text(
+                    isArabic
+                        ? 'تعديل وإعادة الإرسال للمراجعة'
+                        : 'Edit & Resubmit for Review',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onEditAndResubmit();
-                },
-                icon: const Icon(Icons.edit_note_rounded),
-                label: Text(
-                  isArabic
-                      ? 'تعديل وإعادة الإرسال للمراجعة'
-                      : 'Edit & Resubmit for Review',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

@@ -11,6 +11,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import {
+  AvailabilityStatus,
   ListingKind,
   ModerationStatus,
   PublicationStatus,
@@ -33,6 +34,7 @@ import { UpdateListingDto } from './dto/update-listing.dto';
 import { FilterListingsDto } from './dto/filter-listings.dto';
 import {
   assertCanPublish,
+  assertValidAvailabilityTransition,
   assertValidModerationTransition,
   assertValidPublicationTransition,
 } from './listings-state-machine';
@@ -862,11 +864,7 @@ export class ListingsService {
     }
 
     // Ownership check (IDOR Protection)
-    if (listing.account.ownerUserId !== userId && userRole !== 'SUPER_ADMIN') {
-      throw new ForbiddenException(
-        'You do not have permission to modify this listing',
-      );
-    }
+    await this.assertSellerCanManageListing(listing, userId, userRole);
 
     // Enforce publication state machine transitions
     assertValidPublicationTransition(
@@ -874,7 +872,7 @@ export class ListingsService {
       targetStatus,
     );
 
-    // Mandatory administrator approval check before publishing (Rule D & E)
+    // Mandatory administrator approval & non-suspension check before publishing (Rule D & E)
     if (targetStatus === PublicationStatus.PUBLISHED) {
       assertCanPublish(listing);
     }
@@ -890,6 +888,7 @@ export class ListingsService {
       );
     }
     await this.invalidateFeedCache();
+    await this.invalidateSellerStatsCache(userId, listing.account?.ownerUserId);
 
     // Record immutable security audit log
     await this.securityAudit.logEvent({
@@ -1092,9 +1091,16 @@ export class ListingsService {
       throw new NotFoundException('Listing not found');
     }
 
-    if (listing.account.ownerUserId !== userId && userRole !== 'SUPER_ADMIN') {
+    await this.assertSellerCanManageListing(
+      listing,
+      userId,
+      userRole,
+      'You do not have permission to edit this listing',
+    );
+
+    if ((listing as any).isAdminSuspended && userRole !== 'SUPER_ADMIN') {
       throw new ForbiddenException(
-        'You do not have permission to edit this listing',
+        'This listing was suspended by an administrator and cannot be modified until restored.',
       );
     }
 
@@ -1107,11 +1113,11 @@ export class ListingsService {
       );
     }
     if (dto.price !== undefined) updateData.price = dto.price;
-    if (dto.condition !== undefined) updateData.condition = dto.condition;
-    if (dto.attributes !== undefined) {
+    if (dto.attributes !== undefined || dto.condition !== undefined) {
       updateData.attributes = {
         ...((listing.attributes as any) || {}),
-        ...dto.attributes,
+        ...(dto.attributes || {}),
+        ...(dto.condition !== undefined ? { condition: dto.condition } : {}),
       };
     }
 
@@ -1122,7 +1128,8 @@ export class ListingsService {
       dto.description !== undefined ||
       dto.price !== undefined ||
       dto.attributes !== undefined ||
-      (dto.mediaKeys !== undefined && dto.mediaKeys.length > 0);
+      dto.condition !== undefined ||
+      dto.mediaKeys !== undefined;
     const requiresReModeration =
       userRole !== 'SUPER_ADMIN' &&
       hasSubstantiveContentEdit &&
@@ -1133,10 +1140,14 @@ export class ListingsService {
       updateData.publicationStatus = PublicationStatus.UNPUBLISHED;
     }
 
+    const existingMediaKeys = new Set(
+      (listing.media ?? []).map((m) => m.storageKey),
+    );
+
     return this.prisma.$transaction(async (tx) => {
-      if (dto.mediaKeys && dto.mediaKeys.length > 0) {
+      if (dto.mediaKeys !== undefined) {
         for (const key of dto.mediaKeys) {
-          if (!key.includes(`/${userId}/`)) {
+          if (!key.includes(`/${userId}/`) && !existingMediaKeys.has(key)) {
             throw new ForbiddenException(
               `Forbidden: Media asset '${key}' belongs to another user`,
             );
@@ -1144,15 +1155,18 @@ export class ListingsService {
         }
 
         await tx.listingMedia.deleteMany({ where: { listingId: id } });
-        const mediaRecords = dto.mediaKeys.map((key, index) => ({
-          listingId: id,
-          mediaType: 'image',
-          storageKey: key,
-          publicUrl: `${this.publicCdnDomain}/${key}`,
-          sortOrder: index,
-          processingStatus: 'ready',
-        }));
-        await tx.listingMedia.createMany({ data: mediaRecords });
+        if (dto.mediaKeys.length > 0) {
+          const mediaRecords = dto.mediaKeys.map((key, index) => ({
+            listingId: id,
+            mediaType: 'image',
+            storageKey: key,
+            publicUrl: `${this.publicCdnDomain}/${key}`,
+            sortOrder: index,
+            isPrimary: index === 0,
+            processingStatus: 'ready',
+          }));
+          await tx.listingMedia.createMany({ data: mediaRecords });
+        }
       }
 
       if (dto.country !== undefined) updateData.country = dto.country.trim();
@@ -1219,6 +1233,7 @@ export class ListingsService {
       });
 
       await this.invalidateFeedCache();
+      await this.invalidateSellerStatsCache(userId, listing.account?.ownerUserId);
       return updated;
     });
   }
@@ -1236,11 +1251,12 @@ export class ListingsService {
       throw new NotFoundException('Listing not found');
     }
 
-    if (listing.account.ownerUserId !== userId && userRole !== 'SUPER_ADMIN') {
-      throw new ForbiddenException(
-        'You do not have permission to delete this listing',
-      );
-    }
+    await this.assertSellerCanManageListing(
+      listing,
+      userId,
+      userRole,
+      'You do not have permission to delete this listing',
+    );
 
     await this.prisma.listing.update({
       where: { id },
@@ -1263,11 +1279,12 @@ export class ListingsService {
     });
 
     await this.invalidateFeedCache();
+    await this.invalidateSellerStatsCache(userId, listing.account?.ownerUserId);
     return { success: true, message: 'Listing successfully deleted' };
   }
 
   /**
-   * Updates availability status (available, reserved, sold).
+   * Updates availability status (available, reserved, sold, rented, out_of_stock, discontinued).
    */
   async updateAvailability(
     id: string,
@@ -1284,9 +1301,17 @@ export class ListingsService {
       throw new NotFoundException('Listing not found');
     }
 
-    if (listing.account.ownerUserId !== userId && userRole !== 'SUPER_ADMIN') {
-      throw new ForbiddenException(
-        'You do not have permission to modify this listing',
+    await this.assertSellerCanManageListing(
+      listing,
+      userId,
+      userRole,
+      'You do not have permission to modify this listing',
+    );
+
+    if (listing.availabilityStatus !== availabilityStatus) {
+      assertValidAvailabilityTransition(
+        listing.availabilityStatus as AvailabilityStatus,
+        availabilityStatus as AvailabilityStatus,
       );
     }
 
@@ -1306,10 +1331,14 @@ export class ListingsService {
       targetEntity: 'Listing',
       targetId: id,
       actorId: userId,
-      metadata: { availabilityStatus },
+      metadata: {
+        previousAvailabilityStatus: listing.availabilityStatus,
+        availabilityStatus,
+      },
     });
 
     await this.invalidateFeedCache();
+    await this.invalidateSellerStatsCache(userId, listing.account?.ownerUserId);
     return updated;
   }
 
@@ -1326,9 +1355,16 @@ export class ListingsService {
       throw new NotFoundException('Listing not found');
     }
 
-    if (listing.account.ownerUserId !== userId) {
+    await this.assertSellerCanManageListing(
+      listing,
+      userId,
+      undefined,
+      'You do not have permission to submit this listing',
+    );
+
+    if ((listing as any).isAdminSuspended) {
       throw new ForbiddenException(
-        'You do not have permission to submit this listing',
+        'This listing was suspended by an administrator and cannot be resubmitted directly.',
       );
     }
 
@@ -1412,6 +1448,7 @@ export class ListingsService {
     });
 
     await this.invalidateFeedCache();
+    await this.invalidateSellerStatsCache(userId, listing.account?.ownerUserId);
     return updated;
   }
 
@@ -1509,6 +1546,45 @@ export class ListingsService {
       where: { id: listingId },
       data: { viewsCount: { increment: 1 } },
     });
+  }
+
+  private async assertSellerCanManageListing(
+    listing: { accountId: string; account?: { ownerUserId: string } | null },
+    userId: string,
+    userRole?: string,
+    errorMessage = 'You do not have permission to modify this listing',
+  ): Promise<void> {
+    if (userRole === 'SUPER_ADMIN') return;
+    if (listing.account?.ownerUserId === userId) return;
+
+    const memberModel = (this.prisma as any).accountMember;
+    if (memberModel?.findFirst) {
+      const membership = await memberModel.findFirst({
+        where: {
+          accountId: listing.accountId,
+          userId,
+          role: { in: ['owner', 'manager', 'lister'] },
+        },
+        select: { id: true },
+      });
+      if (membership) return;
+    }
+
+    throw new ForbiddenException(errorMessage);
+  }
+
+  private async invalidateSellerStatsCache(
+    ...userIds: Array<string | null | undefined>
+  ): Promise<void> {
+    if (!this.redis?.del) return;
+    const unique = Array.from(
+      new Set(userIds.filter((u): u is string => Boolean(u))),
+    );
+    await Promise.all(
+      unique.map((uid) =>
+        this.redis.del(`seller:ads:stats:${uid}`).catch(() => undefined),
+      ),
+    );
   }
 
   private async invalidateFeedCache(): Promise<void> {

@@ -8,12 +8,21 @@ abstract class SellerCenterRepository {
       getSellerListings({
     String? status,
     String? availability,
+    String? categoryId,
+    String? categorySlug,
+    String? subcategoryId,
+    double? minPrice,
+    double? maxPrice,
+    String? createdFrom,
+    String? createdTo,
+    String? expiresBefore,
     String? search,
     String? sort,
     int page = 1,
     int limit = 20,
   });
 
+  Future<SellerListingDetailEntity> getSellerListingDetail(String listingId);
   Future<MyAdsStatusCounts> getSellerListingsStats();
   Future<ListingAnalyticsEntity> getListingAnalytics(String listingId);
   Future<String> duplicateListingAsDraft(String listingId);
@@ -31,6 +40,13 @@ abstract class SellerCenterRepository {
     String? title,
     String? description,
     double? price,
+    List<String>? mediaKeys,
+    String? city,
+    String? governorate,
+    String? district,
+    String? fullAddress,
+    int? availableQuantity,
+    Map<String, dynamic>? attributes,
   });
   Future<void> deleteListing(String listingId);
 

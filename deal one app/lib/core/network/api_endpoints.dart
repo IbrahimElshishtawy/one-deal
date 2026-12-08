@@ -117,6 +117,8 @@ class ApiEndpoints {
   static const String sellerCenterListings = '/seller-center/listings';
   static const String sellerCenterListingsStats = '/seller-center/listings/stats';
   static const String sellerCenterListingsBulk = '/seller-center/listings/bulk';
+  static String sellerCenterListingDetail(String id) =>
+      '/seller-center/listings/$id';
   static String sellerCenterListingAnalytics(String id) =>
       '/seller-center/listings/$id/analytics';
   static String sellerCenterListingDuplicate(String id) =>

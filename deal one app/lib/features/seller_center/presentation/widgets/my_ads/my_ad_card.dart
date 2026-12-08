@@ -99,7 +99,19 @@ class MyAdCard extends StatelessWidget {
       case MyAdAction.viewDetails:
         return (
           label: isArabic ? 'عرض تفاصيل الإعلان' : 'View Details',
+          icon: Icons.article_outlined,
+          isDanger: false,
+        );
+      case MyAdAction.previewPublic:
+        return (
+          label: isArabic ? 'معاينة العرض العام' : 'Preview Public Listing',
           icon: Icons.open_in_new_rounded,
+          isDanger: false,
+        );
+      case MyAdAction.viewInterestedBuyers:
+        return (
+          label: isArabic ? 'المشترون المهتمون' : 'Interested Buyers',
+          icon: Icons.people_outline_rounded,
           isDanger: false,
         );
       case MyAdAction.viewPerformance:

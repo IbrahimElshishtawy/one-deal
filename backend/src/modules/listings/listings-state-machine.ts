@@ -3,7 +3,7 @@ import {
   PublicationStatus,
   AvailabilityStatus,
 } from '../../core/enums/domain.enums';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 
 /**
  * Deal One — Orthogonal 3-Axis Listing Lifecycle State Machine
@@ -195,12 +195,19 @@ export function isListingPubliclyVisible(listing: {
 }
 
 /**
- * Validates whether a listing can be published based on its moderation and availability status.
+ * Validates whether a listing can be published based on its moderation,
+ * admin suspension, and availability status.
  */
 export function assertCanPublish(listing: {
   moderationStatus: string;
   availabilityStatus: string;
+  isAdminSuspended?: boolean;
 }): boolean {
+  if (listing.isAdminSuspended) {
+    throw new ForbiddenException(
+      'Cannot publish listing: this listing was suspended by an administrator and requires admin restoration.',
+    );
+  }
   if (listing.moderationStatus !== ModerationStatus.APPROVED) {
     throw new BadRequestException(
       `Cannot publish listing with moderationStatus '${listing.moderationStatus}'. Moderation status must be '${ModerationStatus.APPROVED}'.`,
@@ -215,6 +222,156 @@ export function assertCanPublish(listing: {
     );
   }
   return true;
+}
+
+export type SellerListingAction =
+  | 'view_details'
+  | 'edit'
+  | 'preview_public'
+  | 'submit_for_review'
+  | 'pause'
+  | 'activate'
+  | 'mark_sold'
+  | 'mark_rented'
+  | 'mark_available'
+  | 'renew'
+  | 'duplicate'
+  | 'archive'
+  | 'delete'
+  | 'view_analytics'
+  | 'view_rejection_reason';
+
+/**
+ * Centralized seller-allowed actions computation based on the 3-axis lifecycle
+ * and admin suspension guard. Ensures sellers never see or trigger actions
+ * forbidden by business rules or admin decisions.
+ */
+export function computeSellerAllowedActions(listing: {
+  moderationStatus: string;
+  publicationStatus: string;
+  availabilityStatus: string;
+  listingKind?: string;
+  isAdminSuspended?: boolean;
+}): SellerListingAction[] {
+  const mod = (listing.moderationStatus || '').toLowerCase();
+  const pub = (listing.publicationStatus || '').toLowerCase();
+  const avail = (listing.availabilityStatus || '').toLowerCase();
+  const kind = (listing.listingKind || 'sale').toLowerCase();
+  const isSuspended = Boolean(listing.isAdminSuspended);
+
+  const actions: SellerListingAction[] = ['view_details', 'view_analytics'];
+
+  if (pub === PublicationStatus.ARCHIVED) {
+    actions.push('duplicate');
+    return actions;
+  }
+
+  const isPublished =
+    mod === ModerationStatus.APPROVED &&
+    pub === PublicationStatus.PUBLISHED &&
+    !isSuspended;
+  const isPaused =
+    mod === ModerationStatus.APPROVED &&
+    pub === PublicationStatus.HIDDEN &&
+    !isSuspended;
+  const isExpired =
+    mod === ModerationStatus.APPROVED &&
+    pub === PublicationStatus.EXPIRED &&
+    !isSuspended;
+  const isSoldOrRented =
+    avail === AvailabilityStatus.SOLD || avail === AvailabilityStatus.RENTED;
+
+  if (isPublished && avail === AvailabilityStatus.AVAILABLE) {
+    actions.push('preview_public');
+  }
+
+  if (!isSuspended) {
+    actions.push('edit');
+  }
+
+  if (
+    !isSuspended &&
+    (mod === ModerationStatus.DRAFT ||
+      mod === ModerationStatus.REJECTED ||
+      mod === ModerationStatus.CHANGES_REQUIRED)
+  ) {
+    actions.push('submit_for_review');
+  }
+
+  if (
+    mod === ModerationStatus.REJECTED ||
+    mod === ModerationStatus.CHANGES_REQUIRED ||
+    isSuspended
+  ) {
+    actions.push('view_rejection_reason');
+  }
+
+  if (isPublished) {
+    actions.push('pause');
+  }
+
+  if (isPaused && !isSoldOrRented) {
+    actions.push('activate');
+  }
+
+  if (isPublished && !isSoldOrRented) {
+    if (kind === 'rent') {
+      actions.push('mark_rented');
+    } else {
+      actions.push('mark_sold');
+    }
+  }
+
+  if (isSoldOrRented && !isSuspended) {
+    actions.push('mark_available');
+  }
+
+  if ((isExpired || isPublished) && !isSoldOrRented) {
+    actions.push('renew');
+  }
+
+  actions.push('duplicate');
+  actions.push('archive');
+  actions.push('delete');
+
+  return actions;
+}
+
+/**
+ * Computes a 0-100 data completeness score for seller listing cards.
+ */
+export function computeListingCompleteness(listing: {
+  title?: string | null;
+  description?: string | null;
+  price?: number | string | { toNumber?: () => number } | null;
+  mediaCount?: number;
+  cityName?: string | null;
+  areaId?: string | null;
+  attributes?: unknown;
+}): number {
+  let score = 0;
+  if (listing.title && listing.title.trim().length >= 10) score += 20;
+  if (listing.description && listing.description.trim().length >= 20) score += 20;
+  const numericPrice =
+    typeof listing.price === 'number'
+      ? listing.price
+      : typeof listing.price === 'string'
+        ? Number(listing.price)
+        : listing.price && typeof listing.price.toNumber === 'function'
+          ? listing.price.toNumber()
+          : 0;
+  if (numericPrice > 0) score += 15;
+  if ((listing.mediaCount ?? 0) >= 1) score += 20;
+  if ((listing.mediaCount ?? 0) >= 3) score += 10;
+  if (listing.cityName || listing.areaId) score += 10;
+  if (
+    listing.attributes &&
+    typeof listing.attributes === 'object' &&
+    Object.keys(listing.attributes as Record<string, unknown>).length > 0
+  ) {
+    score += 5;
+  }
+  return Math.min(100, score);
 }
 
 /**

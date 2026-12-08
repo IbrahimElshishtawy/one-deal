@@ -626,6 +626,9 @@ model Listing {
   availableQuantity   Int                                     @default(1) @map("available_quantity")
   rejectionReason     String?                                 @map("rejection_reason") @db.Text
   moderationNotes     String?                                 @map("moderation_notes") @db.Text
+  isAdminSuspended    Boolean                                 @default(false) @map("is_admin_suspended")
+  adminSuspensionReason String?                               @map("admin_suspension_reason") @db.Text
+  adminSuspendedAt    DateTime?                               @map("admin_suspended_at") @db.Timestamptz
   physicalLocation    Unsupported("geometry(Point, 4326)")   @default(dbgenerated("ST_SetSRID(ST_MakePoint(31.2357, 30.0444), 4326)")) @map("physical_location")
   displayLocation     Unsupported("geometry(Point, 4326)")   @default(dbgenerated("ST_SetSRID(ST_MakePoint(31.2357, 30.0444), 4326)")) @map("display_location")
   country             String?                                 @default("Egypt") @db.VarChar(80)
@@ -675,7 +678,10 @@ model Listing {
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([accountId])
   @@index([accountId, deletedAt, updatedAt(sort: Desc)], name: "idx_listings_account_active_updated")
+  @@index([accountId, deletedAt, createdAt(sort: Desc)], name: "idx_listings_account_active_created")
   @@index([accountId, moderationStatus, publicationStatus, deletedAt], name: "idx_listings_account_status")
+  @@index([accountId, categoryId, deletedAt], name: "idx_listings_account_category")
+  @@index([accountId, availabilityStatus, deletedAt], name: "idx_listings_account_availability")
   @@index([publicationStatus, expiresAt], name: "idx_listings_pub_expires")
   @@index([branchId])
   @@index([projectId])

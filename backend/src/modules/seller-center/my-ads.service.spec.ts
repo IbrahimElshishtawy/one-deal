@@ -77,9 +77,12 @@ describe('SellerCenterService — Full-Stack My Ads Management', () => {
       pending: 1,
       draft: 1,
       rejected: 2,
+      changesRequired: 1,
       archived: 1,
       expired: 1,
       paused: 1,
+      sold: 0,
+      adminSuspended: 0,
     });
   });
 
@@ -267,6 +270,57 @@ describe('SellerCenterService — Full-Stack My Ads Management', () => {
           userId: 'user-1',
           type: 'listing_renewed',
         }),
+      }),
+    );
+  });
+
+  it('blocks renewing an admin-suspended listing with ForbiddenException', async () => {
+    prisma.listing.findFirst.mockResolvedValue({
+      id: 'susp-1',
+      title: 'Suspended Listing',
+      moderationStatus: ModerationStatus.APPROVED,
+      publicationStatus: PublicationStatus.HIDDEN,
+      availabilityStatus: 'available',
+      isAdminSuspended: true,
+      adminSuspensionReason: 'Policy violation',
+      expiresAt: new Date(Date.now() - 86400000),
+    });
+
+    await expect(service.renewListing('user-1', 'susp-1')).rejects.toThrow(
+      'suspended by an administrator',
+    );
+  });
+
+  it('isolates seller listing detail by ownership (404 for another seller)', async () => {
+    prisma.listing.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getSellerListingDetail('user-1', 'other-seller-listing'),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('maps paused, sold, price range, and highest_price sort in getSellerListings', async () => {
+    prisma.listing.count.mockResolvedValue(0);
+    prisma.listing.findMany.mockResolvedValue([]);
+
+    await service.getSellerListings('user-1', {
+      status: 'paused',
+      minPrice: 1000,
+      maxPrice: 5000,
+      sort: 'highest_price',
+      page: 1,
+      limit: 20,
+    });
+
+    expect(prisma.listing.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          moderationStatus: 'approved',
+          publicationStatus: 'hidden',
+          isAdminSuspended: false,
+          price: { gte: 1000, lte: 5000 },
+        }),
+        orderBy: { price: 'desc' },
       }),
     );
   });

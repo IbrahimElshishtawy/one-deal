@@ -81,6 +81,11 @@ class _CreateListingPageState extends ConsumerState<CreateListingPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(mediaUploadProvider.notifier).reset();
+      }
+    });
     _selectedListingKind = widget.listingKind.trim().isNotEmpty
         ? widget.listingKind.trim().toLowerCase()
         : 'sale';

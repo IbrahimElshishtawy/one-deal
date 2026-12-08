@@ -13,6 +13,13 @@ class MyAdsState {
   final MyAdsStatusFilter filter;
   final MyAdsSortOption sort;
   final String searchQuery;
+  final String? categorySlug;
+  final String? categoryLabel;
+  final double? minPrice;
+  final double? maxPrice;
+  final DateTime? createdFrom;
+  final DateTime? createdTo;
+  final DateTime? expiresBefore;
   final int page;
   final int total;
   final int totalPages;
@@ -32,6 +39,13 @@ class MyAdsState {
     this.filter = MyAdsStatusFilter.all,
     this.sort = MyAdsSortOption.newest,
     this.searchQuery = '',
+    this.categorySlug,
+    this.categoryLabel,
+    this.minPrice,
+    this.maxPrice,
+    this.createdFrom,
+    this.createdTo,
+    this.expiresBefore,
     this.page = 1,
     this.total = 0,
     this.totalPages = 1,
@@ -47,6 +61,23 @@ class MyAdsState {
   });
 
   bool get hasMore => page < totalPages;
+
+  bool get hasActiveAdvancedFilters =>
+      (categorySlug != null && categorySlug!.isNotEmpty) ||
+      minPrice != null ||
+      maxPrice != null ||
+      createdFrom != null ||
+      createdTo != null ||
+      expiresBefore != null;
+
+  int get activeAdvancedFilterCount {
+    var c = 0;
+    if (categorySlug != null && categorySlug!.isNotEmpty) c++;
+    if (minPrice != null || maxPrice != null) c++;
+    if (createdFrom != null || createdTo != null) c++;
+    if (expiresBefore != null) c++;
+    return c;
+  }
 
   List<SellerListingItemEntity> get visibleItems =>
       MyAdLifecycleRules.sortListings(
@@ -69,6 +100,17 @@ class MyAdsState {
     MyAdsStatusFilter? filter,
     MyAdsSortOption? sort,
     String? searchQuery,
+    String? categorySlug,
+    String? categoryLabel,
+    bool clearCategory = false,
+    double? minPrice,
+    double? maxPrice,
+    bool clearPriceRange = false,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+    bool clearCreatedRange = false,
+    DateTime? expiresBefore,
+    bool clearExpiresBefore = false,
     int? page,
     int? total,
     int? totalPages,
@@ -89,6 +131,14 @@ class MyAdsState {
       filter: filter ?? this.filter,
       sort: sort ?? this.sort,
       searchQuery: searchQuery ?? this.searchQuery,
+      categorySlug: clearCategory ? null : (categorySlug ?? this.categorySlug),
+      categoryLabel: clearCategory ? null : (categoryLabel ?? this.categoryLabel),
+      minPrice: clearPriceRange ? null : (minPrice ?? this.minPrice),
+      maxPrice: clearPriceRange ? null : (maxPrice ?? this.maxPrice),
+      createdFrom: clearCreatedRange ? null : (createdFrom ?? this.createdFrom),
+      createdTo: clearCreatedRange ? null : (createdTo ?? this.createdTo),
+      expiresBefore:
+          clearExpiresBefore ? null : (expiresBefore ?? this.expiresBefore),
       page: page ?? this.page,
       total: total ?? this.total,
       totalPages: totalPages ?? this.totalPages,
@@ -158,6 +208,12 @@ class MyAdsController extends StateNotifier<MyAdsState> {
       final trimmed = state.searchQuery.trim();
       final result = await repository.getSellerListings(
         status: state.filter.apiValue,
+        categorySlug: state.categorySlug,
+        minPrice: state.minPrice,
+        maxPrice: state.maxPrice,
+        createdFrom: state.createdFrom?.toIso8601String(),
+        createdTo: state.createdTo?.toIso8601String(),
+        expiresBefore: state.expiresBefore?.toIso8601String(),
         search: trimmed.isEmpty ? null : trimmed,
         sort: state.sort.apiValue,
         page: 1,
@@ -205,6 +261,12 @@ class MyAdsController extends StateNotifier<MyAdsState> {
       final trimmed = state.searchQuery.trim();
       final result = await repository.getSellerListings(
         status: state.filter.apiValue,
+        categorySlug: state.categorySlug,
+        minPrice: state.minPrice,
+        maxPrice: state.maxPrice,
+        createdFrom: state.createdFrom?.toIso8601String(),
+        createdTo: state.createdTo?.toIso8601String(),
+        expiresBefore: state.expiresBefore?.toIso8601String(),
         search: trimmed.isEmpty ? null : trimmed,
         sort: state.sort.apiValue,
         page: nextPage,
@@ -258,6 +320,66 @@ class MyAdsController extends StateNotifier<MyAdsState> {
         unawaited(loadInitial());
       }
     });
+  }
+
+  void setCategoryFilter({String? slug, String? label}) {
+    if (state.categorySlug == slug) return;
+    state = state.copyWith(
+      categorySlug: slug,
+      categoryLabel: label,
+      clearCategory: slug == null || slug.isEmpty,
+      items: const [],
+      page: 1,
+      totalPages: 1,
+      clearError: true,
+    );
+    unawaited(loadInitial());
+  }
+
+  void setAdvancedFilters({
+    String? categorySlug,
+    String? categoryLabel,
+    double? minPrice,
+    double? maxPrice,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+    DateTime? expiresBefore,
+  }) {
+    state = state.copyWith(
+      categorySlug: categorySlug,
+      categoryLabel: categoryLabel,
+      clearCategory: categorySlug == null || categorySlug.isEmpty,
+      minPrice: minPrice,
+      maxPrice: maxPrice,
+      clearPriceRange: minPrice == null && maxPrice == null,
+      createdFrom: createdFrom,
+      createdTo: createdTo,
+      clearCreatedRange: createdFrom == null && createdTo == null,
+      expiresBefore: expiresBefore,
+      clearExpiresBefore: expiresBefore == null,
+      items: const [],
+      page: 1,
+      totalPages: 1,
+      clearError: true,
+    );
+    unawaited(loadInitial());
+  }
+
+  void resetAllFilters() {
+    state = state.copyWith(
+      filter: MyAdsStatusFilter.all,
+      sort: MyAdsSortOption.newest,
+      searchQuery: '',
+      clearCategory: true,
+      clearPriceRange: true,
+      clearCreatedRange: true,
+      clearExpiresBefore: true,
+      items: const [],
+      page: 1,
+      totalPages: 1,
+      clearError: true,
+    );
+    unawaited(loadInitial());
   }
 
   void toggleSelectionMode() {
@@ -363,6 +485,13 @@ class MyAdsController extends StateNotifier<MyAdsState> {
     String? title,
     String? description,
     double? price,
+    List<String>? mediaKeys,
+    String? city,
+    String? governorate,
+    String? district,
+    String? fullAddress,
+    int? availableQuantity,
+    Map<String, dynamic>? attributes,
     bool resubmitAfterEdit = false,
   }) =>
       _runGuardedAction(listingId, () async {
@@ -371,6 +500,13 @@ class MyAdsController extends StateNotifier<MyAdsState> {
           title: title,
           description: description,
           price: price,
+          mediaKeys: mediaKeys,
+          city: city,
+          governorate: governorate,
+          district: district,
+          fullAddress: fullAddress,
+          availableQuantity: availableQuantity,
+          attributes: attributes,
         );
         if (resubmitAfterEdit) {
           await repository.submitListingForModeration(listingId);
@@ -440,10 +576,17 @@ class MyAdsController extends StateNotifier<MyAdsState> {
 }
 
 final myAdsControllerProvider =
-    StateNotifierProvider.autoDispose<MyAdsController, MyAdsState>((ref) {
+    StateNotifierProvider<MyAdsController, MyAdsState>((ref) {
   ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final repo = ref.watch(sellerCenterRepositoryProvider);
   return MyAdsController(repository: repo);
+});
+
+final sellerListingDetailProvider = FutureProvider.autoDispose
+    .family<SellerListingDetailEntity, String>((ref, listingId) async {
+  return ref
+      .watch(sellerCenterRepositoryProvider)
+      .getSellerListingDetail(listingId);
 });
 
 final listingAnalyticsProvider = FutureProvider.autoDispose

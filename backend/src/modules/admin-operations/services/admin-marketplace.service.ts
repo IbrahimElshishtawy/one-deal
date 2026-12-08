@@ -878,6 +878,7 @@ export class AdminMarketplaceService {
   ) {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
+      include: { account: { select: { ownerUserId: true } } },
     });
     if (!listing) throw new NotFoundException('Listing not found');
 
@@ -898,22 +899,40 @@ export class AdminMarketplaceService {
       updateData.approvedAt = listing.approvedAt ?? new Date();
       updateData.rejectionReason = null;
       updateData.moderationNotes = dto?.notes?.trim() || null;
+      updateData.isAdminSuspended = false;
+      updateData.adminSuspensionReason = null;
+      updateData.adminSuspendedAt = null;
     } else if (action === 'reject') {
       updateData.moderationStatus = 'rejected';
       updateData.publicationStatus = 'unpublished';
       updateData.rejectionReason =
         dto?.notes?.trim() || dto?.reasonCode?.trim() || null;
       updateData.moderationNotes = dto?.notes?.trim() || null;
+      updateData.isAdminSuspended = false;
+      updateData.adminSuspensionReason = null;
+      updateData.adminSuspendedAt = null;
     } else if (action === 'request_changes') {
       updateData.moderationStatus = 'changes_required';
       updateData.publicationStatus = 'unpublished';
       updateData.rejectionReason = null;
       updateData.moderationNotes =
         dto?.notes?.trim() || dto?.reasonCode?.trim() || null;
+      updateData.isAdminSuspended = false;
+      updateData.adminSuspensionReason = null;
+      updateData.adminSuspendedAt = null;
     } else if (action === 'hide') {
       updateData.publicationStatus = 'hidden';
+      updateData.isAdminSuspended = true;
+      updateData.adminSuspensionReason =
+        dto?.notes?.trim() ||
+        dto?.reasonCode?.trim() ||
+        'Suspended by administrator';
+      updateData.adminSuspendedAt = new Date();
     } else if (action === 'restore') {
       updateData.deletedAt = null;
+      updateData.isAdminSuspended = false;
+      updateData.adminSuspensionReason = null;
+      updateData.adminSuspendedAt = null;
       updateData.publicationStatus =
         listing.moderationStatus === 'approved' ? 'published' : 'unpublished';
     } else if (action === 'archive') {
@@ -922,6 +941,16 @@ export class AdminMarketplaceService {
       updateData.publicationStatus = 'archived';
       updateData.deletedAt = new Date();
     }
+
+    const decisionLabelMap: Record<string, string> = {
+      approve: 'APPROVED',
+      reject: 'REJECTED',
+      request_changes: 'CHANGES_REQUIRED',
+      hide: 'ADMIN_SUSPENDED',
+      restore: 'ADMIN_RESTORED',
+      archive: 'ADMIN_ARCHIVED',
+      delete: 'ADMIN_DELETED',
+    };
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const next = await tx.listing.update({
@@ -940,6 +969,57 @@ export class AdminMarketplaceService {
         },
       });
 
+      if ((tx as any).listingModerationHistory?.create) {
+        await (tx as any).listingModerationHistory.create({
+          data: {
+            listingId,
+            reviewerId: staffId ?? actorId ?? null,
+            decision: decisionLabelMap[action] ?? action.toUpperCase(),
+            rejectionReason:
+              action === 'reject'
+                ? dto?.notes?.trim() || dto?.reasonCode?.trim() || null
+                : action === 'hide'
+                  ? dto?.notes?.trim() || dto?.reasonCode?.trim() || null
+                  : null,
+            adminNotes: dto?.notes?.trim() || null,
+            previousStatus: `${listing.moderationStatus}:${listing.publicationStatus}`,
+            newStatus: `${next.moderationStatus}:${next.publicationStatus}`,
+          },
+        });
+      }
+
+      if (
+        listing.account?.ownerUserId &&
+        (tx as any).notification?.create &&
+        ['approve', 'reject', 'request_changes', 'hide', 'restore'].includes(
+          action,
+        )
+      ) {
+        const titleMap: Record<string, string> = {
+          approve: 'تمت الموافقة على إعلانك',
+          reject: 'تم رفض إعلانك',
+          request_changes: 'مطلوب تعديلات على إعلانك',
+          hide: 'تم إيقاف إعلانك من الإدارة',
+          restore: 'تمت إعادة تفعيل إعلانك',
+        };
+        const reasonSuffix = dto?.notes?.trim()
+          ? ` — السبب: ${dto.notes.trim()}`
+          : '';
+        await (tx as any).notification.create({
+          data: {
+            userId: listing.account.ownerUserId,
+            type: `listing_${action}`,
+            title: titleMap[action] ?? 'تحديث حالة الإعلان',
+            body: `إعلانك "${listing.title}"${reasonSuffix}`,
+            payload: {
+              listingId,
+              action,
+              route: `/seller-center?tab=1`,
+            },
+          },
+        });
+      }
+
       await tx.auditLog.create({
         data: {
           actorType: 'staff',
@@ -952,6 +1032,8 @@ export class AdminMarketplaceService {
             newModerationStatus: next.moderationStatus,
             previousPublicationStatus: listing.publicationStatus,
             newPublicationStatus: next.publicationStatus,
+            isAdminSuspended: (next as any).isAdminSuspended ?? false,
+            adminSuspensionReason: (next as any).adminSuspensionReason ?? null,
             reasonCode: dto?.reasonCode ?? null,
             notes: dto?.notes ?? null,
           },
@@ -962,6 +1044,11 @@ export class AdminMarketplaceService {
     });
 
     await this.invalidateFeedCache();
+    if (listing.account?.ownerUserId && (this.redis as any)?.del) {
+      await (this.redis as any)
+        .del(`seller:ads:stats:${listing.account.ownerUserId}`)
+        .catch(() => undefined);
+    }
     return updated;
   }
 

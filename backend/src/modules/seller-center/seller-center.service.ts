@@ -9,10 +9,16 @@ import { PrismaService } from '../../core/database/prisma.service';
 import { RedisService } from '../../core/redis/redis.service';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
 import {
+  AvailabilityStatus,
   ModerationStatus,
   PublicationStatus,
   VerificationStatus,
 } from '../../core/enums/domain.enums';
+import {
+  assertCanPublish,
+  computeListingCompleteness,
+  computeSellerAllowedActions,
+} from '../listings/listings-state-machine';
 import { SellerCategoryPermissionsService } from '../accounts/services/seller-category-permissions.service';
 import {
   BulkListingsActionDto,
@@ -254,12 +260,25 @@ export class SellerCenterService {
       } else if (s === 'changes_required') {
         where.moderationStatus = 'changes_required';
         where.publicationStatus = { not: 'archived' };
-      } else if (['draft', 'pending'].includes(s)) {
-        where.moderationStatus = s;
+      } else if (s === 'pending' || s === 'pending_review') {
+        where.moderationStatus = 'pending';
         where.publicationStatus = { not: 'archived' };
-      } else if (s === 'published') {
+      } else if (s === 'draft') {
+        where.moderationStatus = 'draft';
+        where.publicationStatus = { not: 'archived' };
+      } else if (s === 'published' || s === 'active') {
         where.moderationStatus = 'approved';
         where.publicationStatus = 'published';
+        where.isAdminSuspended = false;
+      } else if (s === 'paused' || s === 'hidden') {
+        where.moderationStatus = 'approved';
+        where.publicationStatus = 'hidden';
+        where.isAdminSuspended = false;
+      } else if (s === 'admin_suspended') {
+        where.isAdminSuspended = true;
+      } else if (s === 'sold' || s === 'completed') {
+        where.availabilityStatus = { in: ['sold', 'rented'] };
+        where.publicationStatus = { not: 'archived' };
       } else {
         where.publicationStatus = s;
       }
@@ -269,27 +288,87 @@ export class SellerCenterService {
       where.availabilityStatus = query.availability;
     }
 
+    if (query.subcategoryId) {
+      where.categoryId = query.subcategoryId;
+    } else if (query.categoryId) {
+      where.AND = [
+        ...(where.AND ?? []),
+        {
+          OR: [
+            { categoryId: query.categoryId },
+            { category: { parentId: query.categoryId } },
+          ],
+        },
+      ];
+    } else if (query.categorySlug && query.categorySlug.trim().length > 0) {
+      const slug = query.categorySlug.trim();
+      where.AND = [
+        ...(where.AND ?? []),
+        {
+          OR: [
+            { category: { slug } },
+            { category: { parent: { slug } } },
+          ],
+        },
+      ];
+    }
+
+    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+      where.price = {
+        ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
+        ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
+      };
+    }
+
+    if (query.createdFrom || query.createdTo) {
+      where.createdAt = {
+        ...(query.createdFrom ? { gte: new Date(query.createdFrom) } : {}),
+        ...(query.createdTo ? { lte: new Date(query.createdTo) } : {}),
+      };
+    }
+
+    if (query.expiresBefore) {
+      where.expiresAt = { lte: new Date(query.expiresBefore) };
+    }
+
     if (query.search && query.search.trim().length > 0) {
       const q = query.search.trim();
       const isUuid =
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           q,
         );
-      where.OR = [
-        ...(isUuid ? [{ id: q }] : []),
-        { title: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
+      where.AND = [
+        ...(where.AND ?? []),
+        {
+          OR: [
+            ...(isUuid ? [{ id: q }] : []),
+            { title: { contains: q, mode: 'insensitive' } },
+            { description: { contains: q, mode: 'insensitive' } },
+            { cityName: { contains: q, mode: 'insensitive' } },
+            { governorateName: { contains: q, mode: 'insensitive' } },
+            { category: { nameAr: { contains: q, mode: 'insensitive' } } },
+            { category: { nameEn: { contains: q, mode: 'insensitive' } } },
+            { area: { nameAr: { contains: q, mode: 'insensitive' } } },
+            { area: { nameEn: { contains: q, mode: 'insensitive' } } },
+          ],
+        },
       ];
     }
 
     const orderBy: any =
       query.sort === 'oldest'
         ? { createdAt: 'asc' }
-        : query.sort === 'most_viewed'
-          ? { viewsCount: 'desc' }
-          : query.sort === 'least_viewed'
-            ? { viewsCount: 'asc' }
-            : { updatedAt: 'desc' };
+        : query.sort === 'recently_updated'
+          ? { updatedAt: 'desc' }
+          : query.sort === 'highest_price'
+            ? { price: 'desc' }
+            : query.sort === 'lowest_price'
+              ? { price: 'asc' }
+              : query.sort === 'most_viewed'
+                ? { viewsCount: 'desc' }
+                : query.sort === 'least_viewed'
+                  ? { viewsCount: 'asc' }
+                  : { createdAt: 'desc' };
 
     const [total, items] = await Promise.all([
       this.prisma.listing.count({ where }),
@@ -301,10 +380,25 @@ export class SellerCenterService {
         include: {
           category: {
             select: {
+              id: true,
               slug: true,
               nameAr: true,
               nameEn: true,
-              parent: { select: { nameAr: true, nameEn: true } },
+              parentId: true,
+              parent: { select: { id: true, slug: true, nameAr: true, nameEn: true } },
+            },
+          },
+          area: {
+            select: {
+              nameAr: true,
+              nameEn: true,
+              city: {
+                select: {
+                  nameAr: true,
+                  nameEn: true,
+                  governorate: { select: { nameAr: true, nameEn: true } },
+                },
+              },
             },
           },
           media: {
@@ -313,45 +407,248 @@ export class SellerCenterService {
             select: { publicUrl: true },
           },
           _count: {
-            select: { favorites: true, conversations: true, bookings: true },
+            select: {
+              favorites: true,
+              conversations: true,
+              bookings: true,
+              media: true,
+            },
           },
         },
       }),
     ]);
 
     return {
-      items: items.map((l: any) => ({
-        id: l.id,
-        title: l.title,
-        description: l.description ?? null,
-        price: Number(l.price),
-        currency: l.currency,
-        listingKind: l.listingKind,
-        moderationStatus: l.moderationStatus,
-        publicationStatus: l.publicationStatus,
-        availabilityStatus: l.availabilityStatus,
-        rejectionReason: l.rejectionReason ?? null,
-        moderationNotes: l.moderationNotes ?? null,
-        categorySlug: l.category?.slug ?? '',
-        categoryNameAr: l.category?.nameAr ?? '',
-        categoryNameEn: l.category?.nameEn ?? '',
-        parentCategoryNameAr: l.category?.parent?.nameAr ?? null,
-        parentCategoryNameEn: l.category?.parent?.nameEn ?? null,
-        thumbnailUrl: l.media[0]?.publicUrl ?? null,
-        viewsCount: l.viewsCount,
-        favoritesCount: l._count.favorites,
-        contactRevealsCount: l.contactRevealsCount,
-        inquiriesCount: l._count.conversations + l._count.bookings,
-        createdAt: l.createdAt,
-        updatedAt: l.updatedAt,
-        expiresAt: l.expiresAt ?? null,
-      })),
+      items: items.map((l: any) => {
+        const mediaCount = l._count?.media ?? l.media?.length ?? 0;
+        const resolvedCity =
+          l.cityName || l.area?.city?.nameAr || l.area?.nameAr || null;
+        const resolvedGov =
+          l.governorateName || l.area?.city?.governorate?.nameAr || null;
+        return {
+          id: l.id,
+          title: l.title,
+          description: l.description ?? null,
+          price: Number(l.price),
+          currency: l.currency,
+          listingKind: l.listingKind,
+          moderationStatus: l.moderationStatus,
+          publicationStatus: l.publicationStatus,
+          availabilityStatus: l.availabilityStatus,
+          isAdminSuspended: Boolean(l.isAdminSuspended),
+          adminSuspensionReason: l.adminSuspensionReason ?? null,
+          rejectionReason: l.rejectionReason ?? null,
+          moderationNotes: l.moderationNotes ?? null,
+          categoryId: l.category?.id ?? l.categoryId ?? null,
+          categorySlug: l.category?.slug ?? '',
+          categoryNameAr: l.category?.nameAr ?? '',
+          categoryNameEn: l.category?.nameEn ?? '',
+          parentCategoryId: l.category?.parent?.id ?? l.category?.parentId ?? null,
+          parentCategorySlug: l.category?.parent?.slug ?? null,
+          parentCategoryNameAr: l.category?.parent?.nameAr ?? null,
+          parentCategoryNameEn: l.category?.parent?.nameEn ?? null,
+          cityName: resolvedCity,
+          governorateName: resolvedGov,
+          areaName: l.area?.nameAr ?? null,
+          thumbnailUrl: l.media?.[0]?.publicUrl ?? null,
+          mediaCount,
+          viewsCount: l.viewsCount,
+          favoritesCount: l._count?.favorites ?? 0,
+          contactRevealsCount: l.contactRevealsCount,
+          inquiriesCount:
+            (l._count?.conversations ?? 0) + (l._count?.bookings ?? 0),
+          completenessScore: computeListingCompleteness({
+            title: l.title,
+            description: l.description,
+            price: l.price,
+            mediaCount,
+            cityName: resolvedCity,
+            areaId: l.areaId,
+            attributes: l.attributes,
+          }),
+          allowedActions: computeSellerAllowedActions({
+            moderationStatus: l.moderationStatus,
+            publicationStatus: l.publicationStatus,
+            availabilityStatus: l.availabilityStatus,
+            listingKind: l.listingKind,
+            isAdminSuspended: Boolean(l.isAdminSuspended),
+          }),
+          createdAt: l.createdAt,
+          updatedAt: l.updatedAt,
+          expiresAt: l.expiresAt ?? null,
+        };
+      }),
       meta: {
         total,
         page,
         limit,
         totalPages: Math.ceil(total / limit),
       },
+    };
+  }
+
+  /**
+   * Seller-owned listing detail (supports ALL statuses: draft, pending, rejected,
+   * paused, sold, expired, archived, active). Strictly enforces ownership isolation.
+   */
+  async getSellerListingDetail(userId: string, listingId: string) {
+    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const listing: any = await this.prisma.listing.findFirst({
+      where: {
+        id: listingId,
+        accountId: { in: accountIds },
+        deletedAt: null,
+      },
+      include: {
+        category: {
+          select: {
+            id: true,
+            slug: true,
+            nameAr: true,
+            nameEn: true,
+            parentId: true,
+            parent: {
+              select: { id: true, slug: true, nameAr: true, nameEn: true },
+            },
+          },
+        },
+        area: {
+          select: {
+            id: true,
+            nameAr: true,
+            nameEn: true,
+            city: {
+              select: {
+                id: true,
+                nameAr: true,
+                nameEn: true,
+                governorate: { select: { nameAr: true, nameEn: true } },
+              },
+            },
+          },
+        },
+        media: {
+          orderBy: { sortOrder: 'asc' },
+          select: {
+            id: true,
+            mediaType: true,
+            storageKey: true,
+            publicUrl: true,
+            thumbnailUrl: true,
+            sortOrder: true,
+            isPrimary: true,
+          },
+        },
+        _count: {
+          select: {
+            favorites: true,
+            conversations: true,
+            bookings: true,
+            propertyViewings: true,
+          },
+        },
+      },
+    });
+
+    if (!listing) {
+      throw new NotFoundException('Advertisement not found');
+    }
+
+    const historyModel = (this.prisma as any).listingModerationHistory;
+    const moderationHistory = historyModel?.findMany
+      ? await historyModel.findMany({
+          where: { listingId },
+          orderBy: { createdAt: 'desc' },
+          take: 25,
+        })
+      : [];
+
+    const mediaCount = listing.media?.length ?? 0;
+    const resolvedCity =
+      listing.cityName ||
+      listing.area?.city?.nameAr ||
+      listing.area?.nameAr ||
+      null;
+    const resolvedGov =
+      listing.governorateName ||
+      listing.area?.city?.governorate?.nameAr ||
+      null;
+
+    return {
+      id: listing.id,
+      title: listing.title,
+      description: listing.description ?? '',
+      price: Number(listing.price),
+      currency: listing.currency,
+      listingKind: listing.listingKind,
+      contactChannel: listing.contactChannel,
+      availableQuantity: listing.availableQuantity ?? 1,
+      moderationStatus: listing.moderationStatus,
+      publicationStatus: listing.publicationStatus,
+      availabilityStatus: listing.availabilityStatus,
+      isAdminSuspended: Boolean(listing.isAdminSuspended),
+      adminSuspensionReason: listing.adminSuspensionReason ?? null,
+      adminSuspendedAt: listing.adminSuspendedAt ?? null,
+      rejectionReason: listing.rejectionReason ?? null,
+      moderationNotes: listing.moderationNotes ?? null,
+      categoryId: listing.category?.id ?? listing.categoryId,
+      categorySlug: listing.category?.slug ?? '',
+      categoryNameAr: listing.category?.nameAr ?? '',
+      categoryNameEn: listing.category?.nameEn ?? '',
+      parentCategoryId:
+        listing.category?.parent?.id ?? listing.category?.parentId ?? null,
+      parentCategorySlug: listing.category?.parent?.slug ?? null,
+      parentCategoryNameAr: listing.category?.parent?.nameAr ?? null,
+      parentCategoryNameEn: listing.category?.parent?.nameEn ?? null,
+      areaId: listing.areaId,
+      cityName: resolvedCity,
+      governorateName: resolvedGov,
+      districtName: listing.districtName ?? null,
+      street: listing.street ?? null,
+      fullAddress: listing.fullAddress ?? null,
+      areaName: listing.area?.nameAr ?? null,
+      latitude: listing.latitude ?? null,
+      longitude: listing.longitude ?? null,
+      attributes: listing.attributes ?? {},
+      media: listing.media ?? [],
+      thumbnailUrl: listing.media?.[0]?.publicUrl ?? null,
+      mediaCount,
+      viewsCount: listing.viewsCount,
+      favoritesCount: listing._count?.favorites ?? 0,
+      contactRevealsCount: listing.contactRevealsCount,
+      inquiriesCount:
+        (listing._count?.conversations ?? 0) + (listing._count?.bookings ?? 0),
+      viewingsCount: listing._count?.propertyViewings ?? 0,
+      completenessScore: computeListingCompleteness({
+        title: listing.title,
+        description: listing.description,
+        price: listing.price,
+        mediaCount,
+        cityName: resolvedCity,
+        areaId: listing.areaId,
+        attributes: listing.attributes,
+      }),
+      allowedActions: computeSellerAllowedActions({
+        moderationStatus: listing.moderationStatus,
+        publicationStatus: listing.publicationStatus,
+        availabilityStatus: listing.availabilityStatus,
+        listingKind: listing.listingKind,
+        isAdminSuspended: Boolean(listing.isAdminSuspended),
+      }),
+      moderationHistory: moderationHistory.map((h: any) => ({
+        id: h.id,
+        reviewerId: h.reviewerId ?? null,
+        decision: h.decision,
+        rejectionReason: h.rejectionReason ?? null,
+        adminNotes: h.adminNotes ?? null,
+        previousStatus: h.previousStatus,
+        newStatus: h.newStatus,
+        createdAt: h.createdAt,
+      })),
+      createdAt: listing.createdAt,
+      updatedAt: listing.updatedAt,
+      expiresAt: listing.expiresAt ?? null,
+      approvedAt: listing.approvedAt ?? null,
     };
   }
 
@@ -376,6 +673,8 @@ export class SellerCenterService {
       select: {
         moderationStatus: true,
         publicationStatus: true,
+        availabilityStatus: true,
+        isAdminSuspended: true,
       },
     });
 
@@ -383,13 +682,30 @@ export class SellerCenterService {
     let pending = 0;
     let draft = 0;
     let rejected = 0;
+    let changesRequired = 0;
     let archived = 0;
     let expired = 0;
     let paused = 0;
+    let sold = 0;
+    let adminSuspended = 0;
 
-    for (const r of rows) {
+    for (const r of rows as any[]) {
       const mod = (r.moderationStatus || '').toLowerCase();
       const pub = (r.publicationStatus || '').toLowerCase();
+      const avail = (r.availabilityStatus || '').toLowerCase();
+      const suspended = Boolean(r.isAdminSuspended);
+
+      if (suspended) {
+        adminSuspended++;
+      }
+
+      if (
+        pub !== 'archived' &&
+        (avail === AvailabilityStatus.SOLD || avail === AvailabilityStatus.RENTED)
+      ) {
+        sold++;
+      }
+
       if (pub === 'archived') {
         archived++;
       } else if (pub === 'expired') {
@@ -398,11 +714,14 @@ export class SellerCenterService {
         draft++;
       } else if (mod === 'pending') {
         pending++;
-      } else if (mod === 'rejected' || mod === 'changes_required') {
+      } else if (mod === 'rejected') {
         rejected++;
-      } else if (mod === 'approved' && pub === 'hidden') {
+      } else if (mod === 'changes_required') {
+        changesRequired++;
+        rejected++;
+      } else if (mod === 'approved' && pub === 'hidden' && !suspended) {
         paused++;
-      } else if (mod === 'approved' && pub === 'published') {
+      } else if (mod === 'approved' && pub === 'published' && !suspended) {
         published++;
       }
     }
@@ -413,9 +732,12 @@ export class SellerCenterService {
       pending,
       draft,
       rejected,
+      changesRequired,
       archived,
       expired,
       paused,
+      sold,
+      adminSuspended,
     };
 
     if (this.redis?.set) {
@@ -658,9 +980,11 @@ export class SellerCenterService {
         id: true,
         moderationStatus: true,
         publicationStatus: true,
+        availabilityStatus: true,
+        isAdminSuspended: true,
       },
     });
-    const ownedMap = new Map(ownedListings.map((l) => [l.id, l]));
+    const ownedMap = new Map(ownedListings.map((l) => [l.id, l as any]));
 
     const results: Array<{ id: string; success: boolean; error?: string }> = [];
     let succeeded = 0;
@@ -697,6 +1021,55 @@ export class SellerCenterService {
         });
         succeeded++;
         results.push({ id, success: true });
+      } else if (dto.action === 'pause') {
+        if (
+          listing.moderationStatus !== ModerationStatus.APPROVED ||
+          listing.publicationStatus !== PublicationStatus.PUBLISHED
+        ) {
+          failed++;
+          results.push({
+            id,
+            success: false,
+            error: 'Only active published listings can be paused',
+          });
+          continue;
+        }
+        await this.prisma.listing.update({
+          where: { id },
+          data: { publicationStatus: PublicationStatus.HIDDEN },
+        });
+        succeeded++;
+        results.push({ id, success: true });
+      } else if (dto.action === 'resume') {
+        if (listing.isAdminSuspended) {
+          failed++;
+          results.push({
+            id,
+            success: false,
+            error: 'Admin-suspended listings cannot be reactivated by seller',
+          });
+          continue;
+        }
+        if (
+          listing.moderationStatus !== ModerationStatus.APPROVED ||
+          listing.publicationStatus !== PublicationStatus.HIDDEN ||
+          listing.availabilityStatus === AvailabilityStatus.SOLD ||
+          listing.availabilityStatus === AvailabilityStatus.DISCONTINUED
+        ) {
+          failed++;
+          results.push({
+            id,
+            success: false,
+            error: 'Listing is not eligible for reactivation',
+          });
+          continue;
+        }
+        await this.prisma.listing.update({
+          where: { id },
+          data: { publicationStatus: PublicationStatus.PUBLISHED },
+        });
+        succeeded++;
+        results.push({ id, success: true });
       } else {
         if (listing.publicationStatus === PublicationStatus.ARCHIVED) {
           failed++;
@@ -718,6 +1091,12 @@ export class SellerCenterService {
 
     if (this.redis?.del) {
       await this.redis.del(`seller:ads:stats:${userId}`).catch(() => undefined);
+    }
+    if (this.redis?.incr) {
+      await Promise.all([
+        this.redis.incr('listings:feed:ver').catch(() => undefined),
+        this.redis.incr('home:feed:ver').catch(() => undefined),
+      ]);
     }
 
     return {
@@ -746,6 +1125,12 @@ export class SellerCenterService {
       throw new NotFoundException('Advertisement not found');
     }
 
+    if ((listing as any).isAdminSuspended) {
+      throw new ForbiddenException(
+        'This listing was suspended by an administrator and cannot be renewed until restored.',
+      );
+    }
+
     if (listing.moderationStatus !== ModerationStatus.APPROVED) {
       throw new BadRequestException(
         'Only approved advertisements can be renewed. Rejected or draft listings must go through moderation review.',
@@ -755,6 +1140,8 @@ export class SellerCenterService {
     if (listing.publicationStatus === PublicationStatus.ARCHIVED) {
       throw new BadRequestException('Archived advertisements cannot be renewed');
     }
+
+    assertCanPublish(listing);
 
     const renewalDays = Math.max(
       7,
@@ -815,6 +1202,12 @@ export class SellerCenterService {
 
     if (this.redis?.del) {
       await this.redis.del(`seller:ads:stats:${userId}`).catch(() => undefined);
+    }
+    if (this.redis?.incr) {
+      await Promise.all([
+        this.redis.incr('listings:feed:ver').catch(() => undefined),
+        this.redis.incr('home:feed:ver').catch(() => undefined),
+      ]);
     }
 
     return {

@@ -27,6 +27,10 @@ import { SellerAuthorizationGuard } from '../accounts/guards/seller-authorizatio
 import { RequireSellerCapability } from '../accounts/decorators/require-seller-capability.decorator';
 import { SellerCapability } from '../../core/enums/domain.enums';
 import { SellerCenterService } from './seller-center.service';
+import { ListingsService } from '../listings/listings.service';
+import { UpdateListingDto } from '../listings/dto/update-listing.dto';
+import { UpdateListingStatusDto } from '../listings/dto/update-listing-status.dto';
+import { UpdateAvailabilityDto } from '../listings/dto/update-availability.dto';
 import {
   BulkListingsActionDto,
   CreateSellerDealDto,
@@ -44,7 +48,10 @@ import {
 @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
 @Controller('seller-center')
 export class SellerCenterController {
-  constructor(private readonly sellerCenterService: SellerCenterService) {}
+  constructor(
+    private readonly sellerCenterService: SellerCenterService,
+    private readonly listingsService: ListingsService,
+  ) {}
 
   @Get('dashboard')
   @ApiOperation({
@@ -79,13 +86,88 @@ export class SellerCenterController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Execute safe bulk actions (archive or delete_drafts) on owned seller listings',
+      'Execute safe bulk actions (archive, pause, resume, or delete_drafts) on owned seller listings',
   })
   async bulkListingAction(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: BulkListingsActionDto,
   ) {
     return this.sellerCenterService.bulkListingAction(user.id, dto);
+  }
+
+  @Get('listings/:id')
+  @ApiOperation({
+    summary:
+      'Get full seller-owned listing details (works for all statuses including draft/rejected/paused)',
+  })
+  async getListingDetail(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.sellerCenterService.getSellerListingDetail(user.id, id);
+  }
+
+  @Patch('listings/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Update an owned seller listing (content, price, location, media)',
+  })
+  async updateListing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateListingDto,
+  ) {
+    return this.listingsService.updateListing(id, user.id, dto, user.role);
+  }
+
+  @Patch('listings/:id/status')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Transition an owned listing publication status (pause/activate/archive) via central state machine',
+  })
+  async updateListingStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateListingStatusDto,
+  ) {
+    return this.listingsService.updateListingStatus(
+      id,
+      user.id,
+      dto.status,
+      user.role,
+    );
+  }
+
+  @Patch('listings/:id/availability')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Update an owned listing operational availability (available/reserved/sold/rented)',
+  })
+  async updateListingAvailability(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAvailabilityDto,
+  ) {
+    return this.listingsService.updateAvailability(
+      id,
+      user.id,
+      dto.availabilityStatus,
+      user.role,
+    );
+  }
+
+  @Delete('listings/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Soft-delete an owned seller listing while preserving history',
+  })
+  async deleteListing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.listingsService.deleteListing(id, user.id, user.role);
   }
 
   @Get('listings/:id/analytics')

@@ -65,6 +65,38 @@ class SellerDashboardSummaryEntity {
   }
 }
 
+class SellerListingMediaItem {
+  final String id;
+  final String mediaType;
+  final String storageKey;
+  final String publicUrl;
+  final String? thumbnailUrl;
+  final int sortOrder;
+  final bool isPrimary;
+
+  const SellerListingMediaItem({
+    required this.id,
+    required this.mediaType,
+    required this.storageKey,
+    required this.publicUrl,
+    this.thumbnailUrl,
+    this.sortOrder = 0,
+    this.isPrimary = false,
+  });
+
+  factory SellerListingMediaItem.fromJson(Map<String, dynamic> json) {
+    return SellerListingMediaItem(
+      id: json['id']?.toString() ?? '',
+      mediaType: json['mediaType']?.toString() ?? 'image',
+      storageKey: json['storageKey']?.toString() ?? '',
+      publicUrl: json['publicUrl']?.toString() ?? '',
+      thumbnailUrl: json['thumbnailUrl']?.toString(),
+      sortOrder: (json['sortOrder'] is num) ? (json['sortOrder'] as num).toInt() : 0,
+      isPrimary: json['isPrimary'] == true,
+    );
+  }
+}
+
 class SellerListingItemEntity {
   final String id;
   final String title;
@@ -75,18 +107,29 @@ class SellerListingItemEntity {
   final String moderationStatus;
   final String publicationStatus;
   final String availabilityStatus;
+  final bool isAdminSuspended;
+  final String? adminSuspensionReason;
   final String? rejectionReason;
   final String? moderationNotes;
+  final String? categoryId;
   final String categorySlug;
   final String categoryNameAr;
   final String categoryNameEn;
+  final String? parentCategoryId;
+  final String? parentCategorySlug;
   final String? parentCategoryNameAr;
   final String? parentCategoryNameEn;
+  final String? cityName;
+  final String? governorateName;
+  final String? areaName;
   final String? thumbnailUrl;
+  final int mediaCount;
   final int viewsCount;
   final int favoritesCount;
   final int contactRevealsCount;
   final int inquiriesCount;
+  final int completenessScore;
+  final List<String> allowedActions;
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final DateTime? expiresAt;
@@ -101,18 +144,29 @@ class SellerListingItemEntity {
     required this.moderationStatus,
     required this.publicationStatus,
     required this.availabilityStatus,
+    this.isAdminSuspended = false,
+    this.adminSuspensionReason,
     this.rejectionReason,
     this.moderationNotes,
+    this.categoryId,
     required this.categorySlug,
     required this.categoryNameAr,
     required this.categoryNameEn,
+    this.parentCategoryId,
+    this.parentCategorySlug,
     this.parentCategoryNameAr,
     this.parentCategoryNameEn,
+    this.cityName,
+    this.governorateName,
+    this.areaName,
     this.thumbnailUrl,
+    this.mediaCount = 0,
     required this.viewsCount,
     required this.favoritesCount,
     required this.contactRevealsCount,
     required this.inquiriesCount,
+    this.completenessScore = 0,
+    this.allowedActions = const [],
     this.createdAt,
     this.updatedAt,
     this.expiresAt,
@@ -121,17 +175,33 @@ class SellerListingItemEntity {
   // Orthogonal 3-axis lifecycle helpers matching backend listings-state-machine.ts
   String get _mod => moderationStatus.trim().toLowerCase();
   String get _pub => publicationStatus.trim().toLowerCase();
+  String get _avail => availabilityStatus.trim().toLowerCase();
 
   bool get isArchived => _pub == 'archived';
   bool get isExpired => _pub == 'expired';
-  bool get isPaused => _pub == 'hidden' && _mod == 'approved';
+  bool get isPaused => _pub == 'hidden' && _mod == 'approved' && !isAdminSuspended;
   bool get isDraft => _mod == 'draft' && !isArchived;
   bool get isPendingReview => _mod == 'pending' && !isArchived;
   bool get isChangesRequired => _mod == 'changes_required' && !isArchived;
   bool get isRejected =>
       (_mod == 'rejected' || _mod == 'changes_required') && !isArchived;
   bool get isPublished =>
-      _mod == 'approved' && _pub == 'published';
+      _mod == 'approved' && _pub == 'published' && !isAdminSuspended;
+  bool get isSoldOrCompleted => _avail == 'sold' || _avail == 'rented';
+
+  String? get displayLocation {
+    final parts = <String>[
+      if (cityName != null && cityName!.trim().isNotEmpty) cityName!.trim(),
+      if (governorateName != null &&
+          governorateName!.trim().isNotEmpty &&
+          governorateName!.trim() != cityName?.trim())
+        governorateName!.trim(),
+    ];
+    if (parts.isEmpty && areaName != null && areaName!.trim().isNotEmpty) {
+      return areaName!.trim();
+    }
+    return parts.isEmpty ? null : parts.join('، ');
+  }
 
   /// True when backend provides an `expiresAt` within the next 3 days (and not yet expired).
   bool get isExpiringSoon {
@@ -146,6 +216,9 @@ class SellerListingItemEntity {
     final price = rawPrice is num
         ? rawPrice.toDouble()
         : (double.tryParse(rawPrice?.toString() ?? '') ?? 0.0);
+    final rawActions = json['allowedActions'] is List
+        ? (json['allowedActions'] as List).map((e) => e.toString()).toList()
+        : const <String>[];
     return SellerListingItemEntity(
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
@@ -156,21 +229,86 @@ class SellerListingItemEntity {
       moderationStatus: json['moderationStatus']?.toString() ?? 'approved',
       publicationStatus: json['publicationStatus']?.toString() ?? 'published',
       availabilityStatus: json['availabilityStatus']?.toString() ?? 'available',
+      isAdminSuspended: json['isAdminSuspended'] == true,
+      adminSuspensionReason: json['adminSuspensionReason']?.toString(),
       rejectionReason: json['rejectionReason']?.toString(),
       moderationNotes: json['moderationNotes']?.toString(),
+      categoryId: json['categoryId']?.toString(),
       categorySlug: json['categorySlug']?.toString() ?? '',
       categoryNameAr: json['categoryNameAr']?.toString() ?? '',
       categoryNameEn: json['categoryNameEn']?.toString() ?? '',
+      parentCategoryId: json['parentCategoryId']?.toString(),
+      parentCategorySlug: json['parentCategorySlug']?.toString(),
       parentCategoryNameAr: json['parentCategoryNameAr']?.toString(),
       parentCategoryNameEn: json['parentCategoryNameEn']?.toString(),
+      cityName: json['cityName']?.toString(),
+      governorateName: json['governorateName']?.toString(),
+      areaName: json['areaName']?.toString(),
       thumbnailUrl: json['thumbnailUrl']?.toString(),
+      mediaCount: n('mediaCount'),
       viewsCount: n('viewsCount'),
       favoritesCount: n('favoritesCount'),
       contactRevealsCount: n('contactRevealsCount'),
       inquiriesCount: n('inquiriesCount'),
+      completenessScore: n('completenessScore'),
+      allowedActions: rawActions,
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
       expiresAt: DateTime.tryParse(json['expiresAt']?.toString() ?? ''),
+    );
+  }
+}
+
+class SellerListingDetailEntity {
+  final SellerListingItemEntity listing;
+  final int availableQuantity;
+  final String? districtName;
+  final String? street;
+  final String? fullAddress;
+  final int viewingsCount;
+  final Map<String, dynamic> attributes;
+  final List<SellerListingMediaItem> media;
+  final List<Map<String, dynamic>> moderationHistory;
+
+  const SellerListingDetailEntity({
+    required this.listing,
+    this.availableQuantity = 1,
+    this.districtName,
+    this.street,
+    this.fullAddress,
+    this.viewingsCount = 0,
+    this.attributes = const {},
+    this.media = const [],
+    this.moderationHistory = const [],
+  });
+
+  factory SellerListingDetailEntity.fromJson(Map<String, dynamic> json) {
+    final rawMedia = json['media'] is List ? json['media'] as List : const [];
+    final rawHistory = json['moderationHistory'] is List
+        ? json['moderationHistory'] as List
+        : const [];
+    return SellerListingDetailEntity(
+      listing: SellerListingItemEntity.fromJson(json),
+      availableQuantity: (json['availableQuantity'] is num)
+          ? (json['availableQuantity'] as num).toInt()
+          : 1,
+      districtName: json['districtName']?.toString(),
+      street: json['street']?.toString(),
+      fullAddress: json['fullAddress']?.toString(),
+      viewingsCount: (json['viewingsCount'] is num)
+          ? (json['viewingsCount'] as num).toInt()
+          : 0,
+      attributes: json['attributes'] is Map
+          ? Map<String, dynamic>.from(json['attributes'] as Map)
+          : const {},
+      media: rawMedia
+          .whereType<Map>()
+          .map((m) => SellerListingMediaItem.fromJson(Map<String, dynamic>.from(m)))
+          .toList(),
+      moderationHistory: rawHistory
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList(),
     );
   }
 }
