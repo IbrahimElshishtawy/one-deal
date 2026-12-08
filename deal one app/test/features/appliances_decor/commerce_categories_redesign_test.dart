@@ -92,8 +92,15 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      container.read(categoryLandingControllerProvider('cat-elec'));
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      final sub = container.listen(
+        categoryLandingControllerProvider('cat-elec'),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+
+      await container
+          .read(categoryLandingControllerProvider('cat-elec').notifier)
+          .loadInitial();
 
       final state = container.read(categoryLandingControllerProvider('cat-elec'));
       expect(state.status, CategoryLandingStatus.success);

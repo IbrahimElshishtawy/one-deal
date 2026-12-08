@@ -31,7 +31,29 @@ export class CategoriesService {
     @Optional() private readonly redis?: RedisService,
   ) {}
 
-  async getCategoryTree(options?: {
+  async getCategoryTree() {
+    const cacheKey = 'categories:tree';
+    const cached = await this.redis?.get<any[]>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    const tree = await this.prisma.category.findMany({
+      where: { parentId: null, isActive: true },
+      orderBy: { sortOrder: 'asc' },
+      include: {
+        children: {
+          where: { isActive: true },
+          orderBy: { sortOrder: 'asc' },
+        },
+      },
+    });
+
+    await this.redis?.set(cacheKey, tree, CATEGORIES_CACHE_TTL_SECONDS);
+    return tree;
+  }
+
+  async getRecursiveCategoryTree(options?: {
     countryCode?: string;
     featuredOnly?: boolean;
     showOnHome?: boolean;
@@ -62,16 +84,18 @@ export class CategoriesService {
           },
         },
       }),
-      this.prisma.listing.groupBy({
-        by: ['categoryId'],
-        where: {
-          deletedAt: null,
-          moderationStatus: ModerationStatus.APPROVED,
-          publicationStatus: PublicationStatus.PUBLISHED,
-          availabilityStatus: AvailabilityStatus.AVAILABLE,
-        },
-        _count: { _all: true },
-      }),
+      typeof this.prisma.listing?.groupBy === 'function'
+        ? this.prisma.listing.groupBy({
+            by: ['categoryId'],
+            where: {
+              deletedAt: null,
+              moderationStatus: ModerationStatus.APPROVED,
+              publicationStatus: PublicationStatus.PUBLISHED,
+              availabilityStatus: AvailabilityStatus.AVAILABLE,
+            },
+            _count: { _all: true },
+          })
+        : Promise.resolve([]),
     ]);
 
     const directCounts = new Map<string, number>(

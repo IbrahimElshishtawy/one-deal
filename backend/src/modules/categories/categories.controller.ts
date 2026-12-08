@@ -41,28 +41,31 @@ export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Get recursive category tree' })
+  @ApiOperation({ summary: 'Get category tree (Root & Subcategories)' })
   @ApiResponse({ status: 200, description: 'Categories taxonomy returned' })
   async getCategoryTree(
     @Query('countryCode') countryCode?: string,
     @Query('featured') featured?: string,
     @Query('showOnHome') showOnHome?: string,
   ) {
-    return this.categoriesService.getCategoryTree({
-      countryCode,
-      featuredOnly: featured === 'true',
-      showOnHome: showOnHome === 'true',
-    });
+    if (countryCode || featured === 'true' || showOnHome === 'true') {
+      return this.categoriesService.getRecursiveCategoryTree({
+        countryCode,
+        featuredOnly: featured === 'true',
+        showOnHome: showOnHome === 'true',
+      });
+    }
+    return this.categoriesService.getCategoryTree();
   }
 
   @Get('tree')
-  @ApiOperation({ summary: 'Get full recursive category tree' })
+  @ApiOperation({ summary: 'Get full recursive multi-level category tree' })
   async getFullTree(
     @Query('countryCode') countryCode?: string,
     @Query('featured') featured?: string,
     @Query('showOnHome') showOnHome?: string,
   ) {
-    return this.categoriesService.getCategoryTree({
+    return this.categoriesService.getRecursiveCategoryTree({
       countryCode,
       featuredOnly: featured === 'true',
       showOnHome: showOnHome === 'true',
