@@ -19,6 +19,7 @@ class AuthTextField extends StatefulWidget {
   final TextInputType keyboardType;
   final TextInputAction textInputAction;
   final TextDirection? textDirection;
+  final TextDirection? rowDirection;
   final TextAlign textAlign;
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
@@ -40,6 +41,7 @@ class AuthTextField extends StatefulWidget {
     this.keyboardType = TextInputType.text,
     this.textInputAction = TextInputAction.next,
     this.textDirection,
+    this.rowDirection,
     this.textAlign = TextAlign.start,
     this.inputFormatters,
     this.autofillHints,
@@ -141,62 +143,73 @@ class _AuthTextFieldState extends State<AuthTextField> {
           padding: const EdgeInsets.symmetric(
             horizontal: AuthDesignTokens.spaceBase - 2,
           ),
-          child: Row(
-            children: [
-              if (widget.leadingWidget != null) ...[
-                widget.leadingWidget!,
-                const SizedBox(width: AuthDesignTokens.spaceMd - 2),
-              ] else if (widget.leadingIcon != null) ...[
-                Icon(widget.leadingIcon, size: 20, color: iconColor),
-                const SizedBox(width: AuthDesignTokens.spaceMd - 2),
-              ],
-              if (widget.prefixBadge != null) ...[
-                widget.prefixBadge!,
-                const SizedBox(width: AuthDesignTokens.spaceSm),
-              ],
-              Expanded(
-                child: TextField(
-                  controller: widget.controller,
-                  focusNode: _effectiveFocusNode,
-                  enabled: widget.enabled,
-                  cursorColor: AuthDesignTokens.focusBorderOf(context),
-                  keyboardType: widget.keyboardType,
-                  textInputAction: widget.textInputAction,
-                  textDirection: widget.textDirection,
-                  textAlign: widget.textAlign,
-                  inputFormatters: widget.inputFormatters,
-                  autofillHints: widget.autofillHints,
-                  onChanged: widget.onChanged,
-                  onSubmitted: widget.onSubmitted,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: AuthDesignTokens.headingOf(context),
+          child: Directionality(
+            textDirection: widget.rowDirection ?? Directionality.of(context),
+            child: Row(
+              children: [
+                if (widget.leadingWidget != null) ...[
+                  widget.leadingWidget!,
+                  const SizedBox(width: AuthDesignTokens.spaceMd - 2),
+                ] else if (widget.leadingIcon != null) ...[
+                  Icon(widget.leadingIcon, size: 20, color: iconColor),
+                  const SizedBox(width: AuthDesignTokens.spaceMd - 2),
+                ],
+                if (widget.prefixBadge != null) ...[
+                  widget.prefixBadge!,
+                  Container(
+                    width: 1,
+                    height: 22,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AuthDesignTokens.spaceSm + 2,
+                    ),
+                    color: AuthDesignTokens.dividerOf(context),
                   ),
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    fillColor: Colors.transparent,
-                    filled: true,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                    hintText: widget.hintText,
-                    hintStyle: TextStyle(
-                      fontSize: 14,
-                      color: AuthDesignTokens.mutedOf(context)
-                          .withValues(alpha: 0.72),
+                ],
+                Expanded(
+                  child: TextField(
+                    controller: widget.controller,
+                    focusNode: _effectiveFocusNode,
+                    enabled: widget.enabled,
+                    cursorColor: AuthDesignTokens.focusBorderOf(context),
+                    keyboardType: widget.keyboardType,
+                    textInputAction: widget.textInputAction,
+                    textDirection: widget.textDirection,
+                    textAlign: widget.textAlign,
+                    inputFormatters: widget.inputFormatters,
+                    autofillHints: widget.autofillHints,
+                    onChanged: widget.onChanged,
+                    onSubmitted: widget.onSubmitted,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AuthDesignTokens.headingOf(context),
+                    ),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      fillColor: Colors.transparent,
+                      filled: true,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      hintText: widget.hintText,
+                      hintStyle: TextStyle(
+                        fontSize: 14,
+                        color: AuthDesignTokens.mutedOf(
+                          context,
+                        ).withValues(alpha: 0.72),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (widget.trailingWidget != null) ...[
-                const SizedBox(width: 8),
-                widget.trailingWidget!,
+                if (widget.trailingWidget != null) ...[
+                  const SizedBox(width: 8),
+                  widget.trailingWidget!,
+                ],
               ],
-            ],
+            ),
           ),
         ),
         if (hasError) ...[

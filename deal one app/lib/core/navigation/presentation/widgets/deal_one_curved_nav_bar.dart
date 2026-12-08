@@ -452,17 +452,14 @@ class _DealOneCurvedNavBarState extends State<DealOneCurvedNavBar>
       ),
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        barBody,
-        if (bottomInset > 0)
-          Container(
-            width: double.infinity,
-            height: bottomInset,
-            color: barBg,
-          ),
-      ],
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        isSmall ? 10 : 14,
+        0,
+        isSmall ? 10 : 14,
+        bottomInset + 10,
+      ),
+      child: barBody,
     );
   }
 }
@@ -787,14 +784,84 @@ class DealOneCurvedNavPainter extends CustomPainter {
     required this.hasCenterNotch,
   });
 
-  Path _buildTopContourPath(Size size) {
-    final path = Path()..moveTo(0, topOverhang);
+  Path _buildFloatingBarPath(Size size) {
+    const cornerRadius = 24.0;
+    final maxCorner = math.min(
+      cornerRadius,
+      math.min(size.width * 0.12, (size.height - topOverhang) * 0.48),
+    );
+    final path = Path()..moveTo(maxCorner, topOverhang);
 
-    if (!hasCenterNotch) {
-      path.lineTo(size.width, topOverhang);
-      return path;
+    if (!_hasValidNotch(size)) {
+      path.lineTo(size.width - maxCorner, topOverhang);
+    } else {
+      final cx = size.width / 2.0;
+      final cy = topOverhang - centerCircleVerticalOffset;
+      final rCradle = (centerCircleDiameter / 2.0) + cradleGap;
+      final rFillet = filletRadius;
+      final yFillet = topOverhang + rFillet;
+      final dy = yFillet - cy;
+      final sumR = rCradle + rFillet;
+      final dx = math.sqrt((sumR * sumR) - (dy * dy));
+      final theta = math.atan2(cy - yFillet, dx);
+
+      // 1. Flat left segment to tangent point of left fillet.
+      path.lineTo(cx - dx, topOverhang);
+
+      // 2. Left smooth fillet shoulder curving downward into the cradle.
+      path.arcTo(
+        Rect.fromCircle(center: Offset(cx - dx, yFillet), radius: rFillet),
+        -math.pi / 2.0,
+        theta + (math.pi / 2.0),
+        false,
+      );
+
+      // 3. Center circular cradle sweeping counter-clockwise under the circle.
+      path.arcTo(
+        Rect.fromCircle(center: Offset(cx, cy), radius: rCradle),
+        math.pi + theta,
+        -(math.pi + (2.0 * theta)),
+        false,
+      );
+
+      // 4. Right smooth fillet shoulder curving back up to the flat top line.
+      path.arcTo(
+        Rect.fromCircle(center: Offset(cx + dx, yFillet), radius: rFillet),
+        math.pi - theta,
+        (math.pi / 2.0) + theta,
+        false,
+      );
+
+      // 5. Flat right segment to the top-right corner start.
+      path.lineTo(size.width - maxCorner, topOverhang);
     }
 
+    // Rounded outer perimeter for floating pill appearance.
+    path.arcToPoint(
+      Offset(size.width, topOverhang + maxCorner),
+      radius: Radius.circular(maxCorner),
+    );
+    path.lineTo(size.width, size.height - maxCorner);
+    path.arcToPoint(
+      Offset(size.width - maxCorner, size.height),
+      radius: Radius.circular(maxCorner),
+    );
+    path.lineTo(maxCorner, size.height);
+    path.arcToPoint(
+      Offset(0, size.height - maxCorner),
+      radius: Radius.circular(maxCorner),
+    );
+    path.lineTo(0, topOverhang + maxCorner);
+    path.arcToPoint(
+      Offset(maxCorner, topOverhang),
+      radius: Radius.circular(maxCorner),
+    );
+    path.close();
+    return path;
+  }
+
+  bool _hasValidNotch(Size size) {
+    if (!hasCenterNotch) return false;
     final cx = size.width / 2.0;
     final cy = topOverhang - centerCircleVerticalOffset;
     final rCradle = (centerCircleDiameter / 2.0) + cradleGap;
@@ -802,61 +869,19 @@ class DealOneCurvedNavPainter extends CustomPainter {
     final yFillet = topOverhang + rFillet;
     final dy = yFillet - cy;
     final sumR = rCradle + rFillet;
-
-    if (dy >= sumR || cx <= sumR) {
-      path.lineTo(size.width, topOverhang);
-      return path;
-    }
-
-    final dx = math.sqrt((sumR * sumR) - (dy * dy));
-    final theta = math.atan2(cy - yFillet, dx);
-
-    // 1. Flat left segment to tangent point of left fillet.
-    path.lineTo(cx - dx, topOverhang);
-
-    // 2. Left smooth fillet shoulder curving downward into the cradle.
-    path.arcTo(
-      Rect.fromCircle(center: Offset(cx - dx, yFillet), radius: rFillet),
-      -math.pi / 2.0,
-      theta + (math.pi / 2.0),
-      false,
-    );
-
-    // 3. Center circular cradle sweeping counter-clockwise under the circle.
-    path.arcTo(
-      Rect.fromCircle(center: Offset(cx, cy), radius: rCradle),
-      math.pi + theta,
-      -(math.pi + (2.0 * theta)),
-      false,
-    );
-
-    // 4. Right smooth fillet shoulder curving back up to the flat top line.
-    path.arcTo(
-      Rect.fromCircle(center: Offset(cx + dx, yFillet), radius: rFillet),
-      math.pi - theta,
-      (math.pi / 2.0) + theta,
-      false,
-    );
-
-    // 5. Flat right segment to the edge.
-    path.lineTo(size.width, topOverhang);
-    return path;
+    return dy < sumR && cx > sumR;
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final topContour = _buildTopContourPath(size);
-    final fillPath = Path.from(topContour)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
+    final fillPath = _buildFloatingBarPath(size);
 
-    // Subtle upward shadow behind the contoured bar edge.
+    // Floating drop shadow behind the curved pill.
     final shadowPaint = Paint()
       ..color = shadowColor
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
     canvas.save();
-    canvas.translate(0, -2.0);
+    canvas.translate(0, 4.0);
     canvas.drawPath(fillPath, shadowPaint);
     canvas.restore();
 
@@ -866,12 +891,12 @@ class DealOneCurvedNavPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     canvas.drawPath(fillPath, fillPaint);
 
-    // Crisp 1px top border following the curved cradle contour.
+    // Crisp 1px border around the floating curved bar.
     final borderPaint = Paint()
       ..color = borderColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
-    canvas.drawPath(topContour, borderPaint);
+    canvas.drawPath(fillPath, borderPaint);
   }
 
   @override

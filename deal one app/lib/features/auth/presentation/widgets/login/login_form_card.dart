@@ -32,48 +32,60 @@ class LoginFormCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.authL10n;
-    final phoneAlign = context.isRtl ? TextAlign.right : TextAlign.left;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (submitError != null && submitError!.isNotEmpty) ...[
-          AuthErrorBanner(message: submitError!),
-          const SizedBox(height: AuthDesignTokens.spaceBase),
-        ],
-        AuthTextField(
-          key: const Key('login_phone_field'),
-          hintText: l10n.signUpPhoneHint,
-          controller: phoneController,
-          errorText: phoneError,
-          leadingWidget: WhatsAppGlyphIcon(
-            size: 20,
-            color: phoneError != null
-                ? AuthDesignTokens.errorRed
-                : AuthDesignTokens.mutedOf(context),
-          ),
-          trailingWidget: const AuthCountryPrefixBadge(compact: true),
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.done,
-          textDirection: TextDirection.ltr,
-          textAlign: phoneAlign,
-          autofillHints: const [AutofillHints.telephoneNumber],
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩+\s\-]')),
-            LengthLimitingTextInputFormatter(16),
+    return Container(
+      padding: const EdgeInsets.all(AuthDesignTokens.spaceLg),
+      decoration: BoxDecoration(
+        color: AuthDesignTokens.surfaceOf(context).withValues(
+          alpha: AuthDesignTokens.isDark(context) ? 0.55 : 1.0,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AuthDesignTokens.borderOf(context)),
+        boxShadow: AuthDesignTokens.cardShadowOf(context),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (submitError != null && submitError!.isNotEmpty) ...[
+            AuthErrorBanner(message: submitError!),
+            const SizedBox(height: AuthDesignTokens.spaceBase),
           ],
-          enabled: !isSubmitting,
-          onChanged: onPhoneChanged,
-          onSubmitted: (_) => onSubmit(),
-        ),
-        const SizedBox(height: AuthDesignTokens.spaceLg),
-        AuthPrimaryButton(
-          key: const Key('login_submit_button'),
-          label: l10n.loginSubmitButton,
-          isLoading: isSubmitting,
-          onPressed: onSubmit,
-        ),
-      ],
+          AuthTextField(
+            key: const Key('login_phone_field'),
+            label: context.isRtl ? 'رقم الواتساب' : 'WhatsApp number',
+            hintText: l10n.signUpPhoneHint,
+            controller: phoneController,
+            errorText: phoneError,
+            rowDirection: TextDirection.ltr,
+            prefixBadge: const AuthCountryPrefixBadge(compact: true),
+            trailingWidget: WhatsAppGlyphIcon(
+              size: 20,
+              color: phoneError != null
+                  ? AuthDesignTokens.errorRed
+                  : AuthDesignTokens.mutedOf(context),
+            ),
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.left,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩+\s\-]')),
+              LengthLimitingTextInputFormatter(16),
+            ],
+            enabled: !isSubmitting,
+            onChanged: onPhoneChanged,
+            onSubmitted: (_) => onSubmit(),
+          ),
+          const SizedBox(height: AuthDesignTokens.spaceBase),
+          AuthPrimaryButton(
+            key: const Key('login_submit_button'),
+            label: l10n.loginSubmitButton,
+            isLoading: isSubmitting,
+            onPressed: onSubmit,
+          ),
+        ],
+      ),
     );
   }
 }

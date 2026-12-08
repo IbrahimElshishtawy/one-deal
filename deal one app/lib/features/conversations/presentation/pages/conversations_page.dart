@@ -22,7 +22,6 @@ import 'package:market_space/features/conversations/presentation/widgets/inbox/i
 import 'package:market_space/features/conversations/presentation/widgets/inbox/inbox_conversation_tile.dart';
 import 'package:market_space/features/conversations/presentation/widgets/inbox/inbox_folder_tabs.dart';
 import 'package:market_space/features/conversations/presentation/widgets/inbox/inbox_guest_gate.dart';
-import 'package:market_space/features/conversations/presentation/widgets/inbox/inbox_new_chat_fab.dart';
 import 'package:market_space/features/conversations/presentation/widgets/inbox/inbox_privacy_footer.dart';
 import 'package:market_space/features/conversations/presentation/widgets/inbox/inbox_search_bar.dart';
 import 'package:market_space/features/conversations/presentation/widgets/inbox/inbox_status_banner.dart';
@@ -176,18 +175,6 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               activeTabId: SectionNavigationRegistry.chatTabId,
             )
           : const DealOneSellerTabBottomBar(activeIndex: 3),
-      floatingActionButton: _viewingArchived
-          ? null
-          : InboxNewChatFab(
-              colorTheme: settings.colorTheme,
-              onPressed: () {
-                if (RouteNames.isShellBranchLocation(browseTarget)) {
-                  context.go(browseTarget);
-                } else {
-                  context.push(browseTarget);
-                }
-              },
-            ),
       body: SafeArea(
         bottom: !hasSectionContext,
         child: Column(
@@ -196,7 +183,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               unreadCount: totalUnreadCount,
               pinnedCount: totalPinnedCount,
               viewingArchived: _viewingArchived,
-              showBackButton: canPopRoute || !hasSectionContext,
+              showBackButton: _viewingArchived,
               colorTheme: settings.colorTheme,
               onBack: () {
                 if (_viewingArchived) {

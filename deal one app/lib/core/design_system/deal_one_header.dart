@@ -6,7 +6,6 @@ import 'package:market_space/core/design_system/deal_one_logo.dart';
 import 'package:market_space/features/accounts/presentation/providers/user_profile_providers.dart';
 import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
-import 'package:market_space/core/providers/app_settings_providers.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -64,12 +63,28 @@ class DealOneHomeHeader extends ConsumerWidget {
     final avatarUrl = profile?.avatarUrl;
     final selectedGov = ref.watch(selectedGovernorateProvider);
     final selectedCity = ref.watch(selectedCityProvider);
+    final locationDetection = ref.watch(deviceLocationDetectionProvider);
 
-    final locationDisplay = selectedCity != null
+    if (!locationDetection.hasAttempted &&
+        !locationDetection.isDetecting &&
+        selectedGov == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref
+            .read(deviceLocationDetectionProvider.notifier)
+            .detectIfNeeded(languageCode: isArabic ? 'ar' : 'en');
+      });
+    }
+
+    final locationDisplay = locationDetection.isDetecting
+        ? (isArabic ? 'جاري تحديد الموقع...' : 'Detecting location...')
+        : selectedCity != null
         ? '${isArabic ? selectedGov?.nameAr ?? '' : selectedGov?.nameEn ?? ''} - ${isArabic ? selectedCity.nameAr : selectedCity.nameEn}'
         : selectedGov != null
         ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
-        : (isArabic ? 'الغربية - طنطا' : 'Gharbia - Tanta');
+        : (locationDetection.detectedLabel != null &&
+              locationDetection.detectedLabel!.isNotEmpty)
+        ? locationDetection.detectedLabel!
+        : (isArabic ? 'تحديد الموقع' : 'Select location');
 
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(hPad, 12, hPad, 6),
@@ -265,14 +280,28 @@ class DealOneHomeHeader extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.pin_drop_rounded,
-                        size: 15,
-                        color: isDark
-                            ? Colors.white70
-                            : DealOneDesignColors.navy,
-                      ),
-                      const SizedBox(width: 4),
+                      if (locationDetection.isDetecting)
+                        SizedBox(
+                          width: 13,
+                          height: 13,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              isDark
+                                  ? Colors.white70
+                                  : DealOneDesignColors.navy,
+                            ),
+                          ),
+                        )
+                      else
+                        Icon(
+                          Icons.pin_drop_rounded,
+                          size: 15,
+                          color: isDark
+                              ? Colors.white70
+                              : DealOneDesignColors.navy,
+                        ),
+                      const SizedBox(width: 5),
                       Flexible(
                         child: Text(
                           locationDisplay,
@@ -280,7 +309,11 @@ class DealOneHomeHeader extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: AppColors.textMutedOf(context),
+                            color: locationDetection.isDetecting
+                                ? (isDark
+                                      ? Colors.white70
+                                      : DealOneDesignColors.navy)
+                                : AppColors.textMutedOf(context),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -291,59 +324,28 @@ class DealOneHomeHeader extends ConsumerWidget {
               ],
             ),
           ),
-
-          SizedBox(width: isSmall ? 6 : 8),
-
-          // Left button 1: Shopping Basket -> Activity & Commerce Hub
-          _DealOneSquareIconButton(
-            icon: Icons.shopping_basket_rounded,
-            tooltip: isArabic
-                ? 'مركز النشاط والتجارة'
-                : 'Activity & Commerce Hub',
-            size: isSmall ? 38 : 42,
-            onTap: () => context.go(RouteNames.activityHub),
-          ),
-          SizedBox(width: isSmall ? 6 : 8),
-
-          // Left button 2: Dynamic Navigation Drawer (when Scaffold has a drawer) or Back/Language fallback
-          if (Scaffold.maybeOf(context)?.hasDrawer == true)
+          if (Scaffold.maybeOf(context)?.hasDrawer == true ||
+              showBackToHub ||
+              sectionBadge != null) ...[
+            SizedBox(width: isSmall ? 6 : 8),
             _DealOneSquareIconButton(
               icon: Icons.menu_rounded,
               tooltip: isArabic ? 'القائمة' : 'Menu',
               size: isSmall ? 38 : 42,
-              onTap: () => Scaffold.of(context).openDrawer(),
-            )
-          else if (showBackToHub)
-            _DealOneSquareIconButton(
-              icon: Icons.menu_rounded,
-              tooltip: isArabic ? 'العودة للرئيسية' : 'Back to Main Hub',
-              size: isSmall ? 38 : 42,
-              onTap:
-                  onBackPressed ??
-                  () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go(RouteNames.root);
-                    }
-                  },
-            )
-          else
-            _DealOneSquareIconButton(
-              icon: Icons.menu_rounded,
-              tooltip: isArabic ? 'تغيير اللغة' : 'Switch Language',
-              size: isSmall ? 38 : 42,
               onTap: () {
-                final current = ref.read(appLocaleProvider);
-                ref
-                    .read(appLocaleProvider.notifier)
-                    .setLocale(
-                      current.languageCode == 'ar'
-                          ? const Locale('en')
-                          : const Locale('ar'),
-                    );
+                final scaffoldState = Scaffold.maybeOf(context);
+                if (scaffoldState?.hasDrawer == true) {
+                  scaffoldState!.openDrawer();
+                } else if (onBackPressed != null) {
+                  onBackPressed!();
+                } else if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(RouteNames.root);
+                }
               },
             ),
+          ],
         ],
       ),
     );

@@ -118,6 +118,33 @@ class AppRouter {
           : (context, state) =>
                 routeGuard.evaluateRedirect(context, state.uri.toString()),
       routes: [
+        // Static route MUST precede StatefulShellRoute (whose Branch 0 has
+        // `listings/:id`) so `/listings/create` is never captured as `id = "create"`.
+        GoRoute(
+          path: RouteNames.createListing,
+          name: RouteNames.createListingName,
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (context, state) {
+            final slug = state.uri.queryParameters['category'] ?? 'real-estate';
+            final kind = state.uri.queryParameters['kind'] ?? 'sale';
+            final extraMap = state.extra is Map
+                ? Map<String, dynamic>.from(state.extra as Map)
+                : null;
+            final copyDraft = extraMap?['copyDraft'] is Map
+                ? Map<String, dynamic>.from(extraMap!['copyDraft'] as Map)
+                : null;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.verticalLift,
+              child: CreateListingPage(
+                categorySlug: slug,
+                listingKind: kind,
+                initialCopyDraft: copyDraft,
+              ),
+            );
+          },
+        ),
         StatefulShellRoute(
           navigatorContainerBuilder: (context, navigationShell, children) =>
               DealOneAnimatedBranchContainer(
@@ -372,32 +399,6 @@ class AppRouter {
                       state.uri.queryParameters['filters'] == '1',
                 ),
               ),
-        ),
-        // Static route MUST precede parameterized `/listings/:id` so
-        // `/listings/create` is never captured as `id = "create"`.
-        GoRoute(
-          path: RouteNames.createListing,
-          name: RouteNames.createListingName,
-          pageBuilder: (context, state) {
-            final slug = state.uri.queryParameters['category'] ?? 'real-estate';
-            final kind = state.uri.queryParameters['kind'] ?? 'sale';
-            final extraMap = state.extra is Map
-                ? Map<String, dynamic>.from(state.extra as Map)
-                : null;
-            final copyDraft = extraMap?['copyDraft'] is Map
-                ? Map<String, dynamic>.from(extraMap!['copyDraft'] as Map)
-                : null;
-            return AppPageTransitions.buildCinematicPage(
-              context: context,
-              state: state,
-              style: CinematicTransitionStyle.verticalLift,
-              child: CreateListingPage(
-                categorySlug: slug,
-                listingKind: kind,
-                initialCopyDraft: copyDraft,
-              ),
-            );
-          },
         ),
         GoRoute(
           path: RouteNames.editAccount,

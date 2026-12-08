@@ -10,26 +10,36 @@ class SuccessBadgeWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AuthDesignTokens.isDark(context);
+
     return Center(
       child: SizedBox(
-        width: 224,
-        height: 224,
+        width: 184,
+        height: 184,
         child: CustomPaint(
           painter: _ConcentricDashedRingsPainter(
-            ringColor: AuthDesignTokens.borderOf(context),
+            ringColor: AuthDesignTokens.successGreen.withValues(
+              alpha: isDark ? 0.35 : 0.25,
+            ),
           ),
           child: Center(
             child: Container(
-              width: 144,
-              height: 144,
+              width: 122,
+              height: 122,
               decoration: BoxDecoration(
                 color: AuthDesignTokens.surfaceOf(context),
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: AuthDesignTokens.successGreen.withValues(alpha: 0.25),
+                  width: 1.5,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: AuthDesignTokens.navyPrimary.withValues(alpha: 0.08),
+                    color: AuthDesignTokens.successGreen.withValues(
+                      alpha: isDark ? 0.22 : 0.14,
+                    ),
                     blurRadius: 28,
-                    offset: const Offset(0, 8),
+                    spreadRadius: 2,
                   ),
                 ],
               ),
@@ -37,7 +47,7 @@ class SuccessBadgeWidget extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Positioned(
-                    top: 12,
+                    top: 10,
                     child: Container(
                       width: 7,
                       height: 7,
@@ -48,26 +58,33 @@ class SuccessBadgeWidget extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    bottom: 12,
+                    bottom: 10,
                     child: Container(
                       width: 7,
                       height: 7,
                       decoration: const BoxDecoration(
-                        color: AuthDesignTokens.successTealDot,
+                        color: AuthDesignTokens.successGreen,
                         shape: BoxShape.circle,
                       ),
                     ),
                   ),
                   Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: AuthDesignTokens.primaryActionOf(context),
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AuthDesignTokens.successGreen,
+                          AuthDesignTokens.successTealDot,
+                        ],
+                      ),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.check_rounded,
-                      size: 40,
+                      size: 38,
                       color: Colors.white,
                     ),
                   ),

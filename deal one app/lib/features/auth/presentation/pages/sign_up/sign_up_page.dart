@@ -108,12 +108,15 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         : state.submitError;
 
     return AuthScaffoldShell(
+      centerVertically: true,
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
             children: [
               Text(
                 l10n.signUpAlreadyHaveAccount,
@@ -134,8 +137,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: AuthDesignTokens.headingOf(context),
+                    color: AuthDesignTokens.linkOf(context),
                     decoration: TextDecoration.underline,
+                    decorationColor: AuthDesignTokens.linkOf(context),
                   ),
                 ),
               ),
@@ -154,21 +158,34 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         children: [
           AuthTopBar(
             onBack: context.canPop() ? () => context.pop() : null,
-            trailing: TextButton(
-              style: TextButton.styleFrom(
+            trailing: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AuthDesignTokens.spaceSm,
+                  horizontal: AuthDesignTokens.spaceMd,
+                  vertical: 6,
                 ),
-                minimumSize: const Size(0, 36),
+                minimumSize: const Size(0, 34),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                side: BorderSide(color: AuthDesignTokens.borderOf(context)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                backgroundColor: AuthDesignTokens.surfaceOf(context).withValues(
+                  alpha: AuthDesignTokens.isDark(context) ? 0.5 : 0.9,
+                ),
               ),
               onPressed: () => context.go(RouteNames.root),
-              child: Text(
+              icon: Icon(
+                Icons.explore_outlined,
+                size: 15,
+                color: AuthDesignTokens.mutedOf(context),
+              ),
+              label: Text(
                 l10n.authBrowseAsGuest,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: AuthDesignTokens.mutedOf(context),
+                  color: AuthDesignTokens.bodyOf(context),
                 ),
               ),
             ),
@@ -177,8 +194,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           AuthLogoHeader(
             title: l10n.signUpTitle,
             subtitle: l10n.signUpSubtitle,
+            logoSize: 78,
           ),
-          const SizedBox(height: AuthDesignTokens.headerToFormGap),
+          const SizedBox(height: AuthDesignTokens.spaceBase),
           SignUpFormCard(
             fullNameController: _fullNameController,
             phoneController: _phoneController,
@@ -193,7 +211,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             onEmailChanged: controller.updateEmail,
             onSubmit: _handleSubmit,
           ),
-          const SizedBox(height: AuthDesignTokens.sectionGap),
+          const SizedBox(height: AuthDesignTokens.spaceBase),
           AuthSocialSection(
             onProviderSelected: (provider) {
               UnavailableProviderDialog.show(context, provider: provider);

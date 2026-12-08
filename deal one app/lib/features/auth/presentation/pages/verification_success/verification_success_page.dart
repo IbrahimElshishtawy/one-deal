@@ -58,44 +58,58 @@ class _VerificationSuccessPageState
         ? widget.redirectTo!.trim()
         : RouteNames.root;
 
+    final isRtl = context.isRtl;
+
     return AuthScaffoldShell(
       centerVertically: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            children: [
-              const DealOneLogo(height: 68, showDarkModeGlow: true),
-              const SizedBox(height: AuthDesignTokens.spaceXs),
-              Text(
-                l10n.brandNameAr,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: AuthDesignTokens.headingOf(context),
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l10n.brandNameEn,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                  color: AuthDesignTokens.headingOf(context),
-                ),
-              ),
-            ],
+          Center(
+            child: const DealOneLogo(height: 60, showDarkModeGlow: true),
           ),
-          const SizedBox(height: AuthDesignTokens.spaceLg),
+          const SizedBox(height: AuthDesignTokens.spaceBase),
           const SuccessBadgeWidget(),
           const SizedBox(height: AuthDesignTokens.spaceBase),
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: AuthDesignTokens.successTintOf(context),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: AuthDesignTokens.successGreen.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.verified_rounded,
+                    size: 16,
+                    color: AuthDesignTokens.successTextOf(context),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isRtl
+                        ? 'حساب موثّق • جاهز للاستخدام'
+                        : 'Verified account • Ready to use',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AuthDesignTokens.successTextOf(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AuthDesignTokens.spaceMd),
           Text(
             l10n.successTitle,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 25,
+              fontSize: 24,
               fontWeight: FontWeight.w800,
               color: AuthDesignTokens.headingOf(context),
             ),
@@ -109,15 +123,141 @@ class _VerificationSuccessPageState
             style: TextStyle(
               fontSize: 13.5,
               color: AuthDesignTokens.mutedOf(context),
-              height: 1.65,
+              height: 1.6,
             ),
+          ),
+          const SizedBox(height: AuthDesignTokens.spaceLg),
+          _AccountReadinessCard(
+            isRtl: isRtl,
+            userPhone: activeUser?.phone,
           ),
           const SizedBox(height: AuthDesignTokens.spaceLg),
           AuthPrimaryButton(
             key: const Key('verification_success_continue_button'),
             label: l10n.successContinueButton,
+            leadingIcon: Icons.arrow_forward_rounded,
             onPressed: () => _handleContinue(targetRoute),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountReadinessCard extends StatelessWidget {
+  final bool isRtl;
+  final String? userPhone;
+
+  const _AccountReadinessCard({
+    required this.isRtl,
+    this.userPhone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      (
+        icon: Icons.home_work_outlined,
+        text: isRtl
+            ? 'استكشف العقارات والسيارات وأحدث الصفقات'
+            : 'Explore properties, cars, and top deals',
+      ),
+      (
+        icon: Icons.chat_bubble_outline_rounded,
+        text: isRtl
+            ? 'تواصل مباشر وسريع مع البائعين الموثوقين'
+            : 'Direct, fast chat with verified sellers',
+      ),
+      (
+        icon: Icons.add_business_outlined,
+        text: isRtl
+            ? 'انشر إعلاناتك وتابع طلبات الشراء بسهولة'
+            : 'Publish listings and manage requests easily',
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(AuthDesignTokens.spaceBase),
+      decoration: BoxDecoration(
+        color: AuthDesignTokens.surfaceOf(context).withValues(
+          alpha: AuthDesignTokens.isDark(context) ? 0.6 : 1.0,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AuthDesignTokens.borderOf(context)),
+        boxShadow: AuthDesignTokens.cardShadowOf(context),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (userPhone != null && userPhone!.trim().isNotEmpty) ...[
+            Row(
+              children: [
+                Icon(
+                  Icons.phone_android_rounded,
+                  size: 16,
+                  color: AuthDesignTokens.linkOf(context),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  isRtl ? 'الرقم المفعّل:' : 'Verified number:',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AuthDesignTokens.mutedOf(context),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    userPhone!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AuthDesignTokens.headingOf(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Divider(
+              height: AuthDesignTokens.spaceLg,
+              color: AuthDesignTokens.dividerOf(context),
+            ),
+          ],
+          for (var i = 0; i < items.length; i++) ...[
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: AuthDesignTokens.infoTintOf(context),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    items[i].icon,
+                    size: 17,
+                    color: AuthDesignTokens.linkOf(context),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    items[i].text,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AuthDesignTokens.bodyOf(context),
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (i < items.length - 1)
+              const SizedBox(height: AuthDesignTokens.spaceMd),
+          ],
         ],
       ),
     );

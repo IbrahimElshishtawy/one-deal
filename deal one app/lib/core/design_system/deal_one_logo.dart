@@ -74,14 +74,16 @@ class DealOneLogo extends StatelessWidget {
       return image;
     }
 
-    return DecoratedBox(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(24),
         gradient: RadialGradient(
+          radius: 0.95,
           colors: [
-            Colors.white.withValues(alpha: 0.22),
-            Colors.white.withValues(alpha: 0.06),
-            Colors.transparent,
+            Colors.white.withValues(alpha: 0.92),
+            Colors.white.withValues(alpha: 0.72),
+            Colors.white.withValues(alpha: 0.0),
           ],
           stops: const [0.0, 0.58, 1.0],
         ),

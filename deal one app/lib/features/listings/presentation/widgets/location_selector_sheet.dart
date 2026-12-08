@@ -70,6 +70,47 @@ class _LocationSelectorSheet extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
+              Builder(
+                builder: (context) {
+                  final detection = ref.watch(deviceLocationDetectionProvider);
+                  return SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: detection.isDetecting
+                          ? null
+                          : () async {
+                              final ok = await ref
+                                  .read(
+                                    deviceLocationDetectionProvider.notifier,
+                                  )
+                                  .detectNow(
+                                    languageCode: isArabic ? 'ar' : 'en',
+                                  );
+                              if (ok && context.mounted) {
+                                Navigator.of(context).pop();
+                              }
+                            },
+                      icon: detection.isDetecting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.my_location_rounded, size: 18),
+                      label: Text(
+                        detection.isDetecting
+                            ? (isArabic
+                                  ? 'جاري فحص موقع الهاتف...'
+                                  : 'Checking phone location...')
+                            : (isArabic
+                                  ? 'تحديد موقعي الحالي من الهاتف'
+                                  : 'Use my current phone location'),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
               Expanded(
                 child: govsAsync.when(
                   data: (governorates) {

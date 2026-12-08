@@ -425,6 +425,7 @@ class _DealOneNavigationShellState
         child: Scaffold(
           key: _scaffoldKey,
           backgroundColor: DealOneTokens.pageBgOf(context),
+          extendBody: true,
           drawer: const DealOneNavigationDrawer(activeCategorySlug: 'deal_one'),
           body: widget.navigationShell,
           bottomNavigationBar: isKeyboardOpen

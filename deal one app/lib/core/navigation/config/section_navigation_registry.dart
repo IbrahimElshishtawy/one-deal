@@ -129,15 +129,6 @@ class SectionNavigationRegistry {
       sectionName: 'العقارات والأراضي',
       items: [
         const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.realEstate,
-          categoryContext: slug,
-        ),
-        const NavigationItemConfig(
           id: exploreTabId,
           label: 'استكشف',
           labelEn: 'Explore',
@@ -153,6 +144,15 @@ class SectionNavigationRegistry {
           activeIcon: Icons.map_rounded,
           inactiveIcon: Icons.map_outlined,
           destination: RouteNames.categoryMapFor(slug),
+          categoryContext: slug,
+        ),
+        const NavigationItemConfig(
+          id: homeTabId,
+          label: 'الرئيسية',
+          labelEn: 'Home',
+          activeIcon: Icons.home_rounded,
+          inactiveIcon: Icons.home_outlined,
+          destination: RouteNames.realEstate,
           categoryContext: slug,
         ),
         const NavigationItemConfig(
