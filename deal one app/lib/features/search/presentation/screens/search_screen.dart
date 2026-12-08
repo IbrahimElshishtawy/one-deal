@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
-import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
-import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/categories/domain/entities/category_entity.dart';
@@ -482,38 +480,66 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
     });
 
-    final activeSectionId =
-        activeRootCategory?.slug ?? activeDto.categorySlug ?? 'deal_one';
+    final isDark = AppColors.isDark(context);
+    final bgColor = isDark ? const Color(0xFF0E141F) : const Color(0xFFF5F7FB);
+    final surfaceColor = isDark ? const Color(0xFF172030) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF2B3952) : const Color(0xFFD6DFEC);
+    final primaryText = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
+    final mutedText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569);
+    final selectedBg = isDark ? const Color(0xFFF59E0B) : DealOneDesignColors.navy;
+    final selectedFg = isDark ? const Color(0xFF0F172A) : Colors.white;
 
     return Scaffold(
-      bottomNavigationBar: DealOneSectionBottomNav(
-        sectionId: activeSectionId,
-        activeTabId: SectionNavigationRegistry.exploreTabId,
-      ),
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: TextField(
-          controller: _controller,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: isArabic
-                ? 'ابحث عن عقار، سيارة، جهاز، أو خدمة...'
-                : 'Search properties, cars, appliances...',
-            border: InputBorder.none,
-            suffixIcon: _controller.text.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(Icons.clear),
-                    onPressed: () {
-                      _controller.clear();
-                      _onQueryChanged('');
-                    },
-                  )
-                : null,
+        backgroundColor: surfaceColor,
+        foregroundColor: primaryText,
+        elevation: 0,
+        toolbarHeight: 52,
+        titleSpacing: 0,
+        title: Container(
+          height: 38,
+          margin: const EdgeInsetsDirectional.only(end: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: borderColor),
           ),
-          onChanged: _onQueryChanged,
+          child: TextField(
+            controller: _controller,
+            textInputAction: TextInputAction.search,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: primaryText,
+            ),
+            decoration: InputDecoration(
+              hintText: isArabic
+                  ? 'ابحث عن عقار، سيارة، جهاز، أو خدمة...'
+                  : 'Search properties, cars, appliances...',
+              hintStyle: TextStyle(fontSize: 12.5, color: mutedText),
+              border: InputBorder.none,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 9),
+              suffixIcon: _controller.text.isNotEmpty
+                  ? IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      icon: Icon(Icons.clear, size: 17, color: mutedText),
+                      onPressed: () {
+                        _controller.clear();
+                        _onQueryChanged('');
+                      },
+                    )
+                  : null,
+            ),
+            onChanged: _onQueryChanged,
+          ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.tune_rounded),
+            icon: Icon(Icons.tune_rounded, size: 20, color: primaryText),
             tooltip: isArabic ? 'فلاتر' : 'Filters',
             onPressed: () =>
                 _openDynamicFilterSheet(context, activeRootCategory),
@@ -522,87 +548,165 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ),
       body: Column(
         children: [
-          // Root Categories bar
+          // Root Categories bar (compact & high-contrast)
           categoriesAsync.when(
             data: (categories) {
               final barH =
-                  46.0 +
-                  ((context.effectiveTextScale - 1.0).clamp(0.0, 1.2) * 24.0);
-              return SizedBox(
-                height: barH,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: categories.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
+                  38.0 +
+                  ((context.effectiveTextScale - 1.0).clamp(0.0, 1.2) * 16.0);
+              return Container(
+                color: surfaceColor,
+                padding: const EdgeInsets.only(top: 4, bottom: 4),
+                child: SizedBox(
+                  height: barH,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: categories.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        final isAll = activeDto.categorySlug == null;
+                        return ChoiceChip(
+                          label: Text(isArabic ? 'الكل' : 'All'),
+                          selected: isAll,
+                          showCheckmark: false,
+                          visualDensity: VisualDensity.compact,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 0,
+                          ),
+                          backgroundColor: bgColor,
+                          selectedColor: selectedBg,
+                          side: BorderSide(
+                            color: isAll ? selectedBg : borderColor,
+                          ),
+                          labelStyle: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: isAll ? selectedFg : primaryText,
+                          ),
+                          onSelected: (_) => _selectCategory(null),
+                        );
+                      }
+                      final cat = categories[index - 1];
+                      final selected = activeRootCategory?.slug == cat.slug;
                       return ChoiceChip(
-                        label: Text(isArabic ? 'الكل' : 'All'),
-                        selected: activeDto.categorySlug == null,
-                        onSelected: (_) => _selectCategory(null),
+                        label: Text(isArabic ? cat.nameAr : cat.nameEn),
+                        selected: selected,
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize:
+                            MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 0,
+                        ),
+                        backgroundColor: bgColor,
+                        selectedColor: selectedBg,
+                        side: BorderSide(
+                          color: selected ? selectedBg : borderColor,
+                        ),
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? selectedFg : primaryText,
+                        ),
+                        onSelected: (_) => _selectCategory(cat.slug),
                       );
-                    }
-                    final cat = categories[index - 1];
-                    final selected = activeRootCategory?.slug == cat.slug;
-                    return ChoiceChip(
-                      label: Text(isArabic ? cat.nameAr : cat.nameEn),
-                      selected: selected,
-                      onSelected: (_) => _selectCategory(cat.slug),
-                    );
-                  },
+                    },
+                  ),
                 ),
               );
             },
-            loading: () => const SizedBox(height: 46),
+            loading: () => const SizedBox(height: 38),
             error: (_, _) => const SizedBox.shrink(),
           ),
 
           // Subcategories bar (when a root category is selected)
           if (activeRootCategory != null &&
               activeRootCategory!.subcategories.isNotEmpty)
-            SizedBox(
-              height:
-                  42.0 +
-                  ((context.effectiveTextScale - 1.0).clamp(0.0, 1.2) * 22.0),
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                scrollDirection: Axis.horizontal,
-                itemCount: activeRootCategory!.subcategories.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    final allRootSelected =
-                        activeDto.categorySlug == activeRootCategory!.slug;
+            Container(
+              color: surfaceColor,
+              padding: const EdgeInsets.only(bottom: 6),
+              child: SizedBox(
+                height:
+                    34.0 +
+                    ((context.effectiveTextScale - 1.0).clamp(0.0, 1.2) * 14.0),
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: activeRootCategory!.subcategories.length + 1,
+                  separatorBuilder: (_, _) => const SizedBox(width: 6),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      final allRootSelected =
+                          activeDto.categorySlug == activeRootCategory!.slug;
+                      return FilterChip(
+                        label: Text(
+                          isArabic
+                              ? 'كل ${activeRootCategory!.nameAr}'
+                              : 'All ${activeRootCategory!.nameEn}',
+                        ),
+                        selected: allRootSelected,
+                        checkmarkColor: selectedFg,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 0,
+                        ),
+                        backgroundColor: bgColor,
+                        selectedColor: selectedBg,
+                        side: BorderSide(
+                          color: allRootSelected ? selectedBg : borderColor,
+                        ),
+                        labelStyle: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: allRootSelected ? selectedFg : primaryText,
+                        ),
+                        onSelected: (_) =>
+                            _selectCategory(activeRootCategory!.slug),
+                      );
+                    }
+                    final sub = activeRootCategory!.subcategories[index - 1];
+                    final isSelected = activeDto.categorySlug == sub.slug;
                     return FilterChip(
-                      label: Text(
-                        isArabic
-                            ? 'كل ${activeRootCategory!.nameAr}'
-                            : 'All ${activeRootCategory!.nameEn}',
-                        style: const TextStyle(fontSize: 12),
+                      label: Text(isArabic ? sub.nameAr : sub.nameEn),
+                      selected: isSelected,
+                      checkmarkColor: selectedFg,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 0,
                       ),
-                      selected: allRootSelected,
-                      onSelected: (_) =>
-                          _selectCategory(activeRootCategory!.slug),
+                      backgroundColor: bgColor,
+                      selectedColor: selectedBg,
+                      side: BorderSide(
+                        color: isSelected ? selectedBg : borderColor,
+                      ),
+                      labelStyle: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected ? selectedFg : primaryText,
+                      ),
+                      onSelected: (_) => _selectCategory(sub.slug),
                     );
-                  }
-                  final sub = activeRootCategory!.subcategories[index - 1];
-                  final isSelected = activeDto.categorySlug == sub.slug;
-                  return FilterChip(
-                    label: Text(
-                      isArabic ? sub.nameAr : sub.nameEn,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    selected: isSelected,
-                    onSelected: (_) => _selectCategory(sub.slug),
-                  );
-                },
+                  },
+                ),
               ),
             ),
 
           // Sort & Results count bar
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: borderColor, width: 0.6)),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -615,51 +719,47 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textMutedOf(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: mutedText,
                       ),
                     ),
                     orElse: () => const SizedBox.shrink(),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(
-                  child: DropdownButton<String>(
-                    value: activeDto.sort,
-                    underline: const SizedBox.shrink(),
-                    isDense: true,
-                    isExpanded: true,
-                    items: [
-                      DropdownMenuItem(
-                        value: 'newest',
-                        child: Text(
-                          isArabic ? 'الأحدث' : 'Newest',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: 'price_asc',
-                        child: Text(
-                          isArabic ? 'السعر: من الأقل' : 'Price: Low to High',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: 'price_desc',
-                        child: Text(
-                          isArabic ? 'السعر: من الأعلى' : 'Price: High to Low',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) _changeSort(val);
-                    },
+                DropdownButton<String>(
+                  value: activeDto.sort,
+                  dropdownColor: surfaceColor,
+                  underline: const SizedBox.shrink(),
+                  isDense: true,
+                  iconEnabledColor: primaryText,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: primaryText,
                   ),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'newest',
+                      child: Text(isArabic ? 'الأحدث' : 'Newest'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'price_asc',
+                      child: Text(
+                        isArabic ? 'السعر: من الأقل' : 'Price: Low to High',
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'price_desc',
+                      child: Text(
+                        isArabic ? 'السعر: من الأعلى' : 'Price: High to Low',
+                      ),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) _changeSort(val);
+                  },
                 ),
               ],
             ),
@@ -695,11 +795,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   children: [
                     Expanded(
                       child: GridView.builder(
-                        padding: EdgeInsets.all(
-                          context.horizontalScreenPadding,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
                         ),
                         gridDelegate: context.responsiveProductGridDelegate(
-                          baseMainAxisExtent: 256,
+                          baseMainAxisExtent: 238,
                         ),
                         itemCount: result.items.length,
                         itemBuilder: (context, index) =>
@@ -709,50 +810,66 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     if (result.totalPages > 1)
                       SafeArea(
                         top: false,
-                        child: Padding(
+                        child: Container(
+                          color: surfaceColor,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
+                            horizontal: 12,
+                            vertical: 6,
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Flexible(
-                                child: OutlinedButton(
-                                  onPressed: result.currentPage > 1
-                                      ? () =>
-                                            _changePage(result.currentPage - 1)
-                                      : null,
-                                  child: Text(
-                                    isArabic ? 'السابق' : 'Previous',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: primaryText,
+                                  side: BorderSide(color: borderColor),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
+                                onPressed: result.currentPage > 1
+                                    ? () =>
+                                          _changePage(result.currentPage - 1)
+                                    : null,
                                 child: Text(
-                                  '${result.currentPage} / ${result.totalPages}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  isArabic ? 'السابق' : 'Previous',
                                 ),
                               ),
-                              Flexible(
-                                child: OutlinedButton(
-                                  onPressed:
-                                      result.currentPage < result.totalPages
-                                      ? () =>
-                                            _changePage(result.currentPage + 1)
-                                      : null,
-                                  child: Text(
-                                    isArabic ? 'التالي' : 'Next',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                              Text(
+                                '${result.currentPage} / ${result.totalPages}',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: primaryText,
+                                ),
+                              ),
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: primaryText,
+                                  side: BorderSide(color: borderColor),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
                                   ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                onPressed:
+                                    result.currentPage < result.totalPages
+                                    ? () =>
+                                          _changePage(result.currentPage + 1)
+                                    : null,
+                                child: Text(
+                                  isArabic ? 'التالي' : 'Next',
                                 ),
                               ),
                             ],

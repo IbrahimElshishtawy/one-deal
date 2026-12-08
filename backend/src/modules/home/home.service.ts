@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../core/database/prisma.service';
+import { resolveCategoryDescendantIds } from '../../core/utils/category-hierarchy.util';
 import { RedisService } from '../../core/redis/redis.service';
 import {
   sanitizeAvatarUrl,
@@ -83,9 +84,12 @@ export class HomeService {
     });
 
     if (category) {
-      where.categoryId = {
-        in: [category.id, ...category.children.map((c) => c.id)],
-      };
+      const descendantIds = await resolveCategoryDescendantIds(
+        this.prisma,
+        category.id,
+        category.children.map((c) => c.id),
+      );
+      where.categoryId = { in: descendantIds };
     }
   }
 
@@ -362,10 +366,11 @@ export class HomeService {
       throw new NotFoundException(`Section '${rawSlug}' not found`);
     }
 
-    const allCategoryIds = [
+    const allCategoryIds = await resolveCategoryDescendantIds(
+      this.prisma,
       rootCategory.id,
-      ...rootCategory.children.map((c) => c.id),
-    ];
+      rootCategory.children.map((c) => c.id),
+    );
 
     const baseWhere = this.buildBaseWhere(query);
     baseWhere.categoryId = { in: allCategoryIds };

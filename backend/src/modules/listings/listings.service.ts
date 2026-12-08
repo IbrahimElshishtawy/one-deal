@@ -16,6 +16,7 @@ import {
   PublicationStatus,
 } from '../../core/enums/domain.enums';
 import { PrismaService } from '../../core/database/prisma.service';
+import { resolveCategoryDescendantIds } from '../../core/utils/category-hierarchy.util';
 import { RedisService } from '../../core/redis/redis.service';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
 import {
@@ -414,10 +415,11 @@ export class ListingsService {
       });
 
       if (category) {
-        const categoryIds = [
+        const categoryIds = await resolveCategoryDescendantIds(
+          this.prisma,
           category.id,
-          ...category.children.map((c) => c.id),
-        ];
+          category.children.map((c) => c.id),
+        );
         where.categoryId = { in: categoryIds };
       }
     } else if (categoryId) {
@@ -426,10 +428,11 @@ export class ListingsService {
         include: { children: { select: { id: true } } },
       });
       if (category) {
-        const categoryIds = [
+        const categoryIds = await resolveCategoryDescendantIds(
+          this.prisma,
           category.id,
-          ...category.children.map((c) => c.id),
-        ];
+          category.children.map((c) => c.id),
+        );
         where.categoryId = { in: categoryIds };
       } else {
         where.categoryId = categoryId;

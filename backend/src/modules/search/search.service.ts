@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../core/database/prisma.service';
+import { resolveCategoryDescendantIds } from '../../core/utils/category-hierarchy.util';
 import {
   sanitizeAvatarUrl,
   sanitizeMediaList,
@@ -122,10 +123,11 @@ export class SearchService {
       });
 
       if (category) {
-        const categoryIds = [
+        const categoryIds = await resolveCategoryDescendantIds(
+          this.prisma,
           category.id,
-          ...category.children.map((c) => c.id),
-        ];
+          category.children.map((c) => c.id),
+        );
         where.categoryId = { in: categoryIds };
       }
     } else if (categoryId) {
@@ -134,10 +136,11 @@ export class SearchService {
         include: { children: { select: { id: true } } },
       });
       if (category) {
-        const categoryIds = [
+        const categoryIds = await resolveCategoryDescendantIds(
+          this.prisma,
           category.id,
-          ...category.children.map((c) => c.id),
-        ];
+          category.children.map((c) => c.id),
+        );
         where.categoryId = { in: categoryIds };
       } else {
         where.categoryId = categoryId;
