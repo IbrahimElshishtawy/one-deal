@@ -20,6 +20,7 @@ import 'package:market_space/features/listings/presentation/providers/listings_p
 import 'package:market_space/features/listings/presentation/widgets/deal_one_listing_card.dart';
 import 'package:market_space/features/moderation/data/dto/report_dto.dart';
 import 'package:market_space/features/moderation/data/repositories/reports_repository_impl.dart';
+import 'package:market_space/features/purchase_requests/presentation/widgets/purchase_request_sheet.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_details_page.dart';
 
 class ListingDetailScreen extends ConsumerWidget {
@@ -624,6 +625,25 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.shopping_bag_outlined),
+                      label: Text(
+                        isArabic ? 'إرسال طلب شراء' : 'Send Purchase Request',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      onPressed: () =>
+                          PurchaseRequestSheet.show(context, listing: item),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   _buildSectorActivityActions(context, ref, item),
                 ],
               ),

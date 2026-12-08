@@ -11,7 +11,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SellerCapability } from '../../core/enums/domain.enums';
 import { RateLimit, RateLimitGuard } from '../../core/guards/rate-limit.guard';
+import { RequireSellerCapability } from '../accounts/decorators/require-seller-capability.decorator';
+import { SellerAuthorizationGuard } from '../accounts/guards/seller-authorization.guard';
 import {
   AuthenticatedUser,
   CurrentUser,
@@ -53,12 +56,25 @@ export class PurchaseRequestsController {
   }
 
   @Get('seller')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   @ApiOperation({ summary: 'List purchase requests received by seller account' })
   async listSellerRequests(@CurrentUser() user: AuthenticatedUser) {
     return this.service.listSellerRequests(user.id);
   }
 
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a single purchase request (buyer or seller only)' })
+  async getById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.service.getRequestById(id, user.id);
+  }
+
   @Patch(':id/respond')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Seller confirms, completes, or rejects a purchase request',

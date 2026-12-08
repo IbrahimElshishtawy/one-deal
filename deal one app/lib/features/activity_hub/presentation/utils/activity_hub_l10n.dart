@@ -30,6 +30,10 @@ class ActivityHubL10n {
         return l10n.activityTabRfq;
       case ActivityHubTab.favorites:
         return l10n.activityTabFavorites;
+      case ActivityHubTab.purchaseRequests:
+        return Localizations.localeOf(context).languageCode == 'ar'
+            ? 'طلبات الشراء'
+            : 'Purchase Requests';
     }
   }
 

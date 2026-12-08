@@ -29,6 +29,8 @@ class ActivityHubTabBar extends StatelessWidget {
         return Icons.request_quote_rounded;
       case ActivityHubTab.favorites:
         return Icons.favorite_rounded;
+      case ActivityHubTab.purchaseRequests:
+        return Icons.shopping_bag_rounded;
     }
   }
 

@@ -174,6 +174,23 @@ export class PurchaseRequestsService {
           },
         });
 
+        const notifPayload = {
+          purchaseRequestId: created.id,
+          reference: created.reference,
+          listingId: listing.id,
+          status: created.status,
+        };
+
+        await tx.notification.create({
+          data: {
+            userId: listing.account.ownerUserId,
+            type: 'PURCHASE_REQUEST_CREATED',
+            title: 'طلب شراء جديد',
+            body: `طلب شراء جديد (${created.reference}) على "${listing.title}"`,
+            payload: notifPayload,
+          },
+        });
+
         await tx.outboxEvent.create({
           data: {
             aggregateType: 'PurchaseRequest',
@@ -181,12 +198,27 @@ export class PurchaseRequestsService {
             eventType: 'PUSH_NOTIFICATION',
             payload: {
               targetUserId: listing.account.ownerUserId,
+              type: 'PURCHASE_REQUEST_CREATED',
               title: 'New Purchase Request',
               body: `New request (${created.reference}) for "${listing.title}"`,
-              data: {
-                purchaseRequestId: created.id,
-                listingId: listing.id,
-              },
+              dataPayload: notifPayload,
+            },
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorType: 'user',
+            actorId: buyerUserId,
+            action: 'PURCHASE_REQUEST_CREATED',
+            targetEntity: 'PurchaseRequest',
+            targetId: created.id,
+            diffPayload: {
+              listingId: listing.id,
+              quantity,
+              unitPrice,
+              totalAmount,
+              status: PurchaseRequestStatus.PENDING_SELLER,
             },
           },
         });
@@ -286,15 +318,93 @@ export class PurchaseRequestsService {
     });
   }
 
+  async getRequestById(requestId: string, userId: string) {
+    const request = await this.prisma.purchaseRequest.findUnique({
+      where: { id: requestId },
+      include: {
+        listing: {
+          select: {
+            id: true,
+            title: true,
+            price: true,
+            currency: true,
+            availableQuantity: true,
+            availabilityStatus: true,
+          },
+        },
+        buyer: {
+          select: { id: true, fullName: true },
+        },
+        sellerAccount: {
+          select: {
+            id: true,
+            displayName: true,
+            ownerUserId: true,
+            members: {
+              where: {
+                userId,
+                role: { in: ['owner', 'manager', 'responder'] },
+              },
+              select: { id: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!request) {
+      throw new NotFoundException('Purchase request not found');
+    }
+
+    const isBuyer = request.buyerUserId === userId;
+    const isSeller =
+      request.sellerAccount.ownerUserId === userId ||
+      request.sellerAccount.members.length > 0;
+
+    if (!isBuyer && !isSeller) {
+      throw new ForbiddenException(
+        'You do not have permission to view this purchase request',
+      );
+    }
+
+    return request;
+  }
+
   async respondToRequest(
     requestId: string,
     sellerUserId: string,
     dto: RespondPurchaseRequestDto,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      const sellerUser = await tx.user.findUnique({
+        where: { id: sellerUserId },
+        select: {
+          id: true,
+          isActive: true,
+          deletedAt: true,
+          moderationStatus: true,
+          sellerStatus: true,
+        },
+      });
+
+      if (
+        !sellerUser ||
+        !sellerUser.isActive ||
+        sellerUser.deletedAt ||
+        sellerUser.moderationStatus !== 'active' ||
+        sellerUser.sellerStatus !== 'APPROVED'
+      ) {
+        throw new ForbiddenException(
+          'Approved active seller account is required to respond to purchase requests',
+        );
+      }
+
       const request = await tx.purchaseRequest.findUnique({
         where: { id: requestId },
         include: {
+          listing: {
+            select: { id: true, title: true },
+          },
           sellerAccount: {
             select: {
               ownerUserId: true,
@@ -323,23 +433,29 @@ export class PurchaseRequestsService {
         );
       }
 
+      const now = new Date();
+      let targetStatus: PurchaseRequestStatus;
+      let updateData: Prisma.PurchaseRequestUpdateManyMutationInput;
+      let notifType: string;
+      let notifTitle: string;
+      let notifBody: string;
+
       if (dto.action === 'CONFIRM') {
         if (request.status !== PurchaseRequestStatus.PENDING_SELLER) {
           throw new BadRequestException(
             `Cannot confirm request in status ${request.status}`,
           );
         }
-        return tx.purchaseRequest.update({
-          where: { id: request.id },
-          data: {
-            status: PurchaseRequestStatus.CONFIRMED,
-            sellerNotes: dto.sellerNotes?.trim() || request.sellerNotes,
-            confirmedAt: new Date(),
-          },
-        });
-      }
-
-      if (dto.action === 'COMPLETE') {
+        targetStatus = PurchaseRequestStatus.CONFIRMED;
+        updateData = {
+          status: targetStatus,
+          sellerNotes: dto.sellerNotes?.trim() || request.sellerNotes,
+          confirmedAt: now,
+        };
+        notifType = 'PURCHASE_REQUEST_CONFIRMED';
+        notifTitle = 'تم قبول طلب الشراء';
+        notifBody = `وافق البائع على طلب الشراء (${request.reference}) لـ "${request.listing.title}"`;
+      } else if (dto.action === 'COMPLETE') {
         if (
           request.status !== PurchaseRequestStatus.PENDING_SELLER &&
           request.status !== PurchaseRequestStatus.CONFIRMED
@@ -348,17 +464,53 @@ export class PurchaseRequestsService {
             `Cannot complete request in status ${request.status}`,
           );
         }
+        targetStatus = PurchaseRequestStatus.COMPLETED;
+        updateData = {
+          status: targetStatus,
+          sellerNotes: dto.sellerNotes?.trim() || request.sellerNotes,
+          confirmedAt: request.confirmedAt ?? now,
+          completedAt: now,
+        };
+        notifType = 'PURCHASE_REQUEST_COMPLETED';
+        notifTitle = 'تم إتمام طلب الشراء';
+        notifBody = `تم تأكيد إتمام طلب الشراء (${request.reference}) لـ "${request.listing.title}"`;
+      } else {
+        if (
+          request.status !== PurchaseRequestStatus.PENDING_SELLER &&
+          request.status !== PurchaseRequestStatus.CONFIRMED
+        ) {
+          throw new BadRequestException(
+            `Cannot reject request in status ${request.status}`,
+          );
+        }
+        targetStatus = PurchaseRequestStatus.REJECTED;
+        updateData = {
+          status: targetStatus,
+          rejectionReason: dto.rejectionReason?.trim() || 'Rejected by seller',
+          sellerNotes: dto.sellerNotes?.trim() || request.sellerNotes,
+          rejectedAt: now,
+        };
+        notifType = 'PURCHASE_REQUEST_REJECTED';
+        notifTitle = 'تم رفض طلب الشراء';
+        notifBody = `تم رفض طلب الشراء (${request.reference}) لـ "${request.listing.title}"`;
+      }
 
-        const updated = await tx.purchaseRequest.update({
-          where: { id: request.id },
-          data: {
-            status: PurchaseRequestStatus.COMPLETED,
-            sellerNotes: dto.sellerNotes?.trim() || request.sellerNotes,
-            confirmedAt: request.confirmedAt ?? new Date(),
-            completedAt: new Date(),
-          },
-        });
+      // Atomic status transition guard against concurrent updates
+      const transition = await tx.purchaseRequest.updateMany({
+        where: {
+          id: request.id,
+          status: request.status,
+        },
+        data: updateData,
+      });
 
+      if (transition.count === 0) {
+        throw new ConflictException(
+          'Purchase request status changed concurrently; please refresh and retry',
+        );
+      }
+
+      if (targetStatus === PurchaseRequestStatus.COMPLETED) {
         await tx.$executeRaw`
           UPDATE listings
           SET availability_status = CASE
@@ -368,42 +520,83 @@ export class PurchaseRequestsService {
               updated_at = NOW()
           WHERE id = ${request.listingId}::uuid
         `;
-
-        return updated;
+      } else if (targetStatus === PurchaseRequestStatus.REJECTED) {
+        await tx.$executeRaw`
+          UPDATE listings
+          SET available_quantity = available_quantity + ${request.quantity},
+              availability_status = CASE
+                WHEN availability_status = 'reserved' THEN 'available'
+                ELSE availability_status
+              END,
+              updated_at = NOW()
+          WHERE id = ${request.listingId}::uuid
+        `;
       }
 
-      // REJECT: restore reserved quantity
-      if (
-        request.status !== PurchaseRequestStatus.PENDING_SELLER &&
-        request.status !== PurchaseRequestStatus.CONFIRMED
-      ) {
-        throw new BadRequestException(
-          `Cannot reject request in status ${request.status}`,
-        );
-      }
+      const notifPayload = {
+        purchaseRequestId: request.id,
+        reference: request.reference,
+        listingId: request.listingId,
+        status: targetStatus,
+      };
 
-      const rejected = await tx.purchaseRequest.update({
-        where: { id: request.id },
+      await tx.notification.create({
         data: {
-          status: PurchaseRequestStatus.REJECTED,
-          rejectionReason: dto.rejectionReason?.trim() || 'Rejected by seller',
-          sellerNotes: dto.sellerNotes?.trim() || request.sellerNotes,
-          rejectedAt: new Date(),
+          userId: request.buyerUserId,
+          type: notifType,
+          title: notifTitle,
+          body: notifBody,
+          payload: notifPayload,
         },
       });
 
-      await tx.$executeRaw`
-        UPDATE listings
-        SET available_quantity = available_quantity + ${request.quantity},
-            availability_status = CASE
-              WHEN availability_status = 'reserved' THEN 'available'
-              ELSE availability_status
-            END,
-            updated_at = NOW()
-        WHERE id = ${request.listingId}::uuid
-      `;
+      await tx.outboxEvent.create({
+        data: {
+          aggregateType: 'PurchaseRequest',
+          aggregateId: request.id,
+          eventType: 'PUSH_NOTIFICATION',
+          payload: {
+            targetUserId: request.buyerUserId,
+            type: notifType,
+            title: notifTitle,
+            body: notifBody,
+            dataPayload: notifPayload,
+          },
+        },
+      });
 
-      return rejected;
+      await tx.auditLog.create({
+        data: {
+          actorType: 'user',
+          actorId: sellerUserId,
+          action: `PURCHASE_REQUEST_${targetStatus}`,
+          targetEntity: 'PurchaseRequest',
+          targetId: request.id,
+          diffPayload: {
+            fromStatus: request.status,
+            toStatus: targetStatus,
+            sellerNotes: dto.sellerNotes?.trim() || null,
+            rejectionReason:
+              targetStatus === PurchaseRequestStatus.REJECTED
+                ? (dto.rejectionReason?.trim() || 'Rejected by seller')
+                : null,
+          },
+        },
+      });
+
+      return tx.purchaseRequest.findUnique({
+        where: { id: request.id },
+        include: {
+          listing: {
+            select: {
+              id: true,
+              title: true,
+              availableQuantity: true,
+              availabilityStatus: true,
+            },
+          },
+        },
+      });
     });
   }
 
@@ -415,6 +608,10 @@ export class PurchaseRequestsService {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.purchaseRequest.findUnique({
         where: { id: requestId },
+        include: {
+          listing: { select: { id: true, title: true } },
+          sellerAccount: { select: { ownerUserId: true } },
+        },
       });
       if (!request) {
         throw new NotFoundException('Purchase request not found');
@@ -433,14 +630,23 @@ export class PurchaseRequestsService {
         );
       }
 
-      const cancelled = await tx.purchaseRequest.update({
-        where: { id: request.id },
+      const transition = await tx.purchaseRequest.updateMany({
+        where: {
+          id: request.id,
+          status: request.status,
+        },
         data: {
           status: PurchaseRequestStatus.CANCELLED,
           buyerNotes: dto.reason?.trim() || request.buyerNotes,
           cancelledAt: new Date(),
         },
       });
+
+      if (transition.count === 0) {
+        throw new ConflictException(
+          'Purchase request status changed concurrently; please refresh and retry',
+        );
+      }
 
       await tx.$executeRaw`
         UPDATE listings
@@ -453,7 +659,56 @@ export class PurchaseRequestsService {
         WHERE id = ${request.listingId}::uuid
       `;
 
-      return cancelled;
+      const notifPayload = {
+        purchaseRequestId: request.id,
+        reference: request.reference,
+        listingId: request.listingId,
+        status: PurchaseRequestStatus.CANCELLED,
+      };
+
+      await tx.notification.create({
+        data: {
+          userId: request.sellerAccount.ownerUserId,
+          type: 'PURCHASE_REQUEST_CANCELLED',
+          title: 'تم إلغاء طلب الشراء',
+          body: `قام المشتري بإلغاء طلب الشراء (${request.reference}) لـ "${request.listing.title}"`,
+          payload: notifPayload,
+        },
+      });
+
+      await tx.outboxEvent.create({
+        data: {
+          aggregateType: 'PurchaseRequest',
+          aggregateId: request.id,
+          eventType: 'PUSH_NOTIFICATION',
+          payload: {
+            targetUserId: request.sellerAccount.ownerUserId,
+            type: 'PURCHASE_REQUEST_CANCELLED',
+            title: 'Purchase Request Cancelled',
+            body: `Buyer cancelled request (${request.reference}) for "${request.listing.title}"`,
+            dataPayload: notifPayload,
+          },
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorType: 'user',
+          actorId: buyerUserId,
+          action: 'PURCHASE_REQUEST_CANCELLED',
+          targetEntity: 'PurchaseRequest',
+          targetId: request.id,
+          diffPayload: {
+            fromStatus: request.status,
+            toStatus: PurchaseRequestStatus.CANCELLED,
+            reason: dto.reason?.trim() || null,
+          },
+        },
+      });
+
+      return tx.purchaseRequest.findUnique({
+        where: { id: request.id },
+      });
     });
   }
 }

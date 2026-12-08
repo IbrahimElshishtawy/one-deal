@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/app/app_localization.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -95,7 +96,10 @@ class FavoritesTabView extends ConsumerWidget {
                     return FavoriteListingCard(
                       favorite: fav,
                       onOpenListing: () =>
-                          context.push('/listings/${fav.listing.id}'),
+                          DealOneNavigationShellScope.pushListingDetail(
+                            context,
+                            fav.listing.id,
+                          ),
                       onOpenSection: () {
                         final target = sector.sectionRoute;
                         if (RouteNames.isShellBranchLocation(target)) {

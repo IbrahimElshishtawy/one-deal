@@ -5,7 +5,8 @@ enum ActivityHubTab {
   cart,
   bookings,
   rfq,
-  favorites;
+  favorites,
+  purchaseRequests;
 
   static ActivityHubTab fromQuery(String? value) {
     switch (value?.toLowerCase().trim()) {
@@ -17,6 +18,10 @@ enum ActivityHubTab {
         return ActivityHubTab.rfq;
       case 'favorites':
         return ActivityHubTab.favorites;
+      case 'purchase_requests':
+      case 'purchaserequests':
+      case 'requests':
+        return ActivityHubTab.purchaseRequests;
       default:
         return ActivityHubTab.cart;
     }

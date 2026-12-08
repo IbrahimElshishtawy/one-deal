@@ -15,6 +15,7 @@ import 'package:market_space/features/seller_center/presentation/widgets/seller_
 import 'package:market_space/features/seller_center/presentation/widgets/seller_dashboard_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_interactions_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_posts_tab.dart';
+import 'package:market_space/features/purchase_requests/presentation/widgets/seller_purchase_requests_tab.dart';
 import 'package:market_space/features/seller_verification/application/providers/seller_verification_providers.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
@@ -44,8 +45,8 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 7,
-      initialIndex: widget.initialTabIndex.clamp(0, 6),
+      length: 8,
+      initialIndex: widget.initialTabIndex.clamp(0, 7),
       vsync: this,
     );
   }
@@ -53,7 +54,7 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
   @override
   void didUpdateWidget(covariant SellerCenterPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final nextIndex = widget.initialTabIndex.clamp(0, 6);
+    final nextIndex = widget.initialTabIndex.clamp(0, 7);
     if (oldWidget.initialTabIndex != widget.initialTabIndex &&
         _tabController.index != nextIndex) {
       _tabController.animateTo(nextIndex);
@@ -172,6 +173,7 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                 Tab(text: isArabic ? 'التفاعلات' : 'Interactions'),
                 Tab(text: isArabic ? 'المحادثات' : 'Inbox'),
                 Tab(text: isArabic ? 'سجل المبيعات' : 'Sales CRM'),
+                Tab(text: isArabic ? 'طلبات الشراء' : 'Purchase Requests'),
                 Tab(text: isArabic ? 'التحليلات' : 'Analytics'),
               ],
             ),
@@ -189,6 +191,7 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
               const SellerInteractionsTab(),
               const SellerChatTab(),
               const SellerCrmTab(),
+              const SellerPurchaseRequestsTab(),
               const SellerAnalyticsTab(),
             ],
           ),

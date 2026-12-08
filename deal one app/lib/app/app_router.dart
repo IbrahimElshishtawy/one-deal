@@ -91,6 +91,23 @@ class AppRouter {
     String initialLocation = RouteNames.root,
   }) {
     final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+    final branchNavigatorKeys = List<GlobalKey<NavigatorState>>.generate(
+      6,
+      (i) => GlobalKey<NavigatorState>(debugLabel: 'branch_$i'),
+    );
+
+    GoRoute listingDetailChildRoute({String? nameOverride}) => GoRoute(
+          path: 'listings/:id',
+          name: nameOverride,
+          pageBuilder: (context, state) {
+            final id = state.pathParameters['id'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: ListingDetailScreen(listingId: id),
+            );
+          },
+        );
 
     return GoRouter(
       navigatorKey: rootNavigatorKey,
@@ -107,11 +124,14 @@ class AppRouter {
                 currentIndex: navigationShell.currentIndex,
                 children: children,
               ),
-          builder: (context, state, navigationShell) =>
-              DealOneNavigationShell(navigationShell: navigationShell),
+          builder: (context, state, navigationShell) => DealOneNavigationShell(
+            navigationShell: navigationShell,
+            branchNavigatorKeys: branchNavigatorKeys,
+          ),
           branches: [
             // Branch 0: Home (الرئيسية)
             StatefulShellBranch(
+              navigatorKey: branchNavigatorKeys[0],
               routes: [
                 GoRoute(
                   path: RouteNames.root,
@@ -123,11 +143,17 @@ class AppRouter {
                         style: CinematicTransitionStyle.reveal,
                         child: const MainHubPage(),
                       ),
+                  routes: [
+                    listingDetailChildRoute(
+                      nameOverride: RouteNames.listingDetailName,
+                    ),
+                  ],
                 ),
               ],
             ),
             // Branch 1: Favorites (المفضلة)
             StatefulShellBranch(
+              navigatorKey: branchNavigatorKeys[1],
               routes: [
                 GoRoute(
                   path: RouteNames.favorites,
@@ -139,13 +165,20 @@ class AppRouter {
                         child: const ActivityHubPage(
                           key: ValueKey<String>('shell_favorites_tab'),
                           initialTab: ActivityHubTab.favorites,
+                          isFavoritesOnly: true,
                         ),
                       ),
+                  routes: [
+                    listingDetailChildRoute(
+                      nameOverride: '${RouteNames.listingDetailName}_favorites',
+                    ),
+                  ],
                 ),
               ],
             ),
             // Branch 2: Orders (طلباتي)
             StatefulShellBranch(
+              navigatorKey: branchNavigatorKeys[2],
               routes: [
                 GoRoute(
                   path: RouteNames.activityHub,
@@ -165,11 +198,17 @@ class AppRouter {
                       ),
                     );
                   },
+                  routes: [
+                    listingDetailChildRoute(
+                      nameOverride: '${RouteNames.listingDetailName}_orders',
+                    ),
+                  ],
                 ),
               ],
             ),
             // Branch 3: Profile (البروفايل)
             StatefulShellBranch(
+              navigatorKey: branchNavigatorKeys[3],
               routes: [
                 GoRoute(
                   path: RouteNames.profile,
@@ -180,6 +219,82 @@ class AppRouter {
                         state: state,
                         child: const ProfileScreen(),
                       ),
+                  routes: [
+                    listingDetailChildRoute(
+                      nameOverride: '${RouteNames.listingDetailName}_profile',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            // Branch 4: Seller Center (مركز البائع)
+            StatefulShellBranch(
+              navigatorKey: branchNavigatorKeys[4],
+              routes: [
+                GoRoute(
+                  path: RouteNames.sellerCenter,
+                  name: RouteNames.sellerCenterName,
+                  pageBuilder: (context, state) {
+                    final tab =
+                        int.tryParse(state.uri.queryParameters['tab'] ?? '') ??
+                        0;
+                    final filterParam = state.uri.queryParameters['filter'];
+                    MyAdsStatusFilter? initialAdsFilter;
+                    if (filterParam != null) {
+                      for (final f in MyAdsStatusFilter.values) {
+                        if (f.apiValue == filterParam ||
+                            f.name == filterParam) {
+                          initialAdsFilter = f;
+                          break;
+                        }
+                      }
+                    }
+                    return AppPageTransitions.buildCinematicPage(
+                      context: context,
+                      state: state,
+                      style: CinematicTransitionStyle.glide,
+                      child: SellerCenterPage(
+                        initialTabIndex: tab,
+                        initialAdsFilter: initialAdsFilter,
+                      ),
+                    );
+                  },
+                  routes: [
+                    listingDetailChildRoute(
+                      nameOverride: '${RouteNames.listingDetailName}_seller',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            // Branch 5: Conversations (الشات)
+            StatefulShellBranch(
+              navigatorKey: branchNavigatorKeys[5],
+              routes: [
+                GoRoute(
+                  path: RouteNames.conversations,
+                  name: RouteNames.conversationsName,
+                  pageBuilder: (context, state) {
+                    final sectionSlug = state.uri.queryParameters['section'];
+                    if (sectionSlug != null && sectionSlug.isNotEmpty) {
+                      return AppPageTransitions.buildCinematicPage(
+                        context: context,
+                        state: state,
+                        child: ConversationsPage(sectionSlug: sectionSlug),
+                      );
+                    }
+                    return AppPageTransitions.buildCinematicPage(
+                      context: context,
+                      state: state,
+                      style: CinematicTransitionStyle.glide,
+                      child: const ConversationsPage(),
+                    );
+                  },
+                  routes: [
+                    listingDetailChildRoute(
+                      nameOverride: '${RouteNames.listingDetailName}_chat',
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -285,18 +400,6 @@ class AppRouter {
           },
         ),
         GoRoute(
-          path: RouteNames.listingDetail,
-          name: RouteNames.listingDetailName,
-          pageBuilder: (context, state) {
-            final id = state.pathParameters['id'] ?? '';
-            return AppPageTransitions.buildCinematicPage(
-              context: context,
-              state: state,
-              child: ListingDetailScreen(listingId: id),
-            );
-          },
-        ),
-        GoRoute(
           path: RouteNames.editAccount,
           name: RouteNames.editAccountName,
           pageBuilder: (context, state) =>
@@ -306,26 +409,6 @@ class AppRouter {
                 style: CinematicTransitionStyle.glide,
                 child: const EditAccountPage(),
               ),
-        ),
-        GoRoute(
-          path: RouteNames.conversations,
-          name: RouteNames.conversationsName,
-          pageBuilder: (context, state) {
-            final sectionSlug = state.uri.queryParameters['section'];
-            if (sectionSlug != null && sectionSlug.isNotEmpty) {
-              return AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: ConversationsPage(sectionSlug: sectionSlug),
-              );
-            }
-            return AppPageTransitions.buildCinematicPage(
-              context: context,
-              state: state,
-              style: CinematicTransitionStyle.glide,
-              child: const ConversationsPage(),
-            );
-          },
         ),
         GoRoute(
           path: RouteNames.chatSettings,
@@ -470,33 +553,6 @@ class AppRouter {
               state: state,
               style: CinematicTransitionStyle.glide,
               child: SectionCategoriesPage(categorySlug: slug),
-            );
-          },
-        ),
-        GoRoute(
-          path: RouteNames.sellerCenter,
-          name: RouteNames.sellerCenterName,
-          pageBuilder: (context, state) {
-            final tab =
-                int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
-            final filterParam = state.uri.queryParameters['filter'];
-            MyAdsStatusFilter? initialAdsFilter;
-            if (filterParam != null) {
-              for (final f in MyAdsStatusFilter.values) {
-                if (f.apiValue == filterParam || f.name == filterParam) {
-                  initialAdsFilter = f;
-                  break;
-                }
-              }
-            }
-            return AppPageTransitions.buildCinematicPage(
-              context: context,
-              state: state,
-              style: CinematicTransitionStyle.glide,
-              child: SellerCenterPage(
-                initialTabIndex: tab,
-                initialAdsFilter: initialAdsFilter,
-              ),
             );
           },
         ),

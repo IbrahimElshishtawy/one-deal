@@ -92,6 +92,17 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(activeTabReselectedProvider, (_, _) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (DealOneNavigationShellScope.maybeOf(context)?.activeIndex == 0 &&
+          _scrollController.offset > 0) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hPad = context.horizontalScreenPadding;

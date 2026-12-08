@@ -20,15 +20,18 @@ import 'package:market_space/features/activity_hub/presentation/widgets/bookings
 import 'package:market_space/features/activity_hub/presentation/widgets/cart/cart_tab_view.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/favorites/favorites_tab_view.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/rfq/rfq_tab_view.dart';
+import 'package:market_space/features/purchase_requests/presentation/widgets/buyer_purchase_requests_view.dart';
 
 class ActivityHubPage extends ConsumerStatefulWidget {
   final ActivityHubTab initialTab;
   final String? initialCategorySlug;
+  final bool isFavoritesOnly;
 
   const ActivityHubPage({
     super.key,
     this.initialTab = ActivityHubTab.cart,
     this.initialCategorySlug,
+    this.isFavoritesOnly = false,
   });
 
   @override
@@ -39,6 +42,7 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
   late final TextEditingController _searchController;
 
   void _applyInitialContext() {
+    if (widget.isFavoritesOnly) return;
     ref
         .read(activityHubControllerProvider.notifier)
         .selectTab(widget.initialTab);
@@ -123,6 +127,9 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
   Widget build(BuildContext context) {
     final hubState = ref.watch(activityHubControllerProvider);
     final summary = ref.watch(activityHubSummaryProvider);
+    final effectiveTab = widget.isFavoritesOnly
+        ? ActivityHubTab.favorites
+        : hubState.selectedTab;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
@@ -132,23 +139,25 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
           children: [
             ActivityHubHeader(
               showClearCart:
-                  hubState.selectedTab == ActivityHubTab.cart &&
+                  effectiveTab == ActivityHubTab.cart &&
                   summary.cartCount > 0,
               onClearCartTap: _confirmClearCart,
             ),
-            ActivitySummarySection(counts: summary, onQuickTap: _selectHubTab),
-            const SizedBox(height: AppSpacing.sm),
-            ActivityHubTabBar(
-              selectedTab: hubState.selectedTab,
-              onTabSelected: _selectHubTab,
-              badgeCounts: {
-                ActivityHubTab.cart: summary.cartCount,
-                ActivityHubTab.bookings: summary.bookingsCount,
-                ActivityHubTab.rfq: summary.rfqCount,
-                ActivityHubTab.favorites: summary.favoritesCount,
-              },
-            ),
-            const SizedBox(height: AppSpacing.sm),
+            if (!widget.isFavoritesOnly) ...[
+              ActivitySummarySection(counts: summary, onQuickTap: _selectHubTab),
+              const SizedBox(height: AppSpacing.sm),
+              ActivityHubTabBar(
+                selectedTab: effectiveTab,
+                onTabSelected: _selectHubTab,
+                badgeCounts: {
+                  ActivityHubTab.cart: summary.cartCount,
+                  ActivityHubTab.bookings: summary.bookingsCount,
+                  ActivityHubTab.rfq: summary.rfqCount,
+                  ActivityHubTab.favorites: summary.favoritesCount,
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             ActivitySearchBar(
               controller: _searchController,
               onChanged: (value) {
@@ -164,17 +173,26 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
               },
             ),
             Expanded(
-              child: IndexedStack(
-                index: hubState.selectedTab.index,
-                children: const [
-                  CartTabView(key: PageStorageKey('activity_cart_tab')),
-                  BookingsTabView(key: PageStorageKey('activity_bookings_tab')),
-                  RfqTabView(key: PageStorageKey('activity_rfq_tab')),
-                  FavoritesTabView(
-                    key: PageStorageKey('activity_favorites_tab'),
-                  ),
-                ],
-              ),
+              child: widget.isFavoritesOnly
+                  ? const FavoritesTabView(
+                      key: PageStorageKey('shell_favorites_tab_view'),
+                    )
+                  : IndexedStack(
+                      index: effectiveTab.index,
+                      children: const [
+                        CartTabView(key: PageStorageKey('activity_cart_tab')),
+                        BookingsTabView(
+                          key: PageStorageKey('activity_bookings_tab'),
+                        ),
+                        RfqTabView(key: PageStorageKey('activity_rfq_tab')),
+                        FavoritesTabView(
+                          key: PageStorageKey('activity_favorites_tab'),
+                        ),
+                        BuyerPurchaseRequestsView(
+                          key: PageStorageKey('activity_purchase_requests_tab'),
+                        ),
+                      ],
+                    ),
             ),
           ],
         ),

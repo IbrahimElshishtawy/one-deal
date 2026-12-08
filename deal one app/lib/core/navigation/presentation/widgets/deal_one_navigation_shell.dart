@@ -13,6 +13,10 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 
+/// Incremented when the user taps the already-active bottom navigation tab
+/// at its root, allowing scrollable pages (e.g. MainHubPage) to scroll to top.
+final activeTabReselectedProvider = StateProvider<int>((ref) => 0);
+
 /// Inherited marker indicating that descendant pages are hosted inside
 /// [DealOneNavigationShell] and should not render their own duplicate bottom bar.
 class DealOneNavigationShellScope extends InheritedWidget {
@@ -38,6 +42,27 @@ class DealOneNavigationShellScope extends InheritedWidget {
             DealOneNavigationShellScope
           >() !=
       null;
+
+  /// Pushes a listing detail route onto the currently active shell branch's
+  /// navigator so each tab preserves its own independent detail stack.
+  static void pushListingDetail(BuildContext context, String listingId) {
+    final element = context
+        .getElementForInheritedWidgetOfExactType<DealOneNavigationShellScope>();
+    final scope = element?.widget as DealOneNavigationShellScope?;
+    if (scope != null) {
+      final prefix = switch (scope.activeIndex) {
+        1 => RouteNames.favorites,
+        2 => RouteNames.activityHub,
+        3 => RouteNames.profile,
+        4 => RouteNames.sellerCenter,
+        5 => RouteNames.conversations,
+        _ => '',
+      };
+      context.push('$prefix/listings/$listingId');
+      return;
+    }
+    context.push('/listings/$listingId');
+  }
 
   @override
   bool updateShouldNotify(DealOneNavigationShellScope oldWidget) {
@@ -205,8 +230,13 @@ class _DealOneAnimatedBranchContainerState
 /// - Hides the floating navigation bar automatically when the soft keyboard opens.
 class DealOneNavigationShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
+  final List<GlobalKey<NavigatorState>> branchNavigatorKeys;
 
-  const DealOneNavigationShell({super.key, required this.navigationShell});
+  const DealOneNavigationShell({
+    super.key,
+    required this.navigationShell,
+    this.branchNavigatorKeys = const [],
+  });
 
   @override
   ConsumerState<DealOneNavigationShell> createState() =>
@@ -252,13 +282,7 @@ class _DealOneNavigationShellState
       _lastOrdersTab = currentTab;
     }
 
-    if (branchIndex == DealOneNavTab.favorites.index) {
-      if (currentTab != ActivityHubTab.favorites) {
-        ref
-            .read(activityHubControllerProvider.notifier)
-            .selectTab(ActivityHubTab.favorites);
-      }
-    } else if (branchIndex == DealOneNavTab.orders.index) {
+    if (branchIndex == DealOneNavTab.orders.index) {
       final tabParam = uri.queryParameters['tab'];
       final targetTab = tabParam != null
           ? ActivityHubTab.fromQuery(tabParam)
@@ -271,6 +295,24 @@ class _DealOneNavigationShellState
     }
   }
 
+  void _goToBranchOrResetIfActive(int targetBranch) {
+    if (targetBranch == widget.navigationShell.currentIndex) {
+      final hasKeys =
+          targetBranch >= 0 && targetBranch < widget.branchNavigatorKeys.length;
+      final canPopBranch = hasKeys
+          ? (widget.branchNavigatorKeys[targetBranch].currentState?.canPop() ??
+                false)
+          : false;
+      if (canPopBranch) {
+        widget.navigationShell.goBranch(targetBranch, initialLocation: true);
+      } else {
+        ref.read(activeTabReselectedProvider.notifier).state++;
+      }
+      return;
+    }
+    widget.navigationShell.goBranch(targetBranch, initialLocation: false);
+  }
+
   void _handleTabSelected(int index, {required bool isVerifiedSeller}) {
     if (!isVerifiedSeller) {
       final items = DealOneNavigationRoutes.primaryItems;
@@ -280,12 +322,7 @@ class _DealOneNavigationShellState
         _scaffoldKey.currentState?.openDrawer();
         return;
       }
-      final targetBranch = selected.tab.index;
-      // Tapping the already-active tab is a no-op (prevents unnecessary reload/flicker).
-      if (targetBranch == widget.navigationShell.currentIndex) {
-        return;
-      }
-      widget.navigationShell.goBranch(targetBranch, initialLocation: false);
+      _goToBranchOrResetIfActive(selected.tab.index);
       return;
     }
 
@@ -294,22 +331,22 @@ class _DealOneNavigationShellState
     final selected = items[index];
 
     if (selected.id == DealOneNavTab.home.id) {
-      if (widget.navigationShell.currentIndex != DealOneNavTab.home.index) {
-        widget.navigationShell.goBranch(
-          DealOneNavTab.home.index,
-          initialLocation: false,
-        );
-      }
+      _goToBranchOrResetIfActive(DealOneNavTab.home.index);
       return;
     }
 
     if (selected.id == DealOneNavTab.profile.id) {
-      if (widget.navigationShell.currentIndex != DealOneNavTab.profile.index) {
-        widget.navigationShell.goBranch(
-          DealOneNavTab.profile.index,
-          initialLocation: false,
-        );
-      }
+      _goToBranchOrResetIfActive(DealOneNavTab.profile.index);
+      return;
+    }
+
+    if (selected.id == 'listings') {
+      _goToBranchOrResetIfActive(4);
+      return;
+    }
+
+    if (selected.id == 'chat') {
+      _goToBranchOrResetIfActive(5);
       return;
     }
 
@@ -333,6 +370,12 @@ class _DealOneNavigationShellState
   }
 
   int _resolveSellerActiveIndex(BuildContext context, int shellBranchIndex) {
+    if (shellBranchIndex == 4) return 0;
+    if (shellBranchIndex == 5) return 3;
+    if (shellBranchIndex == DealOneNavTab.profile.index) {
+      return DealOneNavigationRoutes.sellerPrimaryItems.length - 1;
+    }
+    if (shellBranchIndex == DealOneNavTab.home.index) return 2;
     final location = GoRouter.maybeOf(context)
         ?.routerDelegate
         .currentConfiguration
@@ -340,9 +383,6 @@ class _DealOneNavigationShellState
         .toString();
     if (location != null && location.isNotEmpty) {
       return DealOneNavigationRoutes.sellerActiveIndexForLocation(location);
-    }
-    if (shellBranchIndex == DealOneNavTab.profile.index) {
-      return DealOneNavigationRoutes.sellerPrimaryItems.length - 1;
     }
     return 2;
   }
@@ -366,7 +406,17 @@ class _DealOneNavigationShellState
     return PopScope(
       canPop: activeIndex == DealOneNavTab.home.index,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && activeIndex != DealOneNavTab.home.index) {
+        if (didPop) return;
+        final hasKeys =
+            activeIndex >= 0 && activeIndex < widget.branchNavigatorKeys.length;
+        final branchNav = hasKeys
+            ? widget.branchNavigatorKeys[activeIndex].currentState
+            : null;
+        if (branchNav != null && branchNav.canPop()) {
+          branchNav.pop();
+          return;
+        }
+        if (activeIndex != DealOneNavTab.home.index) {
           widget.navigationShell.goBranch(DealOneNavTab.home.index);
         }
       },
