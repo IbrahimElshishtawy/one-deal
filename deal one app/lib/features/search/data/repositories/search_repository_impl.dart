@@ -19,7 +19,7 @@ class SearchRepositoryImpl implements SearchRepository {
     _currentCancelToken = CancelToken();
 
     final response = await apiClient.get(
-      ApiEndpoints.search,
+      ApiEndpoints.listingsSearch,
       queryParameters: query.toQueryParams(),
       cancelToken: _currentCancelToken,
     );

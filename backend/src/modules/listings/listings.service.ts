@@ -28,6 +28,7 @@ import { formatPublicSellerVerification } from '../accounts/verification-tier.he
 import { SellerCategoryPermissionsService } from '../accounts/services/seller-category-permissions.service';
 import { MobileConfigService } from '../mobile-config/mobile-config.service';
 import { ViewingsService } from '../viewings/viewings.service';
+import { FiltersService } from '../filters/filters.service';
 import { normalizeArabicText } from '../search/arabic-normalizer';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
@@ -55,6 +56,8 @@ export class ListingsService {
     private readonly mobileConfig?: MobileConfigService,
     @Optional()
     private readonly viewingsService?: ViewingsService,
+    @Optional()
+    private readonly filtersService?: FiltersService,
   ) {
     this.publicCdnDomain = this.configService.get<string>(
       'R2_PUBLIC_DOMAIN',
@@ -237,6 +240,14 @@ export class ListingsService {
           expiresAt,
         },
       });
+
+      if (this.filtersService && (tx as any).listingAttribute) {
+        await this.filtersService.syncListingAttributes(
+          listing.id,
+          (dynamicAttrs as Record<string, unknown>) ?? {},
+          tx,
+        );
+      }
 
       if (
         dto.latitude != null &&
@@ -1209,6 +1220,18 @@ export class ListingsService {
           },
         },
       });
+
+      if (
+        this.filtersService &&
+        dto.attributes !== undefined &&
+        (tx as any).listingAttribute
+      ) {
+        await this.filtersService.syncListingAttributes(
+          id,
+          (updated.attributes as Record<string, unknown>) ?? {},
+          tx,
+        );
+      }
 
       if (
         dto.latitude != null &&

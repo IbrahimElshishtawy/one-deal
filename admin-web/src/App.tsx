@@ -15,6 +15,7 @@ import { UsersPage } from './features/users/UsersPage';
 import { ListingsPage } from './features/listings/ListingsPage';
 import { ViewingsPage } from './features/viewings/ViewingsPage';
 import { CategoriesPage } from './features/categories/CategoriesPage';
+import { FilterBuilderPage } from './features/filters/FilterBuilderPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { VerificationPage } from './features/verification/VerificationPage';
 import { MessagingOversightPage } from './features/messaging/MessagingOversightPage';
@@ -139,6 +140,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="categories.read">
               <CategoriesPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/filters"
+          element={
+            <PagePermissionGuard permission="categories.read">
+              <FilterBuilderPage />
             </PagePermissionGuard>
           }
         />

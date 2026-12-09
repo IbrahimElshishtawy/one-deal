@@ -11,6 +11,7 @@ import {
   FileText,
   Flag,
   FolderTree,
+  Sliders,
   Globe,
   Headphones,
   History,
@@ -214,6 +215,12 @@ export function AppShell() {
             to: '/categories',
             label: t.nav.categories,
             icon: <FolderTree className="h-4 w-4" />,
+            permission: 'categories.read',
+          },
+          {
+            to: '/filters',
+            label: locale === 'ar' ? 'إدارة الفلاتر' : 'Filter Builder',
+            icon: <Sliders className="h-4 w-4" />,
             permission: 'categories.read',
           },
           {

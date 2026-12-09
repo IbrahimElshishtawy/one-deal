@@ -50,8 +50,35 @@ export class SearchQueryDto {
   @IsUUID()
   categoryId?: string;
 
+  @ApiPropertyOptional({ description: 'Subcategory UUID' })
+  @IsOptional()
+  @IsUUID()
+  subcategoryId?: string;
+
+  @ApiPropertyOptional({ description: 'Subcategory slug' })
+  @IsOptional()
+  @IsString()
+  subcategorySlug?: string;
+
   @ApiPropertyOptional({
-    enum: ['newest', 'latest', 'price_asc', 'price_desc', 'nearest'],
+    enum: [
+      'recommended',
+      'newest',
+      'latest',
+      'oldest',
+      'price_asc',
+      'price_desc',
+      'most_viewed',
+      'most_favorited',
+      'recently_updated',
+      'featured',
+      'featured_first',
+      'nearest',
+      'price_per_sqm_asc',
+      'year_desc',
+      'mileage_asc',
+      'experience_desc',
+    ],
     default: 'newest',
   })
   @IsOptional()
@@ -251,6 +278,111 @@ export class SearchQueryDto {
   @IsOptional()
   @IsString()
   attributes?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'JSON-encoded advanced filter clauses or AND/OR filter group (validated against category definitions)',
+  })
+  @IsOptional()
+  @IsString()
+  filters?: string;
+
+  @ApiPropertyOptional({ description: 'Exact price filter' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  exactPrice?: number;
+
+  @ApiPropertyOptional({ description: 'Negotiable price only' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  negotiable?: boolean;
+
+  @ApiPropertyOptional({ description: 'Free items only (price = 0)' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  freeOnly?: boolean;
+
+  @ApiPropertyOptional({ description: 'Currency code (e.g. EGP, SAR, AED, USD)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  currency?: string;
+
+  @ApiPropertyOptional({ description: 'Country name or code' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  country?: string;
+
+  @ApiPropertyOptional({ description: 'Area UUID' })
+  @IsOptional()
+  @IsUUID()
+  areaId?: string;
+
+  @ApiPropertyOptional({ description: 'District or neighborhood name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  district?: string;
+
+  @ApiPropertyOptional({ description: 'Availability status filter (defaults to available)' })
+  @IsOptional()
+  @IsString()
+  availabilityStatus?: string;
+
+  @ApiPropertyOptional({ description: 'Verified sellers only' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  verifiedSeller?: boolean;
+
+  @ApiPropertyOptional({ description: 'Seller type (INDIVIDUAL, BUSINESS, SERVICE_PROVIDER)' })
+  @IsOptional()
+  @IsString()
+  sellerType?: string;
+
+  @ApiPropertyOptional({ description: 'Listings with at least one image' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  hasImages?: boolean;
+
+  @ApiPropertyOptional({ description: 'Listings with at least one video' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  hasVideo?: boolean;
+
+  @ApiPropertyOptional({ description: 'ISO date string: published on or after' })
+  @IsOptional()
+  @IsString()
+  publishedAfter?: string;
+
+  @ApiPropertyOptional({ description: 'ISO date string: updated on or after' })
+  @IsOptional()
+  @IsString()
+  updatedAfter?: string;
+
+  @ApiPropertyOptional({ description: 'Pricing unit for unit-aware price comparison (e.g. ton, meter, box)' })
+  @IsOptional()
+  @IsString()
+  unitOfMeasure?: string;
+
+  @ApiPropertyOptional({ description: 'Include facet counts in response' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  includeFacets?: boolean;
+
+  @ApiPropertyOptional({ description: 'Include published filter definitions in response' })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  includeFilterConfig?: boolean;
 
   @ApiPropertyOptional({ description: 'Filter synthetic demo listings' })
   @IsOptional()

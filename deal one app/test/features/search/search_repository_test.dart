@@ -99,6 +99,7 @@ void main() {
       };
 
       final mockClient = MockSearchApiClient({
+        ApiEndpoints.listingsSearch: mockData,
         ApiEndpoints.search: mockData,
       });
 

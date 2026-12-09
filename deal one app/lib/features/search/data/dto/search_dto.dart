@@ -1,3 +1,4 @@
+import 'package:market_space/features/filters/domain/models/filter_models.dart';
 import 'package:market_space/features/listings/data/dto/listing_dto.dart';
 
 class SearchQueryDto {
@@ -18,6 +19,15 @@ class SearchQueryDto {
   final int? year;
   final String? size;
   final String? color;
+  final bool? verifiedSeller;
+  final String? sellerType;
+  final bool? hasImages;
+  final bool? hasVideo;
+  final bool? featured;
+  final bool? negotiable;
+  final bool? freeOnly;
+  final String? unitOfMeasure;
+  final Map<String, dynamic> dynamicFilters;
   final String sort;
   final int page;
   final int limit;
@@ -40,6 +50,15 @@ class SearchQueryDto {
     this.year,
     this.size,
     this.color,
+    this.verifiedSeller,
+    this.sellerType,
+    this.hasImages,
+    this.hasVideo,
+    this.featured,
+    this.negotiable,
+    this.freeOnly,
+    this.unitOfMeasure,
+    this.dynamicFilters = const {},
     this.sort = 'newest',
     this.page = 1,
     this.limit = 20,
@@ -79,6 +98,23 @@ class SearchQueryDto {
     bool clearSize = false,
     String? color,
     bool clearColor = false,
+    bool? verifiedSeller,
+    bool clearVerifiedSeller = false,
+    String? sellerType,
+    bool clearSellerType = false,
+    bool? hasImages,
+    bool clearHasImages = false,
+    bool? hasVideo,
+    bool clearHasVideo = false,
+    bool? featured,
+    bool clearFeatured = false,
+    bool? negotiable,
+    bool clearNegotiable = false,
+    bool? freeOnly,
+    bool clearFreeOnly = false,
+    String? unitOfMeasure,
+    bool clearUnitOfMeasure = false,
+    Map<String, dynamic>? dynamicFilters,
     String? sort,
     int? page,
     int? limit,
@@ -101,22 +137,53 @@ class SearchQueryDto {
       year: clearYear ? null : (year ?? this.year),
       size: clearSize ? null : (size ?? this.size),
       color: clearColor ? null : (color ?? this.color),
+      verifiedSeller: clearVerifiedSeller ? null : (verifiedSeller ?? this.verifiedSeller),
+      sellerType: clearSellerType ? null : (sellerType ?? this.sellerType),
+      hasImages: clearHasImages ? null : (hasImages ?? this.hasImages),
+      hasVideo: clearHasVideo ? null : (hasVideo ?? this.hasVideo),
+      featured: clearFeatured ? null : (featured ?? this.featured),
+      negotiable: clearNegotiable ? null : (negotiable ?? this.negotiable),
+      freeOnly: clearFreeOnly ? null : (freeOnly ?? this.freeOnly),
+      unitOfMeasure: clearUnitOfMeasure ? null : (unitOfMeasure ?? this.unitOfMeasure),
+      dynamicFilters: dynamicFilters ?? this.dynamicFilters,
       sort: sort ?? this.sort,
       page: page ?? this.page,
       limit: limit ?? this.limit,
     );
   }
 
+  int get activeFilterCount {
+    int count = 0;
+    if (minPrice != null || maxPrice != null) count++;
+    if (condition != null && condition!.isNotEmpty) count++;
+    if (listingKind != null && listingKind!.isNotEmpty) count++;
+    if (governorateId != null || cityId != null) count++;
+    if (verifiedSeller == true) count++;
+    if (sellerType != null && sellerType!.isNotEmpty) count++;
+    if (hasImages == true) count++;
+    if (hasVideo == true) count++;
+    if (featured == true) count++;
+    if (negotiable == true) count++;
+    if (freeOnly == true) count++;
+    if (unitOfMeasure != null && unitOfMeasure!.isNotEmpty) count++;
+    count += dynamicFilters.entries.where((e) {
+      final v = e.value;
+      if (v == null) return false;
+      if (v is String && v.trim().isEmpty) return false;
+      if (v is List && v.isEmpty) return false;
+      if (v is Map && (v['min'] == null || v['min'].toString().isEmpty) && (v['max'] == null || v['max'].toString().isEmpty)) {
+        return false;
+      }
+      return true;
+    }).length;
+    return count;
+  }
+
   bool get hasAnyFilter =>
       query.trim().isNotEmpty ||
       (categorySlug != null && categorySlug!.isNotEmpty) ||
       (categoryId != null && categoryId!.isNotEmpty) ||
-      governorateId != null ||
-      cityId != null ||
-      minPrice != null ||
-      maxPrice != null ||
-      condition != null ||
-      listingKind != null ||
+      activeFilterCount > 0 ||
       rooms != null ||
       baths != null ||
       finishing != null ||
@@ -141,6 +208,14 @@ class SearchQueryDto {
     if (maxPrice != null) params['maxPrice'] = maxPrice;
     if (condition != null && condition!.isNotEmpty) params['condition'] = condition;
     if (listingKind != null && listingKind!.isNotEmpty) params['listingKind'] = listingKind;
+    if (verifiedSeller == true) params['verifiedSeller'] = true;
+    if (sellerType != null && sellerType!.isNotEmpty) params['sellerType'] = sellerType;
+    if (hasImages == true) params['hasImages'] = true;
+    if (hasVideo == true) params['hasVideo'] = true;
+    if (featured == true) params['featured'] = true;
+    if (negotiable == true) params['negotiable'] = true;
+    if (freeOnly == true) params['freeOnly'] = true;
+    if (unitOfMeasure != null && unitOfMeasure!.isNotEmpty) params['unitOfMeasure'] = unitOfMeasure;
     if (rooms != null) params['rooms'] = rooms;
     if (baths != null) params['baths'] = baths;
     if (finishing != null && finishing!.isNotEmpty) params['finishing'] = finishing;
@@ -149,6 +224,8 @@ class SearchQueryDto {
     if (year != null) params['year'] = year;
     if (size != null && size!.isNotEmpty) params['size'] = size;
     if (color != null && color!.isNotEmpty) params['color'] = color;
+    final serialized = serializeDynamicFiltersJson(dynamicFilters);
+    if (serialized != null) params['filters'] = serialized;
     return params;
   }
 }

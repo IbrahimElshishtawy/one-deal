@@ -22,6 +22,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ListingsService } from './listings.service';
+import { SearchService } from '../search/search.service';
+import { SearchQueryDto } from '../search/dto/search-query.dto';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
@@ -40,7 +42,20 @@ import { RequireSellerCapability } from '../accounts/decorators/require-seller-c
 @ApiTags('Listings')
 @Controller('listings')
 export class ListingsController {
-  constructor(private readonly listingsService: ListingsService) {}
+  constructor(
+    private readonly listingsService: ListingsService,
+    private readonly searchService: SearchService,
+  ) {}
+
+  @Get('search')
+  @ApiOperation({
+    summary:
+      'Advanced category-specific search with dynamic filters, sorting, pagination & facets',
+  })
+  @ApiResponse({ status: 200, description: 'Filtered search results returned' })
+  async searchListings(@Query() query: SearchQueryDto) {
+    return this.searchService.searchListings(query);
+  }
 
   @Get()
   @ApiOperation({

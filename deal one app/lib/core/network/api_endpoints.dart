@@ -16,6 +16,12 @@ class ApiEndpoints {
   static String homeWidgetData(String widgetKey) => '/home/widgets/$widgetKey';
   static const String authPublicPolicy = '/auth/policy/public';
 
+  // Advanced Category-Specific Filtering & Search
+  static const String filtersConfig = '/filters/config';
+  static const String listingsSearch = '/listings/search';
+  static const String savedSearches = '/filters/saved-searches';
+  static String savedSearchById(String id) => '/filters/saved-searches/$id';
+
   // Purchase & Reservation Requests
   static const String purchaseRequests = '/purchase-requests';
   static const String myPurchaseRequests = '/purchase-requests/my';
