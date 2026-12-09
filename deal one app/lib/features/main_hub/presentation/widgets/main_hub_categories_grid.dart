@@ -123,8 +123,9 @@ class MainHubCategoriesGrid extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: context.responsiveCategoryGridDelegate(
-              baseMainAxisExtent: 54,
-              extraExtentPerTextScaleUnit: 32,
+              baseMainAxisExtent: 44,
+              extraExtentPerTextScaleUnit: 24,
+              mainAxisSpacing: 8.0,
               availableWidth: constraints.maxWidth,
             ),
             itemCount: display.length,
@@ -136,14 +137,14 @@ class MainHubCategoriesGrid extends StatelessWidget {
 
               return Material(
                 color: isDark ? AppColors.darkSurface : Colors.white,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 child: InkWell(
                   onTap: () => onCategoryTap(cat),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isDark
                             ? AppColors.darkBorder
@@ -162,15 +163,15 @@ class MainHubCategoriesGrid extends StatelessWidget {
                     child: Row(
                       children: [
                         Container(
-                          width: 34,
-                          height: 34,
+                          width: 28,
+                          height: 28,
                           decoration: BoxDecoration(
                             color: DealOneDesignColors.navy,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
                             iconForSectionSlug(cat.slug),
-                            size: 18,
+                            size: 16,
                             color: Colors.white,
                           ),
                         ),
@@ -181,7 +182,7 @@ class MainHubCategoriesGrid extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w800,
                               color: isDark
                                   ? AppColors.darkTextPrimary
