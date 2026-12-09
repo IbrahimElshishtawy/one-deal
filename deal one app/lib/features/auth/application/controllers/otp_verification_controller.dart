@@ -188,6 +188,7 @@ class OtpVerificationController
       state = state.copyWith(
         status: mappedStatus,
         errorKind: feedback.kind,
+        blockDetails: feedback.blockDetails,
         errorMessage: feedback.message,
         failedAttempts: nextAttempts,
         expiryRemainingSeconds: mappedStatus == OtpStatus.expired
@@ -230,6 +231,7 @@ class OtpVerificationController
       state = state.copyWith(
         status: mappedStatus,
         errorKind: feedback.kind,
+        blockDetails: feedback.blockDetails,
         errorMessage: feedback.message,
       );
       return false;

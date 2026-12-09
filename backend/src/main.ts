@@ -9,6 +9,9 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
 import fastifyCookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
+import * as fs from 'fs';
+import * as path from 'path';
 
 import { AppModule } from './app.module';
 import { parseTrustProxy } from './core/config/env.config';
@@ -50,10 +53,22 @@ async function bootstrap() {
   const fastifyAdapter = new FastifyAdapter({
     logger: false, // Structured logging handled by LoggingInterceptor
     maxParamLength: 200,
-    bodyLimit: 2 * 1024 * 1024, // 2 MB cap to prevent memory-exhaustion crashes
+    bodyLimit: 6 * 1024 * 1024, // 6 MB cap (supports up to 5 MB CMS image uploads safely)
     requestTimeout: 30_000, // 30s request timeout
     trustProxy,
   });
+
+  // Allow raw binary image uploads for Admin CMS media endpoints (magic-bytes validated server-side)
+  const fastifyInstance = fastifyAdapter.getInstance();
+  for (const mime of ['image/jpeg', 'image/png', 'image/webp']) {
+    fastifyInstance.addContentTypeParser(
+      mime,
+      { parseAs: 'buffer', bodyLimit: 6 * 1024 * 1024 },
+      (_req, body, done) => {
+        done(null, body);
+      },
+    );
+  }
 
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
@@ -72,6 +87,19 @@ async function bootstrap() {
   await app.register(fastifyCookie);
   await app.register(helmet, buildHelmetOptions(swaggerEnabled));
   await app.register(cors, buildCorsOptions(corsOrigin, nodeEnv));
+
+  // Local static media serving for CMS uploads when Cloudflare R2 is not configured
+  const uploadsRoot = path.resolve(process.cwd(), 'public', 'uploads');
+  fs.mkdirSync(uploadsRoot, { recursive: true });
+  await app.register(fastifyStatic, {
+    root: uploadsRoot,
+    prefix: '/uploads/',
+    decorateReply: false,
+    setHeaders: (res) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    },
+  });
 
   // Global Validation & Exception Pipelines
   app.useGlobalPipes(

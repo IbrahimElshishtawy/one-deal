@@ -3,17 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/auth/data/repositories/onboarding_remote_repository.dart';
+import 'package:market_space/features/auth/domain/entities/onboarding_config.dart';
 import 'package:market_space/features/auth/presentation/l10n/auth_l10n_extension.dart';
 import 'package:market_space/features/auth/presentation/providers/auth_providers.dart';
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
+import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_background_view.dart';
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_bottom_controls.dart';
-import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_illustration.dart';
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_slide_data.dart';
 
-/// 3-screen Deal One Onboarding carousel reproducing the 3 Figma exports:
-/// - Onboarding 1: Real Estate and Cars
-/// - Onboarding 2: Home services, construction materials, and electrical supplies
-/// - Onboarding 3: Clothing, accessories, appliances, and decor
+/// Dynamic, backend-managed Deal One Onboarding carousel with real background images,
+/// contrast-safe gradient overlays, local caching, and offline fallback.
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
 
@@ -36,16 +36,42 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     super.dispose();
   }
 
-  Future<void> _handleNextOrStart() async {
+  String _resolveDestination(RemoteOnboardingSlide? remote) {
+    if (remote == null) return RouteNames.signUp;
+    switch (remote.ctaAction) {
+      case 'login':
+        return RouteNames.login;
+      case 'home':
+        return RouteNames.root;
+      case 'route':
+        final route = remote.ctaRoute?.trim();
+        if (route != null && route.startsWith('/')) return route;
+        return RouteNames.signUp;
+      default:
+        return RouteNames.signUp;
+    }
+  }
+
+  Future<void> _handleNextOrStart({
+    required int totalPages,
+    required int currentPage,
+    RemoteOnboardingSlide? activeRemote,
+  }) async {
     final notifier = ref.read(onboardingControllerProvider.notifier);
-    final completed = await notifier.advanceOrComplete();
-    if (!mounted) return;
-    if (completed) {
-      context.go(RouteNames.signUp);
+    final isLast = currentPage >= totalPages - 1 ||
+        (activeRemote != null &&
+            activeRemote.ctaAction != 'next' &&
+            activeRemote.ctaAction.isNotEmpty);
+
+    if (isLast) {
+      await notifier.completeOnboarding();
+      if (!mounted) return;
+      context.go(_resolveDestination(activeRemote));
     } else {
-      final targetPage = ref.read(onboardingControllerProvider).currentPage;
+      final nextPage = (currentPage + 1).clamp(0, totalPages - 1);
+      notifier.setPage(nextPage);
       await _pageController.animateToPage(
-        targetPage,
+        nextPage,
         duration: const Duration(milliseconds: 420),
         curve: const Cubic(0.22, 1.0, 0.36, 1.0),
       );
@@ -61,9 +87,29 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.authL10n;
+    final isArabic = context.isRtl;
     final state = ref.watch(onboardingControllerProvider);
-    final slides = OnboardingSlideData.localizedSlides(l10n);
-    final activeSlide = slides[state.currentPage.clamp(0, slides.length - 1)];
+    final remoteAsync = ref.watch(publishedOnboardingProvider);
+    final remoteSlides = remoteAsync.valueOrNull?.slides ?? const <RemoteOnboardingSlide>[];
+    final fallbackSlides = OnboardingSlideData.localizedSlides(l10n);
+
+    final useRemote = remoteSlides.isNotEmpty;
+    final totalPages = useRemote ? remoteSlides.length : fallbackSlides.length;
+    final safeIndex = state.currentPage.clamp(0, totalPages - 1);
+
+    final activeRemote = useRemote ? remoteSlides[safeIndex] : null;
+    final activeFallback = fallbackSlides[safeIndex % fallbackSlides.length];
+
+    final title = activeRemote != null
+        ? activeRemote.title(isArabic: isArabic)
+        : activeFallback.title;
+    final description = activeRemote != null
+        ? activeRemote.description(isArabic: isArabic)
+        : activeFallback.description;
+    final ctaLabel = activeRemote != null
+        ? activeRemote.ctaLabel(isArabic: isArabic)
+        : activeFallback.primaryButtonLabel;
+    final showSkip = activeRemote?.showSkip ?? activeFallback.showSkip;
 
     return Scaffold(
       backgroundColor: AuthDesignTokens.onboardingScrimDark,
@@ -73,17 +119,20 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           PageView.builder(
             key: const Key('onboarding_pageview'),
             controller: _pageController,
-            itemCount: slides.length,
+            itemCount: totalPages,
             onPageChanged: (index) {
               ref.read(onboardingControllerProvider.notifier).setPage(index);
             },
             itemBuilder: (context, index) {
-              return OnboardingIllustration(slide: slides[index]);
+              return OnboardingBackgroundView(
+                remoteSlide: useRemote ? remoteSlides[index] : null,
+                fallbackSlide: fallbackSlides[index % fallbackSlides.length],
+              );
             },
           ),
 
-          // Top Skip action (shown on slides 1 & 2, hidden on slide 3 per Figma)
-          if (activeSlide.showSkip)
+          // Top Skip action with contrast-safe pill backdrop
+          if (showSkip)
             SafeArea(
               bottom: false,
               child: Align(
@@ -97,22 +146,22 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     key: const Key('onboarding_skip_button'),
                     onPressed: state.isSubmitting ? null : _handleSkipToAuth,
                     style: TextButton.styleFrom(
-                      foregroundColor: AuthDesignTokens.isDark(context)
-                          ? Colors.white
-                          : AuthDesignTokens.lightTextPrimary,
+                      backgroundColor: Colors.black.withValues(alpha: 0.28),
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
+                        horizontal: 16,
                         vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
                       ),
                     ),
                     child: Text(
                       l10n.onboardingSkip,
-                      style: TextStyle(
-                        fontSize: 16,
+                      style: const TextStyle(
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AuthDesignTokens.isDark(context)
-                            ? Colors.white
-                            : AuthDesignTokens.lightTextPrimary,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -120,7 +169,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               ),
             ),
 
-          // Bottom copy + 3-bar progress + CTA button over dark scrim
+          // Bottom copy + page indicators + primary CTA button over dark scrim
           SafeArea(
             top: false,
             child: Align(
@@ -143,27 +192,27 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 240),
                         child: Column(
-                          key: ValueKey(state.currentPage),
+                          key: ValueKey('onboarding_copy_$safeIndex'),
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              activeSlide.title,
+                              title,
                               textAlign: TextAlign.start,
                               style: const TextStyle(
-                                fontSize: 22,
+                                fontSize: 23,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
-                                height: 1.35,
+                                height: 1.32,
                               ),
                             ),
                             const SizedBox(height: AuthDesignTokens.spaceSm),
                             Text(
-                              activeSlide.description,
+                              description,
                               textAlign: TextAlign.start,
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w400,
-                                color: Colors.white.withValues(alpha: 0.88),
+                                color: Colors.white.withValues(alpha: 0.90),
                                 height: 1.55,
                               ),
                             ),
@@ -172,11 +221,15 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       ),
                       const SizedBox(height: AuthDesignTokens.spaceXl),
                       OnboardingBottomControls(
-                        currentPage: state.currentPage,
-                        totalPages: slides.length,
-                        primaryLabel: activeSlide.primaryButtonLabel,
+                        currentPage: safeIndex,
+                        totalPages: totalPages,
+                        primaryLabel: ctaLabel,
                         isSubmitting: state.isSubmitting,
-                        onPrimaryPressed: _handleNextOrStart,
+                        onPrimaryPressed: () => _handleNextOrStart(
+                          totalPages: totalPages,
+                          currentPage: safeIndex,
+                          activeRemote: activeRemote,
+                        ),
                       ),
                     ],
                   ),

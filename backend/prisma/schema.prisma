@@ -2251,3 +2251,212 @@ model PropertyViewingReport {
   @@index([status, createdAt(sort: Desc)], name: "idx_property_viewing_reports_status_created")
   @@map("property_viewing_reports")
 }
+
+// -------------------------------------------------------------
+// MODULE 24: ONBOARDING CMS, HOME WIDGET BUILDER & AUTH POLICY
+// -------------------------------------------------------------
+
+model OnboardingVersion {
+  id                 String          @id @default(uuid()) @db.Uuid
+  version            Int             @unique
+  status             AppConfigStatus @default(DRAFT)
+  etag               String          @db.VarChar(64)
+  changeNote         String?         @map("change_note") @db.VarChar(500)
+  createdByStaffId   String?         @map("created_by_staff_id") @db.Uuid
+  publishedByStaffId String?         @map("published_by_staff_id") @db.Uuid
+  publishedAt        DateTime?       @map("published_at") @db.Timestamptz
+  rolledBackFromId   String?         @map("rolled_back_from_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  slides OnboardingSlide[]
+
+  @@index([status, version(sort: Desc)], name: "idx_onboarding_versions_status_version")
+  @@map("onboarding_versions")
+}
+
+model OnboardingSlide {
+  id              String    @id @default(uuid()) @db.Uuid
+  versionId       String    @map("version_id") @db.Uuid
+  sortOrder       Int       @default(0) @map("sort_order")
+  isEnabled       Boolean   @default(true) @map("is_enabled")
+  titleAr         String    @map("title_ar") @db.VarChar(200)
+  titleEn         String    @map("title_en") @db.VarChar(200)
+  descriptionAr   String    @map("description_ar") @db.Text
+  descriptionEn   String    @map("description_en") @db.Text
+  ctaLabelAr      String    @default("التالي") @map("cta_label_ar") @db.VarChar(80)
+  ctaLabelEn      String    @default("Next") @map("cta_label_en") @db.VarChar(80)
+  ctaAction       String    @default("next") @map("cta_action") @db.VarChar(40) // next, get_started, route, sign_up, login, home
+  ctaRoute        String?   @map("cta_route") @db.VarChar(200)
+  showSkip        Boolean   @default(true) @map("show_skip")
+  imageUrl        String    @map("image_url") @db.VarChar(1000)
+  imageStorageKey String?   @map("image_storage_key") @db.VarChar(500)
+  imageFit        String    @default("cover") @map("image_fit") @db.VarChar(24) // cover, contain, fill
+  imageAlignment  String    @default("center") @map("image_alignment") @db.VarChar(24) // top, center, bottom
+  overlayColor    String    @default("#0B1B34") @map("overlay_color") @db.VarChar(20)
+  overlayOpacity  Float     @default(0.55) @map("overlay_opacity")
+  startsAt        DateTime? @map("starts_at") @db.Timestamptz
+  endsAt          DateTime? @map("ends_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  version OnboardingVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId, sortOrder], name: "idx_onboarding_slides_version_order")
+  @@index([versionId, isEnabled, sortOrder], name: "idx_onboarding_slides_version_enabled")
+  @@map("onboarding_slides")
+}
+
+model HomePageConfig {
+  id                 String          @id @default(uuid()) @db.Uuid
+  version            Int             @unique
+  status             AppConfigStatus @default(DRAFT)
+  etag               String          @db.VarChar(64)
+  changeNote         String?         @map("change_note") @db.VarChar(500)
+  createdByStaffId   String?         @map("created_by_staff_id") @db.Uuid
+  publishedByStaffId String?         @map("published_by_staff_id") @db.Uuid
+  publishedAt        DateTime?       @map("published_at") @db.Timestamptz
+  rolledBackFromId   String?         @map("rolled_back_from_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  widgets HomeWidgetConfig[]
+
+  @@index([status, version(sort: Desc)], name: "idx_home_page_configs_status_version")
+  @@map("home_page_configs")
+}
+
+model HomeWidgetDefinition {
+  key              String   @id @db.VarChar(64)
+  nameAr           String   @map("name_ar") @db.VarChar(120)
+  nameEn           String   @map("name_en") @db.VarChar(120)
+  descriptionAr    String   @map("description_ar") @db.Text
+  descriptionEn    String   @map("description_en") @db.Text
+  category         String   @default("content") @db.VarChar(40) // navigation, discovery, listings, marketing, trust
+  supportedLayouts Json     @default("[]") @map("supported_layouts") @db.JsonB
+  defaultSettings  Json     @default("{}") @map("default_settings") @db.JsonB
+  isSystem         Boolean  @default(false) @map("is_system")
+  allowMultiple    Boolean  @default(false) @map("allow_multiple")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  configs HomeWidgetConfig[]
+
+  @@map("home_widget_definitions")
+}
+
+model HomeWidgetConfig {
+  id              String    @id @default(uuid()) @db.Uuid
+  pageConfigId    String    @map("page_config_id") @db.Uuid
+  widgetKey       String    @map("widget_key") @db.VarChar(64)
+  titleAr         String    @map("title_ar") @db.VarChar(160)
+  titleEn         String    @map("title_en") @db.VarChar(160)
+  subtitleAr      String?   @map("subtitle_ar") @db.VarChar(240)
+  subtitleEn      String?   @map("subtitle_en") @db.VarChar(240)
+  sortOrder       Int       @default(0) @map("sort_order")
+  isEnabled       Boolean   @default(true) @map("is_enabled")
+  layout          String    @default("default") @db.VarChar(40)
+  itemLimit       Int       @default(10) @map("item_limit")
+  audience        String    @default("all") @db.VarChar(32) // all, guest, buyer, seller, verified_seller
+  visibilityRules Json      @default("{}") @map("visibility_rules") @db.JsonB
+  settings        Json      @default("{}") @db.JsonB
+  startsAt        DateTime? @map("starts_at") @db.Timestamptz
+  endsAt          DateTime? @map("ends_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  pageConfig HomePageConfig       @relation(fields: [pageConfigId], references: [id], onDelete: Cascade)
+  definition HomeWidgetDefinition @relation(fields: [widgetKey], references: [key], onDelete: Restrict)
+
+  @@index([pageConfigId, sortOrder], name: "idx_home_widget_configs_page_order")
+  @@index([pageConfigId, isEnabled, sortOrder], name: "idx_home_widget_configs_page_enabled")
+  @@index([widgetKey], name: "idx_home_widget_configs_widget_key")
+  @@map("home_widget_configs")
+}
+
+model HomeShortcut {
+  id               String    @id @default(uuid()) @db.Uuid
+  titleAr          String    @map("title_ar") @db.VarChar(100)
+  titleEn          String    @map("title_en") @db.VarChar(100)
+  subtitleAr       String?   @map("subtitle_ar") @db.VarChar(160)
+  subtitleEn       String?   @map("subtitle_en") @db.VarChar(160)
+  iconName         String    @default("category") @map("icon_name") @db.VarChar(64)
+  imageUrl         String?   @map("image_url") @db.VarChar(1000)
+  imageStorageKey  String?   @map("image_storage_key") @db.VarChar(500)
+  backgroundColor  String    @default("#EEF4FF") @map("background_color") @db.VarChar(20)
+  textColor        String    @default("#0F2A56") @map("text_color") @db.VarChar(20)
+  destinationType  String    @default("route") @map("destination_type") @db.VarChar(32) // route, category, section, search, external
+  destinationRoute String    @map("destination_route") @db.VarChar(250)
+  destinationSlug  String?   @map("destination_slug") @db.VarChar(100)
+  size             String    @default("medium") @db.VarChar(20) // small, medium, large
+  sortOrder        Int       @default(0) @map("sort_order")
+  isEnabled        Boolean   @default(true) @map("is_enabled")
+  audience         String    @default("all") @db.VarChar(32)
+  startsAt         DateTime? @map("starts_at") @db.Timestamptz
+  endsAt           DateTime? @map("ends_at") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([isEnabled, sortOrder], name: "idx_home_shortcuts_enabled_order")
+  @@map("home_shortcuts")
+}
+
+model HomePromoBanner {
+  id              String    @id @default(uuid()) @db.Uuid
+  titleAr         String    @map("title_ar") @db.VarChar(160)
+  titleEn         String    @map("title_en") @db.VarChar(160)
+  descriptionAr   String?   @map("description_ar") @db.Text
+  descriptionEn   String?   @map("description_en") @db.Text
+  imageUrl        String    @map("image_url") @db.VarChar(1000)
+  imageStorageKey String?   @map("image_storage_key") @db.VarChar(500)
+  ctaLabelAr      String?   @map("cta_label_ar") @db.VarChar(80)
+  ctaLabelEn      String?   @map("cta_label_en") @db.VarChar(80)
+  ctaRoute        String    @default("/search") @map("cta_route") @db.VarChar(250)
+  ctaCategorySlug String?   @map("cta_category_slug") @db.VarChar(100)
+  backgroundColor String    @default("#0F2A56") @map("background_color") @db.VarChar(20)
+  sortOrder       Int       @default(0) @map("sort_order")
+  isEnabled       Boolean   @default(true) @map("is_enabled")
+  startsAt        DateTime? @map("starts_at") @db.Timestamptz
+  endsAt          DateTime? @map("ends_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([isEnabled, sortOrder], name: "idx_home_promo_banners_enabled_order")
+  @@map("home_promo_banners")
+}
+
+model AuthPolicyConfig {
+  id                           String   @id @default("default") @db.VarChar(32)
+  registrationEnabled          Boolean  @default(true) @map("registration_enabled")
+  phoneOtpLoginEnabled         Boolean  @default(true) @map("phone_otp_login_enabled")
+  passwordLoginEnabled         Boolean  @default(true) @map("password_login_enabled")
+  emailVerificationRequired    Boolean  @default(false) @map("email_verification_required")
+  phoneVerificationRequired    Boolean  @default(true) @map("phone_verification_required")
+  socialLoginGoogleEnabled     Boolean  @default(false) @map("social_login_google_enabled")
+  socialLoginAppleEnabled      Boolean  @default(false) @map("social_login_apple_enabled")
+  passwordMinLength            Int      @default(8) @map("password_min_length")
+  passwordRequireUppercase     Boolean  @default(true) @map("password_require_uppercase")
+  passwordRequireLowercase     Boolean  @default(true) @map("password_require_lowercase")
+  passwordRequireNumber        Boolean  @default(true) @map("password_require_number")
+  passwordRequireSymbol        Boolean  @default(false) @map("password_require_symbol")
+  accessTokenTtlMinutes        Int      @default(15) @map("access_token_ttl_minutes")
+  refreshTokenTtlDays          Int      @default(30) @map("refresh_token_ttl_days")
+  maxActiveSessionsPerUser     Int      @default(5) @map("max_active_sessions_per_user")
+  maxFailedLoginAttempts       Int      @default(5) @map("max_failed_login_attempts")
+  lockoutDurationMinutes       Int      @default(15) @map("lockout_duration_minutes")
+  authMaintenanceMode          Boolean  @default(false) @map("auth_maintenance_mode")
+  authMaintenanceMessageAr     String   @default("نظام تسجيل الدخول في وضع الصيانة المؤقتة حالياً. يرجى المحاولة لاحقاً.") @map("auth_maintenance_message_ar") @db.VarChar(400)
+  authMaintenanceMessageEn     String   @default("Authentication is temporarily under maintenance. Please try again shortly.") @map("auth_maintenance_message_en") @db.VarChar(400)
+  securityNotificationsEnabled Boolean  @default(true) @map("security_notifications_enabled")
+  discloseBlockReasonToUser    Boolean  @default(true) @map("disclose_block_reason_to_user")
+  defaultSuspensionReasonAr    String   @default("تم تعليق حسابك مؤقتاً لمراجعة الامتثال لسياسات ديل ون.") @map("default_suspension_reason_ar") @db.VarChar(400)
+  defaultSuspensionReasonEn    String   @default("Your account is temporarily suspended pending a Deal One policy review.") @map("default_suspension_reason_en") @db.VarChar(400)
+  supportContactEmail          String   @default("support@dealone.eg") @map("support_contact_email") @db.VarChar(160)
+  supportContactPhone          String   @default("+201000000000") @map("support_contact_phone") @db.VarChar(40)
+  supportContactUrl            String   @default("https://dealone.eg/support") @map("support_contact_url") @db.VarChar(300)
+  updatedByStaffId             String?  @map("updated_by_staff_id") @db.Uuid
+  createdAt                    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("auth_policy_configs")
+}

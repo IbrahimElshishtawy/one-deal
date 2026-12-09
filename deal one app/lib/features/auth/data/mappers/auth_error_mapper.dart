@@ -1,11 +1,19 @@
+import 'package:dio/dio.dart';
 import 'package:market_space/core/errors/app_failure.dart';
 import 'package:market_space/core/errors/error_mapper.dart';
 
 /// Semantic classification of authentication and OTP backend errors.
 enum AuthErrorKind {
   invalidPhoneNumber,
+  invalidCredentials,
   accountNotFound,
   existingAccount,
+  accountLocked,
+  accountSuspended,
+  accountBanned,
+  pendingVerification,
+  authMaintenance,
+  registrationDisabled,
   invalidOtp,
   expiredOtp,
   maxAttemptsExceeded,
@@ -21,24 +29,140 @@ enum AuthErrorKind {
   unexpectedResponse,
 }
 
+class AuthBlockDetails {
+  final String? reason;
+  final String? reasonAr;
+  final String? suspendedUntil;
+  final String? supportEmail;
+  final String? supportPhone;
+  final String? supportUrl;
+  final int? retryAfterSeconds;
+
+  const AuthBlockDetails({
+    this.reason,
+    this.reasonAr,
+    this.suspendedUntil,
+    this.supportEmail,
+    this.supportPhone,
+    this.supportUrl,
+    this.retryAfterSeconds,
+  });
+}
+
 class AuthErrorFeedback {
   final AuthErrorKind kind;
   final String message;
+  final AuthBlockDetails? blockDetails;
 
-  const AuthErrorFeedback({required this.kind, required this.message});
+  const AuthErrorFeedback({
+    required this.kind,
+    required this.message,
+    this.blockDetails,
+  });
 
   bool get isDeliveryFailure =>
       kind == AuthErrorKind.whatsappUnavailable ||
       kind == AuthErrorKind.otpDeliveryFailed;
+
+  bool get isAccountBlocked =>
+      kind == AuthErrorKind.accountSuspended ||
+      kind == AuthErrorKind.accountBanned;
 }
 
 /// Converts raw exceptions or [AppFailure]s into Arabic user-facing feedback
 /// aligned with the actual Deal One NestJS auth backend contract.
 class AuthErrorMapper {
+  static AuthBlockDetails? _extractBlockDetails(Object error) {
+    Map<String, dynamic>? details;
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map) {
+        final errObj = data['error'];
+        if (errObj is Map && errObj['details'] is Map) {
+          details = Map<String, dynamic>.from(errObj['details'] as Map);
+        } else if (data['details'] is Map) {
+          details = Map<String, dynamic>.from(data['details'] as Map);
+        }
+      }
+    }
+    if (details == null) return null;
+    final support = details['supportContact'] is Map
+        ? Map<String, dynamic>.from(details['supportContact'] as Map)
+        : null;
+    return AuthBlockDetails(
+      reason: details['reason']?.toString(),
+      reasonAr: details['reasonAr']?.toString(),
+      suspendedUntil: details['suspendedUntil']?.toString(),
+      supportEmail: support?['email']?.toString(),
+      supportPhone: support?['phone']?.toString(),
+      supportUrl: support?['url']?.toString(),
+      retryAfterSeconds: details['retryAfterSeconds'] is int
+          ? details['retryAfterSeconds'] as int
+          : int.tryParse('${details['retryAfterSeconds'] ?? ''}'),
+    );
+  }
+
   static AuthErrorFeedback map(Object error) {
     final failure = ErrorMapper.map(error);
     final rawMessage = failure.userFriendlyMessage.toLowerCase();
     final rawCode = (failure.technicalCode ?? '').toUpperCase();
+    final blockDetails = _extractBlockDetails(error);
+
+    if (rawCode == 'ACCOUNT_BANNED' || rawMessage.contains('permanently banned')) {
+      return AuthErrorFeedback(
+        kind: AuthErrorKind.accountBanned,
+        message: 'تم حظر هذا الحساب نهائياً من قبل الإدارة.',
+        blockDetails: blockDetails,
+      );
+    }
+
+    if (rawCode == 'ACCOUNT_SUSPENDED' ||
+        rawMessage.contains('currently suspended')) {
+      return AuthErrorFeedback(
+        kind: AuthErrorKind.accountSuspended,
+        message: 'تم تعليق هذا الحساب مؤقتاً من قبل الإدارة.',
+        blockDetails: blockDetails,
+      );
+    }
+
+    if (rawCode == 'ACCOUNT_LOCKED') {
+      return AuthErrorFeedback(
+        kind: AuthErrorKind.accountLocked,
+        message:
+            'تم قفل تسجيل الدخول مؤقتاً بسبب محاولات متعددة فاشلة. يرجى المحاولة لاحقاً.',
+        blockDetails: blockDetails,
+      );
+    }
+
+    if (rawCode == 'ACCOUNT_PENDING_VERIFICATION') {
+      return AuthErrorFeedback(
+        kind: AuthErrorKind.pendingVerification,
+        message: 'يرجى إتمام تفعيل الحساب أولاً قبل تسجيل الدخول.',
+        blockDetails: blockDetails,
+      );
+    }
+
+    if (rawCode == 'AUTH_MAINTENANCE') {
+      return AuthErrorFeedback(
+        kind: AuthErrorKind.authMaintenance,
+        message: 'نظام تسجيل الدخول في وضع الصيانة المؤقتة حالياً.',
+        blockDetails: blockDetails,
+      );
+    }
+
+    if (rawCode == 'REGISTRATION_DISABLED') {
+      return const AuthErrorFeedback(
+        kind: AuthErrorKind.registrationDisabled,
+        message: 'التسجيل الجديد متوقف مؤقتاً من قبل الإدارة.',
+      );
+    }
+
+    if (rawCode == 'INVALID_CREDENTIALS') {
+      return const AuthErrorFeedback(
+        kind: AuthErrorKind.invalidCredentials,
+        message: 'رقم الهاتف أو كلمة المرور غير صحيحة.',
+      );
+    }
 
     if (failure is NetworkFailure) {
       return const AuthErrorFeedback(

@@ -204,6 +204,7 @@ class OtpVerificationState {
   final OtpStatus status;
   final String? errorMessage;
   final AuthErrorKind? errorKind;
+  final AuthBlockDetails? blockDetails;
   final OtpValidationError? validationErrorCode;
   final int cooldownRemainingSeconds;
   final int expiryRemainingSeconds;
@@ -223,6 +224,7 @@ class OtpVerificationState {
     this.status = OtpStatus.initial,
     this.errorMessage,
     this.errorKind,
+    this.blockDetails,
     this.validationErrorCode,
     this.cooldownRemainingSeconds = 60,
     this.expiryRemainingSeconds = 180,
@@ -288,6 +290,7 @@ class OtpVerificationState {
     OtpStatus? status,
     String? errorMessage,
     AuthErrorKind? errorKind,
+    AuthBlockDetails? blockDetails,
     OtpValidationError? validationErrorCode,
     bool clearErrorMessage = false,
     int? cooldownRemainingSeconds,
@@ -310,6 +313,8 @@ class OtpVerificationState {
           ? null
           : (errorMessage ?? this.errorMessage),
       errorKind: clearErrorMessage ? null : (errorKind ?? this.errorKind),
+      blockDetails:
+          clearErrorMessage ? null : (blockDetails ?? this.blockDetails),
       validationErrorCode: clearErrorMessage
           ? null
           : (validationErrorCode ?? this.validationErrorCode),

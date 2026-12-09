@@ -159,6 +159,7 @@ class RouteNames {
   static const String signUp = '/sign-up';
   static const String otpVerification = '/otp-verification';
   static const String verificationSuccess = '/verification-success';
+  static const String accountBlocked = '/account-blocked';
   static const String terms = '/terms';
   static const String privacy = '/privacy';
   static const String login = '/login';
@@ -219,6 +220,7 @@ class RouteNames {
   static const String signUpName = 'sign_up';
   static const String otpVerificationName = 'otp_verification';
   static const String verificationSuccessName = 'verification_success';
+  static const String accountBlockedName = 'account_blocked';
   static const String termsName = 'terms';
   static const String privacyName = 'privacy';
   static const String loginName = 'login';

@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:market_space/core/design_system/deal_one_logo.dart';
+import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_guards.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
@@ -11,7 +13,7 @@ import 'package:market_space/features/auth/presentation/providers/auth_providers
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
 import 'package:market_space/features/auth/presentation/widgets/common/auth_primary_button.dart';
 import 'package:market_space/features/auth/presentation/widgets/common/auth_scaffold_shell.dart';
-import 'package:market_space/features/auth/presentation/widgets/success/success_badge_widget.dart';
+import 'package:market_space/shared/widgets/animated_status_badge.dart';
 
 /// Navigation payload for [VerificationSuccessPage].
 class VerificationSuccessArgs {
@@ -36,9 +38,32 @@ class VerificationSuccessPage extends ConsumerStatefulWidget {
 class _VerificationSuccessPageState
     extends ConsumerState<VerificationSuccessPage> {
   bool _navigated = false;
+  Timer? _autoNavTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoNavTimer = Timer(const Duration(milliseconds: 2200), () {
+      if (!mounted || _navigated) return;
+      final sessionStatus = ref.read(sessionProvider);
+      final target = sessionStatus == SessionStatus.authenticated
+          ? (SessionRouteGuard.isSafeRedirectTarget(widget.redirectTo)
+              ? widget.redirectTo!.trim()
+              : RouteNames.root)
+          : RouteNames.login;
+      _handleContinue(target);
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoNavTimer?.cancel();
+    super.dispose();
+  }
 
   void _handleContinue(String targetRoute) {
     if (_navigated) return;
+    _autoNavTimer?.cancel();
     _navigated = true;
     context.go(targetRoute);
   }
@@ -66,10 +91,12 @@ class _VerificationSuccessPageState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: const DealOneLogo(height: 60, showDarkModeGlow: true),
+            child: AnimatedStatusBadge.success(
+              key: const Key('verification_success_animated_checkmark'),
+              size: 148,
+              color: AuthDesignTokens.successGreen,
+            ),
           ),
-          const SizedBox(height: AuthDesignTokens.spaceBase),
-          const SuccessBadgeWidget(),
           const SizedBox(height: AuthDesignTokens.spaceBase),
           Center(
             child: Container(

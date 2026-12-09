@@ -23,6 +23,7 @@ import 'package:market_space/features/auth/presentation/widgets/common/auth_scaf
 import 'package:market_space/features/auth/presentation/widgets/otp/otp_attempts_pill.dart';
 import 'package:market_space/features/auth/presentation/widgets/otp/otp_expired_alert_card.dart';
 import 'package:market_space/features/auth/presentation/widgets/otp/otp_pin_boxes.dart';
+import 'package:market_space/features/auth/presentation/pages/account_blocked/account_blocked_page.dart';
 import 'package:market_space/features/auth/presentation/pages/verification_success/verification_success_page.dart';
 
 /// Deal One OTP Verification page reproducing all 4 Figma OTP states:
@@ -158,7 +159,29 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
 
     Future<void> verifyAndProceed() async {
       final session = await controller.verifyCode();
-      if (!context.mounted || session == null) return;
+      if (!context.mounted) return;
+      if (session == null) {
+        final updated = ref.read(otpVerificationControllerProvider(pending));
+        if (updated.errorKind == AuthErrorKind.accountBanned ||
+            updated.errorKind == AuthErrorKind.accountSuspended) {
+          final isRtl = Directionality.of(context) == TextDirection.rtl;
+          final bd = updated.blockDetails;
+          context.go(
+            RouteNames.accountBlocked,
+            extra: AccountBlockedArgs(
+              status: updated.errorKind == AuthErrorKind.accountBanned
+                  ? BlockedAccountStatus.banned
+                  : BlockedAccountStatus.suspended,
+              reason: isRtl ? (bd?.reasonAr ?? bd?.reason) : bd?.reason,
+              suspendedUntilIso: bd?.suspendedUntil,
+              supportEmail: bd?.supportEmail,
+              supportPhone: bd?.supportPhone,
+              supportUrl: bd?.supportUrl,
+            ),
+          );
+        }
+        return;
+      }
       context.go(
         RouteNames.verificationSuccess,
         extra: VerificationSuccessArgs(

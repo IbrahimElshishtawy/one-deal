@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
+import * as fs from 'fs/promises';
+import * as path from 'path';
 import { PrismaService } from '../../core/database/prisma.service';
 import {
   PresignedUploadDto,
@@ -520,6 +522,104 @@ export class MediaService {
       publicUrl,
       mediaId: mediaRecord?.id ?? null,
       processingStatus: 'ready',
+    };
+  }
+
+  /**
+   * Validates and stores an admin CMS image buffer (Onboarding, Banners, Shortcuts).
+   * Uses Cloudflare R2 when configured; falls back to local static storage in dev/staging.
+   * Never stores image binaries in PostgreSQL.
+   */
+  async uploadCmsImageBuffer(params: {
+    buffer: Buffer;
+    contentType: string;
+    folder: string;
+    staffId: string;
+  }): Promise<{
+    storageKey: string;
+    publicUrl: string;
+    contentType: string;
+    sizeBytes: number;
+    sha256: string;
+  }> {
+    const allowedMimes = new Set<string>([
+      AllowedImageMime.JPEG,
+      AllowedImageMime.PNG,
+      AllowedImageMime.WEBP,
+    ]);
+    if (!allowedMimes.has(params.contentType)) {
+      throw new BadRequestException(
+        'Unsupported image MIME type. Allowed: image/jpeg, image/png, image/webp.',
+      );
+    }
+
+    if (params.buffer.length === 0 || params.buffer.length > MAX_IMAGE_BYTES) {
+      throw new BadRequestException(
+        `Image size must be between 1 byte and ${Math.round(MAX_IMAGE_BYTES / (1024 * 1024))} MB.`,
+      );
+    }
+
+    if (!verifyMagicBytes(params.buffer, params.contentType)) {
+      throw new BadRequestException(
+        'Uploaded file content does not match its declared image MIME type.',
+      );
+    }
+
+    const sha256 = sha256Hex(params.buffer);
+    const ext = this.getExtensionFromMime(params.contentType as AllowedImageMime);
+    const datePrefix = new Date().toISOString().slice(0, 7);
+    const filename = `${crypto.randomUUID()}.${ext}`;
+    const safeFolder = params.folder.replace(/[^a-z0-9_-]/gi, '') || 'cms';
+    const storageKey = `cms/${safeFolder}/${datePrefix}/${filename}`;
+
+    if (this.hasRealR2Credentials()) {
+      const presignedUrl = this.signR2PresignedPutUrl(
+        `uploads/${storageKey}`,
+        params.contentType,
+        300,
+      );
+      const res = await fetch(presignedUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': params.contentType,
+          'Content-Length': String(params.buffer.length),
+        },
+        body: new Uint8Array(params.buffer),
+      });
+      if (!res.ok) {
+        this.logger.error(
+          `[MediaService] R2 upload failed (${res.status}) for ${storageKey}`,
+        );
+        throw new InternalServerErrorException(
+          'Failed to store uploaded image in object storage.',
+        );
+      }
+      return {
+        storageKey: `uploads/${storageKey}`,
+        publicUrl: `${this.publicDomain}/uploads/${storageKey}`,
+        contentType: params.contentType,
+        sizeBytes: params.buffer.length,
+        sha256,
+      };
+    }
+
+    const diskDir = path.resolve(
+      process.cwd(),
+      'public',
+      'uploads',
+      'cms',
+      safeFolder,
+      datePrefix,
+    );
+    await fs.mkdir(diskDir, { recursive: true });
+    await fs.writeFile(path.join(diskDir, filename), params.buffer);
+
+    return {
+      storageKey: `uploads/${storageKey}`,
+      publicUrl: `/uploads/${storageKey}`,
+      contentType: params.contentType,
+      sizeBytes: params.buffer.length,
+      sha256,
     };
   }
 

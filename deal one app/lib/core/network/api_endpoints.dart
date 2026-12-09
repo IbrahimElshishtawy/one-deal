@@ -8,6 +8,14 @@ class ApiEndpoints {
   // App Update Policy (Public, pre-auth)
   static const String appUpdatePolicy = '/app-update/policy';
 
+  // Dynamic CMS: Onboarding, Home Widget Builder & Auth Policy
+  static const String onboardingPublished = '/onboarding/published';
+  static const String homeConfig = '/home/config';
+  static const String homeShortcuts = '/home/shortcuts';
+  static const String homeBanners = '/home/banners';
+  static String homeWidgetData(String widgetKey) => '/home/widgets/$widgetKey';
+  static const String authPublicPolicy = '/auth/policy/public';
+
   // Purchase & Reservation Requests
   static const String purchaseRequests = '/purchase-requests';
   static const String myPurchaseRequests = '/purchase-requests/my';

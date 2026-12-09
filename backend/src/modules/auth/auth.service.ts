@@ -28,6 +28,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { EmailService } from '../email/email.service';
 import { normalizeEmailLocale } from '../email/templates/email-layout.template';
+import { AuthPolicyService } from '../auth-policy/auth-policy.service';
 
 @Injectable()
 export class AuthService {
@@ -42,6 +43,7 @@ export class AuthService {
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly configService?: ConfigService,
     @Optional() private readonly emailService?: EmailService,
+    @Optional() private readonly authPolicy?: AuthPolicyService,
   ) {}
 
   /**
@@ -53,6 +55,16 @@ export class AuthService {
     userAgent?: string,
     correlationId?: string,
   ) {
+    if (this.authPolicy) {
+      const policy = await this.authPolicy.getPolicy();
+      this.authPolicy.assertNotInMaintenance(policy);
+      if (!policy.phoneOtpLoginEnabled) {
+        throw new ForbiddenException({
+          error: 'AUTH_METHOD_DISABLED',
+          message: 'Phone OTP authentication is currently disabled.',
+        });
+      }
+    }
     return this.otpService.requestOtp(
       dto.phone,
       'AUTH',
@@ -90,6 +102,17 @@ export class AuthService {
     ipAddress?: string,
     correlationId?: string,
   ) {
+    const policy = this.authPolicy ? await this.authPolicy.getPolicy() : null;
+    if (policy && this.authPolicy) {
+      this.authPolicy.assertNotInMaintenance(policy);
+      if (!policy.phoneOtpLoginEnabled) {
+        throw new ForbiddenException({
+          error: 'AUTH_METHOD_DISABLED',
+          message: 'Phone OTP authentication is currently disabled.',
+        });
+      }
+    }
+
     // 1. Verify OTP with brute-force lockout and atomic consumption
     const { normalizedPhone } = await this.otpService.verifyOtp(
       dto.phone,
@@ -113,6 +136,12 @@ export class AuthService {
     } | null = null;
 
     if (!user) {
+      if (policy && !policy.registrationEnabled) {
+        throw new ForbiddenException({
+          error: 'REGISTRATION_DISABLED',
+          message: 'New account registration is currently disabled.',
+        });
+      }
       // 3. New User Registration: EVERY new user starts strictly as a BUYER (sellerStatus = NOT_REQUESTED).
       // Seller accounts and privileges are granted ONLY after mandatory admin verification approval.
       user = await this.prisma.user.create({
@@ -157,8 +186,29 @@ export class AuthService {
           );
       }
     } else {
-      // Existing User Verification
-      if (!user.isActive || user.deletedAt) {
+      // Existing User Verification — authoritative status check (banned / suspended / pending verification)
+      if (policy && this.authPolicy) {
+        try {
+          this.authPolicy.assertAccountCanAuthenticate(user, policy);
+        } catch (err) {
+          await this.securityAudit.logEvent({
+            action: 'LOGIN_REJECTED_BLOCKED_USER',
+            actorType: 'user',
+            actorId: user.id,
+            targetEntity: 'User',
+            targetId: user.id,
+            ipAddress,
+            userAgent,
+            correlationId,
+            metadata: {
+              moderationStatus: user.moderationStatus,
+              bannedAt: user.bannedAt,
+              suspendedUntil: user.suspendedUntil,
+            },
+          });
+          throw err;
+        }
+      } else if (!user.isActive || user.deletedAt) {
         await this.securityAudit.logEvent({
           action: 'LOGIN_REJECTED_INACTIVE_USER',
           actorType: 'user',
@@ -259,12 +309,26 @@ export class AuthService {
     ipAddress?: string,
     correlationId?: string,
   ) {
+    const policy = this.authPolicy ? await this.authPolicy.getPolicy() : null;
+    if (policy && this.authPolicy) {
+      this.authPolicy.assertNotInMaintenance(policy);
+      if (!policy.passwordLoginEnabled) {
+        throw new ForbiddenException({
+          error: 'AUTH_METHOD_DISABLED',
+          message: 'Password login is currently disabled.',
+        });
+      }
+    }
+
     const normalizedPhone = this.phoneNormalization.normalize(dto.phone);
 
-    // Per-account distributed rate limit (complements IP-level RateLimitGuard)
+    // Per-account distributed rate limit (dynamically driven by AuthPolicyConfig when available)
     const loginMax =
-      this.configService?.get<number>('RATE_LIMIT_LOGIN_MAX', 5) ?? 5;
+      policy?.maxFailedLoginAttempts ??
+      this.configService?.get<number>('RATE_LIMIT_LOGIN_MAX', 5) ??
+      5;
     const loginWindowSec =
+      (policy ? policy.lockoutDurationMinutes * 60 : undefined) ??
       this.configService?.get<number>('RATE_LIMIT_LOGIN_WINDOW_SEC', 900) ??
       900;
     const accountThrottleKey = `auth:ratelimit:login:account:${normalizedPhone}`;
@@ -289,9 +353,12 @@ export class AuthService {
         throw new HttpException(
           {
             statusCode: HttpStatus.TOO_MANY_REQUESTS,
-            error: 'Too Many Requests',
+            error: 'ACCOUNT_LOCKED',
             message: `Too many login attempts. Please try again after ${retryAfter} seconds.`,
-            details: { retryAfterSeconds: retryAfter },
+            details: {
+              retryAfterSeconds: retryAfter,
+              lockoutDurationMinutes: Math.ceil(loginWindowSec / 60),
+            },
           },
           HttpStatus.TOO_MANY_REQUESTS,
         );
@@ -314,11 +381,14 @@ export class AuthService {
         correlationId,
         metadata: { reason: 'USER_NOT_FOUND_OR_NO_PASSWORD' },
       });
-      throw new UnauthorizedException('Invalid phone number or password.');
+      throw new UnauthorizedException({
+        error: 'INVALID_CREDENTIALS',
+        message: 'Invalid phone number or password.',
+      });
     }
 
     const isMatch = await argon2.verify(user.passwordHash, dto.password);
-    if (!isMatch || !user.isActive || user.deletedAt) {
+    if (!isMatch) {
       await this.securityAudit.logEvent({
         action: 'PASSWORD_LOGIN_FAILED',
         actorType: 'user',
@@ -328,9 +398,47 @@ export class AuthService {
         ipAddress,
         userAgent,
         correlationId,
-        metadata: {
-          reason: !isMatch ? 'PASSWORD_MISMATCH' : 'ACCOUNT_INACTIVE',
-        },
+        metadata: { reason: 'PASSWORD_MISMATCH' },
+      });
+      throw new UnauthorizedException({
+        error: 'INVALID_CREDENTIALS',
+        message: 'Invalid phone number or password.',
+      });
+    }
+
+    // Password is verified — now enforce authoritative account status (banned / suspended / pending)
+    if (policy && this.authPolicy) {
+      try {
+        this.authPolicy.assertAccountCanAuthenticate(user, policy);
+      } catch (err) {
+        await this.securityAudit.logEvent({
+          action: 'PASSWORD_LOGIN_REJECTED_BLOCKED_USER',
+          actorType: 'user',
+          actorId: user.id,
+          targetEntity: 'User',
+          targetId: user.id,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: {
+            moderationStatus: user.moderationStatus,
+            bannedAt: user.bannedAt,
+            suspendedUntil: user.suspendedUntil,
+          },
+        });
+        throw err;
+      }
+    } else if (!user.isActive || user.deletedAt) {
+      await this.securityAudit.logEvent({
+        action: 'PASSWORD_LOGIN_FAILED',
+        actorType: 'user',
+        actorId: user.id,
+        targetEntity: 'User',
+        targetId: user.id,
+        ipAddress,
+        userAgent,
+        correlationId,
+        metadata: { reason: 'ACCOUNT_INACTIVE' },
       });
       throw new UnauthorizedException('Invalid phone number or password.');
     }
@@ -549,6 +657,11 @@ export class AuthService {
       throw new BadRequestException(
         'Password is already set. Use change password instead.',
       );
+    }
+
+    if (this.authPolicy) {
+      const policy = await this.authPolicy.getPolicy();
+      this.authPolicy.assertPasswordPolicy(dto.password, policy);
     }
 
     const passwordHash = await argon2.hash(dto.password);

@@ -16,6 +16,7 @@ import 'package:market_space/features/auth/presentation/pages/login/login_page.d
 import 'package:market_space/features/auth/presentation/pages/onboarding/onboarding_page.dart';
 import 'package:market_space/features/auth/presentation/pages/otp_verification/otp_verification_page.dart';
 import 'package:market_space/features/auth/presentation/pages/sign_up/sign_up_page.dart';
+import 'package:market_space/features/auth/presentation/pages/account_blocked/account_blocked_page.dart';
 import 'package:market_space/features/auth/presentation/pages/verification_success/verification_success_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/cars_maintenance_home_page.dart';
 import 'package:market_space/features/categories/presentation/screens/section_categories_page.dart';
@@ -934,6 +935,24 @@ class AppRouter {
               state: state,
               style: CinematicTransitionStyle.reveal,
               child: page,
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.accountBlocked,
+          name: RouteNames.accountBlockedName,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            final args = extra is AccountBlockedArgs
+                ? extra
+                : const AccountBlockedArgs(
+                    status: BlockedAccountStatus.suspended,
+                  );
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.reveal,
+              child: AccountBlockedPage(args: args),
             );
           },
         ),

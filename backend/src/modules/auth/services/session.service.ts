@@ -10,6 +10,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { RedisService } from '../../../core/redis/redis.service';
 import { SecurityAuditService } from '../../../core/security/security-audit.service';
+import { AuthPolicyService } from '../../auth-policy/auth-policy.service';
 
 export interface TokenPair {
   accessToken: string;
@@ -44,6 +45,7 @@ export class SessionService {
     private readonly configService: ConfigService,
     private readonly securityAudit: SecurityAuditService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly authPolicy?: AuthPolicyService,
   ) {}
 
   /**
@@ -65,11 +67,40 @@ export class SessionService {
       );
     }
 
+    const policy = this.authPolicy ? await this.authPolicy.getPolicy() : null;
+    const accessTtlMinutes = policy?.accessTokenTtlMinutes ?? 15;
+    const accessTtlSeconds = accessTtlMinutes * 60;
+    const refreshTtlDays =
+      policy?.refreshTokenTtlDays ?? this.refreshTokenExpiryDays;
+    const maxSessions = policy?.maxActiveSessionsPerUser ?? 5;
+
+    // Enforce max active sessions per user (evict oldest active sessions if exceeded)
+    if (!existingFamilyId && maxSessions > 0) {
+      const activeSessions = await this.prisma.userSession.findMany({
+        where: {
+          userId,
+          isRevoked: false,
+          expiresAt: { gt: new Date() },
+        },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+      });
+      if (activeSessions.length >= maxSessions) {
+        const toRevoke = activeSessions
+          .slice(0, activeSessions.length - maxSessions + 1)
+          .map((s) => s.id);
+        await this.prisma.userSession.updateMany({
+          where: { id: { in: toRevoke } },
+          data: { isRevoked: true },
+        });
+      }
+    }
+
     // 1. Mint cryptographically secure random Refresh Token (40 bytes hex)
     const rawRefreshToken = crypto.randomBytes(40).toString('hex');
     const refreshTokenHash = this.hashRefreshToken(rawRefreshToken);
     const expiresAt = new Date(
-      Date.now() + this.refreshTokenExpiryDays * 24 * 60 * 60 * 1000,
+      Date.now() + refreshTtlDays * 24 * 60 * 60 * 1000,
     );
     const familyId = existingFamilyId || crypto.randomUUID();
 
@@ -99,7 +130,7 @@ export class SessionService {
       },
       {
         secret: accessSecret,
-        expiresIn: this.accessTokenExpiry,
+        expiresIn: `${accessTtlMinutes}m`,
         issuer: this.jwtIssuer,
         audience: this.jwtAudience,
       },
@@ -119,7 +150,7 @@ export class SessionService {
     return {
       accessToken,
       refreshToken: rawRefreshToken,
-      expiresIn: 900, // 15 minutes in seconds
+      expiresIn: accessTtlSeconds,
       tokenType: 'Bearer',
       sessionId: session.id,
     };
