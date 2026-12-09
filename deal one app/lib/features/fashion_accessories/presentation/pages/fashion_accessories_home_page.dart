@@ -360,7 +360,7 @@ class _FashionAccessoriesHomePageState
                     padding: EdgeInsets.symmetric(horizontal: hPad),
                     sliver: SliverGrid(
                       gridDelegate: context.responsiveProductGridDelegate(
-                        baseMainAxisExtent: 254,
+                        baseMainAxisExtent: 274,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) =>

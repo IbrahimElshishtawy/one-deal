@@ -178,11 +178,6 @@ class AppRouter {
                         style: CinematicTransitionStyle.reveal,
                         child: const MainHubPage(),
                       ),
-                  routes: [
-                    listingDetailChildRoute(
-                      nameOverride: RouteNames.listingDetailName,
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -363,6 +358,19 @@ class AppRouter {
               ],
             ),
           ],
+        ),
+        GoRoute(
+          path: RouteNames.listingDetail,
+          name: RouteNames.listingDetailName,
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (context, state) {
+            final id = state.pathParameters['id'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: ListingDetailScreen(listingId: id),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.realEstate,
