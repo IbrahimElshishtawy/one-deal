@@ -22,6 +22,7 @@ import {
   CreateHomeWidgetDto,
   PublishHomeConfigDto,
   ReorderIdsDto,
+  UpdateBannerSectionSettingsDto,
   UpdateHomeBannerDto,
   UpdateHomeShortcutDto,
   UpdateHomeWidgetDto,
@@ -925,6 +926,7 @@ export class HomeCmsService {
         ctaRoute: dto.ctaRoute ?? '/search',
         ctaCategorySlug: dto.ctaCategorySlug ?? null,
         backgroundColor: dto.backgroundColor ?? '#0F2A56',
+        styleConfig: (dto.styleConfig ?? {}) as Prisma.InputJsonValue,
         sortOrder: dto.sortOrder ?? count,
         isEnabled: dto.isEnabled ?? true,
         startsAt: dto.startsAt ? new Date(dto.startsAt) : null,
@@ -948,15 +950,19 @@ export class HomeCmsService {
       where: { id },
     });
     if (!existing) throw new NotFoundException('Banner not found.');
+    const { styleConfig, startsAt, endsAt, ...rest } = dto;
     const updated = await this.prisma.homePromoBanner.update({
       where: { id },
       data: {
-        ...dto,
-        ...(dto.startsAt !== undefined
-          ? { startsAt: dto.startsAt ? new Date(dto.startsAt) : null }
+        ...rest,
+        ...(styleConfig !== undefined
+          ? { styleConfig: styleConfig as Prisma.InputJsonValue }
           : {}),
-        ...(dto.endsAt !== undefined
-          ? { endsAt: dto.endsAt ? new Date(dto.endsAt) : null }
+        ...(startsAt !== undefined
+          ? { startsAt: startsAt ? new Date(startsAt) : null }
+          : {}),
+        ...(endsAt !== undefined
+          ? { endsAt: endsAt ? new Date(endsAt) : null }
           : {}),
       },
     });
@@ -1008,6 +1014,109 @@ export class HomeCmsService {
       metadata: { ids: dto.ids },
     });
     return this.listAdminBanners();
+  }
+
+  async getBannerSectionSettings() {
+    await this.ensureSeeded();
+    const published = await this.prisma.homePageConfig.findFirst({
+      where: { status: AppConfigStatus.PUBLISHED },
+      orderBy: { version: 'desc' },
+      include: {
+        widgets: {
+          where: { widgetKey: 'promo_banners' },
+          take: 1,
+        },
+      },
+    });
+    const widget = published?.widgets?.[0];
+    return {
+      layout: widget?.layout ?? 'carousel',
+      isEnabled: widget?.isEnabled ?? true,
+      itemLimit: widget?.itemLimit ?? 5,
+      settings: (widget?.settings as Record<string, unknown>) ?? {
+        autoPlaySeconds: 5,
+        showIndicators: true,
+        indicatorStyle: 'pill',
+        heightPreset: 'standard',
+        viewportFraction: 0.92,
+      },
+    };
+  }
+
+  async updateBannerSectionSettings(
+    dto: UpdateBannerSectionSettingsDto,
+    staffId: string,
+  ) {
+    await this.ensureSeeded();
+
+    const configs = await this.prisma.homePageConfig.findMany({
+      where: {
+        status: { in: [AppConfigStatus.PUBLISHED, AppConfigStatus.DRAFT] },
+      },
+      orderBy: { version: 'desc' },
+      include: {
+        widgets: {
+          where: { widgetKey: 'promo_banners' },
+          take: 1,
+        },
+      },
+    });
+
+    const latestByStatus = new Map<AppConfigStatus, (typeof configs)[number]>();
+    for (const cfg of configs) {
+      if (!latestByStatus.has(cfg.status)) {
+        latestByStatus.set(cfg.status, cfg);
+      }
+    }
+
+    for (const cfg of latestByStatus.values()) {
+      const widget = cfg.widgets[0];
+      if (!widget) continue;
+      const mergedSettings = {
+        ...((widget.settings as Record<string, unknown>) ?? {}),
+        ...(dto.settings ?? {}),
+      };
+      await this.prisma.homeWidgetConfig.update({
+        where: { id: widget.id },
+        data: {
+          ...(dto.layout !== undefined ? { layout: dto.layout } : {}),
+          ...(dto.isEnabled !== undefined ? { isEnabled: dto.isEnabled } : {}),
+          ...(dto.itemLimit !== undefined ? { itemLimit: dto.itemLimit } : {}),
+          ...(dto.settings !== undefined
+            ? { settings: mergedSettings as Prisma.InputJsonValue }
+            : {}),
+        },
+      });
+      if (cfg.status === AppConfigStatus.PUBLISHED) {
+        await this.prisma.homePageConfig.update({
+          where: { id: cfg.id },
+          data: {
+            etag: this.computeEtag({
+              id: cfg.id,
+              updatedAt: Date.now(),
+              layout: dto.layout,
+              settings: mergedSettings,
+            }),
+          },
+        });
+      }
+    }
+
+    await this.invalidateCache();
+    await this.securityAudit.logEvent({
+      action: 'HOME_BANNER_SECTION_SETTINGS_UPDATED',
+      actorType: 'staff',
+      actorId: staffId,
+      targetEntity: 'HomeWidgetConfig',
+      targetId: 'promo_banners',
+      metadata: {
+        layout: dto.layout,
+        isEnabled: dto.isEnabled,
+        itemLimit: dto.itemLimit,
+      },
+    });
+
+    return this.getBannerSectionSettings();
   }
 
   // ==================== UNIFIED CONFIG HISTORY ====================

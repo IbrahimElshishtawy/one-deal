@@ -375,6 +375,10 @@ export class CreateHomeBannerDto {
   backgroundColor?: string;
 
   @IsOptional()
+  @IsObject()
+  styleConfig?: Record<string, unknown>;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   sortOrder?: number;
@@ -447,6 +451,10 @@ export class UpdateHomeBannerDto {
   backgroundColor?: string;
 
   @IsOptional()
+  @IsObject()
+  styleConfig?: Record<string, unknown>;
+
+  @IsOptional()
   @IsInt()
   @Min(0)
   sortOrder?: number;
@@ -462,4 +470,24 @@ export class UpdateHomeBannerDto {
   @IsOptional()
   @IsDateString()
   endsAt?: string | null;
+}
+
+export class UpdateBannerSectionSettingsDto {
+  @IsOptional()
+  @IsIn(['carousel', 'single', 'compact_strip', 'grid_2col'])
+  layout?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  itemLimit?: number;
+
+  @IsOptional()
+  @IsObject()
+  settings?: Record<string, unknown>;
 }

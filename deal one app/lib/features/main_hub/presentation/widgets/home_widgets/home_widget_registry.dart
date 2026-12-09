@@ -16,7 +16,6 @@ import 'package:market_space/features/listings/presentation/providers/listings_p
 import 'package:market_space/features/listings/presentation/widgets/deal_one_listing_card.dart';
 import 'package:market_space/features/main_hub/domain/entities/home_cms_config.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/home_widgets/home_promo_banners_widget.dart';
-import 'package:market_space/features/main_hub/presentation/widgets/home_widgets/home_quick_shortcuts_widget.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/home_widgets/home_trust_verification_widget.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_hub_categories_grid.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_hub_service_card.dart';
@@ -96,17 +95,8 @@ class HomeWidgetRegistry {
         return const [];
 
       case 'quick_shortcuts':
-        if (cmsConfig.shortcuts.isEmpty) return const [];
-        return [
-          SliverToBoxAdapter(
-            child: HomeQuickShortcutsWidget(
-              config: widgetConfig,
-              shortcuts: cmsConfig.shortcuts,
-              isArabic: isArabic,
-              onShortcutTap: onShortcutTap,
-            ),
-          ),
-        ];
+        // Removed from the Home screen per product design (Categories grid follows Promo Banners directly).
+        return const [];
 
       case 'categories':
         if (feed == null) return const [];

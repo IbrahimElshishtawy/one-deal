@@ -68,9 +68,7 @@ void main() {
     testWidgets(
       'VerificationSuccessPage displays animated checkmark WITHOUT DealOneLogo',
       (tester) async {
-        await tester.pumpWidget(
-          _wrapApp(const VerificationSuccessPage()),
-        );
+        await tester.pumpWidget(_wrapApp(const VerificationSuccessPage()));
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(
@@ -118,7 +116,11 @@ void main() {
     );
 
     test('AuthErrorMapper distinguishes banned, suspended, locked, invalid credentials, and pending verification', () {
-      DioException makeDioError(int status, String code, {Map<String, dynamic>? details}) {
+      DioException makeDioError(
+        int status,
+        String code, {
+        Map<String, dynamic>? details,
+      }) {
         return DioException(
           requestOptions: RequestOptions(path: '/auth/login'),
           type: DioExceptionType.badResponse,
@@ -138,10 +140,14 @@ void main() {
       }
 
       final banned = AuthErrorMapper.map(
-        makeDioError(403, 'ACCOUNT_BANNED', details: {
-          'reason': 'Fraud detected',
-          'supportContact': {'email': 'support@dealone.eg'},
-        }),
+        makeDioError(
+          403,
+          'ACCOUNT_BANNED',
+          details: {
+            'reason': 'Fraud detected',
+            'supportContact': {'email': 'support@dealone.eg'},
+          },
+        ),
       );
       expect(banned.kind, AuthErrorKind.accountBanned);
       expect(banned.isAccountBlocked, isTrue);
@@ -149,22 +155,32 @@ void main() {
       expect(banned.blockDetails?.supportEmail, 'support@dealone.eg');
 
       final suspended = AuthErrorMapper.map(
-        makeDioError(403, 'ACCOUNT_SUSPENDED', details: {
-          'reason': 'Temporary review',
-          'suspendedUntil': '2026-12-31T00:00:00Z',
-        }),
+        makeDioError(
+          403,
+          'ACCOUNT_SUSPENDED',
+          details: {
+            'reason': 'Temporary review',
+            'suspendedUntil': '2026-12-31T00:00:00Z',
+          },
+        ),
       );
       expect(suspended.kind, AuthErrorKind.accountSuspended);
       expect(suspended.isAccountBlocked, isTrue);
       expect(suspended.blockDetails?.suspendedUntil, '2026-12-31T00:00:00Z');
 
       final locked = AuthErrorMapper.map(
-        makeDioError(429, 'ACCOUNT_LOCKED', details: {'retryAfterSeconds': 300}),
+        makeDioError(
+          429,
+          'ACCOUNT_LOCKED',
+          details: {'retryAfterSeconds': 300},
+        ),
       );
       expect(locked.kind, AuthErrorKind.accountLocked);
       expect(locked.isAccountBlocked, isFalse);
 
-      final invalid = AuthErrorMapper.map(makeDioError(401, 'INVALID_CREDENTIALS'));
+      final invalid = AuthErrorMapper.map(
+        makeDioError(401, 'INVALID_CREDENTIALS'),
+      );
       expect(invalid.kind, AuthErrorKind.invalidCredentials);
 
       final pending = AuthErrorMapper.map(
@@ -218,13 +234,48 @@ void main() {
     });
   });
 
-  group('Phases 5 & 6: Independent Home Widgets & Configurable Shortcuts', () {
-    test('Fallback HomeCmsConfigModel excludes reservations and includes shortcuts', () {
-      final fallback = HomeCmsConfigModel.fallbackDefault();
-      final keys = fallback.widgets.map((w) => w.widgetKey).toList();
-      expect(keys, contains('quick_shortcuts'));
-      expect(keys, contains('featured_listings'));
-      expect(keys.any((k) => k.contains('reservation') || k.contains('booking')), isFalse);
+  group('Phases 5 & 6: Independent Home Widgets & Admin Promo Banners', () {
+    test(
+      'Fallback HomeCmsConfigModel excludes reservations and quick_shortcuts',
+      () {
+        final fallback = HomeCmsConfigModel.fallbackDefault();
+        final keys = fallback.widgets.map((w) => w.widgetKey).toList();
+        expect(keys, isNot(contains('quick_shortcuts')));
+        expect(keys, contains('promo_banners'));
+        expect(keys, contains('featured_listings'));
+        expect(
+          keys.any((k) => k.contains('reservation') || k.contains('booking')),
+          isFalse,
+        );
+      },
+    );
+
+    test('HomePromoBannerModel parses styleConfig templates and colors', () {
+      final banner = HomePromoBannerModel.fromJson({
+        'id': 'b1',
+        'titleAr': 'ابن بيتك على أساس متين',
+        'titleEn': 'Build Strong',
+        'descriptionAr': 'حديد وإسمنت بأعلى جودة',
+        'imageUrl': 'https://cdn.example/banner.jpg',
+        'ctaLabelAr': 'تصفح المواد',
+        'ctaRoute': '/section/building-materials',
+        'backgroundColor': '#0F2A56',
+        'styleConfig': {
+          'template': 'split_card',
+          'borderRadius': 24,
+          'heightPreset': 'tall',
+          'badgeAr': 'خامات التأسيس',
+          'ctaStyle': 'pill',
+          'overlayOpacity': 0.6,
+        },
+      });
+
+      expect(banner.styleConfig.template, 'split_card');
+      expect(banner.styleConfig.borderRadius, 24.0);
+      expect(banner.styleConfig.heightPreset, 'tall');
+      expect(banner.styleConfig.badge(isArabic: true), 'خامات التأسيس');
+      expect(banner.styleConfig.ctaStyle, 'pill');
+      expect(banner.styleConfig.overlayOpacity, 0.6);
     });
 
     testWidgets('HomeQuickShortcutsWidget renders shortcuts and handles taps', (

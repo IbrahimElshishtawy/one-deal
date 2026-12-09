@@ -9,6 +9,43 @@ import 'package:market_space/core/security/session_state.dart';
 import 'package:market_space/features/accounts/domain/entities/user_profile_entity.dart';
 import 'package:market_space/features/accounts/domain/repositories/user_profile_repository.dart';
 import 'package:market_space/features/accounts/presentation/providers/user_profile_providers.dart';
+import 'package:market_space/features/locations/domain/entities/location_entity.dart';
+import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
+import 'package:market_space/features/notifications/domain/entities/user_notification_entity.dart';
+import 'package:market_space/features/notifications/domain/repositories/user_notifications_repository.dart';
+import 'package:market_space/features/notifications/presentation/providers/user_notifications_providers.dart';
+
+class _FakeNotificationsRepository implements UserNotificationsRepository {
+  final int unreadCount;
+
+  _FakeNotificationsRepository({this.unreadCount = 0});
+
+  @override
+  Future<NotificationsPageResult> getNotifications({
+    int page = 1,
+    int limit = 20,
+    bool? unreadOnly,
+  }) async => NotificationsPageResult(
+    items: const [],
+    unreadCount: unreadCount,
+    total: unreadCount,
+    page: page,
+    totalPages: 1,
+  );
+
+  @override
+  Future<void> markAllAsRead() async {}
+
+  @override
+  Future<void> markAsRead(String notificationId) async {}
+}
+
+const _testGov = GovernorateEntity(
+  id: 1,
+  slug: 'gharbia',
+  nameAr: 'الغربية',
+  nameEn: 'Gharbia',
+);
 
 class _FakeSessionNotifier extends SessionNotifier {
   final SessionState initial;
@@ -47,7 +84,13 @@ Widget _wrapHeader({
   TextDirection textDirection = TextDirection.rtl,
 }) {
   return ProviderScope(
-    overrides: overrides,
+    overrides: [
+      selectedGovernorateProvider.overrideWith((ref) => _testGov),
+      userNotificationsRepositoryProvider.overrideWithValue(
+        _FakeNotificationsRepository(unreadCount: 3),
+      ),
+      ...overrides,
+    ],
     child: MaterialApp(
       home: Directionality(
         textDirection: textDirection,
@@ -99,6 +142,11 @@ void main() {
         expect(find.byKey(const Key('header_user_name_loading')), findsNothing);
         expect(find.byKey(const Key('header_user_name_text')), findsOneWidget);
         expect(find.text('إبراهيم الششتاوي'), findsOneWidget);
+        expect(
+          find.byKey(const Key('header_notifications_button')),
+          findsOneWidget,
+        );
+        expect(find.text('3'), findsOneWidget);
       },
     );
 

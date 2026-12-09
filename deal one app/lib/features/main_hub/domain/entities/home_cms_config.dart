@@ -145,6 +145,93 @@ class HomeShortcutModel {
       };
 }
 
+class HomeBannerStyleConfig {
+  final String template; // hero_overlay, split_card, glass_card, minimal_card, image_only
+  final double borderRadius;
+  final String heightPreset; // compact, standard, tall
+  final String secondaryColor;
+  final String gradientDirection; // horizontal, vertical, diagonal
+  final double overlayOpacity;
+  final String textColor;
+  final String textAlign; // start, center, end
+  final String? badgeAr;
+  final String? badgeEn;
+  final String badgeColor;
+  final String ctaStyle; // pill, rounded, outline, none
+  final String ctaBgColor;
+  final String ctaTextColor;
+
+  const HomeBannerStyleConfig({
+    this.template = 'hero_overlay',
+    this.borderRadius = 20,
+    this.heightPreset = 'standard',
+    this.secondaryColor = '#1E3A8A',
+    this.gradientDirection = 'horizontal',
+    this.overlayOpacity = 0.72,
+    this.textColor = '#FFFFFF',
+    this.textAlign = 'start',
+    this.badgeAr,
+    this.badgeEn,
+    this.badgeColor = '#1E3A8A',
+    this.ctaStyle = 'pill',
+    this.ctaBgColor = '#FFFFFF',
+    this.ctaTextColor = '#0F2A56',
+  });
+
+  String? badge({required bool isArabic}) {
+    final val = isArabic ? (badgeAr ?? badgeEn) : (badgeEn ?? badgeAr);
+    return (val != null && val.trim().isNotEmpty) ? val.trim() : null;
+  }
+
+  Color get resolvedSecondaryColor =>
+      _parseHex(secondaryColor, const Color(0xFF1E3A8A));
+  Color get resolvedTextColor => _parseHex(textColor, Colors.white);
+  Color get resolvedBadgeColor =>
+      _parseHex(badgeColor, const Color(0xFF1E3A8A));
+  Color get resolvedCtaBgColor => _parseHex(ctaBgColor, Colors.white);
+  Color get resolvedCtaTextColor =>
+      _parseHex(ctaTextColor, const Color(0xFF0F2A56));
+
+  factory HomeBannerStyleConfig.fromJson(Map<String, dynamic>? json) {
+    if (json == null || json.isEmpty) return const HomeBannerStyleConfig();
+    return HomeBannerStyleConfig(
+      template: (json['template'] ?? 'hero_overlay').toString(),
+      borderRadius: ((json['borderRadius'] as num?)?.toDouble() ?? 20.0)
+          .clamp(0.0, 40.0),
+      heightPreset: (json['heightPreset'] ?? 'standard').toString(),
+      secondaryColor: (json['secondaryColor'] ?? '#1E3A8A').toString(),
+      gradientDirection: (json['gradientDirection'] ?? 'horizontal').toString(),
+      overlayOpacity: ((json['overlayOpacity'] as num?)?.toDouble() ?? 0.72)
+          .clamp(0.0, 1.0),
+      textColor: (json['textColor'] ?? '#FFFFFF').toString(),
+      textAlign: (json['textAlign'] ?? 'start').toString(),
+      badgeAr: json['badgeAr']?.toString(),
+      badgeEn: json['badgeEn']?.toString(),
+      badgeColor: (json['badgeColor'] ?? '#1E3A8A').toString(),
+      ctaStyle: (json['ctaStyle'] ?? 'pill').toString(),
+      ctaBgColor: (json['ctaBgColor'] ?? '#FFFFFF').toString(),
+      ctaTextColor: (json['ctaTextColor'] ?? '#0F2A56').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'template': template,
+        'borderRadius': borderRadius,
+        'heightPreset': heightPreset,
+        'secondaryColor': secondaryColor,
+        'gradientDirection': gradientDirection,
+        'overlayOpacity': overlayOpacity,
+        'textColor': textColor,
+        'textAlign': textAlign,
+        'badgeAr': badgeAr,
+        'badgeEn': badgeEn,
+        'badgeColor': badgeColor,
+        'ctaStyle': ctaStyle,
+        'ctaBgColor': ctaBgColor,
+        'ctaTextColor': ctaTextColor,
+      };
+}
+
 class HomePromoBannerModel {
   final String id;
   final String titleAr;
@@ -157,6 +244,7 @@ class HomePromoBannerModel {
   final String ctaRoute;
   final String? ctaCategorySlug;
   final String backgroundColor;
+  final HomeBannerStyleConfig styleConfig;
   final int sortOrder;
 
   const HomePromoBannerModel({
@@ -171,6 +259,7 @@ class HomePromoBannerModel {
     this.ctaRoute = '/search',
     this.ctaCategorySlug,
     this.backgroundColor = '#0F2A56',
+    this.styleConfig = const HomeBannerStyleConfig(),
     this.sortOrder = 0,
   });
 
@@ -198,6 +287,11 @@ class HomePromoBannerModel {
       ctaRoute: (json['ctaRoute'] ?? '/search').toString(),
       ctaCategorySlug: json['ctaCategorySlug']?.toString(),
       backgroundColor: (json['backgroundColor'] ?? '#0F2A56').toString(),
+      styleConfig: HomeBannerStyleConfig.fromJson(
+        json['styleConfig'] is Map
+            ? Map<String, dynamic>.from(json['styleConfig'] as Map)
+            : null,
+      ),
       sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
     );
   }
@@ -214,6 +308,7 @@ class HomePromoBannerModel {
         'ctaRoute': ctaRoute,
         'ctaCategorySlug': ctaCategorySlug,
         'backgroundColor': backgroundColor,
+        'styleConfig': styleConfig.toJson(),
         'sortOrder': sortOrder,
       };
 }
@@ -303,15 +398,6 @@ class HomeCmsConfigModel {
           sortOrder: 2,
           layout: 'carousel',
           itemLimit: 5,
-        ),
-        HomeWidgetConfigModel(
-          id: 'default-shortcuts',
-          widgetKey: 'quick_shortcuts',
-          titleAr: 'اختصارات سريعة',
-          titleEn: 'Quick Shortcuts',
-          sortOrder: 3,
-          layout: 'horizontal',
-          itemLimit: 8,
         ),
         HomeWidgetConfigModel(
           id: 'default-categories',

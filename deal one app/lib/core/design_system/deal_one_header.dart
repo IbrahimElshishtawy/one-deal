@@ -6,6 +6,7 @@ import 'package:market_space/core/design_system/deal_one_logo.dart';
 import 'package:market_space/features/accounts/presentation/providers/user_profile_providers.dart';
 import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
+import 'package:market_space/features/notifications/presentation/providers/user_notifications_providers.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -64,6 +65,9 @@ class DealOneHomeHeader extends ConsumerWidget {
     final selectedGov = ref.watch(selectedGovernorateProvider);
     final selectedCity = ref.watch(selectedCityProvider);
     final locationDetection = ref.watch(deviceLocationDetectionProvider);
+    final unreadNotificationsCount = session.isAuthenticated
+        ? ref.watch(userNotificationsProvider.select((s) => s.unreadCount))
+        : 0;
 
     if (!locationDetection.hasAttempted &&
         !locationDetection.isDetecting &&
@@ -324,6 +328,17 @@ class DealOneHomeHeader extends ConsumerWidget {
               ],
             ),
           ),
+          SizedBox(width: isSmall ? 6 : 8),
+          _DealOneSquareIconButton(
+            key: const Key('header_notifications_button'),
+            icon: unreadNotificationsCount > 0
+                ? Icons.notifications_active_rounded
+                : Icons.notifications_none_rounded,
+            tooltip: isArabic ? 'الإشعارات' : 'Notifications',
+            size: isSmall ? 38 : 42,
+            badgeCount: unreadNotificationsCount,
+            onTap: () => context.push(RouteNames.globalNotifications),
+          ),
           if (Scaffold.maybeOf(context)?.hasDrawer == true ||
               showBackToHub ||
               sectionBadge != null) ...[
@@ -357,12 +372,15 @@ class _DealOneSquareIconButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback onTap;
   final double size;
+  final int badgeCount;
 
   const _DealOneSquareIconButton({
+    super.key,
     required this.icon,
     required this.tooltip,
     required this.onTap,
     this.size = 42,
+    this.badgeCount = 0,
   });
 
   @override
@@ -370,39 +388,72 @@ class _DealOneSquareIconButton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: isDark ? AppColors.darkSurface : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: isDark ? AppColors.darkSurface : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              onTap: onTap,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isDark
-                    ? AppColors.darkBorder
-                    : Colors.black.withValues(alpha: 0.05),
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isDark
+                        ? AppColors.darkBorder
+                        : Colors.black.withValues(alpha: 0.05),
+                  ),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                ),
+                child: Icon(
+                  icon,
+                  size: 21,
+                  color: isDark ? Colors.white : DealOneDesignColors.navy,
+                ),
               ),
-              boxShadow: isDark
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-            ),
-            child: Icon(
-              icon,
-              size: 21,
-              color: isDark ? Colors.white : DealOneDesignColors.navy,
             ),
           ),
-        ),
+          if (badgeCount > 0)
+            PositionedDirectional(
+              top: -4,
+              end: -4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDC2626),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: isDark ? AppColors.darkBackground : Colors.white,
+                    width: 1.5,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

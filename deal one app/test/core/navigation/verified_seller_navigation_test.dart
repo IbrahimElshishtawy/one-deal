@@ -30,7 +30,7 @@ void main() {
 
   group('Verified seller bottom navigation & drawer', () {
     test(
-      'sellerPrimaryItems exposes Listings, Bookings, Home (centered), Chat, Profile',
+      'sellerPrimaryItems exposes Listings, Orders, Home (centered), Chat, Menu',
       () {
         final ids = DealOneNavigationRoutes.sellerPrimaryItems
             .map((e) => e.id)
@@ -39,13 +39,13 @@ void main() {
             .map((e) => e.labelAr)
             .toList();
 
-        expect(ids, ['listings', 'bookings', 'home', 'chat', 'profile']);
+        expect(ids, ['listings', 'orders', 'home', 'chat', 'menu']);
         expect(labelsAr, [
           'الإعلانات',
-          'الحجوزات',
+          'الطلبات',
           'الرئيسية',
           'الشات',
-          'البروفايل',
+          'القائمة',
         ]);
       },
     );
@@ -76,30 +76,30 @@ void main() {
 
         await tester.pumpAndSettle();
         expect(find.text('الإعلانات'), findsOneWidget);
-        expect(find.text('الحجوزات'), findsOneWidget);
+        expect(find.text('الطلبات'), findsOneWidget);
         expect(find.text('الرئيسية'), findsOneWidget);
         expect(find.text('الشات'), findsOneWidget);
-        expect(find.text('البروفايل'), findsOneWidget);
-        expect(find.text('المفضلة'), findsNothing);
-        expect(find.text('طلباتي'), findsNothing);
+        expect(find.text('القائمة'), findsOneWidget);
+        expect(find.text('الحجوزات'), findsNothing);
+        expect(find.text('البروفايل'), findsNothing);
 
         // Verify RTL horizontal order with الرئيسية centered
         final listingsX = tester.getCenter(find.text('الإعلانات')).dx;
-        final bookingsX = tester.getCenter(find.text('الحجوزات')).dx;
+        final ordersX = tester.getCenter(find.text('الطلبات')).dx;
         final homeX = tester.getCenter(find.text('الرئيسية')).dx;
         final chatX = tester.getCenter(find.text('الشات')).dx;
-        final profileX = tester.getCenter(find.text('البروفايل')).dx;
-        expect(listingsX, greaterThan(bookingsX));
-        expect(bookingsX, greaterThan(homeX));
+        final menuX = tester.getCenter(find.text('القائمة')).dx;
+        expect(listingsX, greaterThan(ordersX));
+        expect(ordersX, greaterThan(homeX));
         expect(homeX, greaterThan(chatX));
-        expect(chatX, greaterThan(profileX));
+        expect(chatX, greaterThan(menuX));
 
         expect(
           find.byKey(const Key('deal_one_nav_center_circle_home')),
           findsOneWidget,
         );
 
-        await tester.tap(find.byKey(const Key('deal_one_nav_item_bookings')));
+        await tester.tap(find.byKey(const Key('deal_one_nav_item_orders')));
         expect(tapped, 1);
       },
     );

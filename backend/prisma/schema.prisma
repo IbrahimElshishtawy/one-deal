@@ -2414,6 +2414,7 @@ model HomePromoBanner {
   ctaRoute        String    @default("/search") @map("cta_route") @db.VarChar(250)
   ctaCategorySlug String?   @map("cta_category_slug") @db.VarChar(100)
   backgroundColor String    @default("#0F2A56") @map("background_color") @db.VarChar(20)
+  styleConfig     Json      @default("{}") @map("style_config") @db.JsonB
   sortOrder       Int       @default(0) @map("sort_order")
   isEnabled       Boolean   @default(true) @map("is_enabled")
   startsAt        DateTime? @map("starts_at") @db.Timestamptz

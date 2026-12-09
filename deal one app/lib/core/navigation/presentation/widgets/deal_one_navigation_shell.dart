@@ -316,39 +316,38 @@ class _DealOneNavigationShellState
   }
 
   void _handleTabSelected(int index, {required bool isVerifiedSeller}) {
-    if (!isVerifiedSeller) {
-      final items = DealOneNavigationRoutes.primaryItems;
-      if (index < 0 || index >= items.length) return;
-      final selected = items[index];
-      if (selected.id == DealOneNavigationRoutes.menuItemId) {
-        _scaffoldKey.currentState?.openDrawer();
-        return;
-      }
-      _goToBranchOrResetIfActive(selected.tab.index);
-      return;
-    }
-
-    final items = DealOneNavigationRoutes.sellerPrimaryItems;
+    final items = isVerifiedSeller
+        ? DealOneNavigationRoutes.sellerPrimaryItems
+        : DealOneNavigationRoutes.primaryItems;
     if (index < 0 || index >= items.length) return;
     final selected = items[index];
+
+    if (selected.id == DealOneNavigationRoutes.menuItemId) {
+      _scaffoldKey.currentState?.openDrawer();
+      return;
+    }
 
     if (selected.id == DealOneNavTab.home.id) {
       _goToBranchOrResetIfActive(DealOneNavTab.home.index);
       return;
     }
 
-    if (selected.id == DealOneNavTab.profile.id) {
-      _goToBranchOrResetIfActive(DealOneNavTab.profile.index);
-      return;
-    }
-
-    if (selected.id == 'listings') {
-      _goToBranchOrResetIfActive(4);
+    if (selected.id == DealOneNavTab.orders.id) {
+      _goToBranchOrResetIfActive(DealOneNavTab.orders.index);
       return;
     }
 
     if (selected.id == 'chat') {
       _goToBranchOrResetIfActive(5);
+      return;
+    }
+
+    if (selected.id == 'listings') {
+      if (isVerifiedSeller) {
+        _goToBranchOrResetIfActive(4);
+      } else {
+        context.push(RouteNames.search);
+      }
       return;
     }
 
@@ -358,41 +357,15 @@ class _DealOneNavigationShellState
         .uri
         .path;
 
-    if (selected.id == 'bookings') {
-      final capabilities = ref.read(accountCapabilitiesProvider);
-      final targetSlug = capabilities.preferredServiceBookingsSectionSlug;
-      final targetRoute =
-          '${RouteNames.sellerManagementFor(targetSlug, 'services')}?tab=incoming';
-      final currentUri = GoRouter.maybeOf(context)
-          ?.routerDelegate
-          .currentConfiguration
-          .uri
-          .toString();
-      if (currentUri == targetRoute) return;
-      context.push(targetRoute);
-      return;
-    }
-
-    if (selected.id == 'add') {
-      if (currentPath == RouteNames.createListing) return;
-      final capabilities = ref.read(accountCapabilitiesProvider);
-      context.push(
-        RouteNames.createListingFor(capabilities.preferredSellerSectionSlug),
-      );
-      return;
-    }
-
-    if (currentPath == selected.route) return;
+    if (currentPath == selected.route || selected.route.isEmpty) return;
     context.push(selected.route);
   }
 
   int _resolveSellerActiveIndex(BuildContext context, int shellBranchIndex) {
-    if (shellBranchIndex == 4) return 0;
-    if (shellBranchIndex == 5) return 3;
-    if (shellBranchIndex == DealOneNavTab.profile.index) {
-      return DealOneNavigationRoutes.sellerPrimaryItems.length - 1;
-    }
-    if (shellBranchIndex == DealOneNavTab.home.index) return 2;
+    if (shellBranchIndex == 4) return 0; // Listings
+    if (shellBranchIndex == DealOneNavTab.orders.index) return 1; // Orders
+    if (shellBranchIndex == DealOneNavTab.home.index) return 2; // Home
+    if (shellBranchIndex == 5) return 3; // Chat
     final location = GoRouter.maybeOf(context)
         ?.routerDelegate
         .currentConfiguration
@@ -416,9 +389,7 @@ class _DealOneNavigationShellState
     final navActiveIndex = isVerifiedSeller
         ? _resolveSellerActiveIndex(context, activeIndex)
         : DealOneNavigationRoutes.buyerActiveIndexForBranch(activeIndex);
-    final unreadChatCount = isVerifiedSeller
-        ? ref.watch(unreadChatCountProvider)
-        : 0;
+    final unreadChatCount = ref.watch(unreadChatCountProvider);
     final routerStateUri = GoRouterState.of(context).uri;
     final sectionSlug = routerStateUri.queryParameters['section'];
     final hasSectionContext =
@@ -533,21 +504,19 @@ class DealOneSellerTabBottomBar extends ConsumerWidget {
           return;
         }
         final selected = items[index];
-        if (selected.id == DealOneNavTab.home.id ||
-            selected.id == DealOneNavTab.profile.id) {
+        if (selected.id == DealOneNavigationRoutes.menuItemId) {
+          final scaffold = Scaffold.maybeOf(context);
+          if (scaffold?.hasDrawer == true) {
+            scaffold!.openDrawer();
+          } else {
+            context.go(RouteNames.root);
+          }
+        } else if (selected.id == DealOneNavTab.home.id ||
+            selected.id == DealOneNavTab.orders.id ||
+            selected.id == 'chat' ||
+            selected.id == 'listings') {
           context.go(selected.route);
-        } else if (selected.id == 'bookings') {
-          final targetSlug = capabilities.preferredServiceBookingsSectionSlug;
-          context.push(
-            '${RouteNames.sellerManagementFor(targetSlug, 'services')}?tab=incoming',
-          );
-        } else if (selected.id == 'add') {
-          context.push(
-            RouteNames.createListingFor(
-              capabilities.preferredSellerSectionSlug,
-            ),
-          );
-        } else {
+        } else if (selected.route.isNotEmpty) {
           context.go(selected.route);
         }
       },

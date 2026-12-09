@@ -10,72 +10,24 @@ class DealOneNavigationRoutes {
   static const String menuItemId = 'menu';
 
   /// 5-slot primary bottom navigation bar for Buyers (RTL right-to-left):
-  /// Favorites | Orders | Home (center cradle) | Profile | Menu (opens drawer)
+  /// Listings (Browse) | Orders | Home (center cradle) | Chat | Menu (opens drawer)
   static const List<DealOneNavigationItem> primaryItems = [
     DealOneNavigationItem(
       tab: DealOneNavTab.favorites,
-      labelAr: 'المفضلة',
-      labelEn: 'Favorites',
-      icon: Icons.favorite_border_rounded,
-      activeIcon: Icons.favorite_rounded,
-      route: RouteNames.favorites,
-    ),
-    DealOneNavigationItem(
-      tab: DealOneNavTab.orders,
-      labelAr: 'طلباتي',
-      labelEn: 'Orders',
-      icon: Icons.article_outlined,
-      activeIcon: Icons.article_rounded,
-      route: RouteNames.activityHub,
-    ),
-    DealOneNavigationItem(
-      tab: DealOneNavTab.home,
-      labelAr: 'الرئيسية',
-      labelEn: 'Home',
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      route: RouteNames.root,
-    ),
-    DealOneNavigationItem(
-      tab: DealOneNavTab.profile,
-      labelAr: 'البروفايل',
-      labelEn: 'Profile',
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
-      route: RouteNames.profile,
-    ),
-    DealOneNavigationItem(
-      tab: DealOneNavTab.home,
-      customId: menuItemId,
-      labelAr: 'القائمة',
-      labelEn: 'Menu',
-      icon: Icons.menu_rounded,
-      activeIcon: Icons.menu_rounded,
-      route: '',
-    ),
-  ];
-
-  /// 5-tab primary bottom navigation bar for verified Sellers (RTL right-to-left):
-  /// Listings (Seller Center) | Bookings (Incoming Maintenance/Services) | Home (center cradle) | Chat | Profile
-  /// (Orders & Favorites remain accessible from the Navigation Drawer.)
-  static const List<DealOneNavigationItem> sellerPrimaryItems = [
-    DealOneNavigationItem(
-      tab: DealOneNavTab.orders,
       customId: 'listings',
       labelAr: 'الإعلانات',
       labelEn: 'Listings',
       icon: Icons.real_estate_agent_outlined,
       activeIcon: Icons.real_estate_agent_rounded,
-      route: RouteNames.sellerCenter,
+      route: RouteNames.search,
     ),
     DealOneNavigationItem(
-      tab: DealOneNavTab.favorites,
-      customId: 'bookings',
-      labelAr: 'الحجوزات',
-      labelEn: 'Bookings',
-      icon: Icons.calendar_month_outlined,
-      activeIcon: Icons.calendar_month_rounded,
-      route: '/seller/services/services?tab=incoming',
+      tab: DealOneNavTab.orders,
+      labelAr: 'الطلبات',
+      labelEn: 'Orders',
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+      route: RouteNames.activityHub,
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.home,
@@ -95,23 +47,72 @@ class DealOneNavigationRoutes {
       route: RouteNames.conversations,
     ),
     DealOneNavigationItem(
-      tab: DealOneNavTab.profile,
-      labelAr: 'البروفايل',
-      labelEn: 'Profile',
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
-      route: RouteNames.profile,
+      tab: DealOneNavTab.home,
+      customId: menuItemId,
+      labelAr: 'القائمة',
+      labelEn: 'Menu',
+      icon: Icons.menu_rounded,
+      activeIcon: Icons.menu_rounded,
+      route: '',
+    ),
+  ];
+
+  /// 5-tab primary bottom navigation bar for verified Sellers (RTL right-to-left):
+  /// Listings (Seller Center) | Orders | Home (center cradle) | Chat | Menu (opens drawer)
+  /// (Profile, Favorites & Bookings remain accessible from the Navigation Drawer.)
+  static const List<DealOneNavigationItem> sellerPrimaryItems = [
+    DealOneNavigationItem(
+      tab: DealOneNavTab.orders,
+      customId: 'listings',
+      labelAr: 'الإعلانات',
+      labelEn: 'Listings',
+      icon: Icons.real_estate_agent_outlined,
+      activeIcon: Icons.real_estate_agent_rounded,
+      route: RouteNames.sellerCenter,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.orders,
+      labelAr: 'الطلبات',
+      labelEn: 'Orders',
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+      route: RouteNames.activityHub,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.home,
+      labelAr: 'الرئيسية',
+      labelEn: 'Home',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      route: RouteNames.root,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.orders,
+      customId: 'chat',
+      labelAr: 'الشات',
+      labelEn: 'Chat',
+      icon: Icons.chat_bubble_outline_rounded,
+      activeIcon: Icons.chat_bubble_rounded,
+      route: RouteNames.conversations,
+    ),
+    DealOneNavigationItem(
+      tab: DealOneNavTab.home,
+      customId: menuItemId,
+      labelAr: 'القائمة',
+      labelEn: 'Menu',
+      icon: Icons.menu_rounded,
+      activeIcon: Icons.menu_rounded,
+      route: '',
     ),
   ];
 
   /// Maps a GoRouter [StatefulNavigationShell] branch index ([DealOneNavTab.index])
   /// to the corresponding visual slot index in [primaryItems].
   static int buyerActiveIndexForBranch(int branchIndex) {
-    final tab = DealOneNavTab.fromIndex(branchIndex);
-    final idx = primaryItems.indexWhere(
-      (item) => item.customId == null && item.tab == tab,
-    );
-    return idx >= 0 ? idx : 2;
+    if (branchIndex == 5) return 3; // Chat
+    if (branchIndex == DealOneNavTab.orders.index) return 1; // Orders
+    if (branchIndex == DealOneNavTab.home.index) return 2; // Home
+    return 2;
   }
 
   /// Authoritative single source of truth mapping a matched GoRouter location
@@ -120,14 +121,9 @@ class DealOneNavigationRoutes {
     final uri = Uri.tryParse(location);
     final path = uri?.path ?? location;
 
-    if (path == RouteNames.profile) return 4;
     if (path.startsWith(RouteNames.conversations)) return 3;
     if (path == RouteNames.root || path.isEmpty) return 2;
-    if (path.startsWith('/seller/') &&
-        path.endsWith('/services') &&
-        uri?.queryParameters['tab'] == 'incoming') {
-      return 1;
-    }
+    if (path.startsWith(RouteNames.activityHub)) return 1;
     if (path.startsWith(RouteNames.sellerCenter) ||
         path.startsWith('/seller/') ||
         path.startsWith(RouteNames.businessCenter)) {

@@ -28,6 +28,7 @@ import {
   CreateHomeWidgetDto,
   PublishHomeConfigDto,
   ReorderIdsDto,
+  UpdateBannerSectionSettingsDto,
   UpdateHomeBannerDto,
   UpdateHomeShortcutDto,
   UpdateHomeWidgetDto,
@@ -262,6 +263,25 @@ export class HomeCmsController {
     @CurrentStaff('id') staffId: string,
   ) {
     return this.homeCmsService.createBanner(dto, staffId);
+  }
+
+  @Get('admin/home-banners/section-settings')
+  @UseGuards(AdminJwtAuthGuard, PermissionsGuard)
+  @Permissions('mobile_config.read')
+  @ApiBearerAuth('BearerAuth')
+  async getBannerSectionSettings() {
+    return this.homeCmsService.getBannerSectionSettings();
+  }
+
+  @Patch('admin/home-banners/section-settings')
+  @UseGuards(AdminJwtAuthGuard, PermissionsGuard)
+  @Permissions('mobile_config.update')
+  @ApiBearerAuth('BearerAuth')
+  async updateBannerSectionSettings(
+    @Body() dto: UpdateBannerSectionSettingsDto,
+    @CurrentStaff('id') staffId: string,
+  ) {
+    return this.homeCmsService.updateBannerSectionSettings(dto, staffId);
   }
 
   @Patch('admin/home-banners/:id')
