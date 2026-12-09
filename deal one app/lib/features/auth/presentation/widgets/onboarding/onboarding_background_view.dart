@@ -33,9 +33,8 @@ class OnboardingBackgroundView extends StatelessWidget {
       children: [
         AppNetworkImage(
           key: Key('onboarding_bg_image_${slide.id}'),
-          url: slide.imageUrl,
+          imageUrl: slide.imageUrl,
           fit: slide.resolvedBoxFit,
-          alignment: slide.resolvedAlignment,
           errorWidget: OnboardingIllustration(slide: fallbackSlide),
         ),
         // Top subtle scrim for Skip button contrast

@@ -6,6 +6,7 @@ import { PagePermissionGuard } from './core/auth/PermissionGate';
 import { I18nProvider } from './core/i18n/I18nContext';
 import { ThemeProvider } from './core/theme/ThemeContext';
 import { AppShell } from './components/AppShell';
+import { ToastProvider } from './components/ToastContext';
 import { LoadingState } from './components/ui';
 import { LoginPage } from './features/auth/LoginPage';
 import { SecurityProfilePage } from './features/auth/SecurityProfilePage';
@@ -35,6 +36,13 @@ import { CustomerSupportPage } from './features/support-ops/CustomerSupportPage'
 import { CallCenterPage } from './features/support-ops/CallCenterPage';
 import { LiveChatPage } from './features/support-ops/LiveChatPage';
 import { KnowledgeBasePage } from './features/support-ops/KnowledgeBasePage';
+import { OnboardingManagementPage } from './features/cms-builder/OnboardingManagementPage';
+import { AuthSecuritySettingsPage } from './features/cms-builder/AuthSecuritySettingsPage';
+import { HomeScreenBuilderPage } from './features/cms-builder/HomeScreenBuilderPage';
+import { HomeShortcutsPage } from './features/cms-builder/HomeShortcutsPage';
+import { HomeBannersPage } from './features/cms-builder/HomeBannersPage';
+import { ConfigHistoryPage } from './features/cms-builder/ConfigHistoryPage';
+import { NativeBrandingPage } from './features/cms-builder/NativeBrandingPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -271,6 +279,62 @@ function ProtectedRoutes() {
           }
         />
         <Route
+          path="/onboarding-cms"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <OnboardingManagementPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/auth-settings"
+          element={
+            <PagePermissionGuard permission="settings.read">
+              <AuthSecuritySettingsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/home-builder"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <HomeScreenBuilderPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/home-shortcuts"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <HomeShortcutsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/home-banners"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <HomeBannersPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/config-history"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <ConfigHistoryPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/native-branding"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <NativeBrandingPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
           path="/settings"
           element={
             <PagePermissionGuard permission="settings.read">
@@ -290,11 +354,13 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <I18nProvider>
-          <AuthProvider>
-            <BrowserRouter>
-              <ProtectedRoutes />
-            </BrowserRouter>
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <BrowserRouter>
+                <ProtectedRoutes />
+              </BrowserRouter>
+            </AuthProvider>
+          </ToastProvider>
         </I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>

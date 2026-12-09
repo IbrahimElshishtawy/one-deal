@@ -118,6 +118,17 @@ class AuthLocalizedMessages {
         return l10n.authErrorValidation;
       case AuthErrorKind.unauthorizedSession:
         return l10n.authErrorUnauthorized;
+      case AuthErrorKind.invalidCredentials:
+        return fallback ?? l10n.authErrorUnauthorized;
+      case AuthErrorKind.accountLocked:
+        return fallback ?? l10n.authErrorRateLimited;
+      case AuthErrorKind.accountSuspended:
+      case AuthErrorKind.accountBanned:
+        return fallback ?? l10n.authErrorUnauthorized;
+      case AuthErrorKind.pendingVerification:
+      case AuthErrorKind.authMaintenance:
+      case AuthErrorKind.registrationDisabled:
+        return fallback ?? l10n.authErrorServer;
       case AuthErrorKind.server:
         return fallback ?? l10n.authErrorServer;
     }

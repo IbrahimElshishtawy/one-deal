@@ -263,6 +263,20 @@ class OtpVerificationController
       case AuthErrorKind.server:
       case AuthErrorKind.unexpectedResponse:
         return OtpStatus.serverError;
+      case AuthErrorKind.invalidCredentials:
+        throw UnimplementedError();
+      case AuthErrorKind.accountLocked:
+        throw UnimplementedError();
+      case AuthErrorKind.accountSuspended:
+        throw UnimplementedError();
+      case AuthErrorKind.accountBanned:
+        throw UnimplementedError();
+      case AuthErrorKind.pendingVerification:
+        throw UnimplementedError();
+      case AuthErrorKind.authMaintenance:
+        throw UnimplementedError();
+      case AuthErrorKind.registrationDisabled:
+        throw UnimplementedError();
     }
   }
 }

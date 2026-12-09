@@ -309,6 +309,7 @@ export function ConfirmDialog({
   reasonLabel,
   destructive = false,
   loading = false,
+  confirmLabel,
 }: {
   open: boolean;
   onClose: () => void;
@@ -319,6 +320,7 @@ export function ConfirmDialog({
   reasonLabel?: string;
   destructive?: boolean;
   loading?: boolean;
+  confirmLabel?: string;
 }) {
   const { t } = useI18n();
   const [reason, setReason] = useState('');
@@ -362,7 +364,7 @@ export function ConfirmDialog({
           disabled={loading}
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {t.common.confirm}
+          {confirmLabel ?? t.common.confirm}
         </Button>
       </div>
     </Modal>

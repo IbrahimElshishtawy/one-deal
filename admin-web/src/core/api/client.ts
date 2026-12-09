@@ -243,4 +243,67 @@ export const apiClient = {
   ): Promise<T> {
     return executeFetch<T>(path, { ...options, method: 'DELETE' });
   },
+  async uploadImage(
+    file: File,
+    folder: 'onboarding' | 'banners' | 'shortcuts' | 'cms' = 'cms',
+  ): Promise<{
+    storageKey: string;
+    publicUrl: string;
+    contentType: string;
+    sizeBytes: number;
+    sha256: string;
+  }> {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      throw new ApiClientError(
+        400,
+        'UNSUPPORTED_MEDIA_TYPE',
+        'Please upload a JPEG, PNG, or WebP image.',
+      );
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new ApiClientError(
+        400,
+        'FILE_TOO_LARGE',
+        'Image must be 5 MB or smaller.',
+      );
+    }
+
+    const doUpload = async (token: string | null) => {
+      const headers: Record<string, string> = {
+        'Content-Type': file.type,
+        'X-Requested-With': 'dealone-admin-web',
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      return fetch(buildUrl('/admin/media/upload', { folder }), {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: file,
+      });
+    };
+
+    let res = await doUpload(inMemoryAccessToken);
+    if (res.status === 401) {
+      const nextToken = await refreshAdminAccessToken();
+      if (nextToken) {
+        res = await doUpload(nextToken);
+      } else {
+        onUnauthorizedCallback?.();
+      }
+    }
+
+    const parsed = await res.json().catch(() => null);
+    if (!res.ok) {
+      const errObj = parsed?.error;
+      throw new ApiClientError(
+        res.status,
+        errObj?.code || 'UPLOAD_FAILED',
+        errObj?.message || 'Image upload failed.',
+        errObj?.details,
+        errObj?.trace_id,
+      );
+    }
+    return parsed?.data ?? parsed;
+  },
 };

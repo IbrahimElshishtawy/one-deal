@@ -45,8 +45,8 @@ class _VerificationSuccessPageState
     super.initState();
     _autoNavTimer = Timer(const Duration(milliseconds: 2200), () {
       if (!mounted || _navigated) return;
-      final sessionStatus = ref.read(sessionProvider);
-      final target = sessionStatus == SessionStatus.authenticated
+      final sessionState = ref.read(sessionProvider);
+      final target = sessionState.isAuthenticated
           ? (SessionRouteGuard.isSafeRedirectTarget(widget.redirectTo)
               ? widget.redirectTo!.trim()
               : RouteNames.root)
@@ -117,14 +117,17 @@ class _VerificationSuccessPageState
                     color: AuthDesignTokens.successTextOf(context),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    isRtl
-                        ? 'حساب موثّق • جاهز للاستخدام'
-                        : 'Verified account • Ready to use',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AuthDesignTokens.successTextOf(context),
+                  Flexible(
+                    child: Text(
+                      isRtl
+                          ? 'حساب موثّق • جاهز للاستخدام'
+                          : 'Verified account • Ready to use',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AuthDesignTokens.successTextOf(context),
+                      ),
                     ),
                   ),
                 ],
