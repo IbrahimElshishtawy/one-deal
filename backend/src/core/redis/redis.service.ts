@@ -34,6 +34,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     string,
     { count: number; expiresAt: number }
   >();
+  private readonly inFlightGets = new Map<string, Promise<any>>();
   private readonly maxInMemoryRateLimitKeys = 10_000;
 
   private static readonly RATE_LIMIT_LUA_SCRIPT = `
@@ -492,6 +493,50 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const expiresAt =
       ttlSeconds && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : undefined;
     this.inMemoryFallback.set(key, { value: serialized, expiresAt });
+  }
+
+  /**
+   * Cache-Aside helper with in-process Request Coalescing (single-flight)
+   * and TTL Jitter to prevent Cache Stampede and Cache Avalanche.
+   */
+  async getOrSet<T>(
+    key: string,
+    ttlSeconds: number,
+    factory: () => Promise<T>,
+    options?: { jitterSeconds?: number },
+  ): Promise<T> {
+    const cached = await this.get<T>(key);
+    if (cached !== null && cached !== undefined) {
+      return cached;
+    }
+
+    const existingInFlight = this.inFlightGets.get(key) as
+      Promise<T> | undefined;
+    if (existingInFlight) {
+      return existingInFlight;
+    }
+
+    const promise = (async () => {
+      try {
+        const value = await factory();
+        if (value !== undefined) {
+          const maxJitter =
+            options?.jitterSeconds ??
+            (ttlSeconds >= 10
+              ? Math.min(5, Math.max(1, Math.floor(ttlSeconds * 0.1)))
+              : 0);
+          const jitter =
+            maxJitter > 0 ? Math.floor(Math.random() * (maxJitter + 1)) : 0;
+          await this.set(key, value, ttlSeconds + jitter);
+        }
+        return value;
+      } finally {
+        this.inFlightGets.delete(key);
+      }
+    })();
+
+    this.inFlightGets.set(key, promise);
+    return promise;
   }
 
   async del(key: string): Promise<void> {

@@ -340,234 +340,238 @@ export class ListingsService {
       .update(JSON.stringify(filters))
       .digest('hex');
     const cacheKey = `listings:feed:v${feedVersion}:${filterHash}`;
-    const cachedFeed = await this.redis?.get?.<any>(cacheKey);
-    if (cachedFeed) {
-      return cachedFeed;
-    }
+    const compute = async () => {
+      const {
+        categoryId,
+        categorySlug,
+        category_slug,
+        q,
+        sort,
+        sort_by,
+        governorateId,
+        cityId,
+        minPrice,
+        maxPrice,
+        condition,
+        listingKind,
+        featured,
+        size,
+        color,
+        lat,
+        latitude,
+        lng,
+        longitude,
+        radiusKm,
+        radius_km,
+        rooms,
+        baths,
+        finishing,
+        furnished,
+        brand,
+        make,
+        model,
+        year,
+        transmission,
+        fuelType,
+        fuel_type,
+        unitType,
+        unit_type,
+        attributes,
+        isDemo,
+        cursor,
+        limit = 20,
+      } = filters;
 
-    const {
-      categoryId,
-      categorySlug,
-      category_slug,
-      q,
-      sort,
-      sort_by,
-      governorateId,
-      cityId,
-      minPrice,
-      maxPrice,
-      condition,
-      listingKind,
-      featured,
-      size,
-      color,
-      lat,
-      latitude,
-      lng,
-      longitude,
-      radiusKm,
-      radius_km,
-      rooms,
-      baths,
-      finishing,
-      furnished,
-      brand,
-      make,
-      model,
-      year,
-      transmission,
-      fuelType,
-      fuel_type,
-      unitType,
-      unit_type,
-      attributes,
-      isDemo,
-      cursor,
-      limit = 20,
-    } = filters;
+      const where: any = {
+        publicationStatus: 'published',
+        deletedAt: null,
+      };
 
-    const where: any = {
-      publicationStatus: 'published',
-      deletedAt: null,
-    };
+      if (listingKind) {
+        where.listingKind = listingKind;
+      }
 
-    if (listingKind) {
-      where.listingKind = listingKind;
-    }
+      if (featured === true) {
+        where.promotedUntil = { gt: new Date() };
+      }
 
-    if (featured === true) {
-      where.promotedUntil = { gt: new Date() };
-    }
+      const isProd =
+        this.configService.get<string>('NODE_ENV', 'development') ===
+        'production';
+      const enableDemo =
+        this.configService.get<boolean>('ENABLE_DEMO_DATA', false) === true;
 
-    const isProd =
-      this.configService.get<string>('NODE_ENV', 'development') ===
-      'production';
-    const enableDemo =
-      this.configService.get<boolean>('ENABLE_DEMO_DATA', false) === true;
+      if (isProd && !enableDemo) {
+        where.isDemo = false;
+      } else if (isDemo !== undefined) {
+        where.isDemo = isDemo;
+      }
 
-    if (isProd && !enableDemo) {
-      where.isDemo = false;
-    } else if (isDemo !== undefined) {
-      where.isDemo = isDemo;
-    }
+      // Category resolution with hierarchical subcategory inclusion
+      const targetSlug = categorySlug || category_slug;
+      if (targetSlug && !categoryId) {
+        const hyphenSlug = targetSlug.toLowerCase().replace(/_/g, '-');
+        const underscoreSlug = targetSlug.toLowerCase().replace(/-/g, '_');
+        const category = await this.prisma.category.findFirst({
+          where: {
+            OR: [
+              { slug: hyphenSlug },
+              { slug: underscoreSlug },
+              { slug: targetSlug },
+            ],
+          },
+          include: { children: { select: { id: true } } },
+        });
 
-    // Category resolution with hierarchical subcategory inclusion
-    const targetSlug = categorySlug || category_slug;
-    if (targetSlug && !categoryId) {
-      const hyphenSlug = targetSlug.toLowerCase().replace(/_/g, '-');
-      const underscoreSlug = targetSlug.toLowerCase().replace(/-/g, '_');
-      const category = await this.prisma.category.findFirst({
-        where: {
+        if (category) {
+          const categoryIds = await resolveCategoryDescendantIds(
+            this.prisma,
+            category.id,
+            category.children.map((c) => c.id),
+          );
+          where.categoryId = { in: categoryIds };
+        }
+      } else if (categoryId) {
+        const category = await this.prisma.category.findUnique({
+          where: { id: categoryId },
+          include: { children: { select: { id: true } } },
+        });
+        if (category) {
+          const categoryIds = await resolveCategoryDescendantIds(
+            this.prisma,
+            category.id,
+            category.children.map((c) => c.id),
+          );
+          where.categoryId = { in: categoryIds };
+        } else {
+          where.categoryId = categoryId;
+        }
+      }
+
+      if (cityId) where.area = { cityId };
+      if (governorateId) where.area = { city: { governorateId } };
+
+      if (minPrice !== undefined || maxPrice !== undefined) {
+        where.price = {};
+        if (minPrice !== undefined) where.price.gte = minPrice;
+        if (maxPrice !== undefined) where.price.lte = maxPrice;
+      }
+
+      if (cursor) {
+        where.refreshedAt = { lt: new Date(cursor) };
+      }
+
+      const searchTerm = (q || filters.query || '').trim();
+      if (searchTerm.length > 0) {
+        where.OR = [
+          { title: { contains: searchTerm, mode: 'insensitive' } },
+          { description: { contains: searchTerm, mode: 'insensitive' } },
+        ];
+      }
+
+      // Dynamic Category Attribute Filters inside JSONB
+      const andFilters: any[] = [];
+      if (condition) {
+        andFilters.push({
+          attributes: { path: ['condition'], equals: condition },
+        });
+      }
+      if (size) {
+        andFilters.push({
+          attributes: { path: ['size'], equals: size },
+        });
+      }
+      if (color) {
+        andFilters.push({
+          attributes: { path: ['color'], equals: color },
+        });
+      }
+      if (rooms !== undefined) {
+        andFilters.push({
+          attributes: { path: ['rooms'], equals: Number(rooms) },
+        });
+      }
+      if (baths !== undefined) {
+        andFilters.push({
+          attributes: { path: ['baths'], equals: Number(baths) },
+        });
+      }
+      if (finishing) {
+        andFilters.push({
+          attributes: { path: ['finishing'], equals: finishing },
+        });
+      }
+      if (furnished !== undefined) {
+        andFilters.push({
+          attributes: { path: ['furnished'], equals: Boolean(furnished) },
+        });
+      }
+      const brandVal = brand || make;
+      if (brandVal) {
+        andFilters.push({
           OR: [
-            { slug: hyphenSlug },
-            { slug: underscoreSlug },
-            { slug: targetSlug },
+            { attributes: { path: ['brand'], equals: brandVal } },
+            { attributes: { path: ['make'], equals: brandVal } },
           ],
-        },
-        include: { children: { select: { id: true } } },
-      });
-
-      if (category) {
-        const categoryIds = await resolveCategoryDescendantIds(
-          this.prisma,
-          category.id,
-          category.children.map((c) => c.id),
-        );
-        where.categoryId = { in: categoryIds };
+        });
       }
-    } else if (categoryId) {
-      const category = await this.prisma.category.findUnique({
-        where: { id: categoryId },
-        include: { children: { select: { id: true } } },
-      });
-      if (category) {
-        const categoryIds = await resolveCategoryDescendantIds(
-          this.prisma,
-          category.id,
-          category.children.map((c) => c.id),
-        );
-        where.categoryId = { in: categoryIds };
-      } else {
-        where.categoryId = categoryId;
+      if (model) {
+        andFilters.push({ attributes: { path: ['model'], equals: model } });
       }
-    }
-
-    if (cityId) where.area = { cityId };
-    if (governorateId) where.area = { city: { governorateId } };
-
-    if (minPrice !== undefined || maxPrice !== undefined) {
-      where.price = {};
-      if (minPrice !== undefined) where.price.gte = minPrice;
-      if (maxPrice !== undefined) where.price.lte = maxPrice;
-    }
-
-    if (cursor) {
-      where.refreshedAt = { lt: new Date(cursor) };
-    }
-
-    const searchTerm = (q || filters.query || '').trim();
-    if (searchTerm.length > 0) {
-      where.OR = [
-        { title: { contains: searchTerm, mode: 'insensitive' } },
-        { description: { contains: searchTerm, mode: 'insensitive' } },
-      ];
-    }
-
-    // Dynamic Category Attribute Filters inside JSONB
-    const andFilters: any[] = [];
-    if (condition) {
-      andFilters.push({
-        attributes: { path: ['condition'], equals: condition },
-      });
-    }
-    if (size) {
-      andFilters.push({
-        attributes: { path: ['size'], equals: size },
-      });
-    }
-    if (color) {
-      andFilters.push({
-        attributes: { path: ['color'], equals: color },
-      });
-    }
-    if (rooms !== undefined) {
-      andFilters.push({
-        attributes: { path: ['rooms'], equals: Number(rooms) },
-      });
-    }
-    if (baths !== undefined) {
-      andFilters.push({
-        attributes: { path: ['baths'], equals: Number(baths) },
-      });
-    }
-    if (finishing) {
-      andFilters.push({
-        attributes: { path: ['finishing'], equals: finishing },
-      });
-    }
-    if (furnished !== undefined) {
-      andFilters.push({
-        attributes: { path: ['furnished'], equals: Boolean(furnished) },
-      });
-    }
-    const brandVal = brand || make;
-    if (brandVal) {
-      andFilters.push({
-        OR: [
-          { attributes: { path: ['brand'], equals: brandVal } },
-          { attributes: { path: ['make'], equals: brandVal } },
-        ],
-      });
-    }
-    if (model) {
-      andFilters.push({ attributes: { path: ['model'], equals: model } });
-    }
-    if (year !== undefined) {
-      andFilters.push({ attributes: { path: ['year'], equals: Number(year) } });
-    }
-    if (transmission) {
-      andFilters.push({
-        attributes: { path: ['transmission'], equals: transmission },
-      });
-    }
-    const fuelVal = fuelType || fuel_type;
-    if (fuelVal) {
-      andFilters.push({ attributes: { path: ['fuel_type'], equals: fuelVal } });
-    }
-    const unitVal = unitType || unit_type;
-    if (unitVal) {
-      andFilters.push({ attributes: { path: ['unit_type'], equals: unitVal } });
-    }
-    if (attributes) {
-      try {
-        const parsed =
-          typeof attributes === 'string' ? JSON.parse(attributes) : attributes;
-        if (parsed && typeof parsed === 'object') {
-          for (const [key, val] of Object.entries(parsed)) {
-            if (val !== undefined && val !== null && val !== '') {
-              andFilters.push({ attributes: { path: [key], equals: val } });
+      if (year !== undefined) {
+        andFilters.push({
+          attributes: { path: ['year'], equals: Number(year) },
+        });
+      }
+      if (transmission) {
+        andFilters.push({
+          attributes: { path: ['transmission'], equals: transmission },
+        });
+      }
+      const fuelVal = fuelType || fuel_type;
+      if (fuelVal) {
+        andFilters.push({
+          attributes: { path: ['fuel_type'], equals: fuelVal },
+        });
+      }
+      const unitVal = unitType || unit_type;
+      if (unitVal) {
+        andFilters.push({
+          attributes: { path: ['unit_type'], equals: unitVal },
+        });
+      }
+      if (attributes) {
+        try {
+          const parsed =
+            typeof attributes === 'string'
+              ? JSON.parse(attributes)
+              : attributes;
+          if (parsed && typeof parsed === 'object') {
+            for (const [key, val] of Object.entries(parsed)) {
+              if (val !== undefined && val !== null && val !== '') {
+                andFilters.push({ attributes: { path: [key], equals: val } });
+              }
             }
           }
+        } catch {
+          throw new BadRequestException(
+            'Invalid JSON format for attributes filter',
+          );
         }
-      } catch {
-        throw new BadRequestException(
-          'Invalid JSON format for attributes filter',
-        );
       }
-    }
-    if (andFilters.length > 0) {
-      where.AND = andFilters;
-    }
+      if (andFilters.length > 0) {
+        where.AND = andFilters;
+      }
 
-    // Geographic spatial radius filtering via PostGIS
-    const targetLat = lat ?? latitude;
-    const targetLng = lng ?? longitude;
-    const targetRadius = (radiusKm ?? radius_km ?? 25) * 1000;
-    if (targetLat !== undefined && targetLng !== undefined) {
-      try {
-        const nearbyListings = await this.prisma.$queryRaw<
-          Array<{ id: string }>
-        >`
+      // Geographic spatial radius filtering via PostGIS
+      const targetLat = lat ?? latitude;
+      const targetLng = lng ?? longitude;
+      const targetRadius = (radiusKm ?? radius_km ?? 25) * 1000;
+      if (targetLat !== undefined && targetLng !== undefined) {
+        try {
+          const nearbyListings = await this.prisma.$queryRaw<
+            Array<{ id: string }>
+          >`
           SELECT id FROM listings
           WHERE publication_status = 'published'
             AND deleted_at IS NULL
@@ -579,172 +583,181 @@ export class ListingsService {
           ORDER BY display_location <-> ST_SetSRID(ST_MakePoint(${targetLng}, ${targetLat}), 4326) ASC
           LIMIT 300;
         `;
-        where.id = { in: nearbyListings.map((r) => r.id) };
-      } catch (err: any) {
-        this.logger.warn(
-          `PostGIS spatial filter fallback in listings feed: ${err?.message || err}`,
-        );
+          where.id = { in: nearbyListings.map((r) => r.id) };
+        } catch (err: any) {
+          this.logger.warn(
+            `PostGIS spatial filter fallback in listings feed: ${err?.message || err}`,
+          );
+        }
       }
-    }
 
-    // Ordering logic
-    const sortVal = sort || sort_by;
-    let orderBy: any = [{ refreshedAt: 'desc' }, { id: 'desc' }];
-    if (sortVal === 'price_asc') {
-      orderBy = [{ price: 'asc' }, { refreshedAt: 'desc' }, { id: 'desc' }];
-    } else if (sortVal === 'price_desc') {
-      orderBy = [{ price: 'desc' }, { refreshedAt: 'desc' }, { id: 'desc' }];
-    } else if (sortVal === 'oldest') {
-      orderBy = [{ refreshedAt: 'asc' }, { id: 'asc' }];
-    } else if (sortVal === 'most_viewed') {
-      orderBy = [
-        { viewsCount: 'desc' },
-        { refreshedAt: 'desc' },
-        { id: 'desc' },
-      ];
-    } else if (sortVal === 'featured' || sortVal === 'featured_first') {
-      orderBy = [
-        { promotedUntil: { sort: 'desc', nulls: 'last' } },
-        { refreshedAt: 'desc' },
-        { id: 'desc' },
-      ];
-    }
+      // Ordering logic
+      const sortVal = sort || sort_by;
+      let orderBy: any = [{ refreshedAt: 'desc' }, { id: 'desc' }];
+      if (sortVal === 'price_asc') {
+        orderBy = [{ price: 'asc' }, { refreshedAt: 'desc' }, { id: 'desc' }];
+      } else if (sortVal === 'price_desc') {
+        orderBy = [{ price: 'desc' }, { refreshedAt: 'desc' }, { id: 'desc' }];
+      } else if (sortVal === 'oldest') {
+        orderBy = [{ refreshedAt: 'asc' }, { id: 'asc' }];
+      } else if (sortVal === 'most_viewed') {
+        orderBy = [
+          { viewsCount: 'desc' },
+          { refreshedAt: 'desc' },
+          { id: 'desc' },
+        ];
+      } else if (sortVal === 'featured' || sortVal === 'featured_first') {
+        orderBy = [
+          { promotedUntil: { sort: 'desc', nulls: 'last' } },
+          { refreshedAt: 'desc' },
+          { id: 'desc' },
+        ];
+      }
 
-    const items = await this.prisma.listing.findMany({
-      where,
-      take: limit + 1,
-      orderBy,
-      include: {
-        category: {
-          select: {
-            id: true,
-            slug: true,
-            nameAr: true,
-            nameEn: true,
-            parentId: true,
-          },
-        },
-        media: {
-          where: { mediaType: 'image' },
-          orderBy: { sortOrder: 'asc' },
-          take: 5,
-        },
-        area: {
-          include: {
-            city: {
-              include: { governorate: true },
+      const items = await this.prisma.listing.findMany({
+        where,
+        take: limit + 1,
+        orderBy,
+        include: {
+          category: {
+            select: {
+              id: true,
+              slug: true,
+              nameAr: true,
+              nameEn: true,
+              parentId: true,
             },
           },
-        },
-        account: {
-          select: {
-            id: true,
-            displayName: true,
-            slug: true,
-            accountType: true,
-            sellerType: true,
-            logoUrl: true,
-            verificationStatus: true,
-            verificationTier: true,
-            isActive: true,
+          media: {
+            where: { mediaType: 'image' },
+            orderBy: { sortOrder: 'asc' },
+            take: 5,
+          },
+          area: {
+            include: {
+              city: {
+                include: { governorate: true },
+              },
+            },
+          },
+          account: {
+            select: {
+              id: true,
+              displayName: true,
+              slug: true,
+              accountType: true,
+              sellerType: true,
+              logoUrl: true,
+              verificationStatus: true,
+              verificationTier: true,
+              isActive: true,
+            },
+          },
+          _count: {
+            select: { favorites: true },
           },
         },
-        _count: {
-          select: { favorites: true },
-        },
-      },
-    });
-
-    let nextCursor: string | null = null;
-    let results = items;
-
-    if (items.length > limit) {
-      const nextItem = items[items.length - 1];
-      nextCursor = nextItem.refreshedAt.toISOString();
-      results = items.slice(0, limit);
-    }
-
-    const now = new Date();
-    const mappedData = results.map((item) => {
-      const attrs = (item.attributes as any) || {};
-      const catSlug = item.category?.slug ?? null;
-      const cleanMedia = sanitizeMediaList(item.media, catSlug);
-      const primaryUrl = cleanMedia[0]?.publicUrl ?? null;
-      const thumbUrl = cleanMedia[0]?.thumbnailUrl ?? primaryUrl;
-      const cleanLogoUrl = sanitizeAvatarUrl(item.account.logoUrl, catSlug);
-      const seller = formatPublicSellerVerification({
-        ...item.account,
-        logoUrl: cleanLogoUrl,
       });
-      return {
-        id: item.id,
-        title: item.title,
-        description: item.description,
-        price: Number(item.price),
-        currency: item.currency || 'EGP',
-        condition: attrs.condition || 'USED',
-        listingKind: item.listingKind,
-        contactChannel: item.contactChannel,
-        moderationStatus: item.moderationStatus,
-        publicationStatus: item.publicationStatus,
-        availabilityStatus: item.availabilityStatus,
-        availableQuantity: (item as any).availableQuantity ?? 1,
-        country: (item as any).country ?? 'Egypt',
-        districtName: (item as any).districtName ?? null,
-        street: (item as any).street ?? null,
-        fullAddress: (item as any).fullAddress ?? null,
-        latitude: (item as any).latitude ?? null,
-        longitude: (item as any).longitude ?? null,
-        placeId: (item as any).placeId ?? null,
-        isDemo: item.isDemo,
-        isFeatured: Boolean(item.promotedUntil && item.promotedUntil > now),
-        categoryId: item.categoryId,
-        category: item.category,
-        governorateName: item.area.city.governorate.nameAr,
-        cityName: item.area.city.nameAr,
-        areaName: item.area.nameAr,
-        location: `${item.area.city.nameAr}، ${item.area.city.governorate.nameAr}`,
-        primaryImageUrl: primaryUrl,
-        imageUrl: primaryUrl,
-        thumbnail: thumbUrl,
-        media: cleanMedia,
-        attributes: attrs,
-        viewsCount: item.viewsCount,
-        favoritesCount: (item as any)._count?.favorites ?? 0,
-        contactRevealsCount: item.contactRevealsCount,
-        account: {
-          id: item.account.id,
-          displayName: item.account.displayName,
-          slug: item.account.slug,
-          accountType: item.account.accountType,
-          sellerType: seller.sellerType,
+
+      let nextCursor: string | null = null;
+      let results = items;
+
+      if (items.length > limit) {
+        const nextItem = items[items.length - 1];
+        nextCursor = nextItem.refreshedAt.toISOString();
+        results = items.slice(0, limit);
+      }
+
+      const now = new Date();
+      const mappedData = results.map((item) => {
+        const attrs = (item.attributes as any) || {};
+        const catSlug = item.category?.slug ?? null;
+        const cleanMedia = sanitizeMediaList(item.media, catSlug);
+        const primaryUrl = cleanMedia[0]?.publicUrl ?? null;
+        const thumbUrl = cleanMedia[0]?.thumbnailUrl ?? primaryUrl;
+        const cleanLogoUrl = sanitizeAvatarUrl(item.account.logoUrl, catSlug);
+        const seller = formatPublicSellerVerification({
+          ...item.account,
           logoUrl: cleanLogoUrl,
-          verificationStatus: item.account.verificationStatus,
+        });
+        return {
+          id: item.id,
+          title: item.title,
+          description: item.description,
+          price: Number(item.price),
+          currency: item.currency || 'EGP',
+          condition: attrs.condition || 'USED',
+          listingKind: item.listingKind,
+          contactChannel: item.contactChannel,
+          moderationStatus: item.moderationStatus,
+          publicationStatus: item.publicationStatus,
+          availabilityStatus: item.availabilityStatus,
+          availableQuantity: (item as any).availableQuantity ?? 1,
+          country: (item as any).country ?? 'Egypt',
+          districtName: (item as any).districtName ?? null,
+          street: (item as any).street ?? null,
+          fullAddress: (item as any).fullAddress ?? null,
+          latitude: (item as any).latitude ?? null,
+          longitude: (item as any).longitude ?? null,
+          placeId: (item as any).placeId ?? null,
+          isDemo: item.isDemo,
+          isFeatured: Boolean(item.promotedUntil && item.promotedUntil > now),
+          categoryId: item.categoryId,
+          category: item.category,
+          governorateName: item.area.city.governorate.nameAr,
+          cityName: item.area.city.nameAr,
+          areaName: item.area.nameAr,
+          location: `${item.area.city.nameAr}، ${item.area.city.governorate.nameAr}`,
+          primaryImageUrl: primaryUrl,
+          imageUrl: primaryUrl,
+          thumbnail: thumbUrl,
+          media: cleanMedia,
+          attributes: attrs,
+          viewsCount: item.viewsCount,
+          favoritesCount: (item as any)._count?.favorites ?? 0,
+          contactRevealsCount: item.contactRevealsCount,
+          account: {
+            id: item.account.id,
+            displayName: item.account.displayName,
+            slug: item.account.slug,
+            accountType: item.account.accountType,
+            sellerType: seller.sellerType,
+            logoUrl: cleanLogoUrl,
+            verificationStatus: item.account.verificationStatus,
+            verificationTier: seller.verificationTier,
+            verificationBadge: seller.verificationBadge,
+          },
+          seller,
+          sellerName: item.account.displayName,
+          sellerPhone: null,
+          sellerType: item.account.accountType,
           verificationTier: seller.verificationTier,
           verificationBadge: seller.verificationBadge,
-        },
-        seller,
-        sellerName: item.account.displayName,
-        sellerPhone: null,
-        sellerType: item.account.accountType,
-        verificationTier: seller.verificationTier,
-        verificationBadge: seller.verificationBadge,
-        isVerified: seller.verificationBadge !== null,
-        refreshedAt: item.refreshedAt,
-        createdAt: item.createdAt,
-      };
-    });
+          isVerified: seller.verificationBadge !== null,
+          refreshedAt: item.refreshedAt,
+          createdAt: item.createdAt,
+        };
+      });
 
-    const feedResponse = {
-      data: mappedData,
-      meta: {
-        nextCursor,
-        next_cursor: nextCursor,
-        limit,
-        hasMore: !!nextCursor,
-      },
+      return {
+        data: mappedData,
+        meta: {
+          nextCursor,
+          next_cursor: nextCursor,
+          limit,
+          hasMore: !!nextCursor,
+        },
+      };
     };
 
+    if (this.redis?.getOrSet) {
+      return this.redis.getOrSet(cacheKey, 30, compute);
+    }
+    const cachedFeed = await this.redis?.get?.<any>(cacheKey);
+    if (cachedFeed) {
+      return cachedFeed;
+    }
+    const feedResponse = await compute();
     await this.redis?.set?.(cacheKey, feedResponse, 30);
     return feedResponse;
   }
@@ -756,104 +769,118 @@ export class ListingsService {
     id: string,
     viewer?: { userId?: string; ip?: string; userAgent?: string },
   ) {
-    const listing = await this.prisma.listing.findUnique({
-      where: { id },
-      include: {
-        media: { orderBy: { sortOrder: 'asc' } },
-        category: {
-          select: { id: true, nameAr: true, nameEn: true, slug: true },
-        },
-        area: {
-          include: {
-            city: {
-              include: { governorate: true },
-            },
+    // Deduplicated daily view tracking: runs even on cache hits
+    this.recordDeduplicatedView(id, viewer).catch(() => {});
+
+    const cacheKey = `listing:detail:v1:${id}`;
+    const compute = async () => {
+      const listing = await this.prisma.listing.findUnique({
+        where: { id },
+        include: {
+          media: { orderBy: { sortOrder: 'asc' } },
+          category: {
+            select: { id: true, nameAr: true, nameEn: true, slug: true },
           },
-        },
-        account: {
-          include: {
-            owner: {
-              select: {
-                id: true,
-                fullName: true,
-                avatarUrl: true,
-                createdAt: true,
+          area: {
+            include: {
+              city: {
+                include: { governorate: true },
               },
             },
           },
+          account: {
+            include: {
+              owner: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  avatarUrl: true,
+                  createdAt: true,
+                },
+              },
+            },
+          },
+          _count: {
+            select: { favorites: true },
+          },
         },
-        _count: {
-          select: { favorites: true },
-        },
-      },
-    });
+      });
 
-    if (
-      !listing ||
-      listing.deletedAt !== null ||
-      ['archived', 'hidden', 'unpublished', 'draft'].includes(
-        listing.publicationStatus,
-      )
-    ) {
-      throw new NotFoundException('Listing not found or has been removed');
-    }
+      if (
+        !listing ||
+        listing.deletedAt !== null ||
+        ['archived', 'hidden', 'unpublished', 'draft'].includes(
+          listing.publicationStatus,
+        )
+      ) {
+        throw new NotFoundException('Listing not found or has been removed');
+      }
 
-    // Deduplicated daily view tracking: prevents refresh inflation and powers 7d/30d analytics
-    this.recordDeduplicatedView(id, viewer).catch(() => {});
+      const attrs = (listing.attributes as any) || {};
+      const catSlug = listing.category?.slug ?? null;
+      const cleanMedia = sanitizeMediaList(listing.media, catSlug);
+      const seller = listing.account
+        ? formatPublicSellerVerification({
+            ...listing.account,
+            logoUrl: sanitizeAvatarUrl(listing.account.logoUrl, catSlug),
+          })
+        : null;
+      const safeAccount = listing.account
+        ? {
+            id: listing.account.id,
+            ownerUserId: listing.account.ownerUserId,
+            displayName: listing.account.displayName,
+            slug: listing.account.slug,
+            accountType: listing.account.accountType,
+            sellerType: seller!.sellerType,
+            bio: listing.account.bio,
+            logoUrl: seller!.logoUrl,
+            bannerUrl: listing.account.bannerUrl,
+            verificationStatus: listing.account.verificationStatus,
+            verificationTier: seller!.verificationTier,
+            verificationBadge: seller!.verificationBadge,
+            isActive: listing.account.isActive,
+            createdAt: listing.account.createdAt,
+            owner: listing.account.owner,
+          }
+        : null;
 
-    const attrs = (listing.attributes as any) || {};
-    const catSlug = listing.category?.slug ?? null;
-    const cleanMedia = sanitizeMediaList(listing.media, catSlug);
-    const seller = listing.account
-      ? formatPublicSellerVerification({
-          ...listing.account,
-          logoUrl: sanitizeAvatarUrl(listing.account.logoUrl, catSlug),
-        })
-      : null;
-    const safeAccount = listing.account
-      ? {
-          id: listing.account.id,
-          ownerUserId: listing.account.ownerUserId,
-          displayName: listing.account.displayName,
-          slug: listing.account.slug,
-          accountType: listing.account.accountType,
-          sellerType: seller!.sellerType,
-          bio: listing.account.bio,
-          logoUrl: seller!.logoUrl,
-          bannerUrl: listing.account.bannerUrl,
-          verificationStatus: listing.account.verificationStatus,
-          verificationTier: seller!.verificationTier,
-          verificationBadge: seller!.verificationBadge,
-          isActive: listing.account.isActive,
-          createdAt: listing.account.createdAt,
-          owner: listing.account.owner,
-        }
-      : null;
-
-    return {
-      ...listing,
-      account: safeAccount,
-      seller,
-      media: cleanMedia,
-      price: Number(listing.price),
-      condition: attrs.condition || 'USED',
-      isFeatured: Boolean(
-        listing.promotedUntil && listing.promotedUntil > new Date(),
-      ),
-      favoritesCount: (listing as any)._count?.favorites ?? 0,
-      governorateName: listing.area?.city?.governorate?.nameAr ?? '',
-      cityName: listing.area?.city?.nameAr ?? '',
-      areaName: listing.area?.nameAr ?? '',
-      location: listing.area?.city
-        ? `${listing.area.city.nameAr}، ${listing.area.city.governorate?.nameAr ?? ''}`
-        : '',
-      sellerName: listing.account?.displayName ?? '',
-      sellerType: listing.account?.accountType ?? 'individual',
-      verificationTier: seller?.verificationTier ?? 'NONE',
-      verificationBadge: seller?.verificationBadge ?? null,
-      isVerified: seller?.verificationBadge !== null && seller !== null,
-      primaryImageUrl: cleanMedia[0]?.publicUrl ?? null,
+      return {
+        ...listing,
+        account: safeAccount,
+        seller,
+        media: cleanMedia,
+        price: Number(listing.price),
+        condition: attrs.condition || 'USED',
+        isFeatured: Boolean(
+          listing.promotedUntil && listing.promotedUntil > new Date(),
+        ),
+        favoritesCount: (listing as any)._count?.favorites ?? 0,
+        governorateName: listing.area?.city?.governorate?.nameAr ?? '',
+        cityName: listing.area?.city?.nameAr ?? '',
+        areaName: listing.area?.nameAr ?? '',
+        location: listing.area?.city
+          ? `${listing.area.city.nameAr}، ${listing.area.city.governorate?.nameAr ?? ''}`
+          : '',
+        sellerName: listing.account?.displayName ?? '',
+        sellerType: listing.account?.accountType ?? 'individual',
+        verificationTier: seller?.verificationTier ?? 'NONE',
+        verificationBadge: seller?.verificationBadge ?? null,
+        isVerified: seller?.verificationBadge !== null && seller !== null,
+        primaryImageUrl: cleanMedia[0]?.publicUrl ?? null,
+      };
     };
+
+    if (this.redis?.getOrSet) {
+      return this.redis.getOrSet(cacheKey, 60, compute);
+    }
+    const cached = await this.redis?.get?.<any>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+    const result = await compute();
+    await this.redis?.set?.(cacheKey, result, 60);
+    return result;
   }
 
   /**
@@ -1256,7 +1283,10 @@ export class ListingsService {
       });
 
       await this.invalidateFeedCache();
-      await this.invalidateSellerStatsCache(userId, listing.account?.ownerUserId);
+      await this.invalidateSellerStatsCache(
+        userId,
+        listing.account?.ownerUserId,
+      );
       return updated;
     });
   }
@@ -1610,10 +1640,17 @@ export class ListingsService {
     );
   }
 
-  private async invalidateFeedCache(): Promise<void> {
+  private async invalidateFeedCache(listingId?: string): Promise<void> {
     await Promise.all([
       this.redis?.incr?.('listings:feed:ver').catch(() => undefined),
       this.redis?.incr?.('home:feed:ver').catch(() => undefined),
+      ...(listingId
+        ? [
+            this.redis
+              ?.del?.(`listing:detail:v1:${listingId}`)
+              .catch(() => undefined),
+          ]
+        : []),
     ]);
   }
 }

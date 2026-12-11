@@ -176,62 +176,69 @@ export class HomeService {
   async getPopularCategories() {
     const homeVer = (await this.redis?.get<number>('home:feed:ver')) ?? 1;
     const cacheKey = `home:popular-categories:v${homeVer}`;
+    const compute = async () => {
+      const isProd =
+        this.configService.get<string>('NODE_ENV', 'development') ===
+        'production';
+      const enableDemo =
+        this.configService.get<boolean>('ENABLE_DEMO_DATA', false) === true;
+
+      const listingWhere: any = {
+        publicationStatus: 'published',
+        deletedAt: null,
+      };
+      if (isProd && !enableDemo) {
+        listingWhere.isDemo = false;
+      }
+
+      const [rootCategories, groupedCounts] = await Promise.all([
+        this.prisma.category.findMany({
+          where: { parentId: null, isActive: true },
+          orderBy: { sortOrder: 'asc' },
+          include: {
+            children: {
+              where: { isActive: true },
+              orderBy: { sortOrder: 'asc' },
+            },
+          },
+        }),
+        this.prisma.listing.groupBy({
+          by: ['categoryId'],
+          where: listingWhere,
+          _count: { _all: true },
+        }),
+      ]);
+
+      const countByCatId = new Map<string, number>();
+      for (const row of groupedCounts) {
+        countByCatId.set(row.categoryId, row._count._all);
+      }
+
+      const result = rootCategories.map((root) => {
+        const childrenWithCounts = root.children.map((sub) => ({
+          ...sub,
+          listingsCount: countByCatId.get(sub.id) ?? 0,
+        }));
+        const totalCount =
+          (countByCatId.get(root.id) ?? 0) +
+          childrenWithCounts.reduce((acc, s) => acc + s.listingsCount, 0);
+
+        return {
+          ...root,
+          listingsCount: totalCount,
+          children: childrenWithCounts,
+        };
+      });
+
+      return result;
+    };
+
+    if (this.redis?.getOrSet) {
+      return this.redis.getOrSet(cacheKey, 120, compute);
+    }
     const cached = await this.redis?.get<any[]>(cacheKey);
     if (cached) return cached;
-
-    const isProd =
-      this.configService.get<string>('NODE_ENV', 'development') ===
-      'production';
-    const enableDemo =
-      this.configService.get<boolean>('ENABLE_DEMO_DATA', false) === true;
-
-    const listingWhere: any = {
-      publicationStatus: 'published',
-      deletedAt: null,
-    };
-    if (isProd && !enableDemo) {
-      listingWhere.isDemo = false;
-    }
-
-    const [rootCategories, groupedCounts] = await Promise.all([
-      this.prisma.category.findMany({
-        where: { parentId: null, isActive: true },
-        orderBy: { sortOrder: 'asc' },
-        include: {
-          children: {
-            where: { isActive: true },
-            orderBy: { sortOrder: 'asc' },
-          },
-        },
-      }),
-      this.prisma.listing.groupBy({
-        by: ['categoryId'],
-        where: listingWhere,
-        _count: { _all: true },
-      }),
-    ]);
-
-    const countByCatId = new Map<string, number>();
-    for (const row of groupedCounts) {
-      countByCatId.set(row.categoryId, row._count._all);
-    }
-
-    const result = rootCategories.map((root) => {
-      const childrenWithCounts = root.children.map((sub) => ({
-        ...sub,
-        listingsCount: countByCatId.get(sub.id) ?? 0,
-      }));
-      const totalCount =
-        (countByCatId.get(root.id) ?? 0) +
-        childrenWithCounts.reduce((acc, s) => acc + s.listingsCount, 0);
-
-      return {
-        ...root,
-        listingsCount: totalCount,
-        children: childrenWithCounts,
-      };
-    });
-
+    const result = await compute();
     await this.redis?.set(cacheKey, result, 120);
     return result;
   }
@@ -295,29 +302,34 @@ export class HomeService {
       .update(JSON.stringify(query))
       .digest('hex');
     const cacheKey = `home:feed:v${feedVer}:${hash}`;
-    const cached = await this.redis?.get<any>(cacheKey);
-    if (cached) return cached;
+    const compute = async () => {
+      const [categories, featured, latest, recommended] = await Promise.all([
+        this.getPopularCategories(),
+        this.getFeaturedListings({ ...query, limit: query.limit ?? 10 }),
+        this.getLatestListings({ ...query, limit: query.limit ?? 12 }),
+        this.getRecommendedListings({ ...query, limit: query.limit ?? 10 }),
+      ]);
 
-    const [categories, featured, latest, recommended] = await Promise.all([
-      this.getPopularCategories(),
-      this.getFeaturedListings({ ...query, limit: query.limit ?? 10 }),
-      this.getLatestListings({ ...query, limit: query.limit ?? 12 }),
-      this.getRecommendedListings({ ...query, limit: query.limit ?? 10 }),
-    ]);
+      const promotions = this.getSectionPromotions('main-hub');
 
-    const promotions = this.getSectionPromotions('main-hub');
-
-    const payload = {
-      schemaVersion: HomeService.SCHEMA_VERSION,
-      generatedAt: new Date().toISOString(),
-      priceFreshnessTtlSeconds: HomeService.PRICE_FRESHNESS_TTL_SECONDS,
-      categories,
-      featured,
-      latest,
-      recommended,
-      promotions,
+      return {
+        schemaVersion: HomeService.SCHEMA_VERSION,
+        generatedAt: new Date().toISOString(),
+        priceFreshnessTtlSeconds: HomeService.PRICE_FRESHNESS_TTL_SECONDS,
+        categories,
+        featured,
+        latest,
+        recommended,
+        promotions,
+      };
     };
 
+    if (this.redis?.getOrSet) {
+      return this.redis.getOrSet(cacheKey, 30, compute);
+    }
+    const cached = await this.redis?.get<any>(cacheKey);
+    if (cached) return cached;
+    const payload = await compute();
     await this.redis?.set(cacheKey, payload, 30);
     return payload;
   }
@@ -339,218 +351,223 @@ export class HomeService {
       .update(JSON.stringify({ canonicalSlug, ...query }))
       .digest('hex');
     const cacheKey = `home:section:v${feedVer}:${canonicalSlug}:${hash}`;
-    const cached = await this.redis?.get<any>(cacheKey);
-    if (cached) return cached;
-
-    const rootCategory = await this.prisma.category.findFirst({
-      where: { slug: canonicalSlug, isActive: true },
-      include: {
-        children: {
-          where: { isActive: true },
-          orderBy: { sortOrder: 'asc' },
-          include: {
-            fields: {
-              where: { isActive: true, isFilterable: true },
-              orderBy: { sortOrder: 'asc' },
+    const compute = async () => {
+      const rootCategory = await this.prisma.category.findFirst({
+        where: { slug: canonicalSlug, isActive: true },
+        include: {
+          children: {
+            where: { isActive: true },
+            orderBy: { sortOrder: 'asc' },
+            include: {
+              fields: {
+                where: { isActive: true, isFilterable: true },
+                orderBy: { sortOrder: 'asc' },
+              },
             },
           },
-        },
-        fields: {
-          where: { isActive: true, isFilterable: true },
-          orderBy: { sortOrder: 'asc' },
-        },
-      },
-    });
-
-    if (!rootCategory) {
-      throw new NotFoundException(`Section '${rawSlug}' not found`);
-    }
-
-    const allCategoryIds = await resolveCategoryDescendantIds(
-      this.prisma,
-      rootCategory.id,
-      rootCategory.children.map((c) => c.id),
-    );
-
-    const baseWhere = this.buildBaseWhere(query);
-    baseWhere.categoryId = { in: allCategoryIds };
-
-    const limit = query.limit ?? 12;
-    const now = new Date();
-
-    const [groupedCounts, featuredRows, latestRows, recommendedRows] =
-      await Promise.all([
-        this.prisma.listing.groupBy({
-          by: ['categoryId'],
-          where: {
-            ...this.buildBaseWhere(query),
-            categoryId: { in: allCategoryIds },
+          fields: {
+            where: { isActive: true, isFilterable: true },
+            orderBy: { sortOrder: 'asc' },
           },
-          _count: { _all: true },
-        }),
-        this.prisma.listing.findMany({
-          where: { ...baseWhere, promotedUntil: { gt: now } },
-          take: Math.min(limit, 10),
-          orderBy: [{ promotedUntil: 'desc' }, { refreshedAt: 'desc' }],
-          include: this.listingInclude,
-        }),
-        this.prisma.listing.findMany({
-          where: baseWhere,
-          take: limit,
-          orderBy: [{ refreshedAt: 'desc' }, { createdAt: 'desc' }],
-          include: this.listingInclude,
-        }),
-        this.prisma.listing.findMany({
-          where: baseWhere,
-          take: Math.min(limit, 10),
-          orderBy: [{ viewsCount: 'desc' }, { refreshedAt: 'desc' }],
-          include: this.listingInclude,
-        }),
-      ]);
+        },
+      });
 
-    const countByCatId = new Map<string, number>();
-    for (const row of groupedCounts) {
-      countByCatId.set(row.categoryId, row._count._all);
-    }
-
-    const subcategories = rootCategory.children.map((sub) => ({
-      id: sub.id,
-      parentId: sub.parentId,
-      slug: sub.slug,
-      nameAr: sub.nameAr,
-      nameEn: sub.nameEn,
-      iconUrl: sub.iconUrl,
-      sortOrder: sub.sortOrder,
-      listingsCount: countByCatId.get(sub.id) ?? 0,
-    }));
-
-    const totalListingsCount =
-      (countByCatId.get(rootCategory.id) ?? 0) +
-      subcategories.reduce((acc, s) => acc + s.listingsCount, 0);
-
-    const featured = featuredRows.map((item) => this.mapListing(item, now));
-    const latest = latestRows.map((item) => this.mapListing(item, now));
-    const recommended = recommendedRows.map((item) =>
-      this.mapListing(item, now),
-    );
-
-    // Live previews derived from real listings with images (for Real Estate & Cars)
-    const livePreviewSource = featured.length > 0 ? featured : latest;
-    const livePreviews =
-      canonicalSlug === 'real-estate' || canonicalSlug === 'cars'
-        ? livePreviewSource.slice(0, 8).map((item) => ({
-            listingId: item.id,
-            title: item.title,
-            price: item.price,
-            currency: item.currency,
-            imageUrl: item.primaryImageUrl,
-            mediaCount: Math.max(item.media.length, 1),
-            sellerName: item.sellerName,
-            isVerified: item.isVerified,
-            createdAt: item.createdAt,
-          }))
-        : [];
-
-    // Aggregate unique verified providers from real section listings
-    const providerMap = new Map<string, any>();
-    for (const row of [...featuredRows, ...recommendedRows, ...latestRows]) {
-      const acc = row.account;
-      if (acc && !providerMap.has(acc.id)) {
-        providerMap.set(acc.id, {
-          id: acc.id,
-          displayName: acc.displayName,
-          slug: acc.slug,
-          accountType: acc.accountType,
-          logoUrl: sanitizeAvatarUrl(acc.logoUrl, canonicalSlug),
-          isVerified: acc.verificationStatus === 'approved',
-          specialtyAr: row.category?.nameAr ?? rootCategory.nameAr,
-          specialtyEn: row.category?.nameEn ?? rootCategory.nameEn,
-          listingsCount: 1,
-        });
-      } else if (acc && providerMap.has(acc.id)) {
-        providerMap.get(acc.id).listingsCount += 1;
+      if (!rootCategory) {
+        throw new NotFoundException(`Section '${rawSlug}' not found`);
       }
-      if (providerMap.size >= 8) break;
-    }
 
-    // Build server-driven Filter Configuration from DB CategoryField rows
-    const fieldMap = new Map<string, any>();
-    for (const f of [
-      ...rootCategory.fields,
-      ...rootCategory.children.flatMap((c) => c.fields),
-    ]) {
-      if (!fieldMap.has(f.fieldKey)) {
-        const rules = (f.validationRules as Record<string, any>) || {};
-        fieldMap.set(f.fieldKey, {
-          key: f.fieldKey,
-          labelAr: f.labelAr,
-          labelEn: f.labelEn,
-          type: f.fieldType,
-          options: Array.isArray(rules.options) ? rules.options : [],
-          sortOrder: f.sortOrder,
-        });
+      const allCategoryIds = await resolveCategoryDescendantIds(
+        this.prisma,
+        rootCategory.id,
+        rootCategory.children.map((c) => c.id),
+      );
+
+      const baseWhere = this.buildBaseWhere(query);
+      baseWhere.categoryId = { in: allCategoryIds };
+
+      const limit = query.limit ?? 12;
+      const now = new Date();
+
+      const [groupedCounts, featuredRows, latestRows, recommendedRows] =
+        await Promise.all([
+          this.prisma.listing.groupBy({
+            by: ['categoryId'],
+            where: {
+              ...this.buildBaseWhere(query),
+              categoryId: { in: allCategoryIds },
+            },
+            _count: { _all: true },
+          }),
+          this.prisma.listing.findMany({
+            where: { ...baseWhere, promotedUntil: { gt: now } },
+            take: Math.min(limit, 10),
+            orderBy: [{ promotedUntil: 'desc' }, { refreshedAt: 'desc' }],
+            include: this.listingInclude,
+          }),
+          this.prisma.listing.findMany({
+            where: baseWhere,
+            take: limit,
+            orderBy: [{ refreshedAt: 'desc' }, { createdAt: 'desc' }],
+            include: this.listingInclude,
+          }),
+          this.prisma.listing.findMany({
+            where: baseWhere,
+            take: Math.min(limit, 10),
+            orderBy: [{ viewsCount: 'desc' }, { refreshedAt: 'desc' }],
+            include: this.listingInclude,
+          }),
+        ]);
+
+      const countByCatId = new Map<string, number>();
+      for (const row of groupedCounts) {
+        countByCatId.set(row.categoryId, row._count._all);
       }
-    }
 
-    const filterConfig = {
-      sectionSlug: canonicalSlug,
-      supportsPriceRange: true,
-      supportsLocation: true,
-      supportsCondition:
-        canonicalSlug === 'home-appliances' ||
-        canonicalSlug === 'cars' ||
-        canonicalSlug === 'fashion',
-      supportsListingKind:
-        canonicalSlug === 'real-estate' || canonicalSlug === 'cars',
-      listingKindOptions:
+      const subcategories = rootCategory.children.map((sub) => ({
+        id: sub.id,
+        parentId: sub.parentId,
+        slug: sub.slug,
+        nameAr: sub.nameAr,
+        nameEn: sub.nameEn,
+        iconUrl: sub.iconUrl,
+        sortOrder: sub.sortOrder,
+        listingsCount: countByCatId.get(sub.id) ?? 0,
+      }));
+
+      const totalListingsCount =
+        (countByCatId.get(rootCategory.id) ?? 0) +
+        subcategories.reduce((acc, s) => acc + s.listingsCount, 0);
+
+      const featured = featuredRows.map((item) => this.mapListing(item, now));
+      const latest = latestRows.map((item) => this.mapListing(item, now));
+      const recommended = recommendedRows.map((item) =>
+        this.mapListing(item, now),
+      );
+
+      // Live previews derived from real listings with images (for Real Estate & Cars)
+      const livePreviewSource = featured.length > 0 ? featured : latest;
+      const livePreviews =
         canonicalSlug === 'real-estate' || canonicalSlug === 'cars'
-          ? [
-              { value: 'sale', labelAr: 'للبيع', labelEn: 'For Sale' },
-              { value: 'rent', labelAr: 'للإيجار', labelEn: 'For Rent' },
-            ]
-          : [],
-      sortOptions: [
-        { value: 'newest', labelAr: 'الأحدث', labelEn: 'Newest' },
-        {
-          value: 'price_asc',
-          labelAr: 'السعر: الأقل للأعلى',
-          labelEn: 'Price: Low to High',
+          ? livePreviewSource.slice(0, 8).map((item) => ({
+              listingId: item.id,
+              title: item.title,
+              price: item.price,
+              currency: item.currency,
+              imageUrl: item.primaryImageUrl,
+              mediaCount: Math.max(item.media.length, 1),
+              sellerName: item.sellerName,
+              isVerified: item.isVerified,
+              createdAt: item.createdAt,
+            }))
+          : [];
+
+      // Aggregate unique verified providers from real section listings
+      const providerMap = new Map<string, any>();
+      for (const row of [...featuredRows, ...recommendedRows, ...latestRows]) {
+        const acc = row.account;
+        if (acc && !providerMap.has(acc.id)) {
+          providerMap.set(acc.id, {
+            id: acc.id,
+            displayName: acc.displayName,
+            slug: acc.slug,
+            accountType: acc.accountType,
+            logoUrl: sanitizeAvatarUrl(acc.logoUrl, canonicalSlug),
+            isVerified: acc.verificationStatus === 'approved',
+            specialtyAr: row.category?.nameAr ?? rootCategory.nameAr,
+            specialtyEn: row.category?.nameEn ?? rootCategory.nameEn,
+            listingsCount: 1,
+          });
+        } else if (acc && providerMap.has(acc.id)) {
+          providerMap.get(acc.id).listingsCount += 1;
+        }
+        if (providerMap.size >= 8) break;
+      }
+
+      // Build server-driven Filter Configuration from DB CategoryField rows
+      const fieldMap = new Map<string, any>();
+      for (const f of [
+        ...rootCategory.fields,
+        ...rootCategory.children.flatMap((c) => c.fields),
+      ]) {
+        if (!fieldMap.has(f.fieldKey)) {
+          const rules = (f.validationRules as Record<string, any>) || {};
+          fieldMap.set(f.fieldKey, {
+            key: f.fieldKey,
+            labelAr: f.labelAr,
+            labelEn: f.labelEn,
+            type: f.fieldType,
+            options: Array.isArray(rules.options) ? rules.options : [],
+            sortOrder: f.sortOrder,
+          });
+        }
+      }
+
+      const filterConfig = {
+        sectionSlug: canonicalSlug,
+        supportsPriceRange: true,
+        supportsLocation: true,
+        supportsCondition:
+          canonicalSlug === 'home-appliances' ||
+          canonicalSlug === 'cars' ||
+          canonicalSlug === 'fashion',
+        supportsListingKind:
+          canonicalSlug === 'real-estate' || canonicalSlug === 'cars',
+        listingKindOptions:
+          canonicalSlug === 'real-estate' || canonicalSlug === 'cars'
+            ? [
+                { value: 'sale', labelAr: 'للبيع', labelEn: 'For Sale' },
+                { value: 'rent', labelAr: 'للإيجار', labelEn: 'For Rent' },
+              ]
+            : [],
+        sortOptions: [
+          { value: 'newest', labelAr: 'الأحدث', labelEn: 'Newest' },
+          {
+            value: 'price_asc',
+            labelAr: 'السعر: الأقل للأعلى',
+            labelEn: 'Price: Low to High',
+          },
+          {
+            value: 'price_desc',
+            labelAr: 'السعر: الأعلى للأقل',
+            labelEn: 'Price: High to Low',
+          },
+        ],
+        fields: Array.from(fieldMap.values()).sort(
+          (a, b) => a.sortOrder - b.sortOrder,
+        ),
+      };
+
+      return {
+        schemaVersion: HomeService.SCHEMA_VERSION,
+        generatedAt: now.toISOString(),
+        priceFreshnessTtlSeconds: HomeService.PRICE_FRESHNESS_TTL_SECONDS,
+        section: {
+          id: rootCategory.id,
+          slug: rootCategory.slug,
+          canonicalSlug,
+          nameAr: rootCategory.nameAr,
+          nameEn: rootCategory.nameEn,
+          iconUrl: rootCategory.iconUrl,
+          sortOrder: rootCategory.sortOrder,
+          listingsCount: totalListingsCount,
+          subcategories,
         },
-        {
-          value: 'price_desc',
-          labelAr: 'السعر: الأعلى للأقل',
-          labelEn: 'Price: High to Low',
-        },
-      ],
-      fields: Array.from(fieldMap.values()).sort(
-        (a, b) => a.sortOrder - b.sortOrder,
-      ),
+        promotions: this.getSectionPromotions(canonicalSlug),
+        livePreviews,
+        featured,
+        latest,
+        recommended,
+        providers: Array.from(providerMap.values()),
+        filterConfig,
+      };
     };
 
-    const payload = {
-      schemaVersion: HomeService.SCHEMA_VERSION,
-      generatedAt: now.toISOString(),
-      priceFreshnessTtlSeconds: HomeService.PRICE_FRESHNESS_TTL_SECONDS,
-      section: {
-        id: rootCategory.id,
-        slug: rootCategory.slug,
-        canonicalSlug,
-        nameAr: rootCategory.nameAr,
-        nameEn: rootCategory.nameEn,
-        iconUrl: rootCategory.iconUrl,
-        sortOrder: rootCategory.sortOrder,
-        listingsCount: totalListingsCount,
-        subcategories,
-      },
-      promotions: this.getSectionPromotions(canonicalSlug),
-      livePreviews,
-      featured,
-      latest,
-      recommended,
-      providers: Array.from(providerMap.values()),
-      filterConfig,
-    };
-
+    if (this.redis?.getOrSet) {
+      return this.redis.getOrSet(cacheKey, 30, compute);
+    }
+    const cached = await this.redis?.get<any>(cacheKey);
+    if (cached) return cached;
+    const payload = await compute();
     await this.redis?.set(cacheKey, payload, 30);
     return payload;
   }
