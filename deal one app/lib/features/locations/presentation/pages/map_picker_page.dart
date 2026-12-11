@@ -66,11 +66,6 @@ class _MapPickerPageState extends ConsumerState<MapPickerPage> {
       _selectedPoint = _defaultEgyptViewport;
       _zoom = 12.0;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_resolvedLocation == null) {
-        _triggerReverseGeocode(_selectedPoint);
-      }
-    });
   }
 
   @override

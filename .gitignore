@@ -70,10 +70,13 @@ Thumbs.db
 # FLUTTER / DART / MOBILE
 # ==========================================
 .dart_tool/
+.dart-tool/
+.dartServer/
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
 .pub-preload-cache/
+.pub-cache/
 .pub/
 ephemeral/
 android/app/debug/
@@ -89,3 +92,8 @@ macos/Pods/
 macos/Flutter/ephemeral
 windows/flutter/ephemeral
 linux/flutter/ephemeral
+
+# Local tooling state and SDK checkout
+/.config/flutter/tool_state
+/.local/
+/snap/
