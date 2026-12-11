@@ -501,5 +501,120 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
         undefined,
       );
     });
+
+    describe('AuthPolicy password enforcement (AUTH-001)', () => {
+      const mockPolicy = {
+        passwordMinLength: 8,
+        passwordRequireUppercase: true,
+        passwordRequireLowercase: true,
+        passwordRequireNumber: true,
+        passwordRequireSymbol: true,
+      };
+
+      const createPolicyEnforcedService = () => {
+        const mockAuthPolicy = {
+          getPolicy: jest.fn().mockResolvedValue(mockPolicy),
+          assertPasswordPolicy: jest.fn((password: string) => {
+            if (password === 'weakpass') {
+              throw new BadRequestException({
+                error: 'PASSWORD_POLICY_VIOLATION',
+                message: 'Password must contain at least one uppercase letter.',
+              });
+            }
+          }),
+        };
+
+        const policyService = new AuthService(
+          mockPrisma as any,
+          mockPhoneNormalization as any,
+          mockOtpService as any,
+          mockSessionService as any,
+          mockSecurityAudit as any,
+          undefined,
+          undefined,
+          undefined,
+          mockAuthPolicy as any,
+        );
+
+        return { policyService, mockAuthPolicy };
+      };
+
+      it('setPassword should enforce AuthPolicy and reject non-compliant password', async () => {
+        const { policyService, mockAuthPolicy } = createPolicyEnforcedService();
+        mockPrisma.user.findUnique.mockResolvedValue({
+          id: 'user-otp-1',
+          passwordHash: null,
+          isActive: true,
+          deletedAt: null,
+        });
+
+        await expect(
+          policyService.setPassword('user-otp-1', { password: 'weakpass' }),
+        ).rejects.toThrow(BadRequestException);
+
+        expect(mockAuthPolicy.getPolicy).toHaveBeenCalledTimes(1);
+        expect(mockAuthPolicy.assertPasswordPolicy).toHaveBeenCalledWith(
+          'weakpass',
+          mockPolicy,
+        );
+        expect(mockPrisma.user.update).not.toHaveBeenCalled();
+      });
+
+      it('changePassword should enforce AuthPolicy and reject non-compliant newPassword', async () => {
+        const { policyService, mockAuthPolicy } = createPolicyEnforcedService();
+        const currentHash = await argon2.hash('OldPassword!2026');
+        mockPrisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          passwordHash: currentHash,
+          isActive: true,
+          deletedAt: null,
+        });
+
+        await expect(
+          policyService.changePassword('user-1', {
+            currentPassword: 'OldPassword!2026',
+            newPassword: 'weakpass',
+          }),
+        ).rejects.toThrow(BadRequestException);
+
+        expect(mockAuthPolicy.getPolicy).toHaveBeenCalledTimes(1);
+        expect(mockAuthPolicy.assertPasswordPolicy).toHaveBeenCalledWith(
+          'weakpass',
+          mockPolicy,
+        );
+        expect(mockPrisma.user.update).not.toHaveBeenCalled();
+        expect(
+          mockSessionService.revokeOtherUserSessions,
+        ).not.toHaveBeenCalled();
+      });
+
+      it('resetPassword should enforce AuthPolicy and reject non-compliant newPassword', async () => {
+        const { policyService, mockAuthPolicy } = createPolicyEnforcedService();
+        mockOtpService.verifyOtp.mockResolvedValue({
+          normalizedPhone: '+201012345678',
+        });
+        mockPrisma.user.findUnique.mockResolvedValue({
+          id: 'user-1',
+          isActive: true,
+          deletedAt: null,
+        });
+
+        await expect(
+          policyService.resetPassword({
+            phone: '01012345678',
+            code: '123456',
+            newPassword: 'weakpass',
+          }),
+        ).rejects.toThrow(BadRequestException);
+
+        expect(mockAuthPolicy.getPolicy).toHaveBeenCalledTimes(1);
+        expect(mockAuthPolicy.assertPasswordPolicy).toHaveBeenCalledWith(
+          'weakpass',
+          mockPolicy,
+        );
+        expect(mockPrisma.user.update).not.toHaveBeenCalled();
+        expect(mockSessionService.revokeAllUserSessions).not.toHaveBeenCalled();
+      });
+    });
   });
 });

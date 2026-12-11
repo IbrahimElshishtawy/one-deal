@@ -659,10 +659,7 @@ export class AuthService {
       );
     }
 
-    if (this.authPolicy) {
-      const policy = await this.authPolicy.getPolicy();
-      this.authPolicy.assertPasswordPolicy(dto.password, policy);
-    }
+    await this.enforcePasswordPolicy(dto.password);
 
     const passwordHash = await argon2.hash(dto.password);
     await this.prisma.user.update({
@@ -734,6 +731,8 @@ export class AuthService {
         'New password must be different from current password.',
       );
     }
+
+    await this.enforcePasswordPolicy(dto.newPassword);
 
     const passwordHash = await argon2.hash(dto.newPassword);
     await this.prisma.user.update({
@@ -856,6 +855,8 @@ export class AuthService {
     if (!user || !user.isActive || user.deletedAt) {
       throw new UnauthorizedException('User account is inactive or not found.');
     }
+
+    await this.enforcePasswordPolicy(dto.newPassword);
 
     const passwordHash = await argon2.hash(dto.newPassword);
     await this.prisma.user.update({
@@ -1017,6 +1018,14 @@ export class AuthService {
       tokens,
       isDemoGuest: true,
     };
+  }
+
+  private async enforcePasswordPolicy(password: string): Promise<void> {
+    if (!this.authPolicy) {
+      return;
+    }
+    const policy = await this.authPolicy.getPolicy();
+    this.authPolicy.assertPasswordPolicy(password, policy);
   }
 
   private dispatchSecurityEmailForUser(
