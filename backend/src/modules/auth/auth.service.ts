@@ -55,16 +55,7 @@ export class AuthService {
     userAgent?: string,
     correlationId?: string,
   ) {
-    if (this.authPolicy) {
-      const policy = await this.authPolicy.getPolicy();
-      this.authPolicy.assertNotInMaintenance(policy);
-      if (!policy.phoneOtpLoginEnabled) {
-        throw new ForbiddenException({
-          error: 'AUTH_METHOD_DISABLED',
-          message: 'Phone OTP authentication is currently disabled.',
-        });
-      }
-    }
+    await this.assertPhoneOtpAllowed();
     return this.otpService.requestOtp(
       dto.phone,
       'AUTH',
@@ -83,6 +74,7 @@ export class AuthService {
     userAgent?: string,
     correlationId?: string,
   ) {
+    await this.assertPhoneOtpAllowed();
     return this.otpService.resendOtp(
       dto.phone,
       'AUTH',
@@ -102,16 +94,7 @@ export class AuthService {
     ipAddress?: string,
     correlationId?: string,
   ) {
-    const policy = this.authPolicy ? await this.authPolicy.getPolicy() : null;
-    if (policy && this.authPolicy) {
-      this.authPolicy.assertNotInMaintenance(policy);
-      if (!policy.phoneOtpLoginEnabled) {
-        throw new ForbiddenException({
-          error: 'AUTH_METHOD_DISABLED',
-          message: 'Phone OTP authentication is currently disabled.',
-        });
-      }
-    }
+    const policy = await this.assertPhoneOtpAllowed();
 
     // 1. Verify OTP with brute-force lockout and atomic consumption
     const { normalizedPhone } = await this.otpService.verifyOtp(
@@ -1018,6 +1001,21 @@ export class AuthService {
       tokens,
       isDemoGuest: true,
     };
+  }
+
+  private async assertPhoneOtpAllowed() {
+    if (!this.authPolicy) {
+      return null;
+    }
+    const policy = await this.authPolicy.getPolicy();
+    this.authPolicy.assertNotInMaintenance(policy);
+    if (!policy.phoneOtpLoginEnabled) {
+      throw new ForbiddenException({
+        error: 'AUTH_METHOD_DISABLED',
+        message: 'Phone OTP authentication is currently disabled.',
+      });
+    }
+    return policy;
   }
 
   private async enforcePasswordPolicy(password: string): Promise<void> {

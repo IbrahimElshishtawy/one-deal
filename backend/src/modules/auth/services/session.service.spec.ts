@@ -292,4 +292,75 @@ describe('SessionService', () => {
       });
     });
   });
+
+  describe('isAccessTokenRevoked (AUTH-003)', () => {
+    const createServiceWithRedis = (redisGetImpl: jest.Mock) =>
+      new SessionService(
+        mockPrisma as any,
+        { sign: jest.fn(), verify: jest.fn() } as any,
+        { get: jest.fn() } as any,
+        mockSecurityAudit as any,
+        { get: redisGetImpl } as any,
+      );
+
+    it('should check jti, sid, and user_before in parallel and return false when none are revoked', async () => {
+      const redisGet = jest.fn().mockResolvedValue(null);
+      const s = createServiceWithRedis(redisGet);
+
+      const revoked = await s.isAccessTokenRevoked({
+        sub: 'u1',
+        sid: 's1',
+        jti: 'j1',
+        iat: 1000,
+      });
+
+      expect(revoked).toBe(false);
+      expect(redisGet).toHaveBeenCalledTimes(3);
+      expect(redisGet).toHaveBeenCalledWith('auth:revoked:jti:j1');
+      expect(redisGet).toHaveBeenCalledWith('auth:revoked:sid:s1');
+      expect(redisGet).toHaveBeenCalledWith('auth:revoked:user_before:u1');
+    });
+
+    it('should return true when jti is revoked', async () => {
+      const redisGet = jest
+        .fn()
+        .mockImplementation((key: string) =>
+          Promise.resolve(key === 'auth:revoked:jti:j1' ? '1' : null),
+        );
+      const s = createServiceWithRedis(redisGet);
+
+      await expect(
+        s.isAccessTokenRevoked({ sub: 'u1', sid: 's1', jti: 'j1', iat: 1000 }),
+      ).resolves.toBe(true);
+    });
+
+    it('should return true when sid is revoked', async () => {
+      const redisGet = jest
+        .fn()
+        .mockImplementation((key: string) =>
+          Promise.resolve(key === 'auth:revoked:sid:s1' ? '1' : null),
+        );
+      const s = createServiceWithRedis(redisGet);
+
+      await expect(
+        s.isAccessTokenRevoked({ sub: 'u1', sid: 's1', jti: 'j1', iat: 1000 }),
+      ).resolves.toBe(true);
+    });
+
+    it('should return true when iat < user_before and false when iat >= user_before', async () => {
+      const redisGet = jest
+        .fn()
+        .mockImplementation((key: string) =>
+          Promise.resolve(key === 'auth:revoked:user_before:u1' ? 2000 : null),
+        );
+      const s = createServiceWithRedis(redisGet);
+
+      await expect(
+        s.isAccessTokenRevoked({ sub: 'u1', iat: 1500 }),
+      ).resolves.toBe(true);
+      await expect(
+        s.isAccessTokenRevoked({ sub: 'u1', iat: 2000 }),
+      ).resolves.toBe(false);
+    });
+  });
 });

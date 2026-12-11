@@ -588,30 +588,27 @@ export class SessionService {
   }): Promise<boolean> {
     if (!this.redis) return false;
 
-    if (payload.jti) {
-      const jtiRevoked = await this.redis.get(
-        `auth:revoked:jti:${payload.jti}`,
-      );
-      if (jtiRevoked) return true;
+    const [jtiRevoked, sidRevoked, revokedBefore] = await Promise.all([
+      payload.jti
+        ? this.redis.get(`auth:revoked:jti:${payload.jti}`)
+        : Promise.resolve(null),
+      payload.sid
+        ? this.redis.get(`auth:revoked:sid:${payload.sid}`)
+        : Promise.resolve(null),
+      payload.sub
+        ? this.redis.get<number>(`auth:revoked:user_before:${payload.sub}`)
+        : Promise.resolve(null),
+    ]);
+
+    if (jtiRevoked || sidRevoked) {
+      return true;
     }
 
-    if (payload.sid) {
-      const sidRevoked = await this.redis.get(
-        `auth:revoked:sid:${payload.sid}`,
-      );
-      if (sidRevoked) return true;
-    }
-
-    if (payload.sub) {
-      const revokedBefore = await this.redis.get<number>(
-        `auth:revoked:user_before:${payload.sub}`,
-      );
-      if (
-        typeof revokedBefore === 'number' &&
-        (payload.iat ?? 0) < revokedBefore
-      ) {
-        return true;
-      }
+    if (
+      typeof revokedBefore === 'number' &&
+      (payload.iat ?? 0) < revokedBefore
+    ) {
+      return true;
     }
 
     return false;

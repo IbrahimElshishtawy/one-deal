@@ -1,5 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  UnauthorizedException,
+  BadRequestException,
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../core/database/prisma.service';
@@ -101,6 +106,65 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
       const res = await service.resendOtp({ phone: '01012345678' });
       expect(res.success).toBe(true);
       expect(mockOtpService.resendOtp).toHaveBeenCalled();
+    });
+
+    it('should reject resendOtp when authMaintenanceMode is enabled (AUTH-002)', async () => {
+      const mockAuthPolicy = {
+        getPolicy: jest.fn().mockResolvedValue({
+          authMaintenanceMode: true,
+          phoneOtpLoginEnabled: true,
+        }),
+        assertNotInMaintenance: jest.fn(() => {
+          throw new ServiceUnavailableException({
+            error: 'AUTH_MAINTENANCE',
+            message: 'Maintenance active',
+          });
+        }),
+      };
+
+      const policyService = new AuthService(
+        mockPrisma as any,
+        mockPhoneNormalization as any,
+        mockOtpService as any,
+        mockSessionService as any,
+        mockSecurityAudit as any,
+        undefined,
+        undefined,
+        undefined,
+        mockAuthPolicy as any,
+      );
+
+      await expect(
+        policyService.resendOtp({ phone: '01012345678' }),
+      ).rejects.toThrow(ServiceUnavailableException);
+      expect(mockOtpService.resendOtp).not.toHaveBeenCalled();
+    });
+
+    it('should reject resendOtp when phoneOtpLoginEnabled is false (AUTH-002)', async () => {
+      const mockAuthPolicy = {
+        getPolicy: jest.fn().mockResolvedValue({
+          authMaintenanceMode: false,
+          phoneOtpLoginEnabled: false,
+        }),
+        assertNotInMaintenance: jest.fn(),
+      };
+
+      const policyService = new AuthService(
+        mockPrisma as any,
+        mockPhoneNormalization as any,
+        mockOtpService as any,
+        mockSessionService as any,
+        mockSecurityAudit as any,
+        undefined,
+        undefined,
+        undefined,
+        mockAuthPolicy as any,
+      );
+
+      await expect(
+        policyService.resendOtp({ phone: '01012345678' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockOtpService.resendOtp).not.toHaveBeenCalled();
     });
   });
 
