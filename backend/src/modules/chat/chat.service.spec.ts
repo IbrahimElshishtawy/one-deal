@@ -69,12 +69,12 @@ describe('ChatService (Milestone 5)', () => {
   });
 
   describe('subscribeToUserStream resilience', () => {
-    it('absorbs Redis subscriber errors and subscribe rejection without throwing unhandled RxJS error', async () => {
+    it('absorbs Redis subscriber errors and psubscribe rejection without throwing unhandled RxJS error', async () => {
       const fakeSubscriber: any = new EventEmitter();
-      fakeSubscriber.subscribe = jest
+      fakeSubscriber.psubscribe = jest
         .fn()
         .mockRejectedValue(new Error('Redis down'));
-      fakeSubscriber.unsubscribe = jest.fn().mockResolvedValue(1);
+      fakeSubscriber.punsubscribe = jest.fn().mockResolvedValue(1);
       fakeSubscriber.quit = jest.fn().mockResolvedValue('OK');
 
       const mockRedis = {
@@ -91,18 +91,26 @@ describe('ChatService (Milestone 5)', () => {
 
       const chatWithRedis = moduleWithRedis.get<ChatService>(ChatService);
       let errReceived: unknown = null;
-      const sub = chatWithRedis.subscribeToUserStream('user-sse-1').subscribe({
+      const sub1 = chatWithRedis.subscribeToUserStream('user-sse-1').subscribe({
+        error: (e) => {
+          errReceived = e;
+        },
+      });
+      const sub2 = chatWithRedis.subscribeToUserStream('user-sse-2').subscribe({
         error: (e) => {
           errReceived = e;
         },
       });
 
       await new Promise((r) => setTimeout(r, 20));
+      expect(mockRedis.createSubscriber).toHaveBeenCalledTimes(1);
       expect(() =>
         fakeSubscriber.emit('error', new Error('ECONNRESET')),
       ).not.toThrow();
       expect(errReceived).toBeNull();
-      sub.unsubscribe();
+      sub1.unsubscribe();
+      sub2.unsubscribe();
+      await chatWithRedis.onModuleDestroy();
     });
   });
 });

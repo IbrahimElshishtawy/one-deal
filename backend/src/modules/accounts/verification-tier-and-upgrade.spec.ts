@@ -565,7 +565,7 @@ describe('Seller Verification Tiers, Requirements & Business Upgrade (Unit)', ()
           }),
         }),
       );
-      expect(redis.delByPattern).toHaveBeenCalledWith('listings:feed:*');
+      expect(redis.delByPattern).not.toHaveBeenCalledWith('listings:feed:*');
     });
   });
 });

@@ -2,21 +2,17 @@ import {
   Injectable,
   UnauthorizedException,
   ForbiddenException,
-  BadRequestException,
   NotFoundException,
-  HttpException,
-  HttpStatus,
   Logger,
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as argon2 from 'argon2';
 import { PrismaService } from '../../core/database/prisma.service';
-import { RedisService } from '../../core/redis/redis.service';
 import { PhoneNormalizationService } from '../../core/identity/phone-normalization.service';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
 import { OtpService } from './services/otp.service';
 import { SessionService } from './services/session.service';
+import { AuthPasswordService } from './services/auth-password.service';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { ResendOtpDto } from './dto/resend-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
@@ -40,7 +36,7 @@ export class AuthService {
     private readonly otpService: OtpService,
     private readonly sessionService: SessionService,
     private readonly securityAudit: SecurityAuditService,
-    @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly passwordService?: AuthPasswordService,
     @Optional() private readonly configService?: ConfigService,
     @Optional() private readonly emailService?: EmailService,
     @Optional() private readonly authPolicy?: AuthPolicyService,
@@ -292,196 +288,12 @@ export class AuthService {
     ipAddress?: string,
     correlationId?: string,
   ) {
-    const policy = this.authPolicy ? await this.authPolicy.getPolicy() : null;
-    if (policy && this.authPolicy) {
-      this.authPolicy.assertNotInMaintenance(policy);
-      if (!policy.passwordLoginEnabled) {
-        throw new ForbiddenException({
-          error: 'AUTH_METHOD_DISABLED',
-          message: 'Password login is currently disabled.',
-        });
-      }
-    }
-
-    const normalizedPhone = this.phoneNormalization.normalize(dto.phone);
-
-    // Per-account distributed rate limit (dynamically driven by AuthPolicyConfig when available)
-    const loginMax =
-      policy?.maxFailedLoginAttempts ??
-      this.configService?.get<number>('RATE_LIMIT_LOGIN_MAX', 5) ??
-      5;
-    const loginWindowSec =
-      (policy ? policy.lockoutDurationMinutes * 60 : undefined) ??
-      this.configService?.get<number>('RATE_LIMIT_LOGIN_WINDOW_SEC', 900) ??
-      900;
-    const accountThrottleKey = `auth:ratelimit:login:account:${normalizedPhone}`;
-
-    if (this.redis) {
-      const throttle = await this.redis.checkRateLimit(
-        accountThrottleKey,
-        loginMax,
-        loginWindowSec,
-      );
-      if (!throttle.allowed) {
-        const retryAfter = throttle.resetSeconds ?? loginWindowSec;
-        await this.securityAudit.logEvent({
-          action: 'PASSWORD_LOGIN_RATE_LIMITED',
-          targetEntity: 'Phone',
-          targetId: normalizedPhone,
-          ipAddress,
-          userAgent,
-          correlationId,
-          metadata: { retryAfterSeconds: retryAfter },
-        });
-        throw new HttpException(
-          {
-            statusCode: HttpStatus.TOO_MANY_REQUESTS,
-            error: 'ACCOUNT_LOCKED',
-            message: `Too many login attempts. Please try again after ${retryAfter} seconds.`,
-            details: {
-              retryAfterSeconds: retryAfter,
-              lockoutDurationMinutes: Math.ceil(loginWindowSec / 60),
-            },
-          },
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      }
-    }
-
-    const user = await this.prisma.user.findUnique({
-      where: { phone: normalizedPhone },
-    });
-
-    if (!user || !user.passwordHash) {
-      // Equalize timing with Argon2 work to prevent timing-based account enumeration
-      await argon2.hash(dto.password);
-      await this.securityAudit.logEvent({
-        action: 'PASSWORD_LOGIN_FAILED',
-        targetEntity: 'Phone',
-        targetId: normalizedPhone,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: { reason: 'USER_NOT_FOUND_OR_NO_PASSWORD' },
-      });
-      throw new UnauthorizedException({
-        error: 'INVALID_CREDENTIALS',
-        message: 'Invalid phone number or password.',
-      });
-    }
-
-    const isMatch = await argon2.verify(user.passwordHash, dto.password);
-    if (!isMatch) {
-      await this.securityAudit.logEvent({
-        action: 'PASSWORD_LOGIN_FAILED',
-        actorType: 'user',
-        actorId: user.id,
-        targetEntity: 'User',
-        targetId: user.id,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: { reason: 'PASSWORD_MISMATCH' },
-      });
-      throw new UnauthorizedException({
-        error: 'INVALID_CREDENTIALS',
-        message: 'Invalid phone number or password.',
-      });
-    }
-
-    // Password is verified — now enforce authoritative account status (banned / suspended / pending)
-    if (policy && this.authPolicy) {
-      try {
-        this.authPolicy.assertAccountCanAuthenticate(user, policy);
-      } catch (err) {
-        await this.securityAudit.logEvent({
-          action: 'PASSWORD_LOGIN_REJECTED_BLOCKED_USER',
-          actorType: 'user',
-          actorId: user.id,
-          targetEntity: 'User',
-          targetId: user.id,
-          ipAddress,
-          userAgent,
-          correlationId,
-          metadata: {
-            moderationStatus: user.moderationStatus,
-            bannedAt: user.bannedAt,
-            suspendedUntil: user.suspendedUntil,
-          },
-        });
-        throw err;
-      }
-    } else if (!user.isActive || user.deletedAt) {
-      await this.securityAudit.logEvent({
-        action: 'PASSWORD_LOGIN_FAILED',
-        actorType: 'user',
-        actorId: user.id,
-        targetEntity: 'User',
-        targetId: user.id,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: { reason: 'ACCOUNT_INACTIVE' },
-      });
-      throw new UnauthorizedException('Invalid phone number or password.');
-    }
-
-    // Clear per-account throttle counter after a valid login
-    if (this.redis) {
-      await this.redis.del(accountThrottleKey);
-    }
-
-    const ownedMembership = await this.prisma.accountMember.findFirst({
-      where: { userId: user.id, role: 'owner' },
-      include: { account: true },
-    });
-
-    const tokens = await this.sessionService.createSession(
-      user.id,
-      user.phone,
-      'USER',
+    return this.passwordService!.loginWithPassword(
+      dto,
       userAgent,
       ipAddress,
-    );
-
-    await this.securityAudit.logEvent({
-      action: 'USER_AUTHENTICATED_PASSWORD',
-      actorType: 'user',
-      actorId: user.id,
-      targetEntity: 'User',
-      targetId: user.id,
-      ipAddress,
-      userAgent,
       correlationId,
-      metadata: { sessionId: tokens.sessionId },
-    });
-
-    const sellerStatus = user.sellerStatus ?? 'NOT_REQUESTED';
-    const isApprovedSeller = sellerStatus === 'APPROVED';
-
-    return {
-      user: {
-        id: user.id,
-        phone: user.phone,
-        fullName: user.fullName,
-        role: 'USER',
-        roles: isApprovedSeller ? ['BUYER', 'SELLER'] : ['BUYER'],
-        sellerStatus,
-        canSell: isApprovedSeller,
-        avatarUrl: user.avatarUrl,
-        isPhoneVerified: user.isPhoneVerified,
-      },
-      activeAccount: ownedMembership?.account
-        ? {
-            id: ownedMembership.accountId,
-            accountType: ownedMembership.account.accountType,
-            displayName: ownedMembership.account.displayName,
-            verificationStatus: ownedMembership.account.verificationStatus,
-            role: ownedMembership.role,
-          }
-        : null,
-      tokens,
-    };
+    );
   }
 
   /**
@@ -568,7 +380,7 @@ export class AuthService {
       correlationId,
     );
     if (this.emailService) {
-      this.dispatchSecurityEmailForUser(
+      this.passwordService?.dispatchSecurityEmailForUser(
         userId,
         'ALL_SESSIONS_TERMINATED',
         undefined,
@@ -627,44 +439,13 @@ export class AuthService {
     userAgent?: string,
     correlationId?: string,
   ) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, passwordHash: true, isActive: true, deletedAt: true },
-    });
-
-    if (!user || !user.isActive || user.deletedAt) {
-      throw new UnauthorizedException('User account is inactive or not found.');
-    }
-
-    if (user.passwordHash) {
-      throw new BadRequestException(
-        'Password is already set. Use change password instead.',
-      );
-    }
-
-    await this.enforcePasswordPolicy(dto.password);
-
-    const passwordHash = await argon2.hash(dto.password);
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash },
-    });
-
-    await this.securityAudit.logEvent({
-      action: 'PASSWORD_SET',
-      actorType: 'user',
-      actorId: user.id,
-      targetEntity: 'User',
-      targetId: user.id,
+    return this.passwordService!.setPassword(
+      userId,
+      dto,
       ipAddress,
       userAgent,
       correlationId,
-    });
-
-    return {
-      success: true,
-      message: 'Password set successfully.',
-    };
+    );
   }
 
   /**
@@ -678,83 +459,14 @@ export class AuthService {
     userAgent?: string,
     correlationId?: string,
   ) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, passwordHash: true, isActive: true, deletedAt: true },
-    });
-
-    if (!user || !user.isActive || user.deletedAt) {
-      throw new UnauthorizedException('User account is inactive or not found.');
-    }
-
-    if (!user.passwordHash) {
-      throw new BadRequestException(
-        'No password is set for this account. Please set a password first.',
-      );
-    }
-
-    const isMatch = await argon2.verify(user.passwordHash, dto.currentPassword);
-    if (!isMatch) {
-      await this.securityAudit.logEvent({
-        action: 'PASSWORD_CHANGE_FAILED',
-        actorType: 'user',
-        actorId: user.id,
-        targetEntity: 'User',
-        targetId: user.id,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: { reason: 'CURRENT_PASSWORD_MISMATCH' },
-      });
-      throw new UnauthorizedException('Current password is incorrect.');
-    }
-
-    if (dto.currentPassword === dto.newPassword) {
-      throw new BadRequestException(
-        'New password must be different from current password.',
-      );
-    }
-
-    await this.enforcePasswordPolicy(dto.newPassword);
-
-    const passwordHash = await argon2.hash(dto.newPassword);
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash },
-    });
-
-    const revocation = await this.sessionService.revokeOtherUserSessions(
-      user.id,
+    return this.passwordService!.changePassword(
+      userId,
+      dto,
       currentSessionId,
-      correlationId,
-    );
-
-    await this.securityAudit.logEvent({
-      action: 'PASSWORD_CHANGED',
-      actorType: 'user',
-      actorId: user.id,
-      targetEntity: 'User',
-      targetId: user.id,
       ipAddress,
       userAgent,
       correlationId,
-      metadata: { revokedOtherSessions: revocation.revokedCount },
-    });
-
-    if (this.emailService) {
-      this.dispatchSecurityEmailForUser(
-        user.id,
-        'PASSWORD_CHANGED',
-        ipAddress,
-        correlationId,
-      );
-    }
-
-    return {
-      success: true,
-      message: 'Password changed successfully.',
-      revokedSessionsCount: revocation.revokedCount,
-    };
+    );
   }
 
   /**
@@ -767,49 +479,12 @@ export class AuthService {
     userAgent?: string,
     correlationId?: string,
   ) {
-    const genericResponse = {
-      success: true,
-      message:
-        'If an active account is registered with this phone number, a password reset code has been sent.',
-    };
-
-    const normalizedPhone = this.phoneNormalization.normalize(dto.phone);
-    const user = await this.prisma.user.findUnique({
-      where: { phone: normalizedPhone },
-      select: { id: true, isActive: true, deletedAt: true },
-    });
-
-    if (!user || !user.isActive || user.deletedAt) {
-      // Perform dummy Argon2 work to equalize response timing with OTP dispatch path
-      await argon2.hash(normalizedPhone);
-      await this.securityAudit.logEvent({
-        action: 'PASSWORD_FORGOT_IGNORED',
-        targetEntity: 'Phone',
-        targetId: normalizedPhone,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: { reason: 'NONEXISTENT_OR_INACTIVE_USER' },
-      });
-      return genericResponse;
-    }
-
-    try {
-      await this.otpService.requestOtp(
-        normalizedPhone,
-        'PASSWORD_RESET',
-        ipAddress,
-        userAgent,
-        correlationId,
-      );
-    } catch (err: any) {
-      // Suppress OTP-layer cooldown/delivery differences so callers cannot enumerate accounts
-      this.logger.warn(
-        `Suppressed forgot-password OTP dispatch exception for ${normalizedPhone}: ${err?.message}`,
-      );
-    }
-
-    return genericResponse;
+    return this.passwordService!.forgotPassword(
+      dto,
+      ipAddress,
+      userAgent,
+      correlationId,
+    );
   }
 
   /**
@@ -821,63 +496,12 @@ export class AuthService {
     userAgent?: string,
     correlationId?: string,
   ) {
-    const { normalizedPhone } = await this.otpService.verifyOtp(
-      dto.phone,
-      dto.code,
-      'PASSWORD_RESET',
+    return this.passwordService!.resetPassword(
+      dto,
       ipAddress,
       userAgent,
       correlationId,
     );
-
-    const user = await this.prisma.user.findUnique({
-      where: { phone: normalizedPhone },
-      select: { id: true, isActive: true, deletedAt: true },
-    });
-
-    if (!user || !user.isActive || user.deletedAt) {
-      throw new UnauthorizedException('User account is inactive or not found.');
-    }
-
-    await this.enforcePasswordPolicy(dto.newPassword);
-
-    const passwordHash = await argon2.hash(dto.newPassword);
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash },
-    });
-
-    const revocation = await this.sessionService.revokeAllUserSessions(
-      user.id,
-      correlationId,
-    );
-
-    await this.securityAudit.logEvent({
-      action: 'PASSWORD_RESET',
-      actorType: 'user',
-      actorId: user.id,
-      targetEntity: 'User',
-      targetId: user.id,
-      ipAddress,
-      userAgent,
-      correlationId,
-      metadata: { revokedSessions: revocation.revokedCount },
-    });
-
-    if (this.emailService) {
-      this.dispatchSecurityEmailForUser(
-        user.id,
-        'PASSWORD_RESET',
-        ipAddress,
-        correlationId,
-      );
-    }
-
-    return {
-      success: true,
-      message:
-        'Password reset successfully. All active sessions have been signed out.',
-    };
   }
 
   /**

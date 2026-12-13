@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
+import { AuthPasswordService } from './services/auth-password.service';
 import { PrismaService } from '../../core/database/prisma.service';
 import { PhoneNormalizationService } from '../../core/identity/phone-normalization.service';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
@@ -62,6 +63,7 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        AuthPasswordService,
         { provide: PrismaService, useValue: mockPrisma },
         {
           provide: PhoneNormalizationService,
@@ -128,7 +130,17 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
         mockOtpService as any,
         mockSessionService as any,
         mockSecurityAudit as any,
-        undefined,
+        new AuthPasswordService(
+          mockPrisma as any,
+          mockPhoneNormalization as any,
+          mockOtpService as any,
+          mockSessionService as any,
+          mockSecurityAudit as any,
+          undefined,
+          undefined,
+          undefined,
+          mockAuthPolicy as any,
+        ),
         undefined,
         undefined,
         mockAuthPolicy as any,
@@ -155,7 +167,17 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
         mockOtpService as any,
         mockSessionService as any,
         mockSecurityAudit as any,
-        undefined,
+        new AuthPasswordService(
+          mockPrisma as any,
+          mockPhoneNormalization as any,
+          mockOtpService as any,
+          mockSessionService as any,
+          mockSecurityAudit as any,
+          undefined,
+          undefined,
+          undefined,
+          mockAuthPolicy as any,
+        ),
         undefined,
         undefined,
         mockAuthPolicy as any,
@@ -346,13 +368,21 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
         }),
         del: jest.fn(),
       };
-      const rateLimitedService = new AuthService(
+      const rateLimitedPasswordService = new AuthPasswordService(
         mockPrisma as any,
         mockPhoneNormalization as any,
         mockOtpService as any,
         mockSessionService as any,
         mockSecurityAudit as any,
         mockRedis as any,
+      );
+      const rateLimitedService = new AuthService(
+        mockPrisma as any,
+        mockPhoneNormalization as any,
+        mockOtpService as any,
+        mockSessionService as any,
+        mockSecurityAudit as any,
+        rateLimitedPasswordService,
       );
 
       await expect(
@@ -588,7 +618,7 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
           }),
         };
 
-        const policyService = new AuthService(
+        const policyPasswordService = new AuthPasswordService(
           mockPrisma as any,
           mockPhoneNormalization as any,
           mockOtpService as any,
@@ -598,6 +628,14 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
           undefined,
           undefined,
           mockAuthPolicy as any,
+        );
+        const policyService = new AuthService(
+          mockPrisma as any,
+          mockPhoneNormalization as any,
+          mockOtpService as any,
+          mockSessionService as any,
+          mockSecurityAudit as any,
+          policyPasswordService,
         );
 
         return { policyService, mockAuthPolicy };

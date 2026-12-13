@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ListingsController } from './listings.controller';
 import { ListingsService } from './listings.service';
+import { ListingsCacheService } from './services/listings-cache.service';
 import { AuthModule } from '../auth/auth.module';
 import { AccountsModule } from '../accounts/accounts.module';
 import { ViewingsModule } from '../viewings/viewings.module';
@@ -16,7 +17,7 @@ import { SearchModule } from '../search/search.module';
     SearchModule,
   ],
   controllers: [ListingsController],
-  providers: [ListingsService],
-  exports: [ListingsService],
+  providers: [ListingsService, ListingsCacheService],
+  exports: [ListingsService, ListingsCacheService],
 })
 export class ListingsModule {}

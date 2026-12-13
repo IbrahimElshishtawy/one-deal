@@ -4475,7 +4475,6 @@ export class SellerApplicationService {
         .catch(() => undefined),
       this.redis?.incr?.('listings:feed:ver').catch(() => undefined),
       this.redis?.incr?.('home:feed:ver').catch(() => undefined),
-      this.redis?.delByPattern?.('listings:feed:*').catch(() => undefined),
       this.redis
         ?.delByPattern?.(`account:public:${accountId}*`)
         .catch(() => undefined),

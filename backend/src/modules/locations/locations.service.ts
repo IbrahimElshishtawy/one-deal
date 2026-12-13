@@ -40,6 +40,12 @@ export class LocationsService {
    * Returns all active areas/neighborhoods for a given city ID (cached in Redis).
    */
   async getAreasByCity(cityId: number) {
+    const notFoundKey = `locations:areas:city:${cityId}:notfound`;
+    const isNotFound = await this.redis?.get<boolean>(notFoundKey);
+    if (isNotFound) {
+      throw new NotFoundException(`City with ID ${cityId} not found`);
+    }
+
     const cacheKey = `locations:areas:city:${cityId}`;
     const cached = await this.redis?.get<any[]>(cacheKey);
     if (cached) {
@@ -51,6 +57,7 @@ export class LocationsService {
     });
 
     if (!city) {
+      await this.redis?.set(notFoundKey, true, 60);
       throw new NotFoundException(`City with ID ${cityId} not found`);
     }
 

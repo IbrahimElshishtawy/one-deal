@@ -121,7 +121,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
           this.logger.error(
             `[BullMQ Job Error] job=${job.name}: ${err?.message || err}`,
           );
-          return null;
+          throw err;
         }
       },
       { connection, concurrency: 2 },

@@ -279,8 +279,14 @@ export class SearchService {
     } else if (exactPrice !== undefined) {
       where.price = exactPrice;
     } else if (minPrice !== undefined || maxPrice !== undefined) {
-      if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
-        throw new BadRequestException('minPrice cannot be greater than maxPrice');
+      if (
+        minPrice !== undefined &&
+        maxPrice !== undefined &&
+        minPrice > maxPrice
+      ) {
+        throw new BadRequestException(
+          'minPrice cannot be greater than maxPrice',
+        );
       }
       where.price = {};
       if (minPrice !== undefined) where.price.gte = minPrice;
@@ -290,7 +296,11 @@ export class SearchService {
     if (negotiable === true) {
       andFilters.push({
         OR: [
-          { normalizedAttributes: { some: { attributeKey: 'negotiable', valueBoolean: true } } },
+          {
+            normalizedAttributes: {
+              some: { attributeKey: 'negotiable', valueBoolean: true },
+            },
+          },
           { attributes: { path: ['negotiable'], equals: true } },
         ],
       });
@@ -315,11 +325,15 @@ export class SearchService {
     // Load published filter definitions for validation & response payload
     let publishedFilterConfig: any = null;
     const allowedDefsMap = new Map<string, AllowedDefinitionMeta>();
-    if (this.filtersService && (resolvedCategory || includeFilterConfig || filters)) {
+    if (
+      this.filtersService &&
+      (resolvedCategory || includeFilterConfig || filters)
+    ) {
       try {
-        publishedFilterConfig = await this.filtersService.getPublishedFilterConfig({
-          categoryId: resolvedCategory?.id,
-        });
+        publishedFilterConfig =
+          await this.filtersService.getPublishedFilterConfig({
+            categoryId: resolvedCategory?.id,
+          });
         for (const def of publishedFilterConfig.definitions || []) {
           allowedDefsMap.set(def.key, {
             key: def.key,
@@ -330,7 +344,9 @@ export class SearchService {
           });
         }
       } catch (err) {
-        this.logger.warn(`Could not load published filter config: ${String(err)}`);
+        this.logger.warn(
+          `Could not load published filter config: ${String(err)}`,
+        );
       }
     }
 
@@ -540,9 +556,13 @@ export class SearchService {
     }
 
     // Optional real facet counts (lightweight groupBy on indexed listing_attributes)
-    let facets: Record<string, Array<{ value: string; count: number }>> | undefined;
+    let facets:
+      Record<string, Array<{ value: string; count: number }>> | undefined;
     if (includeFacets && publishedFilterConfig?.definitions?.length > 0) {
-      facets = await this.computeFacets(where, publishedFilterConfig.definitions);
+      facets = await this.computeFacets(
+        where,
+        publishedFilterConfig.definitions,
+      );
     }
 
     const durationMs = Date.now() - startedAt;
@@ -569,7 +589,8 @@ export class SearchService {
       },
       appliedFilters: {
         categoryId: resolvedCategory?.id ?? categoryId ?? null,
-        categorySlug: resolvedCategory?.slug ?? categorySlug ?? category_slug ?? null,
+        categorySlug:
+          resolvedCategory?.slug ?? categorySlug ?? category_slug ?? null,
         minPrice: minPrice ?? null,
         maxPrice: maxPrice ?? null,
         exactPrice: exactPrice ?? null,
@@ -593,13 +614,11 @@ export class SearchService {
 
   private async executeAttributeSortedQuery(
     where: any,
-    sortVal: 'price_per_sqm_asc' | 'year_desc' | 'mileage_asc' | 'experience_desc',
+    sortVal:
+      'price_per_sqm_asc' | 'year_desc' | 'mileage_asc' | 'experience_desc',
     skip: number,
     take: number,
   ) {
-    const total = await this.prisma.listing.count({ where });
-    if (total === 0) return { total: 0, items: [] };
-
     const attrKey =
       sortVal === 'price_per_sqm_asc'
         ? 'area_sqm'
@@ -609,21 +628,27 @@ export class SearchService {
             ? 'mileage_km'
             : 'experience_years';
 
-    // Fetch matching IDs + price + relevant numeric attribute for deterministic sorting
-    const candidates = await this.prisma.listing.findMany({
-      where,
-      select: {
-        id: true,
-        price: true,
-        refreshedAt: true,
-        normalizedAttributes: {
-          where: { attributeKey: attrKey },
-          select: { valueNumber: true },
-          take: 1,
+    // Run count and candidate fetch in parallel; only select fields needed for sorting
+    const [total, candidates] = await Promise.all([
+      this.prisma.listing.count({ where }),
+      this.prisma.listing.findMany({
+        where,
+        select: {
+          id: true,
+          ...(sortVal === 'price_per_sqm_asc' ? { price: true } : {}),
+          normalizedAttributes: {
+            where: { attributeKey: attrKey },
+            select: { valueNumber: true },
+            take: 1,
+          },
         },
-      },
-      take: 1000,
-    });
+        take: 1000,
+      }),
+    ]);
+
+    if (total === 0 || skip >= candidates.length) {
+      return { total, items: [] };
+    }
 
     candidates.sort((a, b) => {
       const aNum = a.normalizedAttributes[0]?.valueNumber
@@ -634,8 +659,10 @@ export class SearchService {
         : null;
 
       if (sortVal === 'price_per_sqm_asc') {
-        const aRatio = aNum && aNum > 0 ? Number(a.price) / aNum : Number.POSITIVE_INFINITY;
-        const bRatio = bNum && bNum > 0 ? Number(b.price) / bNum : Number.POSITIVE_INFINITY;
+        const aRatio =
+          aNum && aNum > 0 ? Number(a.price) / aNum : Number.POSITIVE_INFINITY;
+        const bRatio =
+          bNum && bNum > 0 ? Number(b.price) / bNum : Number.POSITIVE_INFINITY;
         if (aRatio !== bRatio) return aRatio - bRatio;
       } else if (sortVal === 'year_desc' || sortVal === 'experience_desc') {
         const av = aNum ?? Number.NEGATIVE_INFINITY;
@@ -673,9 +700,14 @@ export class SearchService {
   ): Promise<Record<string, Array<{ value: string; count: number }>>> {
     const facetKeys = definitions
       .filter((d) =>
-        ['single_select', 'multi_select', 'searchable_select', 'boolean', 'color_selector', 'size_selector'].includes(
-          d.controlType,
-        ),
+        [
+          'single_select',
+          'multi_select',
+          'searchable_select',
+          'boolean',
+          'color_selector',
+          'size_selector',
+        ].includes(d.controlType),
       )
       .slice(0, 6)
       .map((d) => d.key);
@@ -710,7 +742,9 @@ export class SearchService {
   private async findCategoryByIdOrSlug(idOrSlug: string) {
     const raw = idOrSlug.trim();
     const isUuid =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        raw,
+      );
     if (isUuid) {
       return this.prisma.category.findUnique({
         where: { id: raw },

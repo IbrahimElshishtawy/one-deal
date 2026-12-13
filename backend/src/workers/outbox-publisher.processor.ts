@@ -70,8 +70,9 @@ export class OutboxPublisherProcessor {
 
       let publishedCount = 0;
       let failedCount = 0;
+      const concurrency = 5;
 
-      for (const evt of pendingEvents) {
+      const processEvent = async (evt: (typeof pendingEvents)[number]) => {
         // Atomic claim to prevent double delivery across concurrent workers
         const claim = await this.prisma.outboxEvent.updateMany({
           where: { id: evt.id, status: 'PENDING' },
@@ -79,7 +80,7 @@ export class OutboxPublisherProcessor {
         });
 
         if (claim.count === 0) {
-          continue;
+          return;
         }
 
         try {
@@ -136,6 +137,11 @@ export class OutboxPublisherProcessor {
             `❌ [Outbox] Failed to publish event ${evt.id} (${evt.eventType}) attempt ${nextRetryCount}/${maxRetries}: ${err?.message}`,
           );
         }
+      };
+
+      for (let i = 0; i < pendingEvents.length; i += concurrency) {
+        const chunk = pendingEvents.slice(i, i + concurrency);
+        await Promise.all(chunk.map((evt) => processEvent(evt)));
       }
 
       if (publishedCount > 0 || failedCount > 0) {

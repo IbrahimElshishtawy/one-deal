@@ -33,6 +33,7 @@ import { normalizeArabicText } from '../search/arabic-normalizer';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { FilterListingsDto } from './dto/filter-listings.dto';
+import { ListingsCacheService } from './services/listings-cache.service';
 import {
   assertCanPublish,
   assertValidAvailabilityTransition,
@@ -58,6 +59,8 @@ export class ListingsService {
     private readonly viewingsService?: ViewingsService,
     @Optional()
     private readonly filtersService?: FiltersService,
+    @Optional()
+    private readonly listingsCache?: ListingsCacheService,
   ) {
     this.publicCdnDomain = this.configService.get<string>(
       'R2_PUBLIC_DOMAIN',
@@ -1510,6 +1513,9 @@ export class ListingsService {
    * Uses minimal column projection + short-TTL Redis caching to avoid N+1 client requests.
    */
   async getBatchPrices(ids: string[]) {
+    if (this.listingsCache) {
+      return this.listingsCache.getBatchPrices(ids);
+    }
     const uniqueIds = Array.from(new Set(ids)).slice(0, 50);
     if (uniqueIds.length === 0) {
       return {
@@ -1518,15 +1524,6 @@ export class ListingsService {
         items: [],
       };
     }
-
-    const sortedKey = [...uniqueIds].sort().join(',');
-    const feedVer = (await this.redis?.get<number>('listings:feed:ver')) ?? 0;
-    const hash = crypto.createHash('sha1').update(sortedKey).digest('hex');
-    const cacheKey = `listings:prices:v${feedVer}:${hash}`;
-
-    const cached = await this.redis?.get<any>(cacheKey);
-    if (cached) return cached;
-
     const rows = await this.prisma.listing.findMany({
       where: {
         id: { in: uniqueIds },
@@ -1541,8 +1538,7 @@ export class ListingsService {
         updatedAt: true,
       },
     });
-
-    const payload = {
+    return {
       generatedAt: new Date().toISOString(),
       priceFreshnessTtlSeconds: 60,
       items: rows.map((row) => ({
@@ -1554,9 +1550,6 @@ export class ListingsService {
         version: row.updatedAt.getTime(),
       })),
     };
-
-    await this.redis?.set(cacheKey, payload, 15);
-    return payload;
   }
 
   /**
@@ -1641,6 +1634,9 @@ export class ListingsService {
   }
 
   private async invalidateFeedCache(listingId?: string): Promise<void> {
+    if (this.listingsCache) {
+      return this.listingsCache.invalidateFeedCache(listingId);
+    }
     await Promise.all([
       this.redis?.incr?.('listings:feed:ver').catch(() => undefined),
       this.redis?.incr?.('home:feed:ver').catch(() => undefined),

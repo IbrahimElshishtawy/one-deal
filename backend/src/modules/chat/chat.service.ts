@@ -6,16 +6,19 @@ import {
   Optional,
   Logger,
   MessageEvent,
+  OnModuleDestroy,
 } from '@nestjs/common';
-import { Observable, Subject, Subscription } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { PrismaService } from '../../core/database/prisma.service';
 import { RedisService } from '../../core/redis/redis.service';
 import { MobileConfigService } from '../mobile-config/mobile-config.service';
 
 @Injectable()
-export class ChatService {
+export class ChatService implements OnModuleDestroy {
   private readonly logger = new Logger(ChatService.name);
   private readonly localStreams = new Map<string, Subject<MessageEvent>>();
+  private sharedSubscriber: ReturnType<RedisService['createSubscriber']> = null;
+  private sharedSubscriberInitPromise: Promise<void> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -339,49 +342,60 @@ export class ChatService {
     return subject;
   }
 
-  /**
-   * Real-time Server-Sent Events (SSE) stream for incoming messages across all replicas via Redis Pub/Sub.
-   */
-  subscribeToUserStream(userId: string): Observable<MessageEvent> {
-    const channel = `chat:user:${userId}`;
+  async onModuleDestroy() {
+    if (this.sharedSubscriber) {
+      const sub = this.sharedSubscriber;
+      this.sharedSubscriber = null;
+      this.sharedSubscriberInitPromise = null;
+      await sub.punsubscribe?.('chat:user:*').catch(() => undefined);
+      await sub.quit?.().catch(() => undefined);
+    }
+    for (const subject of this.localStreams.values()) {
+      subject.complete();
+    }
+    this.localStreams.clear();
+  }
+
+  private ensureSharedSubscriber(): void {
+    if (this.sharedSubscriber || this.sharedSubscriberInitPromise) {
+      return;
+    }
     const subscriber = this.redis?.createSubscriber?.();
-
-    if (subscriber) {
-      return new Observable<MessageEvent>((observer) => {
-        let localSub: Subscription | null = null;
-        const onMessage = (incomingChannel: string, rawPayload: string) => {
-          if (incomingChannel === channel && !observer.closed) {
-            observer.next({ data: rawPayload });
-          }
-        };
-        const onError = (err: Error) => {
-          this.logger.warn(
-            `Chat SSE Redis subscriber error for user ${userId}: ${err?.message || err}`,
-          );
-        };
-        subscriber.on('message', onMessage);
-        subscriber.on('error', onError);
-        subscriber.subscribe(channel).catch((err) => {
-          this.logger.warn(
-            `Chat SSE Redis subscribe failed for user ${userId}, falling back to local stream: ${err?.message || err}`,
-          );
-          if (!observer.closed) {
-            localSub = this.getOrCreateLocalStream(userId).subscribe({
-              next: (evt) => observer.next(evt),
-            });
-          }
-        });
-
-        return () => {
-          localSub?.unsubscribe();
-          subscriber.off('message', onMessage);
-          subscriber.off('error', onError);
-          subscriber.unsubscribe(channel).catch(() => undefined);
-          subscriber.quit().catch(() => undefined);
-        };
-      });
+    if (!subscriber) {
+      return;
     }
 
+    this.sharedSubscriber = subscriber;
+    subscriber.on(
+      'pmessage',
+      (_pattern: string, incomingChannel: string, rawPayload: string) => {
+        if (!incomingChannel.startsWith('chat:user:')) return;
+        const targetUserId = incomingChannel.slice('chat:user:'.length);
+        this.localStreams.get(targetUserId)?.next({ data: rawPayload });
+      },
+    );
+    subscriber.on('error', (err: Error) => {
+      this.logger.warn(
+        `Chat SSE shared Redis subscriber error: ${err?.message || err}`,
+      );
+    });
+
+    this.sharedSubscriberInitPromise = (
+      subscriber.psubscribe?.('chat:user:*') ?? Promise.resolve()
+    )
+      .then(() => undefined)
+      .catch((err) => {
+        this.logger.warn(
+          `Chat SSE shared Redis psubscribe failed, using local streams: ${err?.message || err}`,
+        );
+      });
+  }
+
+  /**
+   * Real-time Server-Sent Events (SSE) stream for incoming messages across all replicas via shared Redis Pub/Sub.
+   */
+  subscribeToUserStream(userId: string): Observable<MessageEvent> {
+    this.ensureSharedSubscriber();
     return this.getOrCreateLocalStream(userId).asObservable();
   }
 

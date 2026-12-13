@@ -4,6 +4,7 @@ import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AuthPasswordService } from './services/auth-password.service';
 import { OtpService } from './services/otp.service';
 import { SessionService } from './services/session.service';
 import { PhoneNormalizationService } from '../../core/identity/phone-normalization.service';
@@ -98,6 +99,7 @@ import { RateLimitGuard } from '../../core/guards/rate-limit.guard';
     },
     OtpService,
     SessionService,
+    AuthPasswordService,
     AuthService,
     JwtStrategy,
     JwtAuthGuard,
@@ -107,6 +109,7 @@ import { RateLimitGuard } from '../../core/guards/rate-limit.guard';
   ],
   exports: [
     AuthService,
+    AuthPasswordService,
     OtpService,
     SessionService,
     PhoneNormalizationService,
