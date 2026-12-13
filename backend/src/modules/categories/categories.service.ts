@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
+import { fetchCategoryDescendantIds } from '../../core/utils/category-hierarchy.util';
 import { RedisService } from '../../core/redis/redis.service';
 import {
   AvailabilityStatus,
@@ -147,30 +148,9 @@ export class CategoriesService {
   }
 
   private async collectDescendantIds(rootId: string): Promise<string[]> {
-    const all = await this.prisma.category.findMany({
-      where: { isActive: true, archivedAt: null },
-      select: { id: true, parentId: true },
+    return fetchCategoryDescendantIds(this.prisma, [rootId], {
+      notArchived: true,
     });
-    const byParent = new Map<string, string[]>();
-    for (const c of all) {
-      if (c.parentId) {
-        const list = byParent.get(c.parentId) ?? [];
-        list.push(c.id);
-        byParent.set(c.parentId, list);
-      }
-    }
-    const ids = new Set<string>([rootId]);
-    const queue = [rootId];
-    while (queue.length > 0) {
-      const current = queue.shift()!;
-      for (const childId of byParent.get(current) ?? []) {
-        if (!ids.has(childId)) {
-          ids.add(childId);
-          queue.push(childId);
-        }
-      }
-    }
-    return Array.from(ids);
   }
 
   private mapProductCard(item: any) {

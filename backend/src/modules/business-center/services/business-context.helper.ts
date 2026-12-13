@@ -18,6 +18,45 @@ export interface AuthorizedBusinessContext {
   >;
 }
 
+const KNOWN_SECTION_SLUGS = [
+  'real-estate',
+  'services',
+  'building-materials',
+  'home-appliances',
+  'cars',
+  'fashion',
+];
+
+/**
+ * Pure replica of BusinessContextHelper.resolveSectionSlugFromCategory's
+ * category -> section slug resolution, operating on a plain category shape.
+ */
+export function resolveCategorySectionSlug(
+  category:
+    | {
+        slug?: string | null;
+        parent?: { slug?: string | null; parent?: { slug?: string | null } | null } | null;
+      }
+    | null
+    | undefined,
+): string {
+  if (!category) {
+    return 'real-estate';
+  }
+  const candidates = [
+    category.parent?.parent?.slug,
+    category.parent?.slug,
+    category.slug,
+  ];
+  for (const c of candidates) {
+    if (!c) continue;
+    if (KNOWN_SECTION_SLUGS.includes(c)) {
+      return c;
+    }
+  }
+  return 'real-estate';
+}
+
 @Injectable()
 export class BusinessContextHelper {
   constructor(
@@ -66,6 +105,46 @@ export class BusinessContextHelper {
       approvedSections: membershipsSnapshot.approvedSections,
       membershipsSnapshot,
     };
+  }
+
+  /**
+   * Resolves the set of category ids whose resolved section is accessible
+   * for the given context (all approved sections, or just the requested
+   * section when the caller filters by one). The resolution replicates
+   * resolveSectionSlugFromCategory exactly.
+   */
+  async resolveAuthorizedCategoryIds(
+    ctx: AuthorizedBusinessContext,
+    filteredSection?: string,
+  ): Promise<Set<string>> {
+    const allowed = filteredSection
+      ? [filteredSection]
+      : ctx.approvedSections;
+    if (allowed.length === 0) {
+      return new Set<string>();
+    }
+
+    const rows = await this.prisma.category.findMany({
+      select: { id: true, slug: true, parentId: true },
+    });
+    const byId = new Map<string, (typeof rows)[number]>();
+    for (const row of rows) {
+      byId.set(row.id, row);
+    }
+
+    const ids = new Set<string>();
+    for (const row of rows) {
+      const parent = row.parentId ? byId.get(row.parentId) ?? null : null;
+      const grandParent = parent?.parentId ? byId.get(parent.parentId) ?? null : null;
+      const section = resolveCategorySectionSlug({
+        slug: row.slug,
+        parent: parent ? { slug: parent.slug, parent: { slug: grandParent?.slug } } : null,
+      });
+      if (allowed.includes(section)) {
+        ids.add(row.id);
+      }
+    }
+    return ids;
   }
 
   /**

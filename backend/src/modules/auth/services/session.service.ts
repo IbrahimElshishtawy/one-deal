@@ -85,7 +85,7 @@ export class SessionService {
         orderBy: { createdAt: 'asc' },
         select: { id: true },
       });
-      if (activeSessions.length >= maxSessions) {
+      if (Array.isArray(activeSessions) && activeSessions.length >= maxSessions) {
         const toRevoke = activeSessions
           .slice(0, activeSessions.length - maxSessions + 1)
           .map((s) => s.id);
@@ -93,6 +93,9 @@ export class SessionService {
           where: { id: { in: toRevoke } },
           data: { isRevoked: true },
         });
+        await Promise.all(
+          toRevoke.map((sid) => this.denylistSessionId(sid, accessTtlSeconds)),
+        );
       }
     }
 

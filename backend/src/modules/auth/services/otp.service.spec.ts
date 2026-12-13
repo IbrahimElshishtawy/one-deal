@@ -111,6 +111,29 @@ describe('OtpService', () => {
       );
     });
 
+    it('should set OTP expiration window to 300 seconds (5 minutes)', async () => {
+      mockRedis.checkRateLimit.mockResolvedValue({
+        allowed: true,
+        remaining: 2,
+      });
+      mockRedis.get.mockResolvedValue(null);
+      mockPrisma.otp.updateMany.mockResolvedValue({ count: 0 });
+      mockPrisma.otp.create.mockResolvedValue({ id: 'otp-id' });
+      (mockSmsAdapter.sendOtp as jest.Mock).mockResolvedValue({
+        success: true,
+        provider: 'MOCK_TEST_GATEWAY',
+      });
+
+      const before = Date.now();
+      await service.requestOtp('01012345678');
+      const after = Date.now();
+
+      const createCall = mockPrisma.otp.create.mock.calls[0][0];
+      const expiresAtMs = new Date(createCall.data.expiresAt).getTime();
+      expect(expiresAtMs).toBeGreaterThanOrEqual(before + 300 * 1000 - 2000);
+      expect(expiresAtMs).toBeLessThanOrEqual(after + 300 * 1000 + 2000);
+    });
+
     it('should throw HTTP 429 when cooldown is active', async () => {
       mockRedis.checkRateLimit.mockResolvedValue({
         allowed: true,
@@ -182,6 +205,33 @@ describe('OtpService', () => {
       expect(mockPrisma.otp.update).toHaveBeenCalledWith({
         where: { id: 'otp-challenge-1' },
         data: { attempts: { increment: 1 } },
+      });
+    });
+
+    it('should consume challenge on the 5th failed verification attempt', async () => {
+      const correctCode = '111111';
+      const validHash = service.hashOtp(correctCode);
+
+      mockPrisma.otp.findFirst.mockResolvedValue({
+        id: 'otp-challenge-1',
+        phone: '+201012345678',
+        codeHash: validHash,
+        attempts: 4,
+        isConsumed: false,
+      });
+
+      mockPrisma.otp.update.mockResolvedValue({});
+
+      await expect(service.verifyOtp('01012345678', '999999')).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(mockPrisma.otp.update).toHaveBeenCalledWith({
+        where: { id: 'otp-challenge-1' },
+        data: {
+          attempts: { increment: 1 },
+          isConsumed: true,
+        },
       });
     });
 

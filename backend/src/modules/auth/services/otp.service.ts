@@ -30,7 +30,7 @@ export interface OtpDispatchResult {
 export class OtpService {
   private readonly logger = new Logger(OtpService.name);
   private readonly otpPepper: string;
-  private readonly otpExpirySeconds = 180; // 3 minutes window
+  private readonly otpExpirySeconds = 300; // 5 minutes window
   private readonly resendCooldownSeconds = 60; // 60 seconds cooldown
   private readonly maxAttempts = 5;
 
@@ -136,7 +136,7 @@ export class OtpService {
     });
 
     // 5. Generate cryptographically secure random 6-digit OTP
-    const code = crypto.randomInt(100000, 999999).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     const codeHash = this.hashOtp(code);
     const createdAt = new Date();
     const expiresAt = new Date(
@@ -337,9 +337,15 @@ export class OtpService {
       crypto.timingSafeEqual(candidateBuffer, expectedBuffer);
 
     if (!isMatch) {
+      const nextAttempts = activeOtp.attempts + 1;
+      const reachedMaxAttempts = nextAttempts >= this.maxAttempts;
+
       await this.prisma.otp.update({
         where: { id: activeOtp.id },
-        data: { attempts: { increment: 1 } },
+        data: {
+          attempts: { increment: 1 },
+          ...(reachedMaxAttempts ? { isConsumed: true } : {}),
+        },
       });
 
       await this.securityAudit.logEvent({
@@ -350,10 +356,16 @@ export class OtpService {
         userAgent,
         correlationId,
         metadata: {
-          reason: 'INCORRECT_CODE',
-          currentAttempt: activeOtp.attempts + 1,
+          reason: reachedMaxAttempts ? 'MAX_ATTEMPTS_EXCEEDED' : 'INCORRECT_CODE',
+          currentAttempt: nextAttempts,
         },
       });
+
+      if (reachedMaxAttempts) {
+        throw new BadRequestException(
+          'Maximum verification attempts exceeded. Please request a new OTP code.',
+        );
+      }
 
       throw new BadRequestException('Incorrect OTP code.');
     }

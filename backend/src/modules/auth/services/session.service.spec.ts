@@ -93,6 +93,52 @@ describe('SessionService', () => {
         }),
       );
     });
+
+    it('should revoke and Redis-denylist oldest active sessions when maxActiveSessionsPerUser is reached', async () => {
+      const mockRedis = {
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue(undefined),
+        del: jest.fn().mockResolvedValue(undefined),
+      };
+      const serviceWithRedis = new SessionService(
+        mockPrisma as any,
+        mockJwtService as any,
+        mockConfigService as any,
+        mockSecurityAudit as any,
+        mockRedis as any,
+      );
+
+      mockPrisma.userSession.findMany.mockResolvedValue([
+        { id: 'oldest-session-1' },
+        { id: 'session-2' },
+        { id: 'session-3' },
+        { id: 'session-4' },
+        { id: 'session-5' },
+      ]);
+      mockPrisma.userSession.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.userSession.create.mockResolvedValue({
+        id: 'session-new-6',
+        userId: 'user-uuid-1',
+      });
+
+      await serviceWithRedis.createSession(
+        'user-uuid-1',
+        '+201012345678',
+        'USER',
+        'Mozilla/5.0',
+        '127.0.0.1',
+      );
+
+      expect(mockPrisma.userSession.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['oldest-session-1'] } },
+        data: { isRevoked: true },
+      });
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:sid:oldest-session-1',
+        '1',
+        900,
+      );
+    });
   });
 
   describe('rotateRefreshToken & Reuse Detection', () => {

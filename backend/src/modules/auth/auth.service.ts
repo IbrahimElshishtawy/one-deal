@@ -641,47 +641,4 @@ export class AuthService {
     }
     return policy;
   }
-
-  private async enforcePasswordPolicy(password: string): Promise<void> {
-    if (!this.authPolicy) {
-      return;
-    }
-    const policy = await this.authPolicy.getPolicy();
-    this.authPolicy.assertPasswordPolicy(password, policy);
-  }
-
-  private dispatchSecurityEmailForUser(
-    userId: string,
-    eventKind:
-      'PASSWORD_CHANGED' | 'PASSWORD_RESET' | 'ALL_SESSIONS_TERMINATED',
-    ipAddress?: string,
-    correlationId?: string,
-  ): void {
-    if (!this.emailService || !(this.prisma as any).user?.findUnique) {
-      return;
-    }
-    this.prisma.user
-      .findUnique({
-        where: { id: userId },
-        select: { email: true, fullName: true, preferredLanguage: true },
-      })
-      .then((profile) => {
-        if (!profile?.email) return;
-        return this.emailService!.sendSecurityNotificationEmail({
-          to: profile.email,
-          displayName: profile.fullName,
-          eventKind,
-          ipAddress,
-          locale: normalizeEmailLocale(profile.preferredLanguage),
-          idempotencyKey: correlationId
-            ? `sec-${eventKind.toLowerCase()}-${userId}-${correlationId}`
-            : undefined,
-        });
-      })
-      .catch((err) =>
-        this.logger.warn(
-          `Non-blocking security email (${eventKind}) failed for user ${userId}: ${err?.message}`,
-        ),
-      );
-  }
 }
