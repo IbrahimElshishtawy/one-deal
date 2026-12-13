@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  Put,
-  Body,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
+import { Controller, Get, Put, Body, UseGuards, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FastifyRequest } from 'fastify';
 import { AdminJwtAuthGuard } from '../admin-auth/guards/admin-jwt-auth.guard';
@@ -23,7 +16,9 @@ export class AuthPolicyController {
   constructor(private readonly authPolicyService: AuthPolicyService) {}
 
   @Get('auth/policy/public')
-  @ApiOperation({ summary: 'Get public authentication capabilities and policy' })
+  @ApiOperation({
+    summary: 'Get public authentication capabilities and policy',
+  })
   async getPublicPolicy() {
     return this.authPolicyService.getPublicPolicy();
   }

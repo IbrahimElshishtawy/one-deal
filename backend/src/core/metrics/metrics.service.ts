@@ -22,6 +22,10 @@ export class MetricsService {
   private readonly requestCounts = new Map<string, number>();
   private readonly histograms = new Map<string, HistogramData>();
   private inFlight = 0;
+  private cacheHits = 0;
+  private cacheMisses = 0;
+  private cacheErrors = 0;
+  private cacheWrites = 0;
 
   incrementInFlight(): void {
     this.inFlight += 1;
@@ -29,6 +33,22 @@ export class MetricsService {
 
   decrementInFlight(): void {
     this.inFlight = Math.max(0, this.inFlight - 1);
+  }
+
+  recordCacheHit(): void {
+    this.cacheHits += 1;
+  }
+
+  recordCacheMiss(): void {
+    this.cacheMisses += 1;
+  }
+
+  recordCacheError(): void {
+    this.cacheErrors += 1;
+  }
+
+  recordCacheWrite(): void {
+    this.cacheWrites += 1;
   }
 
   recordHttpRequest(
@@ -106,6 +126,21 @@ export class MetricsService {
       '# HELP http_requests_in_flight Current number of active HTTP requests',
       '# TYPE http_requests_in_flight gauge',
       `http_requests_in_flight ${this.inFlight}`,
+      '# HELP redis_cache_hits_total Redis cache hits',
+      '# TYPE redis_cache_hits_total counter',
+      `redis_cache_hits_total ${this.cacheHits}`,
+      '# HELP redis_cache_misses_total Redis cache misses',
+      '# TYPE redis_cache_misses_total counter',
+      `redis_cache_misses_total ${this.cacheMisses}`,
+      '# HELP redis_cache_errors_total Redis cache operation errors',
+      '# TYPE redis_cache_errors_total counter',
+      `redis_cache_errors_total ${this.cacheErrors}`,
+      '# HELP redis_cache_writes_total Redis cache writes',
+      '# TYPE redis_cache_writes_total counter',
+      `redis_cache_writes_total ${this.cacheWrites}`,
+      '# HELP redis_cache_hit_ratio Redis cache hit ratio',
+      '# TYPE redis_cache_hit_ratio gauge',
+      `redis_cache_hit_ratio ${this.cacheHits + this.cacheMisses > 0 ? (this.cacheHits / (this.cacheHits + this.cacheMisses)).toFixed(4) : '0'}`,
       '# HELP process_resident_memory_bytes Resident set size memory in bytes',
       '# TYPE process_resident_memory_bytes gauge',
       `process_resident_memory_bytes ${process.memoryUsage().rss}`,

@@ -20,6 +20,7 @@ describe('ChatService (Milestone 5)', () => {
     message: {
       count: jest.fn(),
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       updateMany: jest.fn(),
       create: jest.fn(),
     },
@@ -65,6 +66,28 @@ describe('ChatService (Milestone 5)', () => {
       await expect(
         service.getMessages('conv-1', 'intruder-user'),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('sendMessage - IDOR Check', () => {
+    it('should reject an intruder before creating or publishing a message', async () => {
+      mockPrisma.conversation.findUnique.mockResolvedValue({
+        id: 'conv-1',
+        buyerUserId: 'user-buyer',
+        sellerAccount: { ownerUserId: 'user-seller' },
+      });
+
+      await expect(
+        service.sendMessage(
+          'conv-1',
+          'intruder-user',
+          'unauthorized message',
+          'idem-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(mockPrisma.message.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

@@ -3,10 +3,12 @@ import {
   OnModuleInit,
   OnModuleDestroy,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import Redis, { RedisOptions } from 'ioredis';
+import { MetricsService } from '../metrics/metrics.service';
 
 /**
  * RedisService manages the Dual-Redis topology for Deal One:
@@ -47,7 +49,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return {current, ttl}
   `;
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    @Optional() private readonly metrics?: MetricsService,
+  ) {}
 
   async onModuleInit() {
     this.validateStartupConfiguration();
@@ -441,9 +446,15 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     if (this.isCacheHealthy && this.cacheClient) {
       try {
         const raw = await this.cacheClient.get(key);
-        if (!raw) return null;
+        if (!raw) {
+          this.metrics?.recordCacheMiss();
+          return null;
+        }
+        this.metrics?.recordCacheHit();
         return JSON.parse(raw) as T;
       } catch (err) {
+        this.metrics?.recordCacheMiss();
+        this.metrics?.recordCacheError();
         this.logger.error(
           `Error reading from Redis Cache [${key}]: ${(err as Error).message}`,
         );
@@ -456,14 +467,20 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
 
     const entry = this.inMemoryFallback.get(key);
-    if (!entry) return null;
+    if (!entry) {
+      this.metrics?.recordCacheMiss();
+      return null;
+    }
     if (entry.expiresAt && Date.now() > entry.expiresAt) {
       this.inMemoryFallback.delete(key);
+      this.metrics?.recordCacheMiss();
       return null;
     }
     try {
+      this.metrics?.recordCacheHit();
       return JSON.parse(entry.value) as T;
     } catch {
+      this.metrics?.recordCacheHit();
       return entry.value as unknown as T;
     }
   }
@@ -478,8 +495,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         } else {
           await this.cacheClient.set(key, serialized);
         }
+        this.metrics?.recordCacheWrite();
         return;
       } catch (err) {
+        this.metrics?.recordCacheError();
         this.logger.error(
           `Error writing to Redis Cache [${key}]: ${(err as Error).message}`,
         );

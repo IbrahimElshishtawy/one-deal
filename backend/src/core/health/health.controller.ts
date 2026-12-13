@@ -5,6 +5,7 @@ import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { WorkerService } from '../../workers/worker.service';
 import { EmailService } from '../../modules/email/email.service';
+import { ConfigService } from '@nestjs/config';
 
 @ApiTags('Health')
 @Controller('health')
@@ -14,6 +15,7 @@ export class HealthController {
     private readonly redisService: RedisService,
     @Optional() private readonly workerService?: WorkerService,
     @Optional() private readonly emailService?: EmailService,
+    @Optional() private readonly configService?: ConfigService,
   ) {}
 
   @Get(['liveness', 'live'])
@@ -60,15 +62,23 @@ export class HealthController {
       cacheResult.status === 'fulfilled' ? cacheResult.value : false;
     const queueHealthy =
       queueResult.status === 'fulfilled' ? queueResult.value : false;
+    const workersEnabled =
+      this.configService?.get<boolean>('ENABLE_WORKERS', true) ??
+      process.env.ENABLE_WORKERS !== 'false';
 
     const isHealthy =
-      dbHealthy && postgisHealthy && cacheHealthy && queueHealthy;
+      dbHealthy &&
+      postgisHealthy &&
+      cacheHealthy &&
+      (!workersEnabled || queueHealthy);
 
-    const workerStatus = this.workerService
-      ? this.workerService.isHealthy()
-        ? 'active'
-        : 'idle'
-      : 'active';
+    const workerStatus = !workersEnabled
+      ? 'disabled'
+      : this.workerService
+        ? this.workerService.isHealthy()
+          ? 'active'
+          : 'idle'
+        : 'active';
 
     const redisTopology =
       typeof this.redisService.getTopologyStatus === 'function'

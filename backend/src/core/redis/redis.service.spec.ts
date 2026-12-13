@@ -24,6 +24,7 @@ describe('RedisService', () => {
     await service.del('to_delete');
     await service.del('view_counter');
     await service.del('rate_test');
+    await service.del('idem:event:1');
   });
 
   afterEach(async () => {
