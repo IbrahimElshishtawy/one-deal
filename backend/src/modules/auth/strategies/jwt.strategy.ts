@@ -1,9 +1,18 @@
-import { Injectable, UnauthorizedException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+  Optional,
+} from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { SessionService } from '../services/session.service';
+import {
+  isUserBanned,
+  isUserSuspended,
+} from '../../auth-policy/auth-policy.service';
 
 export interface JwtPayload {
   sub: string;
@@ -57,10 +66,33 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
         isActive: true,
         deletedAt: true,
         sellerStatus: true,
+        moderationStatus: true,
+        bannedAt: true,
+        suspendedUntil: true,
       },
     });
 
-    if (!user || !user.isActive || user.deletedAt) {
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException(
+        'User account no longer exists or is inactive',
+      );
+    }
+
+    if (isUserBanned(user)) {
+      throw new ForbiddenException({
+        error: 'ACCOUNT_BANNED',
+        message: 'This account has been permanently banned.',
+      });
+    }
+
+    if (isUserSuspended(user)) {
+      throw new ForbiddenException({
+        error: 'ACCOUNT_SUSPENDED',
+        message: 'This account is currently suspended.',
+      });
+    }
+
+    if (!user.isActive) {
       throw new UnauthorizedException(
         'User account no longer exists or is inactive',
       );

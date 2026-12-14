@@ -1,6 +1,7 @@
 import {
   Injectable,
   UnauthorizedException,
+  ForbiddenException,
   Logger,
   Optional,
 } from '@nestjs/common';
@@ -10,7 +11,11 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { RedisService } from '../../../core/redis/redis.service';
 import { SecurityAuditService } from '../../../core/security/security-audit.service';
-import { AuthPolicyService } from '../../auth-policy/auth-policy.service';
+import {
+  AuthPolicyService,
+  isUserBanned,
+  isUserSuspended,
+} from '../../auth-policy/auth-policy.service';
 
 export interface TokenPair {
   accessToken: string;
@@ -269,11 +274,69 @@ export class SessionService {
     }
 
     // Check user account status
-    if (!session.user || !session.user.isActive || session.user.deletedAt) {
+    if (!session.user || session.user.deletedAt) {
       await this.prisma.userSession.update({
         where: { id: session.id },
         data: { isRevoked: true },
       });
+      await this.denylistSessionId(session.id);
+      throw new UnauthorizedException(
+        'User account is deactivated or suspended.',
+      );
+    }
+
+    if (isUserBanned(session.user)) {
+      await this.prisma.userSession.update({
+        where: { id: session.id },
+        data: { isRevoked: true },
+      });
+      await this.denylistSessionId(session.id);
+      await this.securityAudit.logEvent({
+        action: 'REFRESH_TOKEN_REJECTED_BLOCKED_USER',
+        actorType: 'user',
+        actorId: session.userId,
+        targetEntity: 'UserSession',
+        targetId: session.id,
+        ipAddress,
+        userAgent,
+        correlationId,
+        metadata: { reason: 'ACCOUNT_BANNED' },
+      });
+      throw new ForbiddenException({
+        error: 'ACCOUNT_BANNED',
+        message: 'This account has been permanently banned.',
+      });
+    }
+
+    if (isUserSuspended(session.user)) {
+      await this.prisma.userSession.update({
+        where: { id: session.id },
+        data: { isRevoked: true },
+      });
+      await this.denylistSessionId(session.id);
+      await this.securityAudit.logEvent({
+        action: 'REFRESH_TOKEN_REJECTED_BLOCKED_USER',
+        actorType: 'user',
+        actorId: session.userId,
+        targetEntity: 'UserSession',
+        targetId: session.id,
+        ipAddress,
+        userAgent,
+        correlationId,
+        metadata: { reason: 'ACCOUNT_SUSPENDED' },
+      });
+      throw new ForbiddenException({
+        error: 'ACCOUNT_SUSPENDED',
+        message: 'This account is currently suspended.',
+      });
+    }
+
+    if (!session.user.isActive) {
+      await this.prisma.userSession.update({
+        where: { id: session.id },
+        data: { isRevoked: true },
+      });
+      await this.denylistSessionId(session.id);
       throw new UnauthorizedException(
         'User account is deactivated or suspended.',
       );
@@ -499,33 +562,43 @@ export class SessionService {
     };
   }
 
+  private async resolveAccessTokenTtlSeconds(): Promise<number> {
+    const policy = this.authPolicy ? await this.authPolicy.getPolicy() : null;
+    const accessTtlMinutes = policy?.accessTokenTtlMinutes;
+    if (typeof accessTtlMinutes === 'number' && accessTtlMinutes > 0) {
+      return accessTtlMinutes * 60;
+    }
+    return this.accessTokenTtlSeconds;
+  }
+
   /**
    * Denylists a session ID in Redis for the maximum access-token lifetime.
    */
   async denylistSessionId(
     sessionId: string,
-    ttlSeconds = this.accessTokenTtlSeconds,
+    ttlSeconds?: number,
   ): Promise<void> {
     if (!sessionId || !this.redis) return;
+    const effectiveTtl =
+      ttlSeconds ?? (await this.resolveAccessTokenTtlSeconds());
     await this.redis.set(
       `auth:revoked:sid:${sessionId}`,
       '1',
-      Math.max(1, ttlSeconds),
+      Math.max(1, effectiveTtl),
     );
   }
 
   /**
    * Denylists a specific JWT JTI in Redis until its expiration.
    */
-  async denylistJti(
-    jti: string,
-    ttlSeconds = this.accessTokenTtlSeconds,
-  ): Promise<void> {
+  async denylistJti(jti: string, ttlSeconds?: number): Promise<void> {
     if (!jti || !this.redis) return;
+    const effectiveTtl =
+      ttlSeconds ?? (await this.resolveAccessTokenTtlSeconds());
     await this.redis.set(
       `auth:revoked:jti:${jti}`,
       '1',
-      Math.max(1, ttlSeconds),
+      Math.max(1, effectiveTtl),
     );
   }
 
@@ -534,14 +607,16 @@ export class SessionService {
    */
   async denylistUserTokensBeforeNow(
     userId: string,
-    ttlSeconds = this.accessTokenTtlSeconds,
+    ttlSeconds?: number,
   ): Promise<void> {
     if (!userId || !this.redis) return;
+    const effectiveTtl =
+      ttlSeconds ?? (await this.resolveAccessTokenTtlSeconds());
     const nowEpoch = Math.floor(Date.now() / 1000);
     await this.redis.set(
       `auth:revoked:user_before:${userId}`,
       nowEpoch,
-      Math.max(1, ttlSeconds),
+      Math.max(1, effectiveTtl),
     );
   }
 
@@ -567,7 +642,7 @@ export class SessionService {
       const nowEpoch = Math.floor(Date.now() / 1000);
       const remainingTtl = payload.exp
         ? Math.max(1, payload.exp - nowEpoch)
-        : this.accessTokenTtlSeconds;
+        : await this.resolveAccessTokenTtlSeconds();
 
       if (payload.jti) {
         await this.denylistJti(payload.jti, remainingTtl);

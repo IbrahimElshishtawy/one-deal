@@ -16,6 +16,25 @@ export const AUTH_POLICY_CACHE_KEY = 'auth:policy:active';
 export const AUTH_POLICY_PUBLIC_CACHE_KEY = 'auth:policy:public';
 const AUTH_POLICY_CACHE_TTL_SEC = 60;
 
+export function isUserBanned(
+  user: Pick<User, 'bannedAt' | 'moderationStatus'>,
+): boolean {
+  return (
+    Boolean(user.bannedAt) ||
+    (user.moderationStatus ?? '').toLowerCase() === 'banned'
+  );
+}
+
+export function isUserSuspended(
+  user: Pick<User, 'suspendedUntil' | 'moderationStatus'>,
+  now: Date = new Date(),
+): boolean {
+  return (
+    Boolean(user.suspendedUntil && user.suspendedUntil > now) ||
+    (user.moderationStatus ?? '').toLowerCase() === 'suspended'
+  );
+}
+
 export interface PublicAuthPolicy {
   registrationEnabled: boolean;
   phoneOtpLoginEnabled: boolean;
@@ -280,11 +299,8 @@ export class AuthPolicyService {
     };
 
     const now = new Date();
-    const isBanned =
-      Boolean(user.bannedAt) ||
-      (user.moderationStatus ?? '').toLowerCase() === 'banned';
 
-    if (isBanned) {
+    if (isUserBanned(user)) {
       throw new ForbiddenException({
         error: 'ACCOUNT_BANNED',
         message: 'This account has been permanently banned.',
@@ -303,10 +319,7 @@ export class AuthPolicyService {
     }
 
     const isSuspended =
-      (user.suspendedUntil && user.suspendedUntil > now) ||
-      (user.moderationStatus ?? '').toLowerCase() === 'suspended' ||
-      !user.isActive ||
-      Boolean(user.deletedAt);
+      isUserSuspended(user, now) || !user.isActive || Boolean(user.deletedAt);
 
     if (isSuspended) {
       throw new ForbiddenException({

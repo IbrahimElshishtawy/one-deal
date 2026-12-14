@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { JwtStrategy } from './jwt.strategy';
@@ -69,6 +69,10 @@ describe('JwtStrategy & Redis Access Token Revocation', () => {
       fullName: 'Test User',
       isActive: true,
       deletedAt: null,
+      sellerStatus: 'NOT_REQUESTED',
+      moderationStatus: 'active',
+      bannedAt: null,
+      suspendedUntil: null,
     });
   });
 
@@ -176,5 +180,160 @@ describe('JwtStrategy & Redis Access Token Revocation', () => {
       sid: 'session-current',
     });
     expect(current.sessionId).toBe('session-current');
+  });
+
+  describe('account status enforcement', () => {
+    const validPayload = {
+      sub: 'user-1',
+      phone: '+201012345678',
+      role: 'USER',
+      sid: 'session-1',
+      jti: 'jti-1',
+      iat: Math.floor(Date.now() / 1000),
+    };
+
+    it('should throw ForbiddenException (ACCOUNT_BANNED) when bannedAt is set', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        phone: '+201012345678',
+        fullName: 'Banned User',
+        isActive: false,
+        deletedAt: null,
+        sellerStatus: 'NOT_REQUESTED',
+        moderationStatus: 'active',
+        bannedAt: new Date(),
+        suspendedUntil: null,
+      });
+
+      await expect(strategy.validate(validPayload)).rejects.toThrow(
+        ForbiddenException,
+      );
+      try {
+        await strategy.validate(validPayload);
+      } catch (err: any) {
+        expect(err.getResponse()).toMatchObject({ error: 'ACCOUNT_BANNED' });
+      }
+    });
+
+    it('should throw ForbiddenException (ACCOUNT_BANNED) when moderationStatus is banned', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        phone: '+201012345678',
+        fullName: 'Banned User',
+        isActive: true,
+        deletedAt: null,
+        sellerStatus: 'NOT_REQUESTED',
+        moderationStatus: 'banned',
+        bannedAt: null,
+        suspendedUntil: null,
+      });
+
+      await expect(strategy.validate(validPayload)).rejects.toThrow(
+        ForbiddenException,
+      );
+      try {
+        await strategy.validate(validPayload);
+      } catch (err: any) {
+        expect(err.getResponse()).toMatchObject({ error: 'ACCOUNT_BANNED' });
+      }
+    });
+
+    it('should throw ForbiddenException (ACCOUNT_SUSPENDED) when suspendedUntil is in the future', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        phone: '+201012345678',
+        fullName: 'Suspended User',
+        isActive: true,
+        deletedAt: null,
+        sellerStatus: 'NOT_REQUESTED',
+        moderationStatus: 'active',
+        bannedAt: null,
+        suspendedUntil: new Date(Date.now() + 60 * 60 * 1000),
+      });
+
+      await expect(strategy.validate(validPayload)).rejects.toThrow(
+        ForbiddenException,
+      );
+      try {
+        await strategy.validate(validPayload);
+      } catch (err: any) {
+        expect(err.getResponse()).toMatchObject({ error: 'ACCOUNT_SUSPENDED' });
+      }
+    });
+
+    it('should throw ForbiddenException (ACCOUNT_SUSPENDED) when moderationStatus is suspended', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        phone: '+201012345678',
+        fullName: 'Suspended User',
+        isActive: true,
+        deletedAt: null,
+        sellerStatus: 'NOT_REQUESTED',
+        moderationStatus: 'suspended',
+        bannedAt: null,
+        suspendedUntil: null,
+      });
+
+      await expect(strategy.validate(validPayload)).rejects.toThrow(
+        ForbiddenException,
+      );
+      try {
+        await strategy.validate(validPayload);
+      } catch (err: any) {
+        expect(err.getResponse()).toMatchObject({ error: 'ACCOUNT_SUSPENDED' });
+      }
+    });
+
+    it('should allow active user when suspendedUntil is in the past', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-1',
+        phone: '+201012345678',
+        fullName: 'Previously Suspended User',
+        isActive: true,
+        deletedAt: null,
+        sellerStatus: 'NOT_REQUESTED',
+        moderationStatus: 'active',
+        bannedAt: null,
+        suspendedUntil: new Date(Date.now() - 60 * 1000),
+      });
+
+      const result = await strategy.validate(validPayload);
+      expect(result.id).toBe('user-1');
+    });
+
+    it('should throw UnauthorizedException for inactive, deleted, or missing users', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        phone: '+201012345678',
+        fullName: 'Inactive User',
+        isActive: false,
+        deletedAt: null,
+        moderationStatus: 'active',
+        bannedAt: null,
+        suspendedUntil: null,
+      });
+      await expect(strategy.validate(validPayload)).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        phone: '+201012345678',
+        fullName: 'Deleted User',
+        isActive: true,
+        deletedAt: new Date(),
+        moderationStatus: 'active',
+        bannedAt: null,
+        suspendedUntil: null,
+      });
+      await expect(strategy.validate(validPayload)).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      mockPrisma.user.findUnique.mockResolvedValueOnce(null);
+      await expect(strategy.validate(validPayload)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
   });
 });

@@ -43,12 +43,66 @@
   - Pre-existing uncommitted edits in `category-hierarchy.util.ts`, `business-context.helper.ts`, and `categories.service.ts` left untouched.
 - **Next task**: `AUTH-002`
 
+### Task `AUTH-002`
+- **Task ID**: `AUTH-002`
+- **Module**: `auth` (with shared helpers in `auth-policy`)
+- **Status**: `PASSED`
+- **Scope**:
+  1. Extracted pure `isUserBanned` and `isUserSuspended` helpers in `backend/src/modules/auth-policy/auth-policy.service.ts` and reused them in `AuthPolicyService.assertAccountCanAuthenticate` (zero duplicate status logic).
+  2. Aligned `AuthPasswordService.loginWithPassword` (`backend/src/modules/auth/services/auth-password.service.ts`) `activeAccount` filtering with `AuthService.verifyOtp`: queries `accountMember` only when `sellerStatus === 'APPROVED'` and filters by `role: 'owner'`, `account.isActive: true`, `account.deletedAt: null`, `account.verificationStatus: 'approved'`.
+  3. Updated `JwtStrategy.validate` (`backend/src/modules/auth/strategies/jwt.strategy.ts`) to select `moderationStatus`, `bannedAt`, and `suspendedUntil`, and enforce `ForbiddenException` (`ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED`) via `isUserBanned` / `isUserSuspended` alongside `UnauthorizedException` for inactive/deleted/missing users.
+  4. Created comprehensive unit test suite `backend/src/modules/auth/services/auth-password.service.spec.ts` (22 tests) and expanded `backend/src/modules/auth/strategies/jwt.strategy.spec.ts` (+6 tests for banned, suspended, expired suspension, inactive, deleted, and missing users).
+- **Files changed**:
+  - `backend/src/modules/auth-policy/auth-policy.service.ts`
+  - `backend/src/modules/auth/services/auth-password.service.ts`
+  - `backend/src/modules/auth/strategies/jwt.strategy.ts`
+  - `backend/src/modules/auth/services/auth-password.service.spec.ts` (new)
+  - `backend/src/modules/auth/strategies/jwt.strategy.spec.ts`
+- **Tests executed**:
+  - `cd backend && npx jest src/modules/auth src/modules/auth-policy src/modules/admin-auth --no-coverage`
+  - `cd backend && npm run build`
+  - `cd backend && npm test -- --no-coverage`
+- **Test results**:
+  - Targeted auth/auth-policy/admin-auth Jest run: **10 suites passed / 10 total, 103 tests passed / 103 total** (`142.778 s`)
+  - `npm run build`: `exit code 0`
+  - Full `npm test -- --no-coverage`: **74 suites passed / 75 total, 569 tests passed / 570 total** (`44.312 s`). The single failure is the pre-existing stale migration count assertion in `src/core/database/migrate-deploy.spec.ts` (`Expected length: 17`, `Received length: 35`).
+- **Remaining issues**:
+  - Pre-existing stale migration count assertion in `backend/src/core/database/migrate-deploy.spec.ts` (outside `AUTH-002` scope).
+  - Pre-existing uncommitted edits in `category-hierarchy.util.ts`, `business-context.helper.ts`, and `categories.service.ts` left untouched.
+- **Next task**: `AUTH-003`
+
+### Task `AUTH-003`
+- **Task ID**: `AUTH-003`
+- **Module**: `auth` (`SessionService`)
+- **Status**: `PASSED`
+- **Scope**:
+  1. Enforced ban (`isUserBanned`) and suspension (`isUserSuspended`) checks in `SessionService.rotateRefreshToken` (`backend/src/modules/auth/services/session.service.ts`), immediately revoking the session in DB, denylisting `sid` in Redis, auditing `REFRESH_TOKEN_REJECTED_BLOCKED_USER`, and rejecting with `ForbiddenException` (`ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED`); also denylisting `sid` in Redis for inactive/deleted users.
+  2. Added policy-aware `resolveAccessTokenTtlSeconds()` in `SessionService` and wired `denylistSessionId`, `denylistJti`, `denylistUserTokensBeforeNow`, and `denylistRawAccessToken` (fallback) to use `AuthPolicyConfig.accessTokenTtlMinutes * 60` when `ttlSeconds` is omitted so revoked tokens never outlive their Redis denylist TTL.
+  3. Added 5 regression tests in `backend/src/modules/auth/services/session.service.spec.ts` covering banned/suspended/inactive refresh rotation rejection and policy-aware 60-minute denylist TTLs.
+- **Files changed**:
+  - `backend/src/modules/auth/services/session.service.ts`
+  - `backend/src/modules/auth/services/session.service.spec.ts`
+- **Tests executed**:
+  - `cd backend && npx jest src/modules/auth src/modules/auth-policy src/modules/admin-auth --no-coverage`
+  - `cd backend && npm run build`
+  - `cd backend && npm test -- --no-coverage --maxWorkers=2`
+- **Test results**:
+  - Targeted auth/auth-policy/admin-auth Jest run: **10 suites passed / 10 total, 108 tests passed / 108 total** (`7.557 s`)
+  - `npm run build`: `exit code 0`
+  - Full `npm test -- --no-coverage --maxWorkers=2`: **74 suites passed / 75 total, 574 tests passed / 575 total** (`13.261 s`). The single failure is the pre-existing stale migration count assertion in `src/core/database/migrate-deploy.spec.ts` (`Expected length: 17`, `Received length: 35`).
+- **Remaining issues**:
+  - `OtpService.verifyOtp` still has a non-atomic attempt increment / consumption guard (`updateMany` does not guard `attempts < maxAttempts` and `expiresAt > now`) and `forgotPassword`/`resetPassword` do not check ban/suspension or maintenance policy (`AUTH-004`).
+  - Pre-existing stale migration count assertion in `backend/src/core/database/migrate-deploy.spec.ts` (outside `AUTH-003` scope).
+- **Next task**: `AUTH-004`
+
 ---
 
 ## Backlog Queue
 
 | Task ID | Module(s) | Status | Summary |
 | --- | --- | --- | --- |
-| `AUTH-002` | `auth` | `PENDING` | Align `AuthPasswordService.loginWithPassword` `activeAccount` filtering with `AuthService.verifyOtp`, enforce ban/suspension checks in `JwtStrategy.validate`, and add missing unit tests for `AuthPasswordService`. |
-| `AUTH-003` | `admin-auth` | `PENDING` | Enforce `@RequireMfa()` guard on privileged admin endpoints (`RBAC-001`) and reconcile `operations_manager` verification permissions (`RBAC-002`). |
+| `AUTH-002` | `auth`, `auth-policy` | `PASSED` | Align `AuthPasswordService.loginWithPassword` `activeAccount` filtering with `AuthService.verifyOtp`, enforce ban/suspension checks in `JwtStrategy.validate`, and add unit tests for `AuthPasswordService`. |
+| `AUTH-003` | `auth` | `PASSED` | Enforce ban/suspension checks and Redis denylisting in `SessionService.rotateRefreshToken` and make revocation denylist TTLs policy-aware (`accessTokenTtlMinutes`). |
+| `AUTH-004` | `auth` | `PENDING` | Harden `OtpService.verifyOtp` atomic attempt/consumption race guards (`attempts < maxAttempts`, `expiresAt > now`) and align `forgotPassword`/`resetPassword` with ban/suspension and maintenance policy checks. |
+| `ADMIN-AUTH-001` | `admin-auth` | `PENDING` | Enforce `@RequireMfa()` guard on privileged admin endpoints (`RBAC-001`) and reconcile `operations_manager` verification permissions (`RBAC-002`). |
 | `WA-001` | `whatsapp`, `auth` | `PENDING` | Create independent `whatsapp` module with replaceable `IWhatsAppProvider` abstraction, QR pairing session manager, admin RBAC controls, delivery history & templates, and decouple `OtpService` from `auth/adapters/whatsapp-cloud.adapter.ts`. |

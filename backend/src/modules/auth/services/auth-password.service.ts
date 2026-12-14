@@ -191,10 +191,41 @@ export class AuthPasswordService {
       await this.redis.del(accountThrottleKey);
     }
 
-    const ownedMembership = await this.prisma.accountMember.findFirst({
-      where: { userId: user.id, role: 'owner' },
-      include: { account: true },
-    });
+    const sellerStatus = user.sellerStatus ?? 'NOT_REQUESTED';
+    const isApprovedSeller = sellerStatus === 'APPROVED';
+
+    let activeAccount: {
+      id: string;
+      accountType: string;
+      displayName: string;
+      verificationStatus: string;
+      role: string;
+    } | null = null;
+
+    if (isApprovedSeller) {
+      const ownedMembership = await this.prisma.accountMember.findFirst({
+        where: {
+          userId: user.id,
+          role: 'owner',
+          account: {
+            isActive: true,
+            deletedAt: null,
+            verificationStatus: 'approved',
+          },
+        },
+        include: { account: true },
+      });
+
+      if (ownedMembership && ownedMembership.account) {
+        activeAccount = {
+          id: ownedMembership.accountId,
+          accountType: ownedMembership.account.accountType,
+          displayName: ownedMembership.account.displayName,
+          verificationStatus: ownedMembership.account.verificationStatus,
+          role: ownedMembership.role,
+        };
+      }
+    }
 
     const tokens = await this.sessionService.createSession(
       user.id,
@@ -216,9 +247,6 @@ export class AuthPasswordService {
       metadata: { sessionId: tokens.sessionId },
     });
 
-    const sellerStatus = user.sellerStatus ?? 'NOT_REQUESTED';
-    const isApprovedSeller = sellerStatus === 'APPROVED';
-
     return {
       user: {
         id: user.id,
@@ -231,15 +259,7 @@ export class AuthPasswordService {
         avatarUrl: user.avatarUrl,
         isPhoneVerified: user.isPhoneVerified,
       },
-      activeAccount: ownedMembership?.account
-        ? {
-            id: ownedMembership.accountId,
-            accountType: ownedMembership.account.accountType,
-            displayName: ownedMembership.account.displayName,
-            verificationStatus: ownedMembership.account.verificationStatus,
-            role: ownedMembership.role,
-          }
-        : null,
+      activeAccount,
       tokens,
     };
   }

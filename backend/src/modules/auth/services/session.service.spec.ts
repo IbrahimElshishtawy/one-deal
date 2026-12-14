@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { SessionService } from './session.service';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { SecurityAuditService } from '../../../core/security/security-audit.service';
@@ -288,6 +288,170 @@ describe('SessionService', () => {
       expect(fulfilled).toHaveLength(1);
       expect(rejected).toHaveLength(4);
     });
+
+    it('should revoke session, denylist sid in Redis, and throw ForbiddenException (ACCOUNT_BANNED) for banned user', async () => {
+      const rawToken = 'banned_user_refresh_token';
+      const hash = service.hashRefreshToken(rawToken);
+      const mockRedis = {
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue(undefined),
+        del: jest.fn().mockResolvedValue(undefined),
+      };
+      const serviceWithRedis = new SessionService(
+        mockPrisma as any,
+        mockJwtService as any,
+        mockConfigService as any,
+        mockSecurityAudit as any,
+        mockRedis as any,
+      );
+
+      mockPrisma.userSession.findFirst.mockResolvedValue({
+        id: 'session-banned-1',
+        familyId: 'family-banned-1',
+        userId: 'user-banned-1',
+        refreshTokenHash: hash,
+        isRevoked: false,
+        expiresAt: new Date(Date.now() + 100000),
+        user: {
+          id: 'user-banned-1',
+          phone: '+201012345678',
+          isActive: false,
+          deletedAt: null,
+          moderationStatus: 'banned',
+          bannedAt: new Date(),
+          suspendedUntil: null,
+        },
+      });
+      mockPrisma.userSession.update.mockResolvedValue({});
+
+      await expect(
+        serviceWithRedis.rotateRefreshToken(rawToken),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(mockPrisma.userSession.update).toHaveBeenCalledWith({
+        where: { id: 'session-banned-1' },
+        data: { isRevoked: true },
+      });
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:sid:session-banned-1',
+        '1',
+        900,
+      );
+      expect(mockSecurityAudit.logEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'REFRESH_TOKEN_REJECTED_BLOCKED_USER',
+          metadata: { reason: 'ACCOUNT_BANNED' },
+        }),
+      );
+      expect(mockPrisma.userSession.create).not.toHaveBeenCalled();
+    });
+
+    it('should revoke session, denylist sid in Redis, and throw ForbiddenException (ACCOUNT_SUSPENDED) for suspended user', async () => {
+      const rawToken = 'suspended_user_refresh_token';
+      const hash = service.hashRefreshToken(rawToken);
+      const mockRedis = {
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue(undefined),
+        del: jest.fn().mockResolvedValue(undefined),
+      };
+      const serviceWithRedis = new SessionService(
+        mockPrisma as any,
+        mockJwtService as any,
+        mockConfigService as any,
+        mockSecurityAudit as any,
+        mockRedis as any,
+      );
+
+      mockPrisma.userSession.findFirst.mockResolvedValue({
+        id: 'session-suspended-1',
+        familyId: 'family-suspended-1',
+        userId: 'user-suspended-1',
+        refreshTokenHash: hash,
+        isRevoked: false,
+        expiresAt: new Date(Date.now() + 100000),
+        user: {
+          id: 'user-suspended-1',
+          phone: '+201012345678',
+          isActive: true,
+          deletedAt: null,
+          moderationStatus: 'active',
+          bannedAt: null,
+          suspendedUntil: new Date(Date.now() + 3600 * 1000),
+        },
+      });
+      mockPrisma.userSession.update.mockResolvedValue({});
+
+      await expect(
+        serviceWithRedis.rotateRefreshToken(rawToken),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(mockPrisma.userSession.update).toHaveBeenCalledWith({
+        where: { id: 'session-suspended-1' },
+        data: { isRevoked: true },
+      });
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:sid:session-suspended-1',
+        '1',
+        900,
+      );
+      expect(mockSecurityAudit.logEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'REFRESH_TOKEN_REJECTED_BLOCKED_USER',
+          metadata: { reason: 'ACCOUNT_SUSPENDED' },
+        }),
+      );
+      expect(mockPrisma.userSession.create).not.toHaveBeenCalled();
+    });
+
+    it('should revoke session, denylist sid in Redis, and throw UnauthorizedException for inactive user', async () => {
+      const rawToken = 'inactive_user_refresh_token';
+      const hash = service.hashRefreshToken(rawToken);
+      const mockRedis = {
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue(undefined),
+        del: jest.fn().mockResolvedValue(undefined),
+      };
+      const serviceWithRedis = new SessionService(
+        mockPrisma as any,
+        mockJwtService as any,
+        mockConfigService as any,
+        mockSecurityAudit as any,
+        mockRedis as any,
+      );
+
+      mockPrisma.userSession.findFirst.mockResolvedValue({
+        id: 'session-inactive-1',
+        familyId: 'family-inactive-1',
+        userId: 'user-inactive-1',
+        refreshTokenHash: hash,
+        isRevoked: false,
+        expiresAt: new Date(Date.now() + 100000),
+        user: {
+          id: 'user-inactive-1',
+          phone: '+201012345678',
+          isActive: false,
+          deletedAt: null,
+          moderationStatus: 'active',
+          bannedAt: null,
+          suspendedUntil: null,
+        },
+      });
+      mockPrisma.userSession.update.mockResolvedValue({});
+
+      await expect(
+        serviceWithRedis.rotateRefreshToken(rawToken),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(mockPrisma.userSession.update).toHaveBeenCalledWith({
+        where: { id: 'session-inactive-1' },
+        data: { isRevoked: true },
+      });
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:sid:session-inactive-1',
+        '1',
+        900,
+      );
+    });
   });
 
   describe('revokeSessionByToken', () => {
@@ -407,6 +571,88 @@ describe('SessionService', () => {
       await expect(
         s.isAccessTokenRevoked({ sub: 'u1', iat: 2000 }),
       ).resolves.toBe(false);
+    });
+  });
+
+  describe('Policy-aware revocation denylist TTL (AUTH-003)', () => {
+    it('should use accessTokenTtlMinutes from AuthPolicyService for denylistSessionId, denylistJti, and denylistUserTokensBeforeNow', async () => {
+      const mockRedis = {
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue(undefined),
+        del: jest.fn().mockResolvedValue(undefined),
+      };
+      const mockAuthPolicy = {
+        getPolicy: jest.fn().mockResolvedValue({
+          accessTokenTtlMinutes: 60,
+        }),
+      };
+
+      const policySessionService = new SessionService(
+        mockPrisma as any,
+        mockJwtService as any,
+        mockConfigService as any,
+        mockSecurityAudit as any,
+        mockRedis as any,
+        mockAuthPolicy as any,
+      );
+
+      await policySessionService.denylistSessionId('sid-policy-1');
+      await policySessionService.denylistJti('jti-policy-1');
+      await policySessionService.denylistUserTokensBeforeNow('user-policy-1');
+
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:sid:sid-policy-1',
+        '1',
+        3600,
+      );
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:jti:jti-policy-1',
+        '1',
+        3600,
+      );
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:user_before:user-policy-1',
+        expect.any(Number),
+        3600,
+      );
+    });
+
+    it('should apply policy accessTokenTtlMinutes across revokeAllUserSessions', async () => {
+      const mockRedis = {
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue(undefined),
+        del: jest.fn().mockResolvedValue(undefined),
+      };
+      const mockAuthPolicy = {
+        getPolicy: jest.fn().mockResolvedValue({
+          accessTokenTtlMinutes: 60,
+        }),
+      };
+
+      const policySessionService = new SessionService(
+        mockPrisma as any,
+        mockJwtService as any,
+        mockConfigService as any,
+        mockSecurityAudit as any,
+        mockRedis as any,
+        mockAuthPolicy as any,
+      );
+
+      mockPrisma.userSession.findMany.mockResolvedValue([{ id: 'sid-a' }]);
+      mockPrisma.userSession.updateMany.mockResolvedValue({ count: 1 });
+
+      await policySessionService.revokeAllUserSessions('user-policy-2');
+
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:sid:sid-a',
+        '1',
+        3600,
+      );
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        'auth:revoked:user_before:user-policy-2',
+        expect.any(Number),
+        3600,
+      );
     });
   });
 });
