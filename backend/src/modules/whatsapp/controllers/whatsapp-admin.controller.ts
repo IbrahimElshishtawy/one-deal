@@ -20,6 +20,8 @@ import {
   CurrentStaff,
   Permissions,
 } from '../../admin-auth/decorators/permissions.decorator';
+import { AuthenticatedStaff } from '../../admin-auth/types/authenticated-staff.type';
+import { RateLimit, RateLimitGuard } from '../../../core/guards/rate-limit.guard';
 import {
   CreateWhatsAppCampaignDto,
   CreateWhatsAppTemplateDto,
@@ -53,8 +55,13 @@ export class WhatsAppAdminController {
   @ApiOperation({
     summary: 'Get WhatsApp overview KPIs, connection status, and recent activity',
   })
-  async getOverview() {
-    return this.messageService.getOverviewStats();
+  async getOverview(@CurrentStaff() staff?: AuthenticatedStaff) {
+    const overview = await this.messageService.getOverviewStats();
+    const canConnect = Boolean(staff?.permissions?.includes('whatsapp.connect'));
+    if (!canConnect && overview?.connection) {
+      overview.connection.qrCodeDataUrl = null;
+    }
+    return overview;
   }
 
   @Get('connection')
@@ -62,11 +69,18 @@ export class WhatsAppAdminController {
   @ApiOperation({
     summary: 'Get sanitized WhatsApp connection status (never exposes session secrets)',
   })
-  async getConnectionStatus() {
-    return this.connectionService.getSanitizedConnectionStatus();
+  async getConnectionStatus(@CurrentStaff() staff?: AuthenticatedStaff) {
+    const status = await this.connectionService.getSanitizedConnectionStatus();
+    const canConnect = Boolean(staff?.permissions?.includes('whatsapp.connect'));
+    if (!canConnect) {
+      return { ...status, qrCodeDataUrl: null };
+    }
+    return status;
   }
 
   @Post('connection/qr')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 300, { bucketKey: 'admin:whatsapp:qr' })
   @Permissions('whatsapp.connect')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request or refresh a WhatsApp QR pairing code' })
@@ -193,6 +207,8 @@ export class WhatsAppAdminController {
   }
 
   @Post('messages/send')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 300, { bucketKey: 'admin:whatsapp:send' })
   @Permissions('whatsapp.messages.send')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Queue a single direct or template WhatsApp message' })
@@ -225,6 +241,8 @@ export class WhatsAppAdminController {
   }
 
   @Post('campaigns')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 900, { bucketKey: 'admin:whatsapp:campaign' })
   @Permissions('whatsapp.campaigns.manage')
   @ApiOperation({ summary: 'Create a WhatsApp campaign (and optionally start sending)' })
   async createCampaign(

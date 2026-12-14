@@ -11,10 +11,14 @@ import { WhatsAppSessionService } from './services/whatsapp-session.service';
 import { WhatsAppConnectionService } from './services/whatsapp-connection.service';
 import { WhatsAppTemplateService } from './services/whatsapp-template.service';
 import { WhatsAppOtpService } from './services/whatsapp-otp.service';
-import { WhatsAppQueueProcessor } from './processors/whatsapp-queue.processor';
+import {
+  WhatsAppQueueProcessor,
+  sanitizeBullMqJobId,
+} from './processors/whatsapp-queue.processor';
 import { BaileysWhatsAppProvider } from './providers/baileys-whatsapp.provider';
 import { MetaCloudWhatsAppProvider } from './providers/meta-cloud-whatsapp.provider';
 import { WhatsAppAdminController } from './controllers/whatsapp-admin.controller';
+import { WhatsAppWebhookController } from './controllers/whatsapp-webhook.controller';
 import { WHATSAPP_OTP_REDACTED_PREVIEW } from './whatsapp.constants';
 import { OtpService } from '../auth/services/otp.service';
 import { SMS_GATEWAY_ADAPTER } from '../auth/adapters/sms-gateway.interface';
@@ -45,6 +49,7 @@ describe('WhatsApp Management System (Security, Queue, Session & OTP)', () => {
       update: jest.fn(),
       updateMany: jest.fn(),
       findUnique: jest.fn(),
+      findMany: jest.fn(),
     },
     whatsAppCampaign: {
       updateMany: jest.fn(),
@@ -487,6 +492,191 @@ describe('WhatsApp Management System (Security, Queue, Session & OTP)', () => {
       };
 
       expect(guard.canActivate(mockContext)).toBe(true);
+    });
+  });
+
+  describe('Phase 2 Production-Readiness Regressions', () => {
+    it('P1: fails closed in production when WhatsApp session encryption key is missing', () => {
+      const prodConfigNoKey = {
+        get: jest.fn((key: string, defaultValue?: any) => {
+          if (key === 'NODE_ENV') return 'production';
+          return defaultValue;
+        }),
+      };
+
+      expect(
+        () =>
+          new WhatsAppSessionService(
+            mockPrisma as any,
+            mockRedis as any,
+            prodConfigNoKey as any,
+          ),
+      ).toThrow(/WHATSAPP_SESSION_ENCRYPTION_KEY/);
+    });
+
+    it('P1: denies ownership lease when another replica already owns the session', async () => {
+      const sessionService = new WhatsAppSessionService(
+        mockPrisma as any,
+        mockRedis as any,
+        mockConfig as any,
+      );
+      mockRedis.get.mockResolvedValueOnce('wa-other-replica-999');
+
+      const acquired = await sessionService.acquireOwnershipLease('default');
+      expect(acquired).toBe(false);
+    });
+
+    it('P2: rolls back OTP and clears cooldown in production when WhatsApp is unavailable and SMS fallback is disabled', async () => {
+      const prodConfig = {
+        get: jest.fn((key: string, defaultValue?: any) => {
+          if (key === 'NODE_ENV') return 'production';
+          if (key === 'JWT_ACCESS_SECRET')
+            return 'prod_strong_secret_key_for_otp_test_32chars!';
+          return defaultValue;
+        }),
+      };
+      const waOtpUnavailable = {
+        getOtpSettings: jest.fn().mockResolvedValue({
+          providerType: 'BAILEYS_QR',
+          otpEnabled: true,
+          otpExpirySeconds: 300,
+          otpResendCooldownSeconds: 60,
+          otpMaxAttempts: 5,
+          otpPhoneRateLimitPer15m: 3,
+          otpIpRateLimitPer15m: 10,
+          otpAccountRateLimitPer15m: 5,
+          fallbackToSms: false,
+          isConnected: false,
+          updatedAt: new Date().toISOString(),
+        }),
+        dispatchOtpMessage: jest.fn().mockResolvedValue({
+          dispatched: false,
+          providerType: 'BAILEYS_QR',
+          reason: 'WHATSAPP_NOT_CONNECTED',
+        }),
+      };
+
+      mockRedis.checkRateLimit.mockResolvedValue({ allowed: true, remaining: 5 });
+      mockRedis.acquireLock.mockResolvedValue('lock-tok-1');
+      mockRedis.releaseLock.mockResolvedValue(undefined);
+      mockRedis.del.mockResolvedValue(undefined);
+      mockRedis.get.mockResolvedValue(null);
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      mockPrisma.otp.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.otp.create.mockResolvedValue({ id: 'otp-undelivered-1' });
+
+      const otpService = new OtpService(
+        mockPrisma as any,
+        mockRedis as any,
+        prodConfig as any,
+        new PhoneNormalizationService(),
+        mockAudit as any,
+        { providerName: 'MOCK', sendOtp: jest.fn() },
+        waOtpUnavailable as any,
+      );
+
+      await expect(otpService.requestOtp('01012345678')).rejects.toThrow(
+        /WhatsApp OTP delivery is currently unavailable/,
+      );
+      expect(mockPrisma.otp.updateMany).toHaveBeenLastCalledWith({
+        where: { id: 'otp-undelivered-1', isConsumed: false },
+        data: { isConsumed: true },
+      });
+      expect(mockRedis.del).toHaveBeenCalledWith('otp:cooldown:+201012345678');
+    });
+
+    it('P3: sanitizes BullMQ jobIds to remove colons and recovers stuck PROCESSING logs', async () => {
+      expect(sanitizeBullMqJobId('otp:uuid-123')).toBe('otp_uuid-123');
+      expect(sanitizeBullMqJobId('campaign:c1:+201012345678')).not.toContain(':');
+
+      const processor = new WhatsAppQueueProcessor(
+        mockPrisma as any,
+        { getActiveProvider: jest.fn() } as any,
+        mockRedis as any,
+        mockConfig as any,
+      );
+
+      mockRedis.acquireLock.mockResolvedValue('sweep-lock-1');
+      mockRedis.releaseLock.mockResolvedValue(undefined);
+      mockPrisma.whatsAppMessageLog.findMany.mockResolvedValue([
+        { id: 'stuck-1', campaignId: 'camp-1', campaignRecipientId: 'rec-1' },
+      ]);
+      mockPrisma.whatsAppMessageLog.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.whatsAppCampaignRecipient.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrisma.whatsAppCampaignRecipient.count
+        .mockResolvedValueOnce(1) // total
+        .mockResolvedValueOnce(0) // sent
+        .mockResolvedValueOnce(0) // delivered
+        .mockResolvedValueOnce(1); // failed
+
+      const recovered = await processor.recoverStuckProcessingLogs();
+      expect(recovered).toBe(1);
+      expect(mockPrisma.whatsAppMessageLog.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['stuck-1'] }, status: 'PROCESSING' },
+          data: expect.objectContaining({
+            status: 'FAILED',
+            errorMessage: 'WORKER_CRASHED_OR_STALLED',
+          }),
+        }),
+      );
+    });
+
+    it('P4: webhook fails closed when WHATSAPP_WEBHOOK_APP_SECRET is empty and handles token length mismatch safely', async () => {
+      const noSecretConfig = {
+        get: jest.fn((key: string) => {
+          if (key === 'WHATSAPP_WEBHOOK_VERIFY_TOKEN') return 'expected_verify_token';
+          return '';
+        }),
+      };
+      const webhookCtrl = new WhatsAppWebhookController(
+        noSecretConfig as any,
+        mockPrisma as any,
+        { refreshCampaignProgress: jest.fn() } as any,
+      );
+
+      // Different-length verify token must throw ForbiddenException (never RangeError)
+      expect(() =>
+        webhookCtrl.verifyWebhook('subscribe', 'short', '12345'),
+      ).toThrow(ForbiddenException);
+
+      // Empty app secret must fail closed
+      await expect(
+        webhookCtrl.handleWebhook({ entry: [] }, 'sha256=fake'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('P4: redacts qrCodeDataUrl in GET /admin/whatsapp/connection for read-only staff lacking whatsapp.connect', async () => {
+      const mockConnSvc = {
+        getSanitizedConnectionStatus: jest.fn().mockResolvedValue({
+          providerType: 'BAILEYS_QR',
+          status: 'PAIRING',
+          qrCodeDataUrl: 'data:image/png;base64,secret_qr',
+          qrExpiresAt: new Date(Date.now() + 30_000).toISOString(),
+          qrExpired: false,
+          hasStoredSession: false,
+        }),
+      };
+      const ctrl = new WhatsAppAdminController(
+        mockConnSvc as any,
+        {} as any,
+        {} as any,
+        {} as any,
+      );
+
+      const readOnlyRes = await ctrl.getConnectionStatus({
+        id: 'staff-ro',
+        permissions: ['whatsapp.read'],
+      } as any);
+      expect(readOnlyRes.qrCodeDataUrl).toBeNull();
+
+      const connectRes = await ctrl.getConnectionStatus({
+        id: 'staff-conn',
+        permissions: ['whatsapp.read', 'whatsapp.connect'],
+      } as any);
+      expect(connectRes.qrCodeDataUrl).toBe('data:image/png;base64,secret_qr');
     });
   });
 });

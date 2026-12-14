@@ -252,13 +252,36 @@ export function WhatsAppManagementPage() {
 
   // Mutations
   const requestQrMutation = useMutation({
-    mutationFn: () => apiClient.post('/admin/whatsapp/connection/qr'),
-    onSuccess: () => {
-      showSuccess(
-        isAr
-          ? 'تم إنشاء رمز QR للربط. امسحه عبر تطبيق واتساب خلال المهلة المحددة.'
-          : 'Pairing QR generated. Scan with WhatsApp before it expires.',
-      );
+    mutationFn: () =>
+      apiClient.post<{
+        status: string;
+        qrCodeDataUrl: string | null;
+        qrExpiresAt: string | null;
+        lastError: string | null;
+      }>('/admin/whatsapp/connection/qr'),
+    onSuccess: (data) => {
+      setNowMs(Date.now());
+      if (data?.lastError) {
+        setBannerSuccess(null);
+        setBannerError(data.lastError);
+      } else if (data?.status === 'CONNECTED') {
+        showSuccess(
+          isAr ? 'جهاز واتساب متصل بالفعل.' : 'WhatsApp device is already connected.',
+        );
+      } else if (data?.qrCodeDataUrl) {
+        showSuccess(
+          isAr
+            ? 'تم إنشاء رمز QR للربط. امسحه عبر تطبيق واتساب خلال المهلة المحددة.'
+            : 'Pairing QR generated. Scan with WhatsApp before it expires.',
+        );
+      } else {
+        setBannerSuccess(null);
+        setBannerError(
+          isAr
+            ? 'تعذر إنشاء رمز QR حالياً. حاول مرة أخرى.'
+            : 'Unable to generate pairing QR right now. Please retry.',
+        );
+      }
       void qc.invalidateQueries({ queryKey: ['admin-whatsapp-connection'] });
       void qc.invalidateQueries({ queryKey: ['admin-whatsapp-overview'] });
     },
@@ -266,11 +289,19 @@ export function WhatsAppManagementPage() {
   });
 
   const reconnectMutation = useMutation({
-    mutationFn: () => apiClient.post('/admin/whatsapp/connection/reconnect'),
-    onSuccess: () => {
-      showSuccess(
-        isAr ? 'تم إرسال طلب إعادة الاتصال.' : 'Reconnection requested.',
-      );
+    mutationFn: () =>
+      apiClient.post<WhatsAppConnectionSnapshot>(
+        '/admin/whatsapp/connection/reconnect',
+      ),
+    onSuccess: (data) => {
+      if (data?.lastError) {
+        setBannerSuccess(null);
+        setBannerError(data.lastError);
+      } else {
+        showSuccess(
+          isAr ? 'تم إرسال طلب إعادة الاتصال.' : 'Reconnection requested.',
+        );
+      }
       void qc.invalidateQueries({ queryKey: ['admin-whatsapp-connection'] });
       void qc.invalidateQueries({ queryKey: ['admin-whatsapp-overview'] });
     },

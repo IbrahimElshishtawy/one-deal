@@ -79,9 +79,19 @@ export class WhatsAppConnectionService {
     const activeQr = await this.sessionService.getActiveQr(connectionId);
     const hasStoredSession =
       await this.sessionService.hasStoredSession(connectionId);
+    const activeLeaseOwner =
+      await this.sessionService.getActiveLeaseOwner(connectionId);
+    const ownedByRemoteReplica = Boolean(
+      activeLeaseOwner && activeLeaseOwner !== this.sessionService.instanceId,
+    );
 
-    const status = (runtime.status ||
-      conn.status) as WhatsAppConnectionStatus;
+    const status = (
+      runtime.status === 'DISCONNECTED' &&
+      ownedByRemoteReplica &&
+      conn.status === 'CONNECTED'
+        ? 'CONNECTED'
+        : runtime.status || conn.status
+    ) as WhatsAppConnectionStatus;
     const qrExpiresAt =
       activeQr?.expiresAt ??
       (conn.qrExpiresAt ? conn.qrExpiresAt.toISOString() : null);

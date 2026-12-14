@@ -208,6 +208,7 @@ class OtpVerificationState {
   final OtpValidationError? validationErrorCode;
   final int cooldownRemainingSeconds;
   final int expiryRemainingSeconds;
+  final String? deliveryChannel;
   final int failedAttempts;
   final int maxAttempts;
   final AuthSession? authenticatedSession;
@@ -227,7 +228,8 @@ class OtpVerificationState {
     this.blockDetails,
     this.validationErrorCode,
     this.cooldownRemainingSeconds = 60,
-    this.expiryRemainingSeconds = 180,
+    this.expiryRemainingSeconds = 300,
+    this.deliveryChannel,
     this.failedAttempts = 0,
     this.maxAttempts = 5,
     this.authenticatedSession,
@@ -295,6 +297,7 @@ class OtpVerificationState {
     bool clearErrorMessage = false,
     int? cooldownRemainingSeconds,
     int? expiryRemainingSeconds,
+    String? deliveryChannel,
     int? failedAttempts,
     int? maxAttempts,
     AuthSession? authenticatedSession,
@@ -322,6 +325,7 @@ class OtpVerificationState {
           cooldownRemainingSeconds ?? this.cooldownRemainingSeconds,
       expiryRemainingSeconds:
           expiryRemainingSeconds ?? this.expiryRemainingSeconds,
+      deliveryChannel: deliveryChannel ?? this.deliveryChannel,
       failedAttempts: failedAttempts ?? this.failedAttempts,
       maxAttempts: maxAttempts ?? this.maxAttempts,
       authenticatedSession: authenticatedSession ?? this.authenticatedSession,

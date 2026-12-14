@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { PhoneNormalizationService } from '../../core/identity/phone-normalization.service';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
+import { RateLimitGuard } from '../../core/guards/rate-limit.guard';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { WhatsAppAdminController } from './controllers/whatsapp-admin.controller';
 import { WhatsAppWebhookController } from './controllers/whatsapp-webhook.controller';
@@ -20,6 +21,7 @@ import { WhatsAppTemplateService } from './services/whatsapp-template.service';
   providers: [
     PhoneNormalizationService,
     SecurityAuditService,
+    RateLimitGuard,
     WhatsAppSessionService,
     BaileysWhatsAppProvider,
     MetaCloudWhatsAppProvider,

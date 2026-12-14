@@ -32,6 +32,7 @@ class OtpVerificationController
       redirectTo: arg.redirectTo,
       cooldownRemainingSeconds: arg.cooldownSeconds,
       expiryRemainingSeconds: arg.otpExpirySeconds,
+      deliveryChannel: arg.deliveryChannel,
       devOtp: arg.devOtp,
     );
   }
@@ -218,6 +219,7 @@ class OtpVerificationController
         clearErrorMessage: true,
         cooldownRemainingSeconds: dispatch.cooldownSeconds,
         expiryRemainingSeconds: dispatch.otpExpirySeconds,
+        deliveryChannel: dispatch.deliveryChannel,
         failedAttempts: 0,
         devOtp: dispatch.devOtp,
       );

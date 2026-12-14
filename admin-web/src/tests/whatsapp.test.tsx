@@ -198,4 +198,34 @@ describe('Admin WhatsAppManagementPage', () => {
       );
     });
   });
+
+  it('displays error banner instead of false success when QR generation returns lastError', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
+      status: 'FAILED',
+      qrCodeDataUrl: null,
+      qrExpiresAt: null,
+      lastError: 'Timed out waiting for WhatsApp QR code from upstream gateway.',
+    });
+
+    renderPage();
+
+    const connectTab = screen.getByRole('button', {
+      name: /^ربط الجهاز$|^Connect Device$/i,
+    });
+    await user.click(connectTab);
+
+    const qrBtn = await screen.findByRole('button', {
+      name: /إنشاء \/ تحديث رمز QR|Generate \/ Refresh QR/i,
+    });
+    await user.click(qrBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          'Timed out waiting for WhatsApp QR code from upstream gateway.',
+        ),
+      ).toBeInTheDocument();
+    });
+  });
 });

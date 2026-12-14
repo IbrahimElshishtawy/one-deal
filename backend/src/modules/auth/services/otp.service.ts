@@ -169,183 +169,221 @@ export class OtpService {
       }
     }
 
-    // 3. Strict Resend Cooldown Check
-    const cooldownKey = `otp:cooldown:${normalizedPhone}`;
-    const activeCooldown = await this.redis.get<string>(cooldownKey);
-    if (activeCooldown) {
-      throw new HttpException(
-        'Please wait for the cooldown timer to elapse before requesting another OTP.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+    // 3. Strict Resend Cooldown Check (purpose-scoped for non-AUTH flows)
+    const cooldownKey =
+      purpose === 'AUTH'
+        ? `otp:cooldown:${normalizedPhone}`
+        : `otp:cooldown:${purpose}:${normalizedPhone}`;
+
+    const requestLockKey = `otp:request:lock:${normalizedPhone}`;
+    let requestLockToken: string | null = null;
+    if (typeof this.redis.acquireLock === 'function') {
+      requestLockToken = await this.redis.acquireLock(requestLockKey, 5);
+      if (!requestLockToken) {
+        throw new HttpException(
+          'An OTP request is already being processed for this phone number. Please wait a moment.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
     }
 
-    // 4. Invalidate all previous unconsumed OTPs for this phone & purpose
-    await this.prisma.otp.updateMany({
-      where: {
-        phone: normalizedPhone,
-        purpose,
-        isConsumed: false,
-      },
-      data: { isConsumed: true },
-    });
+    try {
+      const activeCooldown = await this.redis.get<string>(cooldownKey);
+      if (activeCooldown) {
+        throw new HttpException(
+          'Please wait for the cooldown timer to elapse before requesting another OTP.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
 
-    // 5. Generate cryptographically secure random 6-digit OTP
-    const code = crypto.randomInt(100000, 1000000).toString();
-    const codeHash = this.hashOtp(code);
-    const createdAt = new Date();
-    const expiresAt = new Date(
-      createdAt.getTime() + effectiveExpirySeconds * 1000,
-    );
-
-    // 6. Persist hashed OTP challenge to PostgreSQL ledger
-    const createdOtp = await this.prisma.otp.create({
-      data: {
-        phone: normalizedPhone,
-        purpose,
-        codeHash,
-        attempts: 0,
-        isConsumed: false,
-        expiresAt,
-      },
-    });
-
-    // Development-only OTP visibility in terminal logs (strictly disabled in production)
-    StructuredFlowLogger.logDevOtpGenerated({
-      configuredEnv: this.configService.get<string>('NODE_ENV'),
-      targetPhone: normalizedPhone,
-      purpose,
-      otp: code,
-      createdAt,
-      expiresAt,
-      requestId: correlationId,
-    });
-    StructuredFlowLogger.stage(
-      'AUTH',
-      'OTP challenge generated and hashed in database',
-      {
-        purpose,
-        phone: normalizedPhone,
-        expiresInSeconds: effectiveExpirySeconds,
-      },
-      correlationId,
-    );
-
-    // 7. Enforce resend cooldown in Redis Cache
-    await this.redis.set(cooldownKey, '1', effectiveCooldownSeconds);
-
-    // 8. Deliver OTP via WhatsApp Management System (if enabled & connected) or configured SMS adapter
-    let deliveryChannel: 'WHATSAPP' | 'SMS' = 'SMS';
-    let providerName = this.smsAdapter.providerName;
-    const whatsappAvailable = Boolean(
-      waSettings?.otpEnabled && waSettings?.isConnected,
-    );
-
-    if (this.whatsappOtpService && waSettings?.otpEnabled) {
-      const waResult = await this.whatsappOtpService.dispatchOtpMessage({
-        otpId: createdOtp.id,
-        normalizedPhone,
-        code,
-        expirySeconds: effectiveExpirySeconds,
-        userId: existingUserId,
+      // 4. Invalidate all previous unconsumed OTPs for this phone & purpose
+      await this.prisma.otp.updateMany({
+        where: {
+          phone: normalizedPhone,
+          purpose,
+          isConsumed: false,
+        },
+        data: { isConsumed: true },
       });
 
-      if (waResult.dispatched) {
-        deliveryChannel = 'WHATSAPP';
-        providerName = `WHATSAPP_${waResult.providerType}`;
-      } else if (!waSettings.fallbackToSms) {
-        await this.securityAudit.logEvent({
-          action: 'WHATSAPP_OTP_UNAVAILABLE',
-          targetEntity: 'Phone',
-          targetId: normalizedPhone,
-          ipAddress,
-          userAgent,
-          correlationId,
-          metadata: {
-            provider: waResult.providerType,
-            reason: waResult.reason,
-          },
-        });
-        if (this.configService.get<string>('NODE_ENV') === 'production') {
-          throw new ServiceUnavailableException({
-            code: 'WHATSAPP_DELIVERY_UNAVAILABLE',
-            message:
-              'WhatsApp OTP delivery is currently unavailable. Please try again shortly.',
-          });
-        }
-      }
-    }
-
-    if (deliveryChannel !== 'WHATSAPP') {
-      const delivery = await this.smsAdapter.sendOtp(normalizedPhone, code);
-      providerName = delivery.provider;
-      if (delivery.provider === 'WHATSAPP_CLOUD') {
-        deliveryChannel = 'WHATSAPP';
-      }
-      if (!delivery.success) {
-        this.logger.error(
-          `Failed to deliver OTP to ${normalizedPhone}: ${delivery.error}`,
-        );
-        await this.securityAudit.logEvent({
-          action: 'SMS_DELIVERY_FAILED',
-          targetEntity: 'Phone',
-          targetId: normalizedPhone,
-          ipAddress,
-          userAgent,
-          correlationId,
-          metadata: {
-            provider: delivery.provider,
-            error: delivery.error,
-          },
-        });
-
-        if (this.configService.get<string>('NODE_ENV') === 'production') {
-          throw new InternalServerErrorException(
-            'Failed to deliver verification code. Please try again shortly.',
-          );
-        }
-      }
-    }
-
-    // 9. Structured Audit Trail (Zero OTP leakage)
-    await this.securityAudit.logEvent({
-      action: 'OTP_REQUESTED',
-      targetEntity: 'Phone',
-      targetId: normalizedPhone,
-      ipAddress,
-      userAgent,
-      correlationId,
-      metadata: {
-        purpose,
-        provider: providerName,
-        deliveryChannel,
-        expiresInSeconds: effectiveExpirySeconds,
-      },
-    });
-
-    const channelLabel = deliveryChannel === 'WHATSAPP' ? 'WhatsApp' : 'SMS';
-
-    const isDevEnv =
-      this.configService.get<string>('NODE_ENV') === 'development';
-
-    if (isDevEnv) {
-      // Clear development-only terminal box so OTP is visible while external gateway is pending
-      console.log(
-        `\n╔══════════════════════════════════════════════════════════╗\n` +
-          `║ [DEV OTP CODE] Purpose: ${purpose} | Phone: ${normalizedPhone}\n` +
-          `║ CHANNEL: ${channelLabel} | CODE : ${code}  (valid ${effectiveExpirySeconds}s)\n` +
-          `╚══════════════════════════════════════════════════════════╝\n`,
+      // 5. Generate cryptographically secure random 6-digit OTP
+      const code = crypto.randomInt(100000, 1000000).toString();
+      const codeHash = this.hashOtp(code);
+      const createdAt = new Date();
+      const expiresAt = new Date(
+        createdAt.getTime() + effectiveExpirySeconds * 1000,
       );
-    }
 
-    return {
-      success: true,
-      message: `OTP verification code dispatched successfully via ${channelLabel}.`,
-      cooldownSeconds: effectiveCooldownSeconds,
-      otpExpirySeconds: effectiveExpirySeconds,
-      deliveryChannel,
-      whatsappAvailable: whatsappAvailable || deliveryChannel === 'WHATSAPP',
-      ...(isDevEnv ? { devOtp: code } : {}),
-    };
+      // 6. Persist hashed OTP challenge to PostgreSQL ledger
+      const createdOtp = await this.prisma.otp.create({
+        data: {
+          phone: normalizedPhone,
+          purpose,
+          codeHash,
+          attempts: 0,
+          isConsumed: false,
+          expiresAt,
+        },
+      });
+
+      // Development-only OTP visibility in terminal logs (strictly disabled in production)
+      StructuredFlowLogger.logDevOtpGenerated({
+        configuredEnv: this.configService.get<string>('NODE_ENV'),
+        targetPhone: normalizedPhone,
+        purpose,
+        otp: code,
+        createdAt,
+        expiresAt,
+        requestId: correlationId,
+      });
+      StructuredFlowLogger.stage(
+        'AUTH',
+        'OTP challenge generated and hashed in database',
+        {
+          purpose,
+          phone: normalizedPhone,
+          expiresInSeconds: effectiveExpirySeconds,
+        },
+        correlationId,
+      );
+
+      // 7. Enforce resend cooldown in Redis Cache
+      await this.redis.set(cooldownKey, '1', effectiveCooldownSeconds);
+
+      const rollbackUndeliveredOtp = async () => {
+        await this.prisma.otp
+          .updateMany({
+            where: { id: createdOtp.id, isConsumed: false },
+            data: { isConsumed: true },
+          })
+          .catch(() => undefined);
+        await Promise.resolve(this.redis.del(cooldownKey)).catch(
+          () => undefined,
+        );
+      };
+
+      // 8. Deliver OTP via WhatsApp Management System (if enabled & connected) or configured SMS adapter
+      let deliveryChannel: 'WHATSAPP' | 'SMS' = 'SMS';
+      let providerName = this.smsAdapter.providerName;
+      const whatsappAvailable = Boolean(
+        waSettings?.otpEnabled && waSettings?.isConnected,
+      );
+
+      if (this.whatsappOtpService && waSettings?.otpEnabled) {
+        const waResult = await this.whatsappOtpService.dispatchOtpMessage({
+          otpId: createdOtp.id,
+          normalizedPhone,
+          code,
+          expirySeconds: effectiveExpirySeconds,
+          userId: existingUserId,
+        });
+
+        if (waResult.dispatched) {
+          deliveryChannel = 'WHATSAPP';
+          providerName = `WHATSAPP_${waResult.providerType}`;
+        } else if (!waSettings.fallbackToSms) {
+          await this.securityAudit.logEvent({
+            action: 'WHATSAPP_OTP_UNAVAILABLE',
+            targetEntity: 'Phone',
+            targetId: normalizedPhone,
+            ipAddress,
+            userAgent,
+            correlationId,
+            metadata: {
+              provider: waResult.providerType,
+              reason: waResult.reason,
+            },
+          });
+          if (this.configService.get<string>('NODE_ENV') === 'production') {
+            await rollbackUndeliveredOtp();
+            throw new ServiceUnavailableException({
+              code: 'WHATSAPP_DELIVERY_UNAVAILABLE',
+              message:
+                'WhatsApp OTP delivery is currently unavailable. Please try again shortly.',
+            });
+          }
+        }
+      }
+
+      if (deliveryChannel !== 'WHATSAPP') {
+        const delivery = await this.smsAdapter.sendOtp(normalizedPhone, code);
+        providerName = delivery.provider;
+        if (delivery.provider === 'WHATSAPP_CLOUD') {
+          deliveryChannel = 'WHATSAPP';
+        }
+        if (!delivery.success) {
+          this.logger.error(
+            `Failed to deliver OTP to ${normalizedPhone}: ${delivery.error}`,
+          );
+          await this.securityAudit.logEvent({
+            action: 'SMS_DELIVERY_FAILED',
+            targetEntity: 'Phone',
+            targetId: normalizedPhone,
+            ipAddress,
+            userAgent,
+            correlationId,
+            metadata: {
+              provider: delivery.provider,
+              error: delivery.error,
+            },
+          });
+
+          if (this.configService.get<string>('NODE_ENV') === 'production') {
+            await rollbackUndeliveredOtp();
+            throw new InternalServerErrorException(
+              'Failed to deliver verification code. Please try again shortly.',
+            );
+          }
+        }
+      }
+
+      // 9. Structured Audit Trail (Zero OTP leakage)
+      await this.securityAudit.logEvent({
+        action: 'OTP_REQUESTED',
+        targetEntity: 'Phone',
+        targetId: normalizedPhone,
+        ipAddress,
+        userAgent,
+        correlationId,
+        metadata: {
+          purpose,
+          provider: providerName,
+          deliveryChannel,
+          expiresInSeconds: effectiveExpirySeconds,
+        },
+      });
+
+      const channelLabel = deliveryChannel === 'WHATSAPP' ? 'WhatsApp' : 'SMS';
+
+      const isDevEnv =
+        this.configService.get<string>('NODE_ENV') === 'development';
+
+      if (isDevEnv) {
+        // Clear development-only terminal box so OTP is visible while external gateway is pending
+        console.log(
+          `\n╔══════════════════════════════════════════════════════════╗\n` +
+            `║ [DEV OTP CODE] Purpose: ${purpose} | Phone: ${normalizedPhone}\n` +
+            `║ CHANNEL: ${channelLabel} | CODE : ${code}  (valid ${effectiveExpirySeconds}s)\n` +
+            `╚══════════════════════════════════════════════════════════╝\n`,
+        );
+      }
+
+      return {
+        success: true,
+        message: `OTP verification code dispatched successfully via ${channelLabel}.`,
+        cooldownSeconds: effectiveCooldownSeconds,
+        otpExpirySeconds: effectiveExpirySeconds,
+        deliveryChannel,
+        whatsappAvailable: whatsappAvailable || deliveryChannel === 'WHATSAPP',
+        ...(isDevEnv ? { devOtp: code } : {}),
+      };
+    } finally {
+      if (requestLockToken && typeof this.redis.releaseLock === 'function') {
+        await this.redis
+          .releaseLock(requestLockKey, requestLockToken)
+          .catch(() => undefined);
+      }
+    }
   }
 
   /**
@@ -493,12 +531,13 @@ export class OtpService {
         throw new BadRequestException('Incorrect OTP code.');
       }
 
-      // Atomic consumption to prevent concurrent verification & attempt-limit bypass
+      // Atomic consumption to prevent concurrent verification, expiry boundary, & attempt-limit bypass
       const updateResult = await this.prisma.otp.updateMany({
         where: {
           id: activeOtp.id,
           isConsumed: false,
           attempts: { lt: effectiveMaxAttempts },
+          expiresAt: { gt: new Date() },
         },
         data: { isConsumed: true },
       });
@@ -517,7 +556,11 @@ export class OtpService {
       }
 
       // Clear cooldown on successful verification
-      await this.redis.del(`otp:cooldown:${normalizedPhone}`);
+      const verifiedCooldownKey =
+        purpose === 'AUTH'
+          ? `otp:cooldown:${normalizedPhone}`
+          : `otp:cooldown:${purpose}:${normalizedPhone}`;
+      await this.redis.del(verifiedCooldownKey);
 
       await this.securityAudit.logEvent({
         action: 'OTP_VERIFICATION_SUCCEEDED',

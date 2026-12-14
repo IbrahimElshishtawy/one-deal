@@ -1,4 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import pino from 'pino';
 import { PrismaService } from '../../../core/database/prisma.service';
 import {
@@ -18,17 +25,22 @@ const loadBaileysModule = new Function(
   'return import("@whiskeysockets/baileys")',
 ) as () => Promise<any>;
 
+const MAX_AUTO_RECONNECT_ATTEMPTS = 5;
+const LEASE_RENEWAL_INTERVAL_MS = 20_000;
+
 /**
  * QR-based WhatsApp Web multi-device provider using @whiskeysockets/baileys.
  *
- * SECURITY & RELIABILITY NOTICE:
- * - Uses unofficial WhatsApp Web protocol; sessions are stored AES-256-GCM encrypted in PostgreSQL.
- * - Never logs credentials, keys, QR secrets, or OTP values.
- * - Replaceable with MetaCloudWhatsAppProvider via WhatsAppProvider interface.
+ * Production hardening:
+ * - Auto-restores stored encrypted session on process restart (OnModuleInit).
+ * - Uses distributed Redis ownership leases so multiple backend replicas never collide.
+ * - Handles Baileys 515 restartRequired (post-QR-scan) and transient disconnects with bounded backoff.
+ * - Serializes credential writes to prevent Signal ratchet state corruption.
+ * - Guards event handlers against stale sockets and cleans up timers/listeners on destroy.
  */
 @Injectable()
 export class BaileysWhatsAppProvider
-  implements WhatsAppProvider, OnModuleDestroy
+  implements WhatsAppProvider, OnModuleInit, OnModuleDestroy
 {
   readonly providerType = 'BAILEYS_QR' as const;
   private readonly logger = new Logger(BaileysWhatsAppProvider.name);
@@ -41,14 +53,70 @@ export class BaileysWhatsAppProvider
   private deviceJid: string | null = null;
   private lastError: string | null = null;
   private connectingPromise: Promise<void> | null = null;
+  private leaseTimer: NodeJS.Timeout | null = null;
+  private reconnectTimer: NodeJS.Timeout | null = null;
+  private reconnectAttempts = 0;
+  private isShuttingDown = false;
+  private activeConnectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessionService: WhatsAppSessionService,
+    @Optional() private readonly configService?: ConfigService,
   ) {}
 
+  async onModuleInit(): Promise<void> {
+    const nodeEnv = this.configService?.get<string>('NODE_ENV', 'development');
+    const workersEnabled =
+      this.configService?.get<boolean>('ENABLE_WORKERS', true) ?? true;
+
+    if (nodeEnv === 'test' || !workersEnabled) {
+      return;
+    }
+
+    try {
+      const conn = await this.prisma.whatsAppConnection.findUnique({
+        where: { id: WHATSAPP_DEFAULT_CONNECTION_ID },
+      });
+      if (!conn || conn.providerType !== 'BAILEYS_QR') {
+        return;
+      }
+
+      const hasSession = await this.sessionService.hasStoredSession(
+        WHATSAPP_DEFAULT_CONNECTION_ID,
+      );
+      if (!hasSession) {
+        return;
+      }
+
+      const acquired = await this.sessionService.acquireOwnershipLease(
+        WHATSAPP_DEFAULT_CONNECTION_ID,
+      );
+      if (!acquired) {
+        this.logger.log(
+          'Another replica holds the WhatsApp session lease; skipping local socket auto-restore.',
+        );
+        return;
+      }
+
+      this.logger.log(
+        'Restoring encrypted WhatsApp Baileys session after backend startup...',
+      );
+      this.status = 'RECONNECTING';
+      await this.startSocket(WHATSAPP_DEFAULT_CONNECTION_ID);
+    } catch (err: any) {
+      this.logger.warn(
+        `WhatsApp startup auto-restore skipped/failed: ${err?.message || 'unknown'}`,
+      );
+    }
+  }
+
   async onModuleDestroy(): Promise<void> {
+    this.isShuttingDown = true;
     await this.closeSocketOnly();
+    await this.sessionService
+      .releaseOwnershipLease(this.activeConnectionId)
+      .catch(() => undefined);
   }
 
   async getRuntimeStatus() {
@@ -75,10 +143,26 @@ export class BaileysWhatsAppProvider
       };
     }
 
+    const acquired =
+      await this.sessionService.acquireOwnershipLease(connectionId);
+    if (!acquired) {
+      return {
+        status: this.status,
+        qrCodeDataUrl: null,
+        qrExpiresAt: null,
+        connectedPhone: this.connectedPhone,
+        displayName: this.displayName,
+        lastError:
+          'Another backend instance currently owns the WhatsApp session. Retry shortly or route to the session owner.',
+      };
+    }
+
     // Clear stale socket before starting a fresh QR pairing session
     await this.closeSocketOnly();
     await this.sessionService.clearActiveQr(connectionId);
 
+    this.activeConnectionId = connectionId;
+    this.reconnectAttempts = 0;
     this.status = 'PAIRING';
     this.lastError = null;
 
@@ -103,6 +187,7 @@ export class BaileysWhatsAppProvider
         });
       }
     }, 15_000);
+    timeout.unref?.();
 
     try {
       await this.startSocket(connectionId, async (qrRaw) => {
@@ -131,7 +216,8 @@ export class BaileysWhatsAppProvider
     } catch (err: any) {
       clearTimeout(timeout);
       this.status = 'FAILED';
-      this.lastError = err?.message || 'Failed to initialize WhatsApp QR session';
+      this.lastError =
+        err?.message || 'Failed to initialize WhatsApp QR session';
       await this.persistConnectionState(connectionId);
       return {
         status: 'FAILED',
@@ -166,7 +252,21 @@ export class BaileysWhatsAppProvider
       };
     }
 
+    const acquired =
+      await this.sessionService.acquireOwnershipLease(connectionId);
+    if (!acquired) {
+      return {
+        status: this.status,
+        connectedPhone: this.connectedPhone,
+        displayName: this.displayName,
+        lastError:
+          'Another backend instance holds the WhatsApp session ownership lease.',
+      };
+    }
+
     await this.closeSocketOnly();
+    this.activeConnectionId = connectionId;
+    this.reconnectAttempts = 0;
     this.status = 'RECONNECTING';
     this.lastError = null;
     await this.persistConnectionState(connectionId);
@@ -207,6 +307,7 @@ export class BaileysWhatsAppProvider
     }
 
     await this.closeSocketOnly();
+    await this.sessionService.releaseOwnershipLease(connectionId);
 
     if (clearSession) {
       await this.sessionService.clearSession(connectionId);
@@ -219,6 +320,7 @@ export class BaileysWhatsAppProvider
     this.displayName = null;
     this.deviceJid = null;
     this.lastError = null;
+    this.reconnectAttempts = 0;
 
     await this.prisma.whatsAppConnection.updateMany({
       where: { id: connectionId },
@@ -286,17 +388,83 @@ export class BaileysWhatsAppProvider
     return this.sendTextMessage(input);
   }
 
+  private startLeaseHeartbeat(connectionId: string): void {
+    this.stopLeaseHeartbeat();
+    this.leaseTimer = setInterval(() => {
+      this.sessionService
+        .renewOwnershipLease(connectionId)
+        .then((stillOwner) => {
+          if (!stillOwner) {
+            this.logger.warn(
+              `Lost WhatsApp ownership lease for connection=${connectionId}; closing local socket.`,
+            );
+            this.status = 'DISCONNECTED';
+            void this.closeSocketOnly();
+          }
+        })
+        .catch(() => undefined);
+    }, LEASE_RENEWAL_INTERVAL_MS);
+    this.leaseTimer.unref?.();
+  }
+
+  private stopLeaseHeartbeat(): void {
+    if (this.leaseTimer) {
+      clearInterval(this.leaseTimer);
+      this.leaseTimer = null;
+    }
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
   private async closeSocketOnly(): Promise<void> {
+    this.stopLeaseHeartbeat();
+    this.clearReconnectTimer();
     if (this.socket) {
+      const sockToClose = this.socket;
+      this.socket = null;
       try {
-        this.socket.ev?.removeAllListeners?.('connection.update');
-        this.socket.ev?.removeAllListeners?.('creds.update');
-        this.socket.end?.(undefined);
+        sockToClose.ev?.removeAllListeners?.('connection.update');
+        sockToClose.ev?.removeAllListeners?.('creds.update');
+        sockToClose.end?.(undefined);
       } catch {
         // ignore cleanup errors
       }
-      this.socket = null;
     }
+  }
+
+  private scheduleReconnect(connectionId: string, immediate = false): void {
+    if (this.isShuttingDown) return;
+    if (this.reconnectAttempts >= MAX_AUTO_RECONNECT_ATTEMPTS) {
+      this.status = 'FAILED';
+      this.lastError =
+        'Exceeded maximum automatic reconnect attempts. Reconnect manually from Admin Dashboard.';
+      void this.persistConnectionState(connectionId);
+      return;
+    }
+
+    this.reconnectAttempts += 1;
+    const delayMs = immediate
+      ? 500
+      : Math.min(30_000, 2000 * Math.pow(2, this.reconnectAttempts - 1));
+
+    this.clearReconnectTimer();
+    this.status = 'RECONNECTING';
+    void this.persistConnectionState(connectionId);
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.startSocket(connectionId).catch((err) => {
+        this.logger.warn(
+          `Scheduled WhatsApp reconnect attempt #${this.reconnectAttempts} failed: ${err?.message || 'unknown'}`,
+        );
+      });
+    }, delayMs);
+    this.reconnectTimer.unref?.();
   }
 
   private async startSocket(
@@ -344,8 +512,10 @@ export class BaileysWhatsAppProvider
       });
 
       this.socket = sock;
+      this.startLeaseHeartbeat(connectionId);
 
       sock.ev.on('creds.update', async () => {
+        if (this.socket !== sock) return;
         try {
           await saveState();
         } catch (err: any) {
@@ -356,6 +526,9 @@ export class BaileysWhatsAppProvider
       });
 
       sock.ev.on('connection.update', async (update: any) => {
+        // Ignore stale socket events after replacement/cleanup
+        if (this.socket !== sock) return;
+
         const { connection, lastDisconnect, qr } = update || {};
 
         if (qr) {
@@ -368,6 +541,7 @@ export class BaileysWhatsAppProvider
         }
 
         if (connection === 'open') {
+          this.reconnectAttempts = 0;
           this.status = 'CONNECTED';
           this.lastError = null;
           const rawId: string | undefined = sock.user?.id;
@@ -399,22 +573,51 @@ export class BaileysWhatsAppProvider
             lastDisconnect?.error?.output?.statusCode ??
             lastDisconnect?.error?.statusCode;
           const loggedOut = statusCode === DisconnectReason?.loggedOut;
+          const restartRequired =
+            statusCode === DisconnectReason?.restartRequired ||
+            statusCode === 515;
+          const connectionReplaced =
+            statusCode === DisconnectReason?.connectionReplaced ||
+            statusCode === 440;
+
+          this.socket = null;
 
           if (loggedOut) {
+            this.stopLeaseHeartbeat();
             this.status = 'DISCONNECTED';
             this.connectedPhone = null;
             this.displayName = null;
             this.deviceJid = null;
             this.lastError = 'Device logged out from WhatsApp.';
             await this.sessionService.clearSession(connectionId);
+            await this.sessionService.releaseOwnershipLease(connectionId);
             await this.persistConnectionState(connectionId);
-          } else {
+          } else if (connectionReplaced) {
+            this.stopLeaseHeartbeat();
             this.status = 'DISCONNECTED';
             this.lastError =
-              lastDisconnect?.error?.message || 'WhatsApp connection closed.';
+              'WhatsApp session was replaced by another active connection.';
+            await this.sessionService.releaseOwnershipLease(connectionId);
             await this.persistConnectionState(connectionId);
+          } else if (restartRequired) {
+            // Mandatory Baileys handshake restart right after QR scan
+            this.logger.log(
+              'WhatsApp stream requested restart (515); reconnecting automatically...',
+            );
+            this.scheduleReconnect(connectionId, true);
+          } else if (!this.isShuttingDown) {
+            const hasSession =
+              await this.sessionService.hasStoredSession(connectionId);
+            this.lastError =
+              lastDisconnect?.error?.message || 'WhatsApp connection closed.';
+            if (hasSession) {
+              this.scheduleReconnect(connectionId, false);
+            } else {
+              this.stopLeaseHeartbeat();
+              this.status = 'DISCONNECTED';
+              await this.persistConnectionState(connectionId);
+            }
           }
-          this.socket = null;
         }
       });
     })();
@@ -431,9 +634,8 @@ export class BaileysWhatsAppProvider
     initAuthCreds: () => any,
     BufferJSON: { replacer: any; reviver: any },
   ) {
-    const decrypted = await this.sessionService.loadEncryptedSession(
-      connectionId,
-    );
+    const decrypted =
+      await this.sessionService.loadEncryptedSession(connectionId);
 
     let creds: any;
     const keyStore: Record<string, Record<string, any>> = {};
@@ -452,12 +654,26 @@ export class BaileysWhatsAppProvider
       creds = initAuthCreds();
     }
 
-    const saveState = async () => {
-      const serialized = JSON.stringify(
-        { creds, keys: keyStore },
-        BufferJSON.replacer,
-      );
-      await this.sessionService.saveEncryptedSession(connectionId, serialized);
+    // Serialize DB writes so concurrent creds.update / keys.set never overwrite newer ratchet state
+    let writeQueue: Promise<void> = Promise.resolve();
+    const saveState = () => {
+      writeQueue = writeQueue
+        .then(async () => {
+          const serialized = JSON.stringify(
+            { creds, keys: keyStore },
+            BufferJSON.replacer,
+          );
+          await this.sessionService.saveEncryptedSession(
+            connectionId,
+            serialized,
+          );
+        })
+        .catch((err) => {
+          this.logger.error(
+            `Serialized WhatsApp session save failed: ${err?.message || 'unknown'}`,
+          );
+        });
+      return writeQueue;
     };
 
     const state = {

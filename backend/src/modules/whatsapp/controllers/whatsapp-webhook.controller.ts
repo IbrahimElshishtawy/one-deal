@@ -41,16 +41,15 @@ export class WhatsAppWebhookController {
     const expectedToken =
       this.configService.get<string>('WHATSAPP_WEBHOOK_VERIFY_TOKEN') || '';
 
-    if (
-      mode === 'subscribe' &&
-      expectedToken &&
-      token &&
-      crypto.timingSafeEqual(
-        Buffer.from(token, 'utf8'),
-        Buffer.from(expectedToken, 'utf8'),
-      )
-    ) {
-      return challenge || 'OK';
+    if (mode === 'subscribe' && expectedToken && token) {
+      const tokenBuf = Buffer.from(token, 'utf8');
+      const expectedBuf = Buffer.from(expectedToken, 'utf8');
+      if (
+        tokenBuf.length === expectedBuf.length &&
+        crypto.timingSafeEqual(tokenBuf, expectedBuf)
+      ) {
+        return challenge || 'OK';
+      }
     }
 
     throw new ForbiddenException('Invalid WhatsApp webhook verification token.');
@@ -66,25 +65,29 @@ export class WhatsAppWebhookController {
     const appSecret =
       this.configService.get<string>('WHATSAPP_WEBHOOK_APP_SECRET') || '';
 
-    if (appSecret) {
-      if (!signatureHeader || !signatureHeader.startsWith('sha256=')) {
-        throw new ForbiddenException('Missing WhatsApp webhook signature.');
-      }
-      const expectedSig =
-        'sha256=' +
-        crypto
-          .createHmac('sha256', appSecret)
-          .update(JSON.stringify(payload ?? {}))
-          .digest('hex');
+    if (!appSecret) {
+      throw new ForbiddenException(
+        'WhatsApp webhook signature secret is not configured.',
+      );
+    }
 
-      const sigBuf = Buffer.from(signatureHeader, 'utf8');
-      const expBuf = Buffer.from(expectedSig, 'utf8');
-      if (
-        sigBuf.length !== expBuf.length ||
-        !crypto.timingSafeEqual(sigBuf, expBuf)
-      ) {
-        throw new ForbiddenException('Invalid WhatsApp webhook signature.');
-      }
+    if (!signatureHeader || !signatureHeader.startsWith('sha256=')) {
+      throw new ForbiddenException('Missing WhatsApp webhook signature.');
+    }
+    const expectedSig =
+      'sha256=' +
+      crypto
+        .createHmac('sha256', appSecret)
+        .update(JSON.stringify(payload ?? {}))
+        .digest('hex');
+
+    const sigBuf = Buffer.from(signatureHeader, 'utf8');
+    const expBuf = Buffer.from(expectedSig, 'utf8');
+    if (
+      sigBuf.length !== expBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expBuf)
+    ) {
+      throw new ForbiddenException('Invalid WhatsApp webhook signature.');
     }
 
     const entries = Array.isArray(payload?.entry) ? payload.entry : [];

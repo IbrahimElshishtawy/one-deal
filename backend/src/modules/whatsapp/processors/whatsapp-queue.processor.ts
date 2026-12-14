@@ -31,20 +31,33 @@ export interface WhatsAppQueueJobData {
   campaignRecipientId?: string;
 }
 
+const STALE_PROCESSING_CLAIM_MS = 2 * 60 * 1000; // 2 minutes
+const STALE_PROCESSING_SWEEP_MS = 5 * 60 * 1000; // 5 minutes
+const SWEEP_INTERVAL_MS = 2 * 60 * 1000;
+
+/**
+ * BullMQ requires custom jobIds to NOT contain colons (`:`).
+ */
+export function sanitizeBullMqJobId(idempotencyKey: string): string {
+  return idempotencyKey.replace(/:/g, '_');
+}
+
 /**
  * BullMQ processor for outbound WhatsApp messages (OTP, direct, campaigns).
  *
- * Duplicate-prevention guarantees:
- * - BullMQ jobId === idempotencyKey prevents duplicate enqueues.
- * - Atomic DB state transition (`QUEUED` | `FAILED` -> `PROCESSING`) prevents duplicate sends across retries/replicas.
- * - Never re-sends a log that already has a `providerMessageId` or status `SENT`/`DELIVERED`/`READ`.
- * - For OTP jobs, checks if the OTP record is still unconsumed & unexpired before sending.
+ * Production reliability guarantees:
+ * - Sanitizes BullMQ jobId (no `:` characters) while preserving DB idempotencyKey uniqueness.
+ * - Atomic DB state transition (`QUEUED` | `FAILED` | stale `PROCESSING` -> `PROCESSING`) with `providerMessageId: null`.
+ * - Recovers stuck `PROCESSING` rows after worker crashes via startup + periodic locked sweeper.
+ * - Never marks campaign recipients permanently FAILED until the final retry attempt or non-retryable failure.
+ * - For OTP jobs, refuses to deliver if the OTP challenge expired or was already consumed.
  */
 @Injectable()
 export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WhatsAppQueueProcessor.name);
   private queue: Queue<WhatsAppQueueJobData> | null = null;
   private worker: Worker<WhatsAppQueueJobData> | null = null;
+  private sweepTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -61,6 +74,14 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
     if (nodeEnv === 'test' || !workersEnabled) {
       return;
     }
+
+    // Recover any records left in PROCESSING by a previous crashed worker
+    await this.recoverStuckProcessingLogs().catch(() => undefined);
+
+    this.sweepTimer = setInterval(() => {
+      this.recoverStuckProcessingLogs().catch(() => undefined);
+    }, SWEEP_INTERVAL_MS);
+    this.sweepTimer.unref?.();
 
     if (!this.redisService?.isQueueClientConnected()) {
       this.logger.warn(
@@ -81,11 +102,15 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
       this.worker = new Worker<WhatsAppQueueJobData>(
         WHATSAPP_QUEUE_NAME,
         async (job) => {
-          await this.processJob(job.data);
+          const maxAttempts = job.opts?.attempts ?? 1;
+          const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts;
+          await this.processJob(job.data, isFinalAttempt);
         },
         {
           connection,
           concurrency: 3,
+          lockDuration: 60_000,
+          stalledInterval: 30_000,
           limiter: {
             max: 20,
             duration: 10_000,
@@ -98,7 +123,7 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
       });
       this.worker.on('failed', (job, err) => {
         this.logger.warn(
-          `[WhatsApp Job Failed] id=${job?.id ?? 'n/a'} type=${job?.data?.messageType ?? 'unknown'}: ${err?.message || err}`,
+          `[WhatsApp Job Failed] id=${job?.id ?? 'n/a'} type=${job?.data?.messageType ?? 'unknown'} attempt=${(job?.attemptsMade ?? 0)}/${job?.opts?.attempts ?? 1}: ${err?.message || err}`,
         );
       });
 
@@ -115,6 +140,10 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    if (this.sweepTimer) {
+      clearInterval(this.sweepTimer);
+      this.sweepTimer = null;
+    }
     if (this.worker) {
       await this.worker.close();
       this.worker = null;
@@ -122,6 +151,82 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
     if (this.queue) {
       await this.queue.close();
       this.queue = null;
+    }
+  }
+
+  /**
+   * Sweeps stale PROCESSING records left behind by crashed workers and refreshes affected campaigns.
+   */
+  async recoverStuckProcessingLogs(
+    staleMs: number = STALE_PROCESSING_SWEEP_MS,
+  ): Promise<number> {
+    let lockToken: string | null = null;
+    const lockKey = 'whatsapp:sweep:stuck-processing';
+    if (typeof this.redisService?.acquireLock === 'function') {
+      lockToken = await this.redisService.acquireLock(lockKey, 30);
+      if (!lockToken) return 0;
+    }
+
+    try {
+      const cutoff = new Date(Date.now() - staleMs);
+      const staleLogs = await this.prisma.whatsAppMessageLog.findMany({
+        where: {
+          status: 'PROCESSING',
+          providerMessageId: null,
+          updatedAt: { lt: cutoff },
+        },
+        select: {
+          id: true,
+          campaignId: true,
+          campaignRecipientId: true,
+        },
+        take: 100,
+      });
+
+      if (staleLogs.length === 0) return 0;
+
+      const staleIds = staleLogs.map((l) => l.id);
+      await this.prisma.whatsAppMessageLog.updateMany({
+        where: { id: { in: staleIds }, status: 'PROCESSING' },
+        data: {
+          status: 'FAILED',
+          errorMessage: 'WORKER_CRASHED_OR_STALLED',
+          failedAt: new Date(),
+        },
+      });
+
+      const recipientIds = staleLogs
+        .map((l) => l.campaignRecipientId)
+        .filter((id): id is string => Boolean(id));
+      if (recipientIds.length > 0) {
+        await this.prisma.whatsAppCampaignRecipient.updateMany({
+          where: { id: { in: recipientIds }, status: { notIn: ['SENT', 'DELIVERED'] } },
+          data: {
+            status: 'FAILED',
+            errorMessage: 'WORKER_CRASHED_OR_STALLED',
+          },
+        });
+      }
+
+      const campaignIds = new Set(
+        staleLogs
+          .map((l) => l.campaignId)
+          .filter((id): id is string => Boolean(id)),
+      );
+      for (const campaignId of campaignIds) {
+        await this.refreshCampaignProgress(campaignId);
+      }
+
+      this.logger.warn(
+        `Recovered ${staleLogs.length} stuck PROCESSING WhatsApp message log(s).`,
+      );
+      return staleLogs.length;
+    } finally {
+      if (lockToken && typeof this.redisService?.releaseLock === 'function') {
+        await this.redisService
+          .releaseLock(lockKey, lockToken)
+          .catch(() => undefined);
+      }
     }
   }
 
@@ -141,7 +246,7 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
             : 'send-direct',
         data,
         {
-          jobId: data.idempotencyKey,
+          jobId: sanitizeBullMqJobId(data.idempotencyKey),
           priority,
           delay: options?.delayMs ?? 0,
           attempts: 3,
@@ -158,7 +263,7 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
 
     // Fallback when BullMQ/Redis queue is offline (e.g. local dev without Redis queue or unit tests)
     if (options?.immediateFallback !== false) {
-      await this.processJob(data).catch((err) => {
+      await this.processJob(data, true).catch((err) => {
         this.logger.warn(
           `Inline WhatsApp delivery failed for log=${data.messageLogId}: ${err?.message || err}`,
         );
@@ -173,13 +278,19 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
    */
   async processJob(
     data: WhatsAppQueueJobData,
+    isFinalAttempt: boolean = true,
   ): Promise<{ skipped?: boolean; sent?: boolean; failed?: boolean }> {
-    // 1. Atomic claim: only transition QUEUED/FAILED rows without a providerMessageId
+    const staleClaimCutoff = new Date(Date.now() - STALE_PROCESSING_CLAIM_MS);
+
+    // 1. Atomic claim: transition QUEUED, FAILED, or stale PROCESSING rows without providerMessageId
     const claimed = await this.prisma.whatsAppMessageLog.updateMany({
       where: {
         id: data.messageLogId,
-        status: { in: ['QUEUED', 'FAILED'] },
         providerMessageId: null,
+        OR: [
+          { status: { in: ['QUEUED', 'FAILED'] } },
+          { status: 'PROCESSING', updatedAt: { lt: staleClaimCutoff } },
+        ],
       },
       data: {
         status: 'PROCESSING',
@@ -188,7 +299,7 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
     });
 
     if (claimed.count === 0) {
-      // Already sent, delivered, or currently being processed by another worker
+      // Already sent, delivered, or actively being processed by another worker
       return { skipped: true };
     }
 
@@ -205,29 +316,41 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
         await this.markFailed(
           data,
           'OTP_EXPIRED_OR_CONSUMED_BEFORE_DELIVERY',
+          true,
         );
         return { failed: true };
       }
     }
 
-    // 3. Dispatch through active WhatsApp provider
-    const provider = await this.connectionService.getActiveProvider();
-    const result = data.templateName
-      ? await provider.sendTemplateMessage({
-          toPhone: data.recipientPhone,
-          body: data.body,
-          templateName: data.templateName,
-          templateLanguage: data.templateLanguage,
-          templateVariables: data.templateVariables,
-          isOtp: data.isOtp,
-          otpCode: data.otpCode,
-        })
-      : await provider.sendTextMessage({
-          toPhone: data.recipientPhone,
-          body: data.body,
-          isOtp: data.isOtp,
-          otpCode: data.otpCode,
-        });
+    // 3. Dispatch through active WhatsApp provider (guarded so exceptions never strand row in PROCESSING)
+    let result;
+    try {
+      const provider = await this.connectionService.getActiveProvider();
+      result = data.templateName
+        ? await provider.sendTemplateMessage({
+            toPhone: data.recipientPhone,
+            body: data.body,
+            templateName: data.templateName,
+            templateLanguage: data.templateLanguage,
+            templateVariables: data.templateVariables,
+            isOtp: data.isOtp,
+            otpCode: data.otpCode,
+          })
+        : await provider.sendTextMessage({
+            toPhone: data.recipientPhone,
+            body: data.body,
+            isOtp: data.isOtp,
+            otpCode: data.otpCode,
+          });
+    } catch (err: any) {
+      const errMsg = err?.message || 'Unexpected WhatsApp provider error';
+      const shouldRetry = Boolean(this.queue && !isFinalAttempt);
+      await this.markFailed(data, errMsg, !shouldRetry);
+      if (shouldRetry) {
+        throw err;
+      }
+      return { failed: true };
+    }
 
     if (result.success) {
       const sentAt = new Date();
@@ -256,12 +379,14 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
       return { sent: true };
     }
 
+    const willRetry = Boolean(result.retryable && this.queue && !isFinalAttempt);
     await this.markFailed(
       data,
       result.error || 'WhatsApp provider delivery failed',
+      !willRetry,
     );
 
-    if (result.retryable && this.queue) {
+    if (willRetry) {
       throw new Error(result.error || 'Retryable WhatsApp delivery failure');
     }
 
@@ -271,25 +396,26 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
   private async markFailed(
     data: WhatsAppQueueJobData,
     errorMessage: string,
+    finalizeCampaignRecipient: boolean,
   ): Promise<void> {
     const safeError = errorMessage.slice(0, 480);
     await this.prisma.whatsAppMessageLog.updateMany({
       where: { id: data.messageLogId },
       data: {
-        status: 'FAILED',
+        status: finalizeCampaignRecipient ? 'FAILED' : 'QUEUED',
         errorMessage: safeError,
-        failedAt: new Date(),
+        ...(finalizeCampaignRecipient ? { failedAt: new Date() } : {}),
       },
     });
 
-    if (data.campaignRecipientId) {
+    if (finalizeCampaignRecipient && data.campaignRecipientId) {
       await this.prisma.whatsAppCampaignRecipient.updateMany({
         where: { id: data.campaignRecipientId },
         data: { status: 'FAILED', errorMessage: safeError },
       });
     }
 
-    if (data.campaignId) {
+    if (finalizeCampaignRecipient && data.campaignId) {
       await this.refreshCampaignProgress(data.campaignId);
     }
   }

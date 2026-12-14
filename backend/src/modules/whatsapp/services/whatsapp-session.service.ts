@@ -17,9 +17,12 @@ export interface PersistedBaileysSessionState {
 }
 
 const QR_CACHE_PREFIX = 'whatsapp:qr:';
+const OWNER_LEASE_PREFIX = 'whatsapp:owner:';
+const OWNER_LEASE_TTL_SEC = 60;
 
 /**
- * Owns WhatsApp session credential encryption (AES-256-GCM) and ephemeral QR caching.
+ * Owns WhatsApp session credential encryption (AES-256-GCM), ephemeral QR caching,
+ * and multi-instance distributed ownership leases.
  * Session credentials are NEVER exposed via API responses or written to logs.
  */
 @Injectable()
@@ -27,26 +30,117 @@ export class WhatsAppSessionService {
   private readonly logger = new Logger(WhatsAppSessionService.name);
   private readonly encryptionKey: Buffer;
   private readonly keyVersion = 'v1';
+  readonly instanceId: string = `wa-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly configService: ConfigService,
   ) {
-    const rawKey =
+    const nodeEnv = this.configService.get<string>('NODE_ENV', 'development');
+    const configuredKey =
       this.configService.get<string>('WHATSAPP_SESSION_ENCRYPTION_KEY') ||
       this.configService.get<string>('ADMIN_MFA_ENCRYPTION_KEY') ||
-      this.configService.get<string>('JWT_ACCESS_SECRET') ||
-      'dev_only_whatsapp_session_encryption_key_not_for_prod';
+      this.configService.get<string>('JWT_ACCESS_SECRET');
 
-    // Derive deterministic 32-byte AES-256 key using SHA-256
-    this.encryptionKey = crypto.createHash('sha256').update(rawKey).digest();
+    if (!configuredKey || configuredKey.trim().length < 16) {
+      if (nodeEnv === 'production') {
+        throw new Error(
+          'WHATSAPP_SESSION_ENCRYPTION_KEY (or ADMIN_MFA_ENCRYPTION_KEY / JWT_ACCESS_SECRET) must be configured in production to encrypt WhatsApp session credentials.',
+        );
+      }
+      this.encryptionKey = crypto
+        .createHash('sha256')
+        .update('dev_only_whatsapp_session_encryption_key_not_for_prod')
+        .digest();
+    } else {
+      // Derive deterministic 32-byte AES-256 key using SHA-256
+      this.encryptionKey = crypto
+        .createHash('sha256')
+        .update(configuredKey.trim())
+        .digest();
+    }
   }
 
   getQrExpirySeconds(): number {
     return (
       this.configService.get<number>('WHATSAPP_QR_EXPIRY_SECONDS', 60) ?? 60
     );
+  }
+
+  /**
+   * Acquires or renews a distributed Redis ownership lease for a WhatsApp Web session
+   * so only one backend replica holds an active Baileys WebSocket at a time.
+   */
+  async acquireOwnershipLease(
+    connectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID,
+    ttlSeconds: number = OWNER_LEASE_TTL_SEC,
+  ): Promise<boolean> {
+    const key = `${OWNER_LEASE_PREFIX}${connectionId}`;
+    const existingOwner = await this.redis.get<string>(key);
+
+    if (existingOwner && existingOwner !== this.instanceId) {
+      return false;
+    }
+
+    if (existingOwner === this.instanceId) {
+      await this.redis.set(key, this.instanceId, ttlSeconds);
+      return true;
+    }
+
+    if (typeof this.redis.acquireLock === 'function') {
+      const lockToken = await this.redis.acquireLock(
+        `whatsapp:owner:acquire:${connectionId}`,
+        5,
+      );
+      if (!lockToken) return false;
+      try {
+        const recheck = await this.redis.get<string>(key);
+        if (recheck && recheck !== this.instanceId) {
+          return false;
+        }
+        await this.redis.set(key, this.instanceId, ttlSeconds);
+        return true;
+      } finally {
+        if (typeof this.redis.releaseLock === 'function') {
+          await this.redis
+            .releaseLock(`whatsapp:owner:acquire:${connectionId}`, lockToken)
+            .catch(() => undefined);
+        }
+      }
+    }
+
+    await this.redis.set(key, this.instanceId, ttlSeconds);
+    return true;
+  }
+
+  async renewOwnershipLease(
+    connectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID,
+    ttlSeconds: number = OWNER_LEASE_TTL_SEC,
+  ): Promise<boolean> {
+    const key = `${OWNER_LEASE_PREFIX}${connectionId}`;
+    const current = await this.redis.get<string>(key);
+    if (current && current !== this.instanceId) {
+      return false;
+    }
+    await this.redis.set(key, this.instanceId, ttlSeconds);
+    return true;
+  }
+
+  async releaseOwnershipLease(
+    connectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID,
+  ): Promise<void> {
+    const key = `${OWNER_LEASE_PREFIX}${connectionId}`;
+    const current = await this.redis.get<string>(key);
+    if (!current || current === this.instanceId) {
+      await this.redis.del(key);
+    }
+  }
+
+  async getActiveLeaseOwner(
+    connectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID,
+  ): Promise<string | null> {
+    return (await this.redis.get<string>(`${OWNER_LEASE_PREFIX}${connectionId}`)) ?? null;
   }
 
   encryptPayload(plaintext: string): {

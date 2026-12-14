@@ -1,6 +1,6 @@
 # Deal One — WhatsApp Management System Implementation Status
 
-> Last updated: 2026-12-14
+> Last updated: 2026-12-14 (Phase 2 Production-Readiness Audit & Remediation Complete)
 
 ## Phase Progress
 
@@ -8,18 +8,44 @@
 | --- | --- | --- | --- |
 | Phase 0 | Repository Discovery | **Done** | Mapped `backend/`, `admin-web/`, `deal one app/`, Prisma schema, BullMQ, RBAC, and existing OTP flow. |
 | Phase 1 | Architecture & UI Specs | **Done** | Created `WHATSAPP_ARCHITECTURE.md`, `WHATSAPP_UI_SPEC.md`, and this status tracker. |
-| Phase 2 | Backend (`WhatsAppModule` + Prisma + OTP Integration) | **Done** | Added 6 additive Prisma models + SQL migration, AES-256-GCM session encryption, Baileys QR + Meta Cloud API providers, BullMQ processor, Admin/Webhook controllers, RBAC permissions, and `OtpService` integration. `npm run build` (0 errors) + 22/22 Jest tests passing (`whatsapp.spec.ts` + `otp.service.spec.ts`). |
-| Phase 3 | Admin Dashboard (`/whatsapp`) | **Done** | Implemented 5-tab `WhatsAppManagementPage` (Overview, Connect Device, OTP Settings, Messages, Campaigns), RBAC route/sidebar wiring, and `whatsapp.test.tsx`. `npm run build` (0 errors) + 19/19 Vitest tests passing. |
-| Phase 4 | Flutter Mobile OTP Integration | **Done** | Synced 5-minute (`300s`) OTP expiry default, `deliveryChannel` (`WHATSAPP`/`SMS`) propagation in `PendingAuthContext`, and immediate OTP scrubbing on verification. `flutter analyze lib/features/auth` (0 issues) + 18/18 auth unit/controller/repository/mapper tests passing. |
-| Phase 5 | Integration & Verification | **Done (Automated)** | Automated unit, security, RBAC, queue idempotency, session encryption, and UI tests verified across all 3 apps. |
+| Phase 2 (Initial) | Full-Stack Implementation | **Done** | Backend `WhatsAppModule` + additive Prisma schema + Admin Dashboard `/whatsapp` + Flutter OTP sync. |
+| Phase 2 (Audit & Remediation) | Production-Readiness Hardening (P1–P5) | **Done** | Fixed 15 confirmed production-blocking issues across session reliability, OTP concurrency/rollback, BullMQ jobIds & stuck-job recovery, webhook/RBAC security, and dashboard/mobile contract sync. |
 
-## Remaining Operational Steps (Live Environment)
+## Phase 2 Confirmed Issues Fixed
 
-1. **Apply Additive Migration:** Run `cd backend && npm run prisma:migrate:deploy` against your target database, then `npm run prisma:seed:admin` to ensure `super_admin` and custom roles receive the new `whatsapp.*` permissions.
-2. **Environment Variables:** Set a strong 32+ char `WHATSAPP_SESSION_ENCRYPTION_KEY` in production. For official Meta Cloud API mode, configure `WHATSAPP_PROVIDER=META_CLOUD`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, and `WHATSAPP_WEBHOOK_APP_SECRET`.
-3. **Live Device Pairing Verification:** With the backend + Redis + Admin Dashboard running, open `/whatsapp` -> **Connect Device** -> **Generate / Refresh QR**, scan with a WhatsApp device, and test a live OTP login from Flutter to verify real-world external WhatsApp delivery.
+### Priority 1 — WhatsApp Session Reliability
+1. **Auto-restore on restart:** Implemented `OnModuleInit` in `BaileysWhatsAppProvider` to restore stored encrypted sessions after backend restarts.
+2. **Multi-instance ownership lease:** Added Redis distributed lease (`whatsapp:owner:{connectionId}` + 20s heartbeat + release on shutdown/disconnect) so replicas never collide; `getSanitizedConnectionStatus()` reflects remote owner state.
+3. **Fail-closed production encryption:** `WhatsAppSessionService` now throws at startup in `NODE_ENV=production` if no strong encryption key is configured.
+4. **Baileys 515 `restartRequired` & stale socket protection:** Automatically reconnects on post-QR `515` stream restart and transient drops (bounded backoff), handles `440 connectionReplaced`, and guards all listeners with `if (this.socket !== sock) return;`.
+5. **Serialized credential writes:** `saveState()` writes are queued sequentially to prevent Signal ratchet state corruption.
 
-## Notes on Pre-Existing Flutter Widget Tests
+### Priority 2 — OTP Correctness
+6. **Delivery failure rollback:** `OtpService.requestOtp` now invalidates the undelivered OTP row and clears the Redis cooldown when production delivery fails so users are never locked out for 60s without receiving a code.
+7. **Concurrent `requestOtp` lock:** Added per-phone Redis lock (`otp:request:lock:{phone}`) to prevent duplicate simultaneous OTP generation/dispatch.
+8. **Expiry boundary check on atomic consumption:** Added `expiresAt: { gt: new Date() }` to `verifyOtp`'s atomic `updateMany`.
+9. **Purpose-scoped cooldown:** Non-`AUTH` purposes (e.g. `PASSWORD_RESET`) use `otp:cooldown:{purpose}:{phone}` while preserving `otp:cooldown:{phone}` for `AUTH`.
 
-- `test/features/auth/auth_controllers_test.dart`, `auth_repository_test.dart`, and `auth_validators_and_mappers_test.dart` all pass (18/18).
-- Pre-existing `test/features/auth/auth_widgets_test.dart` and one `auth_integration_test.dart` case have unrelated pre-existing l10n/widget assertions outside the WhatsApp OTP changes.
+### Priority 3 — Queue Reliability
+10. **BullMQ v5 `jobId` colon crash:** Added `sanitizeBullMqJobId()` (`:` -> `_`) so `queue.add()` never throws `Custom Id cannot contain :`.
+11. **Stuck `PROCESSING` recovery:** Atomic claim now reclaims stale `PROCESSING` rows (>2m, `providerMessageId: null`), plus startup & periodic locked `recoverStuckProcessingLogs()` sweeper (>5m).
+12. **Provider exception safety & final-attempt campaign finalization:** Wrapped provider dispatch in `try/catch` and delayed permanent `FAILED` campaign recipient status until the final retry attempt or non-retryable error.
+
+### Priority 4 — Admin Security
+13. **Fail-closed webhook auth & `timingSafeEqual` length guard:** `POST /webhooks/whatsapp` now rejects requests when `WHATSAPP_WEBHOOK_APP_SECRET` is unset; `GET /webhooks/whatsapp` checks buffer lengths before `timingSafeEqual`.
+14. **QR redaction & admin rate limits:** `GET /admin/whatsapp/connection` and `/overview` redact `qrCodeDataUrl` unless staff holds `whatsapp.connect`; added `RateLimitGuard` on `connection/qr`, `messages/send`, and `campaigns`.
+
+### Priority 5 — Dashboard & Mobile Sync
+15. **QR error banner & Flutter state sync:** Admin Dashboard `requestQrMutation` / `reconnectMutation` now surface `lastError` instead of false success banners; Flutter `OtpVerificationState` updated to `300s` default expiry and live `deliveryChannel` sync across send & resend.
+
+## Verification Results
+
+- **Backend:** `npm run build` (0 errors) + `npx jest src/modules/whatsapp/whatsapp.spec.ts src/modules/auth/services/otp.service.spec.ts` (**2/2 suites, 28/28 tests passed**).
+- **Admin Dashboard:** `npm run build` (`tsc -b && vite build`, 0 errors) + `npm test` (**9/9 files, 20/20 tests passed**).
+- **Flutter Mobile:** `flutter analyze lib/features/auth` (0 issues) + `flutter test test/features/auth/auth_controllers_test.dart test/features/auth/auth_repository_test.dart test/features/auth/auth_validators_and_mappers_test.dart` (**18/18 tests passed**).
+
+## Remaining Production Blockers (Operational / Deployment)
+- Additive migration (`20261214000001_add_whatsapp_management_system`) and RBAC seed (`npm run prisma:seed:admin`) must be applied in staging/production.
+- `WHATSAPP_SESSION_ENCRYPTION_KEY` (32+ chars) and (if using Meta Cloud API) `WHATSAPP_WEBHOOK_APP_SECRET` / `WHATSAPP_WEBHOOK_VERIFY_TOKEN` must be provisioned in production secrets.
+- In multi-replica deployments using `BAILEYS_QR`, outbound send workers must run on the same instance that owns the Baileys WebSocket lease (single-worker replica or dedicated WhatsApp worker pod), or switch to stateless `META_CLOUD` for horizontal scaling.
+- Live end-to-end QR pairing and real OTP delivery must be verified in staging with an approved test WhatsApp number.
