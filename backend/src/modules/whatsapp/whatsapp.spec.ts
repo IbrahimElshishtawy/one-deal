@@ -19,6 +19,7 @@ import { BaileysWhatsAppProvider } from './providers/baileys-whatsapp.provider';
 import { MetaCloudWhatsAppProvider } from './providers/meta-cloud-whatsapp.provider';
 import { WhatsAppAdminController } from './controllers/whatsapp-admin.controller';
 import { WhatsAppWebhookController } from './controllers/whatsapp-webhook.controller';
+import { validateEnv } from '../../core/config/env.config';
 import { WHATSAPP_OTP_REDACTED_PREVIEW } from './whatsapp.constants';
 import { OtpService } from '../auth/services/otp.service';
 import { SMS_GATEWAY_ADAPTER } from '../auth/adapters/sms-gateway.interface';
@@ -677,6 +678,86 @@ describe('WhatsApp Management System (Security, Queue, Session & OTP)', () => {
         permissions: ['whatsapp.read', 'whatsapp.connect'],
       } as any);
       expect(connectRes.qrCodeDataUrl).toBe('data:image/png;base64,secret_qr');
+    });
+
+    it('WA-P3: delegates QR/reconnect/disconnect to remote WhatsApp worker when ENABLE_WHATSAPP_WORKER=false', async () => {
+      const apiOnlyConfig = {
+        get: jest.fn((key: string, defaultValue?: any) => {
+          if (key === 'ENABLE_WHATSAPP_WORKER') return false;
+          if (key === 'WHATSAPP_PROVIDER') return 'BAILEYS_QR';
+          return defaultValue;
+        }),
+      };
+      const mockQueueProc = {
+        dispatchControlCommand: jest.fn().mockResolvedValue({
+          status: 'PAIRING',
+          qrCodeDataUrl: 'data:image/png;base64,remote_qr',
+          qrExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+          connectedPhone: null,
+          displayName: null,
+          lastError: null,
+        }),
+      };
+      const localBaileys = {
+        providerType: 'BAILEYS_QR',
+        requestPairingQr: jest.fn(),
+        reconnect: jest.fn(),
+        disconnect: jest.fn(),
+        getRuntimeStatus: jest.fn().mockResolvedValue({
+          status: 'DISCONNECTED',
+          connectedPhone: null,
+          displayName: null,
+          deviceJid: null,
+          lastError: null,
+        }),
+      };
+      mockPrisma.whatsAppConnection.findUnique.mockResolvedValue({
+        id: 'default',
+        providerType: 'BAILEYS_QR',
+        status: 'PAIRING',
+        connectedPhone: null,
+        displayName: null,
+        deviceJid: null,
+        lastConnectedAt: null,
+        lastDisconnectedAt: null,
+        lastError: null,
+        qrExpiresAt: null,
+      });
+
+      const connSvc = new WhatsAppConnectionService(
+        mockPrisma as any,
+        apiOnlyConfig as any,
+        mockAudit as any,
+        new WhatsAppSessionService(
+          mockPrisma as any,
+          mockRedis as any,
+          mockConfig as any,
+        ),
+        localBaileys as any,
+        {} as any,
+        mockQueueProc as any,
+      );
+
+      const qrRes = await connSvc.requestPairingQr('staff-1', '127.0.0.1');
+      expect(mockQueueProc.dispatchControlCommand).toHaveBeenCalledWith({
+        action: 'qr',
+        connectionId: 'default',
+      });
+      expect(localBaileys.requestPairingQr).not.toHaveBeenCalled();
+      expect(qrRes.qrCodeDataUrl).toBe('data:image/png;base64,remote_qr');
+    });
+
+    it('WA-P3: validateEnv rejects weak placeholder WHATSAPP_SESSION_ENCRYPTION_KEY in production', () => {
+      expect(() =>
+        validateEnv({
+          NODE_ENV: 'production',
+          DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+          JWT_ACCESS_SECRET: 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8!',
+          JWT_REFRESH_SECRET: 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2@',
+          CORS_ORIGIN: 'https://admin.dealone.eg',
+          WHATSAPP_SESSION_ENCRYPTION_KEY: 'placeholder_weak_secret_key_123456',
+        }),
+      ).toThrow(/WHATSAPP_SESSION_ENCRYPTION_KEY/);
     });
   });
 });

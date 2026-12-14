@@ -5,6 +5,7 @@ import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { WorkerService } from '../../workers/worker.service';
 import { EmailService } from '../../modules/email/email.service';
+import { WhatsAppConnectionService } from '../../modules/whatsapp/services/whatsapp-connection.service';
 import { ConfigService } from '@nestjs/config';
 
 @ApiTags('Health')
@@ -16,6 +17,8 @@ export class HealthController {
     @Optional() private readonly workerService?: WorkerService,
     @Optional() private readonly emailService?: EmailService,
     @Optional() private readonly configService?: ConfigService,
+    @Optional()
+    private readonly whatsAppConnectionService?: WhatsAppConnectionService,
   ) {}
 
   @Get(['liveness', 'live'])
@@ -85,6 +88,12 @@ export class HealthController {
         ? this.redisService.getTopologyStatus()
         : null;
 
+    const whatsappHealth = this.whatsAppConnectionService
+      ? await this.whatsAppConnectionService
+          .getHealthSummary()
+          .catch(() => ({ status: 'unavailable' }))
+      : null;
+
     const isProduction = process.env.NODE_ENV === 'production';
     const responsePayload = {
       status: isHealthy ? 'healthy' : 'unhealthy',
@@ -104,6 +113,7 @@ export class HealthController {
             }
           : {}),
         workers: workerStatus,
+        ...(whatsappHealth ? { whatsapp: whatsappHealth } : {}),
         email: this.emailService
           ? this.emailService.getReadinessStatus()
           : 'unconfigured',

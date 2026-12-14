@@ -1,0 +1,145 @@
+# Reference Staging Compose Topology with Isolated Single-Replica WhatsApp Session Worker
+# Usage (staging only, never production): docker compose -f docker-compose.staging.yml up -d
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - ENABLE_WORKERS=false
+      - ENABLE_WHATSAPP_WORKER=false
+      - WHATSAPP_PROVIDER=${WHATSAPP_PROVIDER:-BAILEYS_QR}
+      - WHATSAPP_SESSION_ENCRYPTION_KEY=${WHATSAPP_SESSION_ENCRYPTION_KEY:?Required 32+ char secret}
+      - DATABASE_URL=${DATABASE_URL:?Required staging DATABASE_URL}
+      - REDIS_CACHE_URL=${REDIS_CACHE_URL:-redis://redis_cache:6379}
+      - REDIS_QUEUE_URL=${REDIS_QUEUE_URL:-redis://redis_queue:6380}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:?Required}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Required}
+      - CORS_ORIGIN=${CORS_ORIGIN:?Required explicit staging origins}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis_cache:
+        condition: service_healthy
+      redis_queue:
+        condition: service_healthy
+
+  general_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["node", "dist/src/main.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - ENABLE_WORKERS=true
+      - ENABLE_WHATSAPP_WORKER=false
+      - WHATSAPP_PROVIDER=${WHATSAPP_PROVIDER:-BAILEYS_QR}
+      - WHATSAPP_SESSION_ENCRYPTION_KEY=${WHATSAPP_SESSION_ENCRYPTION_KEY:?Required 32+ char secret}
+      - DATABASE_URL=${DATABASE_URL:?Required staging DATABASE_URL}
+      - REDIS_CACHE_URL=${REDIS_CACHE_URL:-redis://redis_cache:6379}
+      - REDIS_QUEUE_URL=${REDIS_QUEUE_URL:-redis://redis_queue:6380}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:?Required}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Required}
+      - CORS_ORIGIN=${CORS_ORIGIN:?Required explicit staging origins}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis_cache:
+        condition: service_healthy
+      redis_queue:
+        condition: service_healthy
+
+  # STRICTLY 1 REPLICA when WHATSAPP_PROVIDER=BAILEYS_QR (single WebSocket lease owner)
+  whatsapp_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["node", "dist/src/main.js"]
+    deploy:
+      replicas: 1
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - ENABLE_WORKERS=false
+      - ENABLE_WHATSAPP_WORKER=true
+      - WHATSAPP_PROVIDER=${WHATSAPP_PROVIDER:-BAILEYS_QR}
+      - WHATSAPP_SESSION_ENCRYPTION_KEY=${WHATSAPP_SESSION_ENCRYPTION_KEY:?Required 32+ char secret}
+      - WHATSAPP_QR_EXPIRY_SECONDS=${WHATSAPP_QR_EXPIRY_SECONDS:-60}
+      - DATABASE_URL=${DATABASE_URL:?Required staging DATABASE_URL}
+      - REDIS_CACHE_URL=${REDIS_CACHE_URL:-redis://redis_cache:6379}
+      - REDIS_QUEUE_URL=${REDIS_QUEUE_URL:-redis://redis_queue:6380}
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:?Required}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Required}
+      - CORS_ORIGIN=${CORS_ORIGIN:?Required explicit staging origins}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3002/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis_cache:
+        condition: service_healthy
+      redis_queue:
+        condition: service_healthy
+
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dealone_staging}
+      POSTGRES_USER: ${POSTGRES_USER:-dealone_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Required}
+    volumes:
+      - staging_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dealone_app} -d ${POSTGRES_DB:-dealone_staging}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis_cache:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--port", "6379", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - staging_redis_cache_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6379", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis_queue:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--port", "6380", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - staging_redis_queue_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6380", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  staging_postgres_data:
+  staging_redis_cache_data:
+  staging_redis_queue_data:

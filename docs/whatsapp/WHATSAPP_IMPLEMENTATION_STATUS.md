@@ -10,6 +10,7 @@
 | Phase 1 | Architecture & UI Specs | **Done** | Created `WHATSAPP_ARCHITECTURE.md`, `WHATSAPP_UI_SPEC.md`, and this status tracker. |
 | Phase 2 (Initial) | Full-Stack Implementation | **Done** | Backend `WhatsAppModule` + additive Prisma schema + Admin Dashboard `/whatsapp` + Flutter OTP sync. |
 | Phase 2 (Audit & Remediation) | Production-Readiness Hardening (P1–P5) | **Done** | Fixed 15 confirmed production-blocking issues across session reliability, OTP concurrency/rollback, BullMQ jobIds & stuck-job recovery, webhook/RBAC security, and dashboard/mobile contract sync. |
+| Phase 3 (`WA-P3`) | Staging Readiness & Deployment Architecture | **Done (Pre-Live)** | Isolated `ENABLE_WHATSAPP_WORKER` flag, BullMQ producer/consumer + `whatsapp-control` remote command routing, prod secret validation in `validateEnv()`, `checks.whatsapp` in `/health/ready`, `docker-compose.staging.yml`, and 7-step live verification runbook (`WHATSAPP_STAGING_DEPLOYMENT_AND_VERIFICATION.md`). Live device pairing & OTP delivery remain **unverified** pending explicit staging approval. |
 
 ## Phase 2 Confirmed Issues Fixed
 

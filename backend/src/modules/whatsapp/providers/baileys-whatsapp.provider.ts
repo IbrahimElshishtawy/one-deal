@@ -67,10 +67,10 @@ export class BaileysWhatsAppProvider
 
   async onModuleInit(): Promise<void> {
     const nodeEnv = this.configService?.get<string>('NODE_ENV', 'development');
-    const workersEnabled =
-      this.configService?.get<boolean>('ENABLE_WORKERS', true) ?? true;
+    const waWorkerEnabled =
+      this.configService?.get<boolean>('ENABLE_WHATSAPP_WORKER', true) ?? true;
 
-    if (nodeEnv === 'test' || !workersEnabled) {
+    if (nodeEnv === 'test' || !waWorkerEnabled) {
       return;
     }
 

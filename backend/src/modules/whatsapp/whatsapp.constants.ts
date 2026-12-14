@@ -1,5 +1,6 @@
 export const WHATSAPP_DEFAULT_CONNECTION_ID = 'default';
 export const WHATSAPP_QUEUE_NAME = 'whatsapp-messages';
+export const WHATSAPP_CONTROL_QUEUE_NAME = 'whatsapp-control';
 export const WHATSAPP_PROVIDER_TOKEN = 'WHATSAPP_PROVIDER_REGISTRY';
 
 export const WHATSAPP_OTP_REDACTED_PREVIEW = '[REDACTED_OTP_MESSAGE]';

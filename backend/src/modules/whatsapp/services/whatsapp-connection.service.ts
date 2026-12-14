@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { WhatsAppConnection } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
@@ -10,6 +10,10 @@ import {
 } from '../interfaces/whatsapp-provider.interface';
 import { BaileysWhatsAppProvider } from '../providers/baileys-whatsapp.provider';
 import { MetaCloudWhatsAppProvider } from '../providers/meta-cloud-whatsapp.provider';
+import {
+  WhatsAppControlCommand,
+  WhatsAppQueueProcessor,
+} from '../processors/whatsapp-queue.processor';
 import {
   WHATSAPP_DEFAULT_CONNECTION_ID,
   WhatsAppConnectionStatus,
@@ -28,7 +32,48 @@ export class WhatsAppConnectionService {
     private readonly sessionService: WhatsAppSessionService,
     private readonly baileysProvider: BaileysWhatsAppProvider,
     private readonly metaCloudProvider: MetaCloudWhatsAppProvider,
+    @Optional()
+    @Inject(forwardRef(() => WhatsAppQueueProcessor))
+    private readonly queueProcessor?: WhatsAppQueueProcessor,
   ) {}
+
+  private shouldDelegateToRemoteWorker(providerType: string): boolean {
+    if (providerType !== 'BAILEYS_QR') return false;
+    const localWorkerEnabled =
+      this.configService.get<boolean>('ENABLE_WHATSAPP_WORKER', true) ?? true;
+    return !localWorkerEnabled && Boolean(this.queueProcessor);
+  }
+
+  /**
+   * Executed locally on the single dedicated WhatsApp Session Worker when a control command arrives via BullMQ.
+   */
+  async executeLocalControlCommand(command: WhatsAppControlCommand) {
+    const conn = await this.getOrCreateConnection(command.connectionId);
+    const provider = this.getProviderByType(conn.providerType);
+
+    if (command.action === 'qr') {
+      return provider.requestPairingQr(command.connectionId);
+    }
+    if (command.action === 'reconnect') {
+      return provider.reconnect(command.connectionId);
+    }
+    await provider.disconnect(command.connectionId, command.clearSession ?? true);
+    return { disconnected: true };
+  }
+
+  async getHealthSummary() {
+    const conn = await this.getOrCreateConnection();
+    const status = await this.getSanitizedConnectionStatus();
+    const activeLeaseOwner = await this.sessionService.getActiveLeaseOwner();
+    return {
+      workerEnabled:
+        this.configService.get<boolean>('ENABLE_WHATSAPP_WORKER', true) ?? true,
+      provider: conn.providerType,
+      status: status.status,
+      leaseOwnerActive: Boolean(activeLeaseOwner),
+      hasStoredSession: status.hasStoredSession,
+    };
+  }
 
   async getOrCreateConnection(
     connectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID,
@@ -137,7 +182,24 @@ export class WhatsAppConnectionService {
     const conn = await this.getOrCreateConnection(connectionId);
     const provider = this.getProviderByType(conn.providerType);
 
-    const result = await provider.requestPairingQr(connectionId);
+    let result: WhatsAppQrPairingResult;
+    if (this.shouldDelegateToRemoteWorker(conn.providerType)) {
+      const remote =
+        await this.queueProcessor!.dispatchControlCommand<WhatsAppQrPairingResult>(
+          { action: 'qr', connectionId },
+        );
+      result = remote ?? {
+        status: 'FAILED',
+        qrCodeDataUrl: null,
+        qrExpiresAt: null,
+        connectedPhone: null,
+        displayName: null,
+        lastError:
+          'Dedicated WhatsApp Session Worker is unreachable via Redis Queue.',
+      };
+    } else {
+      result = await provider.requestPairingQr(connectionId);
+    }
 
     await this.securityAudit.logEvent({
       action: 'WHATSAPP_QR_REQUESTED',
@@ -170,7 +232,14 @@ export class WhatsAppConnectionService {
     const conn = await this.getOrCreateConnection(connectionId);
     const provider = this.getProviderByType(conn.providerType);
 
-    await provider.reconnect(connectionId);
+    if (this.shouldDelegateToRemoteWorker(conn.providerType)) {
+      await this.queueProcessor!.dispatchControlCommand({
+        action: 'reconnect',
+        connectionId,
+      });
+    } else {
+      await provider.reconnect(connectionId);
+    }
 
     await this.securityAudit.logEvent({
       action: 'WHATSAPP_RECONNECT_REQUESTED',
@@ -196,7 +265,15 @@ export class WhatsAppConnectionService {
     const conn = await this.getOrCreateConnection(connectionId);
     const provider = this.getProviderByType(conn.providerType);
 
-    await provider.disconnect(connectionId, clearSession);
+    if (this.shouldDelegateToRemoteWorker(conn.providerType)) {
+      await this.queueProcessor!.dispatchControlCommand({
+        action: 'disconnect',
+        connectionId,
+        clearSession,
+      });
+    } else {
+      await provider.disconnect(connectionId, clearSession);
+    }
 
     await this.securityAudit.logEvent({
       action: 'WHATSAPP_DISCONNECTED',

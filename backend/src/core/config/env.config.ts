@@ -205,6 +205,7 @@ export const envSchema = z.object({
   TRUST_PROXY: z.string().optional().default('false'),
   ENABLE_SWAGGER: boolFlag(false),
   ENABLE_WORKERS: boolFlag(true),
+  ENABLE_WHATSAPP_WORKER: boolFlag(true),
   AUTO_APPROVE_LISTINGS: boolFlag(false),
   AUDIT_QUEUE_ENABLED: boolFlag(false),
 
@@ -479,6 +480,16 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
       errors.push(
         '[JWT_REFRESH_SECRET]: JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different',
       );
+    }
+
+    if (data.WHATSAPP_SESSION_ENCRYPTION_KEY) {
+      const waKeyErr = validateProductionSecret(
+        'WHATSAPP_SESSION_ENCRYPTION_KEY',
+        data.WHATSAPP_SESSION_ENCRYPTION_KEY,
+      );
+      if (waKeyErr) {
+        errors.push(`[WHATSAPP_SESSION_ENCRYPTION_KEY]: ${waKeyErr}`);
+      }
     }
 
     try {

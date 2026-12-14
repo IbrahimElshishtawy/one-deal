@@ -1,19 +1,28 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnModuleDestroy,
   OnModuleInit,
   Optional,
+  forwardRef,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Queue, Worker } from 'bullmq';
+import { Queue, QueueEvents, Worker } from 'bullmq';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { RedisService } from '../../../core/redis/redis.service';
 import {
+  WHATSAPP_CONTROL_QUEUE_NAME,
   WHATSAPP_QUEUE_NAME,
   WhatsAppMessageType,
 } from '../whatsapp.constants';
 import { WhatsAppConnectionService } from '../services/whatsapp-connection.service';
+
+export interface WhatsAppControlCommand {
+  action: 'qr' | 'reconnect' | 'disconnect';
+  connectionId: string;
+  clearSession?: boolean;
+}
 
 export interface WhatsAppQueueJobData {
   messageLogId: string;
@@ -57,31 +66,42 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WhatsAppQueueProcessor.name);
   private queue: Queue<WhatsAppQueueJobData> | null = null;
   private worker: Worker<WhatsAppQueueJobData> | null = null;
+  private controlQueue: Queue<WhatsAppControlCommand> | null = null;
+  private controlQueueEvents: QueueEvents | null = null;
+  private controlWorker: Worker<WhatsAppControlCommand> | null = null;
   private sweepTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
+    @Inject(forwardRef(() => WhatsAppConnectionService))
     private readonly connectionService: WhatsAppConnectionService,
     @Optional() private readonly redisService?: RedisService,
     @Optional() private readonly configService?: ConfigService,
   ) {}
 
+  isWorkerEnabled(): boolean {
+    return (
+      this.configService?.get<boolean>('ENABLE_WHATSAPP_WORKER', true) ?? true
+    );
+  }
+
   async onModuleInit(): Promise<void> {
     const nodeEnv = this.configService?.get<string>('NODE_ENV', 'development');
-    const workersEnabled =
-      this.configService?.get<boolean>('ENABLE_WORKERS', true) ?? true;
-
-    if (nodeEnv === 'test' || !workersEnabled) {
+    if (nodeEnv === 'test') {
       return;
     }
 
-    // Recover any records left in PROCESSING by a previous crashed worker
-    await this.recoverStuckProcessingLogs().catch(() => undefined);
+    const waWorkerEnabled = this.isWorkerEnabled();
 
-    this.sweepTimer = setInterval(() => {
-      this.recoverStuckProcessingLogs().catch(() => undefined);
-    }, SWEEP_INTERVAL_MS);
-    this.sweepTimer.unref?.();
+    if (waWorkerEnabled) {
+      // Recover any records left in PROCESSING by a previous crashed worker
+      await this.recoverStuckProcessingLogs().catch(() => undefined);
+
+      this.sweepTimer = setInterval(() => {
+        this.recoverStuckProcessingLogs().catch(() => undefined);
+      }, SWEEP_INTERVAL_MS);
+      this.sweepTimer.unref?.();
+    }
 
     if (!this.redisService?.isQueueClientConnected()) {
       this.logger.warn(
@@ -92,6 +112,8 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
 
     try {
       const connection = this.redisService.getQueueConnectionOptions();
+
+      // Producer queues are initialized on BOTH API pods and worker pods
       this.queue = new Queue<WhatsAppQueueJobData>(WHATSAPP_QUEUE_NAME, {
         connection,
       });
@@ -99,6 +121,25 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
         this.logger.error(`[WhatsApp Queue Error] ${err?.message || err}`);
       });
 
+      this.controlQueue = new Queue<WhatsAppControlCommand>(
+        WHATSAPP_CONTROL_QUEUE_NAME,
+        { connection },
+      );
+      this.controlQueue.on('error', (err) => {
+        this.logger.error(`[WhatsApp Control Queue Error] ${err?.message || err}`);
+      });
+
+      if (!waWorkerEnabled) {
+        this.controlQueueEvents = new QueueEvents(WHATSAPP_CONTROL_QUEUE_NAME, {
+          connection,
+        });
+        this.logger.log(
+          `📤 WhatsApp Queue Producer ready (ENABLE_WHATSAPP_WORKER=false; routing jobs & control commands to dedicated WhatsApp worker).`,
+        );
+        return;
+      }
+
+      // Consumer workers are initialized ONLY on the dedicated WhatsApp worker replica
       this.worker = new Worker<WhatsAppQueueJobData>(
         WHATSAPP_QUEUE_NAME,
         async (job) => {
@@ -123,12 +164,25 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
       });
       this.worker.on('failed', (job, err) => {
         this.logger.warn(
-          `[WhatsApp Job Failed] id=${job?.id ?? 'n/a'} type=${job?.data?.messageType ?? 'unknown'} attempt=${(job?.attemptsMade ?? 0)}/${job?.opts?.attempts ?? 1}: ${err?.message || err}`,
+          `[WhatsApp Job Failed] id=${job?.id ?? 'n/a'} type=${job?.data?.messageType ?? 'unknown'} attempt=${job?.attemptsMade ?? 0}/${job?.opts?.attempts ?? 1}: ${err?.message || err}`,
+        );
+      });
+
+      this.controlWorker = new Worker<WhatsAppControlCommand>(
+        WHATSAPP_CONTROL_QUEUE_NAME,
+        async (job) => {
+          return this.connectionService.executeLocalControlCommand(job.data);
+        },
+        { connection, concurrency: 1 },
+      );
+      this.controlWorker.on('error', (err) => {
+        this.logger.error(
+          `[WhatsApp Control Worker Error] ${err?.message || err}`,
         );
       });
 
       this.logger.log(
-        `✅ BullMQ WhatsApp worker initialized (queue=${WHATSAPP_QUEUE_NAME}).`,
+        `✅ BullMQ WhatsApp Session Worker initialized (queues=${WHATSAPP_QUEUE_NAME}, ${WHATSAPP_CONTROL_QUEUE_NAME}).`,
       );
     } catch (err: any) {
       this.logger.error(
@@ -136,6 +190,9 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
       );
       this.queue = null;
       this.worker = null;
+      this.controlQueue = null;
+      this.controlQueueEvents = null;
+      this.controlWorker = null;
     }
   }
 
@@ -143,6 +200,18 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
     if (this.sweepTimer) {
       clearInterval(this.sweepTimer);
       this.sweepTimer = null;
+    }
+    if (this.controlWorker) {
+      await this.controlWorker.close();
+      this.controlWorker = null;
+    }
+    if (this.controlQueueEvents) {
+      await this.controlQueueEvents.close();
+      this.controlQueueEvents = null;
+    }
+    if (this.controlQueue) {
+      await this.controlQueue.close();
+      this.controlQueue = null;
     }
     if (this.worker) {
       await this.worker.close();
@@ -152,6 +221,28 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
       await this.queue.close();
       this.queue = null;
     }
+  }
+
+  /**
+   * Routes a Baileys control command (qr / reconnect / disconnect) from an API pod
+   * (ENABLE_WHATSAPP_WORKER=false) to the single dedicated WhatsApp Session Worker.
+   */
+  async dispatchControlCommand<T = any>(
+    command: WhatsAppControlCommand,
+    timeoutMs: number = 20_000,
+  ): Promise<T | null> {
+    if (!this.controlQueue || !this.controlQueueEvents) {
+      return null;
+    }
+    const job = await this.controlQueue.add(`control-${command.action}`, command, {
+      attempts: 1,
+      removeOnComplete: 50,
+      removeOnFail: 50,
+    });
+    return (await job.waitUntilFinished(
+      this.controlQueueEvents,
+      timeoutMs,
+    )) as T;
   }
 
   /**
