@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
+import 'package:market_space/features/auth/presentation/widgets/common/auth_background.dart';
 
 /// Compact, standardized 44px top utility bar shared across auth screens so
 /// the Deal One logo header stays vertically aligned across transitions.
@@ -47,6 +48,7 @@ class AuthScaffoldShell extends StatelessWidget {
   final Widget? bottomBar;
   final EdgeInsetsGeometry? padding;
   final bool centerVertically;
+  final bool showBrandBackground;
 
   const AuthScaffoldShell({
     super.key,
@@ -56,75 +58,81 @@ class AuthScaffoldShell extends StatelessWidget {
     this.bottomBar,
     this.padding,
     this.centerVertically = false,
+    this.showBrandBackground = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final content = SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final horizontalPad = AuthDesignTokens.responsiveHorizontalPadding(
+            constraints.maxWidth,
+          );
+          final minHeight =
+              (constraints.maxHeight - (AuthDesignTokens.verticalPadding * 2))
+                  .clamp(0.0, double.infinity);
+
+          Widget bodyContent;
+          if (centerVertically) {
+            bodyContent = Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                child,
+                if (footer != null) ...[
+                  const SizedBox(height: AuthDesignTokens.spaceLg),
+                  footer!,
+                ],
+              ],
+            );
+          } else if (footer != null) {
+            bodyContent = Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                child,
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: AuthDesignTokens.spaceLg,
+                  ),
+                  child: footer!,
+                ),
+              ],
+            );
+          } else {
+            bodyContent = child;
+          }
+
+          return SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding:
+                padding ??
+                EdgeInsets.symmetric(
+                  horizontal: horizontalPad,
+                  vertical: AuthDesignTokens.verticalPadding,
+                ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: AuthDesignTokens.maxContentWidth,
+                  minHeight: (centerVertically || footer != null)
+                      ? minHeight
+                      : 0,
+                ),
+                child: bodyContent,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
     return Scaffold(
       backgroundColor: AuthDesignTokens.backgroundOf(context),
       appBar: appBar,
       bottomNavigationBar: bottomBar,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final minHeight =
-                (constraints.maxHeight - (AuthDesignTokens.verticalPadding * 2))
-                    .clamp(0.0, double.infinity);
-
-            Widget bodyContent;
-            if (centerVertically) {
-              bodyContent = Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  child,
-                  if (footer != null) ...[
-                    const SizedBox(height: AuthDesignTokens.spaceXl),
-                    footer!,
-                  ],
-                ],
-              );
-            } else if (footer != null) {
-              bodyContent = Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  child,
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: AuthDesignTokens.spaceXl,
-                    ),
-                    child: footer!,
-                  ),
-                ],
-              );
-            } else {
-              bodyContent = child;
-            }
-
-            return SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding:
-                  padding ??
-                  const EdgeInsets.symmetric(
-                    horizontal: AuthDesignTokens.horizontalPadding,
-                    vertical: AuthDesignTokens.verticalPadding,
-                  ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: AuthDesignTokens.maxContentWidth,
-                    minHeight: (centerVertically || footer != null)
-                        ? minHeight
-                        : 0,
-                  ),
-                  child: bodyContent,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+      body: showBrandBackground ? AuthBackground(child: content) : content,
     );
   }
 }

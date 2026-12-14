@@ -335,6 +335,8 @@ export class AuthController {
   }
 
   @Post('logout')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 900, { anonymousLimit: 30, bucketKey: 'auth:logout' })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Revoke active refresh token session and denylist access token',

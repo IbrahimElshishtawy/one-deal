@@ -13,6 +13,15 @@ enum EmailValidationError { required, invalidFormat }
 /// Typed validation errors for OTP code input.
 enum OtpValidationError { required, incomplete, digitsOnly }
 
+/// Typed validation errors for password input.
+enum PasswordValidationError {
+  required,
+  tooShort,
+  tooLong,
+  missingLetter,
+  missingNumber,
+}
+
 /// Validators and normalizers specific to the Deal One authentication module.
 class FullNameValidator {
   static const int minLength = 2;
@@ -119,6 +128,7 @@ class EgyptianPhoneValidator {
 }
 
 class EmailValidator {
+  static const int maxLength = 254;
   static final RegExp _emailRegex = RegExp(
     r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$',
   );
@@ -133,7 +143,7 @@ class EmailValidator {
     if (cleaned.isEmpty) {
       return EmailValidationError.required;
     }
-    if (!_emailRegex.hasMatch(cleaned)) {
+    if (cleaned.length > maxLength || !_emailRegex.hasMatch(cleaned)) {
       return EmailValidationError.invalidFormat;
     }
     return null;
@@ -189,5 +199,65 @@ class OtpCodeValidator {
       case OtpValidationError.digitsOnly:
         return 'رمز التحقق يجب أن يحتوي على أرقام فقط';
     }
+  }
+}
+
+/// International E.164 phone normalizer & validator (supports Egyptian local
+/// numbers via [EgyptianPhoneValidator] as well as `+<country><number>`).
+class InternationalPhoneValidator {
+  static final RegExp _e164Regex = RegExp(r'^\+[1-9][0-9]{7,14}$');
+
+  static String? normalize(String rawPhone, {String defaultCountryCode = '+20'}) {
+    var cleaned = InputNormalizers.convertArabicNumeralsToWestern(rawPhone)
+        .replaceAll(RegExp(r'[\s\-\(\)]'), '')
+        .trim();
+    if (cleaned.isEmpty) return null;
+
+    // Preserve Egyptian normalization first when default country is +20.
+    if (defaultCountryCode == '+20') {
+      final eg = EgyptianPhoneValidator.normalize(cleaned);
+      if (eg != null) return eg;
+    }
+
+    if (cleaned.startsWith('00')) {
+      cleaned = '+${cleaned.substring(2)}';
+    } else if (!cleaned.startsWith('+')) {
+      final localDigits = cleaned.replaceFirst(RegExp(r'^0+'), '');
+      cleaned = '$defaultCountryCode$localDigits';
+    }
+
+    return _e164Regex.hasMatch(cleaned) ? cleaned : null;
+  }
+
+  static bool isValid(String? rawPhone, {String defaultCountryCode = '+20'}) {
+    if (rawPhone == null || rawPhone.trim().isEmpty) return false;
+    return normalize(rawPhone, defaultCountryCode: defaultCountryCode) != null;
+  }
+}
+
+/// Secure password validator (min 8, max 128, requires letter + digit).
+/// Never logs or exposes the password value in error messages.
+class PasswordValidator {
+  static const int minLength = 8;
+  static const int maxLength = 128;
+
+  static PasswordValidationError? validateCode(String? value) {
+    final raw = value ?? '';
+    if (raw.trim().isEmpty) {
+      return PasswordValidationError.required;
+    }
+    if (raw.length < minLength) {
+      return PasswordValidationError.tooShort;
+    }
+    if (raw.length > maxLength) {
+      return PasswordValidationError.tooLong;
+    }
+    if (!RegExp(r'[A-Za-z\u0600-\u06FF]').hasMatch(raw)) {
+      return PasswordValidationError.missingLetter;
+    }
+    if (!RegExp(r'[0-9]').hasMatch(raw)) {
+      return PasswordValidationError.missingNumber;
+    }
+    return null;
   }
 }

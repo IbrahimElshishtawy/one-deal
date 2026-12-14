@@ -143,12 +143,16 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
         subtitle: customReason,
         onEditPhone: navigateBackToPhoneEntry,
         onSendViaSms: () {
-          if (state.canResend) {
+          final currentState =
+              ref.read(otpVerificationControllerProvider(pending));
+          if (currentState.canResend) {
             controller.resendCode();
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(l10n.otpWaitCooldownSms(state.formattedCooldown)),
+                content: Text(
+                  l10n.otpWaitCooldownSms(currentState.formattedCooldown),
+                ),
               ),
             );
           }

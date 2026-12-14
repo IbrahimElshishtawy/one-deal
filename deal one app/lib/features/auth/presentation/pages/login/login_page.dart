@@ -182,7 +182,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
           ),
           const SizedBox(height: AuthDesignTokens.spaceBase),
-          AuthLogoHeader(title: l10n.loginTitle, subtitle: l10n.loginSubtitle),
+          AuthLogoHeader(
+            title: l10n.loginTitle,
+            subtitle: l10n.loginSubtitle,
+            showLogo: false,
+          ),
           const SizedBox(height: AuthDesignTokens.spaceLg),
           LoginFormCard(
             phoneController: _phoneController,

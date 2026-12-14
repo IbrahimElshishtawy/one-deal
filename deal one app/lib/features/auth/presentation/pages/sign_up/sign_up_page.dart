@@ -99,6 +99,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       state.phoneErrorCode,
       fallback: state.phoneError,
     );
+    final localizedEmailError = AuthLocalizedMessages.emailError(
+      l10n,
+      state.emailErrorCode,
+      fallback: state.emailError,
+    );
     final localizedSubmitError = state.errorKind != null
         ? AuthLocalizedMessages.authError(
             l10n,
@@ -203,7 +208,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             emailController: _emailController,
             fullNameError: localizedNameError,
             phoneError: localizedPhoneError,
-            emailError: state.emailError,
+            emailError: localizedEmailError,
             submitError: localizedSubmitError,
             isSubmitting: state.isSubmitting,
             onFullNameChanged: controller.updateFullName,

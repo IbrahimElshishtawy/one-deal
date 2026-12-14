@@ -43,6 +43,7 @@ class SignUpState {
   final String? phoneError;
   final PhoneValidationError? phoneErrorCode;
   final String? emailError;
+  final EmailValidationError? emailErrorCode;
   final String? submitError;
   final AuthErrorKind? errorKind;
   final String? deliveryFailurePhone;
@@ -58,6 +59,7 @@ class SignUpState {
     this.phoneError,
     this.phoneErrorCode,
     this.emailError,
+    this.emailErrorCode,
     this.submitError,
     this.errorKind,
     this.deliveryFailurePhone,
@@ -79,6 +81,7 @@ class SignUpState {
     PhoneValidationError? phoneErrorCode,
     bool clearPhoneError = false,
     String? emailError,
+    EmailValidationError? emailErrorCode,
     bool clearEmailError = false,
     String? submitError,
     bool clearSubmitError = false,
@@ -105,6 +108,9 @@ class SignUpState {
           ? null
           : (phoneErrorCode ?? this.phoneErrorCode),
       emailError: clearEmailError ? null : (emailError ?? this.emailError),
+      emailErrorCode: clearEmailError
+          ? null
+          : (emailErrorCode ?? this.emailErrorCode),
       submitError: clearSubmitError ? null : (submitError ?? this.submitError),
       errorKind: clearErrorKind ? null : (errorKind ?? this.errorKind),
       deliveryFailurePhone: clearDeliveryFailure

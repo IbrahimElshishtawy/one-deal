@@ -9,12 +9,14 @@ class AuthLogoHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
   final double logoSize;
+  final bool showLogo;
 
   const AuthLogoHeader({
     super.key,
     required this.title,
     this.subtitle,
     this.logoSize = AuthDesignTokens.logoSize,
+    this.showLogo = true,
   });
 
   @override
@@ -22,34 +24,36 @@ class AuthLogoHeader extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Hero(
-          tag: 'deal_one_auth_logo',
-          child: Material(
-            type: MaterialType.transparency,
-            child: DealOneLogo(height: logoSize, showDarkModeGlow: true),
+        if (showLogo) ...[
+          Hero(
+            tag: 'deal_one_auth_logo',
+            child: Material(
+              type: MaterialType.transparency,
+              child: DealOneLogo(height: logoSize, showDarkModeGlow: true),
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
+          const SizedBox(height: 12),
+        ],
         Text(
           title,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 23,
+            fontSize: AuthDesignTokens.headingFontSize,
             fontWeight: FontWeight.w800,
             color: AuthDesignTokens.headingOf(context),
             height: 1.3,
           ),
         ),
         if (subtitle != null && subtitle!.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             subtitle!,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: AuthDesignTokens.subtitleFontSize,
               fontWeight: FontWeight.w400,
               color: AuthDesignTokens.mutedOf(context),
-              height: 1.55,
+              height: 1.5,
             ),
           ),
         ],

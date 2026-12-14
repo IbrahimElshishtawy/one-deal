@@ -25,7 +25,7 @@ class UnavailableProviderDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.authL10n;
     final providerLabel = provider == SocialAuthProviderType.google
-        ? l10n.authProviderEmail
+        ? 'Google'
         : l10n.authProviderApple;
 
     return AlertDialog(

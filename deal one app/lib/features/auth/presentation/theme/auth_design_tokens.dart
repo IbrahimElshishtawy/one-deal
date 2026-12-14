@@ -72,21 +72,30 @@ class AuthDesignTokens {
   static const double space2xl = 32;
   static const double space3xl = 40;
 
-  // Dimensions & Radii
-  static const double maxContentWidth = 440;
-  static const double horizontalPadding = spaceXl;
+  // Dimensions & Radii (Balanced, accessible sizing)
+  static const double maxContentWidth = 420;
+  static const double horizontalPadding = spaceLg;
   static const double verticalPadding = spaceBase;
-  static const double topBarHeight = 44;
-  static const double logoSize = 92;
-  static const double inputHeight = 52;
-  static const double buttonHeight = 52;
-  static const double socialButtonHeight = 48;
-  static const double headerToFormGap = spaceXl;
-  static const double sectionGap = spaceLg;
+  static const double topBarHeight = 42;
+  static const double logoSize = 72;
+  static const double inputHeight = 48;
+  static const double buttonHeight = 48;
+  static const double socialButtonHeight = 46;
+  static const double headingFontSize = 21.5;
+  static const double subtitleFontSize = 13.5;
+  static const double headerToFormGap = spaceLg;
+  static const double sectionGap = spaceBase;
   static const double inputRadius = 12;
   static const double buttonRadius = 12;
-  static const double cardRadius = 16;
+  static const double cardRadius = 14;
   static const double otpBoxRadius = 12;
+
+  /// Responsive horizontal padding for small phones (e.g. iPhone SE) vs standard/tablet screens.
+  static double responsiveHorizontalPadding(double viewportWidth) {
+    if (viewportWidth < 360) return spaceBase;
+    if (viewportWidth < 600) return spaceLg;
+    return spaceXl;
+  }
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;

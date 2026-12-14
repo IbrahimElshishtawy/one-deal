@@ -51,13 +51,16 @@ class SignUpController extends AutoDisposeNotifier<SignUpState> {
     final nameError = FullNameValidator.validate(state.fullName);
     final phoneError = EgyptianPhoneValidator.validate(state.phone);
     final trimmedEmail = EmailValidator.normalize(state.email);
+    final emailErrorCode = trimmedEmail.isEmpty
+        ? null
+        : EmailValidator.validateCode(trimmedEmail);
     final emailError = trimmedEmail.isEmpty
         ? null
         : EmailValidator.validate(trimmedEmail);
 
     if (nameErrorCode != null ||
         phoneErrorCode != null ||
-        emailError != null) {
+        emailErrorCode != null) {
       state = state.copyWith(
         fullNameError: nameError,
         fullNameErrorCode: nameErrorCode,
@@ -66,7 +69,8 @@ class SignUpController extends AutoDisposeNotifier<SignUpState> {
         phoneErrorCode: phoneErrorCode,
         clearPhoneError: phoneErrorCode == null,
         emailError: emailError,
-        clearEmailError: emailError == null,
+        emailErrorCode: emailErrorCode,
+        clearEmailError: emailErrorCode == null,
         clearSubmitError: true,
         clearErrorKind: true,
         clearDeliveryFailure: true,

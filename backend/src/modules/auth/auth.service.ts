@@ -25,6 +25,10 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { EmailService } from '../email/email.service';
 import { normalizeEmailLocale } from '../email/templates/email-layout.template';
 import { AuthPolicyService } from '../auth-policy/auth-policy.service';
+import {
+  buildAuthUserPayload,
+  resolveApprovedSellerAccount,
+} from './helpers/auth-user-response.helper';
 
 @Injectable()
 export class AuthService {
@@ -211,29 +215,12 @@ export class AuthService {
       }
 
       // Only expose active approved seller account when user is an APPROVED seller
-      if (user.sellerStatus === 'APPROVED') {
-        const ownedMembership = await this.prisma.accountMember.findFirst({
-          where: {
-            userId: user.id,
-            role: 'owner',
-            account: {
-              isActive: true,
-              deletedAt: null,
-              verificationStatus: 'approved',
-            },
-          },
-          include: { account: true },
-        });
-
-        if (ownedMembership && ownedMembership.account) {
-          primaryAccount = {
-            id: ownedMembership.accountId,
-            accountType: ownedMembership.account.accountType,
-            displayName: ownedMembership.account.displayName,
-            role: ownedMembership.role,
-          };
-        }
-      }
+      primaryAccount = await resolveApprovedSellerAccount(
+        this.prisma,
+        user.id,
+        user.sellerStatus,
+        false,
+      );
     }
 
     // 4. Issue authoritative session tokens
@@ -257,21 +244,8 @@ export class AuthService {
       metadata: { sessionId: tokens.sessionId },
     });
 
-    const sellerStatus = user.sellerStatus ?? 'NOT_REQUESTED';
-    const isApprovedSeller = sellerStatus === 'APPROVED';
-
     return {
-      user: {
-        id: user.id,
-        phone: user.phone,
-        fullName: user.fullName,
-        role: 'USER',
-        roles: isApprovedSeller ? ['BUYER', 'SELLER'] : ['BUYER'],
-        sellerStatus,
-        canSell: isApprovedSeller,
-        avatarUrl: user.avatarUrl,
-        isPhoneVerified: user.isPhoneVerified,
-      },
+      user: buildAuthUserPayload(user),
       activeAccount: primaryAccount,
       tokens,
     };
