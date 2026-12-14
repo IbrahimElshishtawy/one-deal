@@ -142,7 +142,7 @@ class OtpDispatchResult {
     this.success = true,
     this.message = 'تم إرسال رمز التحقق بنجاح',
     this.cooldownSeconds = 60,
-    this.otpExpirySeconds = 180,
+    this.otpExpirySeconds = 300,
     this.deliveryChannel,
     this.whatsappAvailable,
     this.errorCode,
@@ -159,6 +159,7 @@ class PendingAuthContext {
   final AuthFlowMode flowMode;
   final int cooldownSeconds;
   final int otpExpirySeconds;
+  final String? deliveryChannel;
   final String? redirectTo;
   final String? devOtp;
 
@@ -169,7 +170,8 @@ class PendingAuthContext {
     this.pendingEmail,
     required this.flowMode,
     this.cooldownSeconds = 60,
-    this.otpExpirySeconds = 180,
+    this.otpExpirySeconds = 300,
+    this.deliveryChannel,
     this.redirectTo,
     this.devOtp,
   });
@@ -182,6 +184,7 @@ class PendingAuthContext {
     AuthFlowMode? flowMode,
     int? cooldownSeconds,
     int? otpExpirySeconds,
+    String? deliveryChannel,
     String? redirectTo,
     String? devOtp,
   }) {
@@ -193,6 +196,7 @@ class PendingAuthContext {
       flowMode: flowMode ?? this.flowMode,
       cooldownSeconds: cooldownSeconds ?? this.cooldownSeconds,
       otpExpirySeconds: otpExpirySeconds ?? this.otpExpirySeconds,
+      deliveryChannel: deliveryChannel ?? this.deliveryChannel,
       redirectTo: redirectTo ?? this.redirectTo,
       devOtp: devOtp ?? this.devOtp,
     );
@@ -209,6 +213,7 @@ class PendingAuthContext {
         other.flowMode == flowMode &&
         other.cooldownSeconds == cooldownSeconds &&
         other.otpExpirySeconds == otpExpirySeconds &&
+        other.deliveryChannel == deliveryChannel &&
         other.redirectTo == redirectTo &&
         other.devOtp == devOtp;
   }
@@ -222,6 +227,7 @@ class PendingAuthContext {
     flowMode,
     cooldownSeconds,
     otpExpirySeconds,
+    deliveryChannel,
     redirectTo,
     devOtp,
   );

@@ -173,6 +173,7 @@ class OtpVerificationController
           .setAuthenticatedUser(session.user);
 
       state = state.copyWith(
+        code: '',
         status: OtpStatus.verified,
         authenticatedSession: session,
         clearErrorMessage: true,

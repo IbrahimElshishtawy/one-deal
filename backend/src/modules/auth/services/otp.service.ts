@@ -1,11 +1,13 @@
 import {
   Injectable,
   Inject,
+  Optional,
   BadRequestException,
   HttpException,
   HttpStatus,
   Logger,
   InternalServerErrorException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
@@ -18,11 +20,15 @@ import {
   ISmsGatewayAdapter,
   SMS_GATEWAY_ADAPTER,
 } from '../adapters/sms-gateway.interface';
+import { WhatsAppOtpService } from '../../whatsapp/services/whatsapp-otp.service';
 
 export interface OtpDispatchResult {
   success: boolean;
   message: string;
   cooldownSeconds: number;
+  otpExpirySeconds?: number;
+  deliveryChannel?: 'WHATSAPP' | 'SMS';
+  whatsappAvailable?: boolean;
   devOtp?: string;
 }
 
@@ -42,6 +48,8 @@ export class OtpService {
     private readonly securityAudit: SecurityAuditService,
     @Inject(SMS_GATEWAY_ADAPTER)
     private readonly smsAdapter: ISmsGatewayAdapter,
+    @Optional()
+    private readonly whatsappOtpService?: WhatsAppOtpService,
   ) {
     const configuredSecret =
       this.configService.get<string>('JWT_ACCESS_SECRET');
@@ -70,11 +78,22 @@ export class OtpService {
     correlationId?: string,
   ): Promise<OtpDispatchResult> {
     const normalizedPhone = this.phoneNormalization.normalize(rawPhone);
+    const waSettings = this.whatsappOtpService
+      ? await this.whatsappOtpService.getOtpSettings().catch(() => null)
+      : null;
 
-    // 1. IP Rate Limiting (Anti-SMS Bombing): max 10 requests per 15 minutes
+    const effectiveExpirySeconds =
+      waSettings?.otpExpirySeconds ?? this.otpExpirySeconds;
+    const effectiveCooldownSeconds =
+      waSettings?.otpResendCooldownSeconds ?? this.resendCooldownSeconds;
+    const ipLimit = waSettings?.otpIpRateLimitPer15m ?? 10;
+    const phoneLimit = waSettings?.otpPhoneRateLimitPer15m ?? 3;
+    const accountLimit = waSettings?.otpAccountRateLimitPer15m ?? 5;
+
+    // 1. IP Rate Limiting (Anti-OTP Bombing)
     if (ipAddress) {
       const ipKey = `otp:ratelimit:ip:${ipAddress}`;
-      const { allowed } = await this.redis.checkRateLimit(ipKey, 10, 900);
+      const { allowed } = await this.redis.checkRateLimit(ipKey, ipLimit, 900);
       if (!allowed) {
         await this.securityAudit.logEvent({
           action: 'OTP_RATE_LIMIT_EXCEEDED',
@@ -92,11 +111,11 @@ export class OtpService {
       }
     }
 
-    // 2. Phone Rate Limiting: max 3 requests per 15 minutes
+    // 2. Phone Rate Limiting
     const phoneRateLimitKey = `otp:ratelimit:phone:${normalizedPhone}`;
     const { allowed: phoneAllowed } = await this.redis.checkRateLimit(
       phoneRateLimitKey,
-      3,
+      phoneLimit,
       900,
     );
     if (!phoneAllowed) {
@@ -115,7 +134,42 @@ export class OtpService {
       );
     }
 
-    // 3. Strict Resend Cooldown Check (60 seconds)
+    // 2b. Account Rate Limiting (if an account already exists for this phone)
+    let existingUserId: string | undefined;
+    if (typeof this.prisma.user?.findUnique === 'function') {
+      const existingUser = await this.prisma.user
+        .findUnique({
+          where: { phone: normalizedPhone },
+          select: { id: true },
+        })
+        .catch(() => null);
+      if (existingUser?.id) {
+        existingUserId = existingUser.id;
+        const accountRateKey = `otp:ratelimit:account:${existingUser.id}`;
+        const { allowed: accountAllowed } = await this.redis.checkRateLimit(
+          accountRateKey,
+          accountLimit,
+          900,
+        );
+        if (!accountAllowed) {
+          await this.securityAudit.logEvent({
+            action: 'OTP_RATE_LIMIT_EXCEEDED',
+            targetEntity: 'User',
+            targetId: existingUser.id,
+            ipAddress,
+            userAgent,
+            correlationId,
+            metadata: { dimension: 'account', userId: existingUser.id },
+          });
+          throw new HttpException(
+            'Too many OTP requests for this account. Please wait 15 minutes before retrying.',
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        }
+      }
+    }
+
+    // 3. Strict Resend Cooldown Check
     const cooldownKey = `otp:cooldown:${normalizedPhone}`;
     const activeCooldown = await this.redis.get<string>(cooldownKey);
     if (activeCooldown) {
@@ -140,11 +194,11 @@ export class OtpService {
     const codeHash = this.hashOtp(code);
     const createdAt = new Date();
     const expiresAt = new Date(
-      createdAt.getTime() + this.otpExpirySeconds * 1000,
+      createdAt.getTime() + effectiveExpirySeconds * 1000,
     );
 
     // 6. Persist hashed OTP challenge to PostgreSQL ledger
-    await this.prisma.otp.create({
+    const createdOtp = await this.prisma.otp.create({
       data: {
         phone: normalizedPhone,
         purpose,
@@ -171,37 +225,84 @@ export class OtpService {
       {
         purpose,
         phone: normalizedPhone,
-        expiresInSeconds: this.otpExpirySeconds,
+        expiresInSeconds: effectiveExpirySeconds,
       },
       correlationId,
     );
 
     // 7. Enforce resend cooldown in Redis Cache
-    await this.redis.set(cooldownKey, '1', this.resendCooldownSeconds);
+    await this.redis.set(cooldownKey, '1', effectiveCooldownSeconds);
 
-    // 8. Deliver OTP via configured SMS Gateway Adapter
-    const delivery = await this.smsAdapter.sendOtp(normalizedPhone, code);
-    if (!delivery.success) {
-      this.logger.error(
-        `Failed to deliver SMS OTP to ${normalizedPhone}: ${delivery.error}`,
-      );
-      await this.securityAudit.logEvent({
-        action: 'SMS_DELIVERY_FAILED',
-        targetEntity: 'Phone',
-        targetId: normalizedPhone,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: {
-          provider: delivery.provider,
-          error: delivery.error,
-        },
+    // 8. Deliver OTP via WhatsApp Management System (if enabled & connected) or configured SMS adapter
+    let deliveryChannel: 'WHATSAPP' | 'SMS' = 'SMS';
+    let providerName = this.smsAdapter.providerName;
+    const whatsappAvailable = Boolean(
+      waSettings?.otpEnabled && waSettings?.isConnected,
+    );
+
+    if (this.whatsappOtpService && waSettings?.otpEnabled) {
+      const waResult = await this.whatsappOtpService.dispatchOtpMessage({
+        otpId: createdOtp.id,
+        normalizedPhone,
+        code,
+        expirySeconds: effectiveExpirySeconds,
+        userId: existingUserId,
       });
 
-      if (this.configService.get<string>('NODE_ENV') === 'production') {
-        throw new InternalServerErrorException(
-          'Failed to deliver SMS verification code. Please try again shortly.',
+      if (waResult.dispatched) {
+        deliveryChannel = 'WHATSAPP';
+        providerName = `WHATSAPP_${waResult.providerType}`;
+      } else if (!waSettings.fallbackToSms) {
+        await this.securityAudit.logEvent({
+          action: 'WHATSAPP_OTP_UNAVAILABLE',
+          targetEntity: 'Phone',
+          targetId: normalizedPhone,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: {
+            provider: waResult.providerType,
+            reason: waResult.reason,
+          },
+        });
+        if (this.configService.get<string>('NODE_ENV') === 'production') {
+          throw new ServiceUnavailableException({
+            code: 'WHATSAPP_DELIVERY_UNAVAILABLE',
+            message:
+              'WhatsApp OTP delivery is currently unavailable. Please try again shortly.',
+          });
+        }
+      }
+    }
+
+    if (deliveryChannel !== 'WHATSAPP') {
+      const delivery = await this.smsAdapter.sendOtp(normalizedPhone, code);
+      providerName = delivery.provider;
+      if (delivery.provider === 'WHATSAPP_CLOUD') {
+        deliveryChannel = 'WHATSAPP';
+      }
+      if (!delivery.success) {
+        this.logger.error(
+          `Failed to deliver OTP to ${normalizedPhone}: ${delivery.error}`,
         );
+        await this.securityAudit.logEvent({
+          action: 'SMS_DELIVERY_FAILED',
+          targetEntity: 'Phone',
+          targetId: normalizedPhone,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: {
+            provider: delivery.provider,
+            error: delivery.error,
+          },
+        });
+
+        if (this.configService.get<string>('NODE_ENV') === 'production') {
+          throw new InternalServerErrorException(
+            'Failed to deliver verification code. Please try again shortly.',
+          );
+        }
       }
     }
 
@@ -215,23 +316,23 @@ export class OtpService {
       correlationId,
       metadata: {
         purpose,
-        provider: delivery.provider,
-        expiresInSeconds: this.otpExpirySeconds,
+        provider: providerName,
+        deliveryChannel,
+        expiresInSeconds: effectiveExpirySeconds,
       },
     });
 
-    const channelLabel =
-      delivery.provider === 'WHATSAPP_CLOUD' ? 'WhatsApp' : 'SMS';
+    const channelLabel = deliveryChannel === 'WHATSAPP' ? 'WhatsApp' : 'SMS';
 
     const isDevEnv =
       this.configService.get<string>('NODE_ENV') === 'development';
 
     if (isDevEnv) {
-      // Clear development-only terminal box so OTP is visible while SMS API is pending
+      // Clear development-only terminal box so OTP is visible while external gateway is pending
       console.log(
         `\n╔══════════════════════════════════════════════════════════╗\n` +
           `║ [DEV OTP CODE] Purpose: ${purpose} | Phone: ${normalizedPhone}\n` +
-          `║ CODE : ${code}  (valid ${this.otpExpirySeconds}s)\n` +
+          `║ CHANNEL: ${channelLabel} | CODE : ${code}  (valid ${effectiveExpirySeconds}s)\n` +
           `╚══════════════════════════════════════════════════════════╝\n`,
       );
     }
@@ -239,7 +340,10 @@ export class OtpService {
     return {
       success: true,
       message: `OTP verification code dispatched successfully via ${channelLabel}.`,
-      cooldownSeconds: this.resendCooldownSeconds,
+      cooldownSeconds: effectiveCooldownSeconds,
+      otpExpirySeconds: effectiveExpirySeconds,
+      deliveryChannel,
+      whatsappAvailable: whatsappAvailable || deliveryChannel === 'WHATSAPP',
       ...(isDevEnv ? { devOtp: code } : {}),
     };
   }
@@ -276,136 +380,161 @@ export class OtpService {
     correlationId?: string,
   ): Promise<{ normalizedPhone: string }> {
     const normalizedPhone = this.phoneNormalization.normalize(rawPhone);
+    const waSettings = this.whatsappOtpService
+      ? await this.whatsappOtpService.getOtpSettings().catch(() => null)
+      : null;
+    const effectiveMaxAttempts = waSettings?.otpMaxAttempts ?? this.maxAttempts;
 
-    const activeOtp = await this.prisma.otp.findFirst({
-      where: {
-        phone: normalizedPhone,
-        purpose,
-        isConsumed: false,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (!activeOtp) {
-      await this.securityAudit.logEvent({
-        action: 'OTP_VERIFICATION_FAILED',
-        targetEntity: 'Phone',
-        targetId: normalizedPhone,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: { reason: 'EXPIRED_OR_NONEXISTENT_CHALLENGE', purpose },
-      });
-      throw new BadRequestException(
-        'Invalid or expired OTP code. Please request a new code.',
-      );
+    const lockKey = `otp:verify:lock:${normalizedPhone}`;
+    let lockToken: string | null = null;
+    if (typeof this.redis.acquireLock === 'function') {
+      lockToken = await this.redis.acquireLock(lockKey, 5);
+      if (!lockToken) {
+        throw new HttpException(
+          'Another verification request is already in progress. Please wait a moment and try again.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
     }
 
-    // Brute-force lockout enforcement (max 5 attempts per challenge)
-    if (activeOtp.attempts >= this.maxAttempts) {
-      await this.prisma.otp.update({
-        where: { id: activeOtp.id },
-        data: { isConsumed: true },
-      });
-
-      await this.securityAudit.logEvent({
-        action: 'OTP_VERIFICATION_FAILED',
-        targetEntity: 'Phone',
-        targetId: normalizedPhone,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: {
-          reason: 'MAX_ATTEMPTS_EXCEEDED',
-          attempts: activeOtp.attempts,
+    try {
+      const activeOtp = await this.prisma.otp.findFirst({
+        where: {
+          phone: normalizedPhone,
+          purpose,
+          isConsumed: false,
+          expiresAt: { gt: new Date() },
         },
+        orderBy: { createdAt: 'desc' },
       });
 
-      throw new BadRequestException(
-        'Maximum verification attempts exceeded. Please request a new OTP code.',
-      );
-    }
+      if (!activeOtp) {
+        await this.securityAudit.logEvent({
+          action: 'OTP_VERIFICATION_FAILED',
+          targetEntity: 'Phone',
+          targetId: normalizedPhone,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: { reason: 'EXPIRED_OR_NONEXISTENT_CHALLENGE', purpose },
+        });
+        throw new BadRequestException(
+          'Invalid or expired OTP code. Please request a new code.',
+        );
+      }
 
-    // Verify hash with timing-safe comparison
-    const candidateHash = this.hashOtp(code);
-    const candidateBuffer = Buffer.from(candidateHash, 'utf8');
-    const expectedBuffer = Buffer.from(activeOtp.codeHash, 'utf8');
+      // Brute-force lockout enforcement
+      if (activeOtp.attempts >= effectiveMaxAttempts) {
+        await this.prisma.otp.update({
+          where: { id: activeOtp.id },
+          data: { isConsumed: true },
+        });
 
-    const isMatch =
-      candidateBuffer.length === expectedBuffer.length &&
-      crypto.timingSafeEqual(candidateBuffer, expectedBuffer);
+        await this.securityAudit.logEvent({
+          action: 'OTP_VERIFICATION_FAILED',
+          targetEntity: 'Phone',
+          targetId: normalizedPhone,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: {
+            reason: 'MAX_ATTEMPTS_EXCEEDED',
+            attempts: activeOtp.attempts,
+          },
+        });
 
-    if (!isMatch) {
-      const nextAttempts = activeOtp.attempts + 1;
-      const reachedMaxAttempts = nextAttempts >= this.maxAttempts;
-
-      await this.prisma.otp.update({
-        where: { id: activeOtp.id },
-        data: {
-          attempts: { increment: 1 },
-          ...(reachedMaxAttempts ? { isConsumed: true } : {}),
-        },
-      });
-
-      await this.securityAudit.logEvent({
-        action: 'OTP_VERIFICATION_FAILED',
-        targetEntity: 'Phone',
-        targetId: normalizedPhone,
-        ipAddress,
-        userAgent,
-        correlationId,
-        metadata: {
-          reason: reachedMaxAttempts ? 'MAX_ATTEMPTS_EXCEEDED' : 'INCORRECT_CODE',
-          currentAttempt: nextAttempts,
-        },
-      });
-
-      if (reachedMaxAttempts) {
         throw new BadRequestException(
           'Maximum verification attempts exceeded. Please request a new OTP code.',
         );
       }
 
-      throw new BadRequestException('Incorrect OTP code.');
-    }
+      // Verify hash with timing-safe comparison
+      const candidateHash = this.hashOtp(code);
+      const candidateBuffer = Buffer.from(candidateHash, 'utf8');
+      const expectedBuffer = Buffer.from(activeOtp.codeHash, 'utf8');
 
-    // Atomic consumption to prevent concurrent verification race conditions
-    const updateResult = await this.prisma.otp.updateMany({
-      where: {
-        id: activeOtp.id,
-        isConsumed: false,
-      },
-      data: { isConsumed: true },
-    });
+      const isMatch =
+        candidateBuffer.length === expectedBuffer.length &&
+        crypto.timingSafeEqual(candidateBuffer, expectedBuffer);
 
-    if (updateResult.count === 0) {
+      if (!isMatch) {
+        const nextAttempts = activeOtp.attempts + 1;
+        const reachedMaxAttempts = nextAttempts >= effectiveMaxAttempts;
+
+        await this.prisma.otp.update({
+          where: { id: activeOtp.id },
+          data: {
+            attempts: { increment: 1 },
+            ...(reachedMaxAttempts ? { isConsumed: true } : {}),
+          },
+        });
+
+        await this.securityAudit.logEvent({
+          action: 'OTP_VERIFICATION_FAILED',
+          targetEntity: 'Phone',
+          targetId: normalizedPhone,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: {
+            reason: reachedMaxAttempts
+              ? 'MAX_ATTEMPTS_EXCEEDED'
+              : 'INCORRECT_CODE',
+            currentAttempt: nextAttempts,
+          },
+        });
+
+        if (reachedMaxAttempts) {
+          throw new BadRequestException(
+            'Maximum verification attempts exceeded. Please request a new OTP code.',
+          );
+        }
+
+        throw new BadRequestException('Incorrect OTP code.');
+      }
+
+      // Atomic consumption to prevent concurrent verification & attempt-limit bypass
+      const updateResult = await this.prisma.otp.updateMany({
+        where: {
+          id: activeOtp.id,
+          isConsumed: false,
+          attempts: { lt: effectiveMaxAttempts },
+        },
+        data: { isConsumed: true },
+      });
+
+      if (updateResult.count === 0) {
+        await this.securityAudit.logEvent({
+          action: 'OTP_VERIFICATION_FAILED',
+          targetEntity: 'Phone',
+          targetId: normalizedPhone,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: { reason: 'CONCURRENT_CONSUMPTION_COLLISION' },
+        });
+        throw new BadRequestException('OTP code has already been consumed.');
+      }
+
+      // Clear cooldown on successful verification
+      await this.redis.del(`otp:cooldown:${normalizedPhone}`);
+
       await this.securityAudit.logEvent({
-        action: 'OTP_VERIFICATION_FAILED',
+        action: 'OTP_VERIFICATION_SUCCEEDED',
         targetEntity: 'Phone',
         targetId: normalizedPhone,
         ipAddress,
         userAgent,
         correlationId,
-        metadata: { reason: 'CONCURRENT_CONSUMPTION_COLLISION' },
+        metadata: { purpose },
       });
-      throw new BadRequestException('OTP code has already been consumed.');
+
+      return { normalizedPhone };
+    } finally {
+      if (lockToken && typeof this.redis.releaseLock === 'function') {
+        await this.redis.releaseLock(lockKey, lockToken).catch(() => undefined);
+      }
     }
-
-    // Clear cooldown on successful verification
-    await this.redis.del(`otp:cooldown:${normalizedPhone}`);
-
-    await this.securityAudit.logEvent({
-      action: 'OTP_VERIFICATION_SUCCEEDED',
-      targetEntity: 'Phone',
-      targetId: normalizedPhone,
-      ipAddress,
-      userAgent,
-      correlationId,
-      metadata: { purpose },
-    });
-
-    return { normalizedPhone };
   }
 
   /**

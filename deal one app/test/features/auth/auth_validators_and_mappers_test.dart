@@ -112,7 +112,18 @@ void main() {
 
         final emptyDto = OtpDispatchResponseDto.fromJson({});
         expect(emptyDto.cooldownSeconds, 60);
-        expect(emptyDto.otpExpirySeconds, 180);
+        expect(emptyDto.otpExpirySeconds, 300);
+
+        final waDto = OtpDispatchResponseDto.fromJson({
+          'success': true,
+          'cooldownSeconds': 60,
+          'otpExpirySeconds': 300,
+          'deliveryChannel': 'WHATSAPP',
+          'whatsappAvailable': true,
+        });
+        expect(waDto.deliveryChannel, 'WHATSAPP');
+        expect(waDto.whatsappAvailable, isTrue);
+        expect(waDto.otpExpirySeconds, 300);
       },
     );
   });

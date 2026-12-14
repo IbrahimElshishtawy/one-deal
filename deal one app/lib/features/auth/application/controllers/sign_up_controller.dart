@@ -104,6 +104,7 @@ class SignUpController extends AutoDisposeNotifier<SignUpState> {
         flowMode: AuthFlowMode.signUp,
         cooldownSeconds: dispatchResult.cooldownSeconds,
         otpExpirySeconds: dispatchResult.otpExpirySeconds,
+        deliveryChannel: dispatchResult.deliveryChannel,
         redirectTo: redirectTo,
         devOtp: dispatchResult.devOtp,
       );

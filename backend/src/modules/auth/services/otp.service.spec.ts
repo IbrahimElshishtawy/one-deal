@@ -178,7 +178,7 @@ describe('OtpService', () => {
 
       expect(result.normalizedPhone).toBe('+201012345678');
       expect(mockPrisma.otp.updateMany).toHaveBeenCalledWith({
-        where: { id: 'otp-challenge-1', isConsumed: false },
+        where: { id: 'otp-challenge-1', isConsumed: false, attempts: { lt: 5 } },
         data: { isConsumed: true },
       });
       expect(mockRedis.del).toHaveBeenCalledWith('otp:cooldown:+201012345678');

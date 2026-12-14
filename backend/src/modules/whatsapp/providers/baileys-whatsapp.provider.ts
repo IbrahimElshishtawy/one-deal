@@ -11,7 +11,7 @@ import {
   WHATSAPP_DEFAULT_CONNECTION_ID,
   WhatsAppConnectionStatus,
 } from '../whatsapp.constants';
-import { WhatsAppSessionService } from './whatsapp-session.service';
+import { WhatsAppSessionService } from '../services/whatsapp-session.service';
 
 // Dynamic ESM loader that prevents TypeScript CommonJS emit from rewriting import() to require()
 const loadBaileysModule = new Function(

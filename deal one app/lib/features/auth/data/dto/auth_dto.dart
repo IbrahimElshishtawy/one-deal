@@ -78,7 +78,7 @@ class OtpDispatchResponseDto {
           ? json['message'].toString()
           : 'تم إرسال رمز التحقق بنجاح',
       cooldownSeconds: _parsePositiveInt(rawCooldown, fallback: 60),
-      otpExpirySeconds: _parsePositiveInt(rawExpiry, fallback: 180),
+      otpExpirySeconds: _parsePositiveInt(rawExpiry, fallback: 300),
       deliveryChannel:
           json['deliveryChannel']?.toString() ??
           json['delivery_channel']?.toString() ??

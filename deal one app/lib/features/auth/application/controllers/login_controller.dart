@@ -66,6 +66,7 @@ class LoginController extends AutoDisposeNotifier<LoginState> {
         flowMode: AuthFlowMode.login,
         cooldownSeconds: dispatchResult.cooldownSeconds,
         otpExpirySeconds: dispatchResult.otpExpirySeconds,
+        deliveryChannel: dispatchResult.deliveryChannel,
         redirectTo: redirectTo,
         devOtp: dispatchResult.devOtp,
       );

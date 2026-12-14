@@ -44,6 +44,7 @@ import { HomeShortcutsPage } from './features/cms-builder/HomeShortcutsPage';
 import { HomeBannersPage } from './features/cms-builder/HomeBannersPage';
 import { ConfigHistoryPage } from './features/cms-builder/ConfigHistoryPage';
 import { NativeBrandingPage } from './features/cms-builder/NativeBrandingPage';
+import { WhatsAppManagementPage } from './features/whatsapp/WhatsAppManagementPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -212,6 +213,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="notifications.read">
               <NotificationsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/whatsapp"
+          element={
+            <PagePermissionGuard permission="whatsapp.read">
+              <WhatsAppManagementPage />
             </PagePermissionGuard>
           }
         />

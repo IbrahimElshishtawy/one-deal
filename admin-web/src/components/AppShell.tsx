@@ -260,6 +260,12 @@ export function AppShell() {
             permission: 'notifications.read',
           },
           {
+            to: '/whatsapp',
+            label: locale === 'ar' ? 'إدارة واتساب' : 'WhatsApp Management',
+            icon: <MessageCircle className="h-4 w-4" />,
+            permission: 'whatsapp.read',
+          },
+          {
             to: '/messaging',
             label: t.nav.messaging,
             icon: <MessageSquareWarning className="h-4 w-4" />,
