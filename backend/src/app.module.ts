@@ -46,6 +46,7 @@ import { AuthPolicyModule } from './modules/auth-policy/auth-policy.module';
 import { OnboardingCmsModule } from './modules/onboarding-cms/onboarding-cms.module';
 import { HomeCmsModule } from './modules/home-cms/home-cms.module';
 import { FiltersModule } from './modules/filters/filters.module';
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
 
 import { RedisModule } from './core/redis/redis.module';
 import { MetricsModule } from './core/metrics/metrics.module';
@@ -103,6 +104,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     OnboardingCmsModule,
     HomeCmsModule,
     FiltersModule,
+    WhatsAppModule,
     ...(isPaymentsEnabled ? [PaymentsModule] : []),
   ],
   controllers: [HealthController],

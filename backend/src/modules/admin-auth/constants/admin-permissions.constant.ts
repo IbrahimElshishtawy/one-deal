@@ -348,6 +348,68 @@ export const ADMIN_PERMISSION_CATALOG: PermissionCatalogItem[] = [
     isSensitive: true,
   },
 
+  // WhatsApp Management
+  {
+    key: 'whatsapp.read',
+    module: 'whatsapp',
+    labelEn: 'Read WhatsApp Dashboard & Logs',
+    labelAr: 'عرض لوحة واتساب وسجل الرسائل',
+    descriptionEn:
+      'View WhatsApp connection status, OTP metrics, delivery logs, templates, and campaigns',
+    descriptionAr:
+      'عرض حالة اتصال واتساب وإحصائيات رموز التحقق وسجل الرسائل والقوالب والحملات',
+  },
+  {
+    key: 'whatsapp.connect',
+    module: 'whatsapp',
+    labelEn: 'Manage WhatsApp Device Connection',
+    labelAr: 'إدارة ربط جهاز واتساب',
+    descriptionEn:
+      'Request pairing QR codes, reconnect, and disconnect WhatsApp devices',
+    descriptionAr:
+      'إنشاء رمز QR للربط وإعادة الاتصال وفصل جهاز واتساب المرتبط',
+    isSensitive: true,
+  },
+  {
+    key: 'whatsapp.settings.manage',
+    module: 'whatsapp',
+    labelEn: 'Manage WhatsApp OTP & Delivery Settings',
+    labelAr: 'إدارة إعدادات رموز التحقق والتسليم عبر واتساب',
+    descriptionEn:
+      'Configure WhatsApp OTP toggle, expiration, cooldown, rate limits, and provider',
+    descriptionAr:
+      'تعديل تفعيل OTP عبر واتساب ومدة الصلاحية ومهلة الإعادة وحدود الطلبات والمزود',
+    isSensitive: true,
+  },
+  {
+    key: 'whatsapp.templates.manage',
+    module: 'whatsapp',
+    labelEn: 'Manage WhatsApp Message Templates',
+    labelAr: 'إدارة قوالب رسائل واتساب',
+    descriptionEn: 'Create and update reusable WhatsApp message templates',
+    descriptionAr: 'إنشاء وتحديث قوالب رسائل واتساب القابلة لإعادة الاستخدام',
+  },
+  {
+    key: 'whatsapp.messages.send',
+    module: 'whatsapp',
+    labelEn: 'Send Direct WhatsApp Messages',
+    labelAr: 'إرسال رسائل واتساب مباشرة',
+    descriptionEn: 'Send direct or template-based WhatsApp messages to customers',
+    descriptionAr: 'إرسال رسائل واتساب مباشرة أو باستخدام القوالب للعملاء',
+    isSensitive: true,
+  },
+  {
+    key: 'whatsapp.campaigns.manage',
+    module: 'whatsapp',
+    labelEn: 'Create & Send WhatsApp Campaigns',
+    labelAr: 'إنشاء وإرسال حملات واتساب',
+    descriptionEn:
+      'Preview eligible audiences, create, and dispatch bulk WhatsApp campaigns',
+    descriptionAr:
+      'معاينة الجمهور المؤهل وإنشاء وإطلاق حملات رسائل واتساب الجماعية',
+    isSensitive: true,
+  },
+
   // CMS
   {
     key: 'cms.read',

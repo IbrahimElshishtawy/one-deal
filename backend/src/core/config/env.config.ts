@@ -289,7 +289,20 @@ export const envSchema = z.object({
   SMS_MISR_PASSWORD: z.string().optional().default(''),
   SMS_MISR_SENDER_ID: z.string().default('MarketSpace'),
 
-  // WhatsApp Cloud API (Meta)
+  // WhatsApp Cloud API (Meta) & WhatsApp Management System
+  WHATSAPP_PROVIDER: z
+    .enum(['BAILEYS_QR', 'META_CLOUD'])
+    .optional()
+    .default('BAILEYS_QR'),
+  WHATSAPP_SESSION_ENCRYPTION_KEY: z.string().optional().default(''),
+  WHATSAPP_QR_EXPIRY_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(20)
+    .max(180)
+    .default(60),
+  WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().optional().default(''),
+  WHATSAPP_WEBHOOK_APP_SECRET: z.string().optional().default(''),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional().default(''),
   WHATSAPP_ACCESS_TOKEN: z.string().optional().default(''),
   WHATSAPP_TEMPLATE_NAME: z.string().optional().default('auth_otp'),

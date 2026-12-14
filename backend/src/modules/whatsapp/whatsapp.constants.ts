@@ -1,0 +1,40 @@
+export const WHATSAPP_DEFAULT_CONNECTION_ID = 'default';
+export const WHATSAPP_QUEUE_NAME = 'whatsapp-messages';
+export const WHATSAPP_PROVIDER_TOKEN = 'WHATSAPP_PROVIDER_REGISTRY';
+
+export const WHATSAPP_OTP_REDACTED_PREVIEW = '[REDACTED_OTP_MESSAGE]';
+
+export const WHATSAPP_OTP_LIMITS = {
+  MIN_EXPIRY_SECONDS: 60,
+  MAX_EXPIRY_SECONDS: 600,
+  DEFAULT_EXPIRY_SECONDS: 300,
+  MIN_COOLDOWN_SECONDS: 30,
+  MAX_COOLDOWN_SECONDS: 300,
+  DEFAULT_COOLDOWN_SECONDS: 60,
+  MIN_MAX_ATTEMPTS: 3,
+  MAX_MAX_ATTEMPTS: 10,
+  DEFAULT_MAX_ATTEMPTS: 5,
+  MIN_RATE_LIMIT: 1,
+  MAX_PHONE_RATE_LIMIT: 20,
+  MAX_IP_RATE_LIMIT: 100,
+  MAX_ACCOUNT_RATE_LIMIT: 20,
+} as const;
+
+export type WhatsAppProviderType = 'BAILEYS_QR' | 'META_CLOUD';
+
+export type WhatsAppConnectionStatus =
+  | 'DISCONNECTED'
+  | 'PAIRING'
+  | 'CONNECTED'
+  | 'RECONNECTING'
+  | 'FAILED';
+
+export type WhatsAppMessageStatus =
+  | 'QUEUED'
+  | 'PROCESSING'
+  | 'SENT'
+  | 'DELIVERED'
+  | 'READ'
+  | 'FAILED';
+
+export type WhatsAppMessageType = 'OTP' | 'DIRECT' | 'CAMPAIGN';

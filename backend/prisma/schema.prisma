@@ -2649,3 +2649,154 @@ model SavedSearch {
   @@index([userId, updatedAt(sort: Desc)], name: "idx_saved_search_user_updated")
   @@map("saved_searches")
 }
+
+// -------------------------------------------------------------
+// MODULE 24: WHATSAPP MANAGEMENT SYSTEM
+// -------------------------------------------------------------
+
+model WhatsAppConnection {
+  id                       String    @id @default("default") @db.VarChar(32)
+  providerType             String    @default("BAILEYS_QR") @map("provider_type") @db.VarChar(30) // BAILEYS_QR, META_CLOUD
+  status                   String    @default("DISCONNECTED") @db.VarChar(30) // DISCONNECTED, PAIRING, CONNECTED, RECONNECTING, FAILED
+  connectedPhone           String?   @map("connected_phone") @db.VarChar(30)
+  displayName              String?   @map("display_name") @db.VarChar(120)
+  deviceJid                String?   @map("device_jid") @db.VarChar(120)
+  lastConnectedAt          DateTime? @map("last_connected_at") @db.Timestamptz
+  lastDisconnectedAt       DateTime? @map("last_disconnected_at") @db.Timestamptz
+  lastError                String?   @map("last_error") @db.VarChar(500)
+  qrExpiresAt              DateTime? @map("qr_expires_at") @db.Timestamptz
+  otpEnabled               Boolean   @default(true) @map("otp_enabled")
+  otpExpirySeconds         Int       @default(300) @map("otp_expiry_seconds")
+  otpResendCooldownSeconds Int       @default(60) @map("otp_resend_cooldown_seconds")
+  otpMaxAttempts           Int       @default(5) @map("otp_max_attempts")
+  otpPhoneRateLimitPer15m  Int       @default(3) @map("otp_phone_rate_limit_per_15m")
+  otpIpRateLimitPer15m     Int       @default(10) @map("otp_ip_rate_limit_per_15m")
+  otpAccountRateLimitPer15m Int      @default(5) @map("otp_account_rate_limit_per_15m")
+  fallbackToSms            Boolean   @default(true) @map("fallback_to_sms")
+  updatedByStaffId         String?   @map("updated_by_staff_id") @db.Uuid
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  sessionMetadata WhatsAppSessionMetadata?
+
+  @@map("whatsapp_connections")
+}
+
+model WhatsAppSessionMetadata {
+  id                 String    @id @default(uuid()) @db.Uuid
+  connectionId       String    @unique @map("connection_id") @db.VarChar(32)
+  encryptedCreds     String    @map("encrypted_creds") @db.Text
+  iv                 String    @db.VarChar(64)
+  authTag            String    @map("auth_tag") @db.VarChar(64)
+  keyVersion         String    @default("v1") @map("key_version") @db.VarChar(20)
+  sessionFingerprint String?   @map("session_fingerprint") @db.VarChar(128)
+  lastSyncedAt       DateTime? @map("last_synced_at") @db.Timestamptz
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  connection WhatsAppConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@map("whatsapp_session_metadata")
+}
+
+model WhatsAppTemplate {
+  id                   String   @id @default(uuid()) @db.Uuid
+  key                  String   @unique @db.VarChar(80)
+  name                 String   @db.VarChar(160)
+  category             String   @default("TRANSACTIONAL") @db.VarChar(30) // OTP, TRANSACTIONAL, MARKETING, SUPPORT
+  language             String   @default("ar") @db.VarChar(15)
+  body                 String   @db.Text
+  variables            Json     @default("[]")
+  providerTemplateName String?  @map("provider_template_name") @db.VarChar(120)
+  isActive             Boolean  @default(true) @map("is_active")
+  createdByStaffId     String?  @map("created_by_staff_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  messages  WhatsAppMessageLog[]
+  campaigns WhatsAppCampaign[]
+
+  @@index([category, isActive], name: "idx_wa_templates_category_active")
+  @@map("whatsapp_templates")
+}
+
+model WhatsAppCampaign {
+  id               String    @id @default(uuid()) @db.Uuid
+  name             String    @db.VarChar(180)
+  templateId       String?   @map("template_id") @db.Uuid
+  renderedPreview  String    @map("rendered_preview") @db.Text
+  audienceFilter   Json      @default("{}") @map("audience_filter")
+  templateVariables Json     @default("{}") @map("template_variables")
+  status           String    @default("DRAFT") @db.VarChar(30) // DRAFT, QUEUED, SENDING, COMPLETED, PARTIAL_FAILED, FAILED, CANCELLED
+  totalRecipients  Int       @default(0) @map("total_recipients")
+  sentCount        Int       @default(0) @map("sent_count")
+  deliveredCount   Int       @default(0) @map("delivered_count")
+  failedCount      Int       @default(0) @map("failed_count")
+  createdByStaffId String?   @map("created_by_staff_id") @db.Uuid
+  startedAt        DateTime? @map("started_at") @db.Timestamptz
+  completedAt      DateTime? @map("completed_at") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  template   WhatsAppTemplate?           @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  recipients WhatsAppCampaignRecipient[]
+  messages   WhatsAppMessageLog[]
+
+  @@index([status, createdAt(sort: Desc)], name: "idx_wa_campaigns_status_created")
+  @@index([templateId], name: "idx_wa_campaigns_template")
+  @@map("whatsapp_campaigns")
+}
+
+model WhatsAppCampaignRecipient {
+  id           String    @id @default(uuid()) @db.Uuid
+  campaignId   String    @map("campaign_id") @db.Uuid
+  userId       String?   @map("user_id") @db.Uuid
+  phone        String    @db.VarChar(25)
+  customerName String?   @map("customer_name") @db.VarChar(160)
+  status       String    @default("PENDING") @db.VarChar(30) // PENDING, QUEUED, SENT, DELIVERED, FAILED
+  errorMessage String?   @map("error_message") @db.VarChar(500)
+  sentAt       DateTime? @map("sent_at") @db.Timestamptz
+  deliveredAt  DateTime? @map("delivered_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  campaign WhatsAppCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, phone], name: "uq_wa_campaign_recipient_phone")
+  @@index([campaignId, status], name: "idx_wa_campaign_recipient_status")
+  @@map("whatsapp_campaign_recipients")
+}
+
+model WhatsAppMessageLog {
+  id                  String    @id @default(uuid()) @db.Uuid
+  idempotencyKey      String    @unique @map("idempotency_key") @db.VarChar(160)
+  recipientPhone      String    @map("recipient_phone") @db.VarChar(25)
+  userId              String?   @map("user_id") @db.Uuid
+  messageType         String    @default("DIRECT") @map("message_type") @db.VarChar(20) // OTP, DIRECT, CAMPAIGN
+  templateId          String?   @map("template_id") @db.Uuid
+  campaignId          String?   @map("campaign_id") @db.Uuid
+  campaignRecipientId String?   @map("campaign_recipient_id") @db.Uuid
+  bodyPreview         String    @map("body_preview") @db.VarChar(500)
+  providerType        String    @default("BAILEYS_QR") @map("provider_type") @db.VarChar(30)
+  providerMessageId   String?   @map("provider_message_id") @db.VarChar(160)
+  status              String    @default("QUEUED") @db.VarChar(30) // QUEUED, PROCESSING, SENT, DELIVERED, READ, FAILED
+  attempts            Int       @default(0)
+  errorMessage        String?   @map("error_message") @db.VarChar(500)
+  queuedAt            DateTime  @default(now()) @map("queued_at") @db.Timestamptz
+  sentAt              DateTime? @map("sent_at") @db.Timestamptz
+  deliveredAt         DateTime? @map("delivered_at") @db.Timestamptz
+  failedAt            DateTime? @map("failed_at") @db.Timestamptz
+  createdByStaffId    String?   @map("created_by_staff_id") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  template WhatsAppTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  campaign WhatsAppCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)], name: "idx_wa_msg_status_created")
+  @@index([recipientPhone, createdAt(sort: Desc)], name: "idx_wa_msg_phone_created")
+  @@index([messageType, createdAt(sort: Desc)], name: "idx_wa_msg_type_created")
+  @@index([campaignId], name: "idx_wa_msg_campaign")
+  @@index([providerMessageId], name: "idx_wa_msg_provider_id")
+  @@map("whatsapp_message_logs")
+}
