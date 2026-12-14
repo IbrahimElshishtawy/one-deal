@@ -110,6 +110,12 @@ export function AppShell() {
         label: t.navGroups.mobileControl,
         items: [
           {
+            to: '/welcome-screen',
+            label: locale === 'ar' ? 'الشاشة الترحيبية' : 'Welcome Screen',
+            icon: <Sparkles className="h-4 w-4" />,
+            permission: 'mobile_config.read',
+          },
+          {
             to: '/home-builder',
             label: locale === 'ar' ? 'منشئ الصفحة الرئيسية' : 'Home Screen Builder',
             icon: <Layers className="h-4 w-4" />,

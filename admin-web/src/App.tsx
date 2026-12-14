@@ -38,6 +38,7 @@ import { CallCenterPage } from './features/support-ops/CallCenterPage';
 import { LiveChatPage } from './features/support-ops/LiveChatPage';
 import { KnowledgeBasePage } from './features/support-ops/KnowledgeBasePage';
 import { OnboardingManagementPage } from './features/cms-builder/OnboardingManagementPage';
+import { WelcomeScreenPage } from './features/welcome-screen/WelcomeScreenPage';
 import { AuthSecuritySettingsPage } from './features/cms-builder/AuthSecuritySettingsPage';
 import { HomeScreenBuilderPage } from './features/cms-builder/HomeScreenBuilderPage';
 import { HomeShortcutsPage } from './features/cms-builder/HomeShortcutsPage';
@@ -85,6 +86,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="analytics.read">
               <OverviewPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/welcome-screen"
+          element={
+            <PagePermissionGuard permission="mobile_config.read">
+              <WelcomeScreenPage />
             </PagePermissionGuard>
           }
         />

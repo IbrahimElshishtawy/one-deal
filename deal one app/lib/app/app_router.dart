@@ -14,6 +14,7 @@ import 'package:market_space/features/appliances_decor/presentation/pages/catego
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
 import 'package:market_space/features/auth/presentation/pages/login/login_page.dart';
 import 'package:market_space/features/auth/presentation/pages/onboarding/onboarding_page.dart';
+import 'package:market_space/features/welcome/presentation/pages/welcome_screen_page.dart';
 import 'package:market_space/features/auth/presentation/pages/otp_verification/otp_verification_page.dart';
 import 'package:market_space/features/auth/presentation/pages/sign_up/sign_up_page.dart';
 import 'package:market_space/features/auth/presentation/pages/account_blocked/account_blocked_page.dart';
@@ -867,6 +868,17 @@ class AppRouter {
               ),
             );
           },
+        ),
+        GoRoute(
+          path: RouteNames.welcome,
+          name: RouteNames.welcomeName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.reveal,
+                child: const WelcomeScreenPage(),
+              ),
         ),
         GoRoute(
           path: RouteNames.onboarding,

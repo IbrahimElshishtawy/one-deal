@@ -245,7 +245,7 @@ export const apiClient = {
   },
   async uploadImage(
     file: File,
-    folder: 'onboarding' | 'banners' | 'shortcuts' | 'cms' = 'cms',
+    folder: 'onboarding' | 'banners' | 'shortcuts' | 'cms' | 'welcome' = 'cms',
   ): Promise<{
     storageKey: string;
     publicUrl: string;

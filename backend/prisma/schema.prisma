@@ -2800,3 +2800,116 @@ model WhatsAppMessageLog {
   @@index([providerMessageId], name: "idx_wa_msg_provider_id")
   @@map("whatsapp_message_logs")
 }
+
+// ============================================================================
+// WELCOME SCREEN MANAGEMENT SYSTEM (Normalized, Versioned, Multi-Tenant Safe)
+// ============================================================================
+
+enum WelcomeComponentType {
+  HEADER
+  HERO_BANNER
+  ANNOUNCEMENT
+  PROMO_CARDS
+  CATEGORIES_PREVIEW
+  FEATURED_ITEMS
+  CTA_BUTTONS
+  FOOTER
+  CUSTOM_SECTION
+}
+
+model WelcomeScreen {
+  id              String   @id @default(uuid()) @db.Uuid
+  slug            String   @default("default") @db.VarChar(80)
+  tenantId        String?  @map("tenant_id") @db.Uuid
+  nameAr          String   @default("الشاشة الترحيبية") @map("name_ar") @db.VarChar(160)
+  nameEn          String   @default("Welcome Screen") @map("name_en") @db.VarChar(160)
+  activeVersionId String?  @map("active_version_id") @db.Uuid
+  createdById     String?  @map("created_by_id") @db.Uuid
+  updatedById     String?  @map("updated_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  versions WelcomeScreenVersion[]
+
+  @@unique([slug, tenantId], name: "uq_welcome_screen_slug_tenant")
+  @@index([tenantId], name: "idx_welcome_screens_tenant")
+  @@index([slug], name: "idx_welcome_screens_slug")
+  @@map("welcome_screens")
+}
+
+model WelcomeScreenVersion {
+  id               String          @id @default(uuid()) @db.Uuid
+  screenId         String          @map("screen_id") @db.Uuid
+  version          Int
+  status           AppConfigStatus @default(DRAFT)
+  etag             String          @default("") @db.VarChar(64)
+  changeNote       String?         @map("change_note") @db.VarChar(500)
+  publishedById    String?         @map("published_by_id") @db.Uuid
+  publishedAt      DateTime?       @map("published_at") @db.Timestamptz
+  rolledBackFromId String?         @map("rolled_back_from_id") @db.Uuid
+  createdById      String?         @map("created_by_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  screen     WelcomeScreen      @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  components WelcomeComponent[]
+
+  @@unique([screenId, version], name: "uq_welcome_screen_version")
+  @@index([screenId, status], name: "idx_welcome_screen_versions_status")
+  @@map("welcome_screen_versions")
+}
+
+model WelcomeComponent {
+  id               String               @id @default(uuid()) @db.Uuid
+  versionId        String               @map("version_id") @db.Uuid
+  stableKey        String               @map("stable_key") @db.VarChar(80)
+  type             WelcomeComponentType
+  sortOrder        Int                  @default(0) @map("sort_order")
+  isEnabled        Boolean              @default(true) @map("is_enabled")
+  isVisible        Boolean              @default(true) @map("is_visible")
+  titleAr          String?              @map("title_ar") @db.VarChar(200)
+  titleEn          String?              @map("title_en") @db.VarChar(200)
+  subtitleAr       String?              @map("subtitle_ar") @db.VarChar(400)
+  subtitleEn       String?              @map("subtitle_en") @db.VarChar(400)
+  bodyAr           String?              @map("body_ar") @db.Text
+  bodyEn           String?              @map("body_en") @db.Text
+  ctaLabelAr       String?              @map("cta_label_ar") @db.VarChar(100)
+  ctaLabelEn       String?              @map("cta_label_en") @db.VarChar(100)
+  navigationTarget String?              @map("navigation_target") @db.VarChar(500)
+  navigationType   String               @default("route") @map("navigation_type") @db.VarChar(20)
+  styleConfig      Json                 @default("{}") @map("style_config")
+  contentConfig    Json                 @default("{}") @map("content_config")
+  startsAt         DateTime?            @map("starts_at") @db.Timestamptz
+  endsAt           DateTime?            @map("ends_at") @db.Timestamptz
+  revision         Int                  @default(1)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  screenVersion WelcomeScreenVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  media         WelcomeComponentMedia[]
+
+  @@unique([versionId, stableKey], name: "uq_welcome_component_version_key")
+  @@index([versionId, sortOrder], name: "idx_welcome_components_version_order")
+  @@index([versionId, isEnabled, isVisible], name: "idx_welcome_components_active")
+  @@map("welcome_components")
+}
+
+model WelcomeComponentMedia {
+  id          String   @id @default(uuid()) @db.Uuid
+  componentId String   @map("component_id") @db.Uuid
+  slot        String   @default("primary") @db.VarChar(40)
+  url         String   @db.VarChar(1000)
+  storageKey  String?  @map("storage_key") @db.VarChar(500)
+  altAr       String?  @map("alt_ar") @db.VarChar(200)
+  altEn       String?  @map("alt_en") @db.VarChar(200)
+  contentType String?  @map("content_type") @db.VarChar(100)
+  sizeBytes   Int?     @map("size_bytes")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  component WelcomeComponent @relation(fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@index([componentId, sortOrder], name: "idx_welcome_component_media_order")
+  @@map("welcome_component_media")
+}

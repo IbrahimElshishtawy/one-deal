@@ -1,5 +1,7 @@
 class RouteNames {
   static const String root = '/';
+  static const String welcome = '/welcome';
+  static const String welcomeName = 'welcome';
   static const String realEstate = '/real-estate';
   static const String realEstateDetail = '/real-estate/detail';
   static const String homeServices = '/home-services';

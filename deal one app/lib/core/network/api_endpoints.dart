@@ -8,7 +8,10 @@ class ApiEndpoints {
   // App Update Policy (Public, pre-auth)
   static const String appUpdatePolicy = '/app-update/policy';
 
-  // Dynamic CMS: Onboarding, Home Widget Builder & Auth Policy
+  // Dynamic CMS: Welcome Screen, Onboarding, Home Widget Builder & Auth Policy
+  static const String welcomeScreen = '/welcome-screen';
+  static String welcomeScreenComponent(String componentId) =>
+      '/welcome-screen/components/$componentId';
   static const String onboardingPublished = '/onboarding/published';
   static const String homeConfig = '/home/config';
   static const String homeShortcuts = '/home/shortcuts';

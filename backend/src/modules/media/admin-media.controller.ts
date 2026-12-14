@@ -17,7 +17,13 @@ import {
 import { SecurityAuditService } from '../../core/security/security-audit.service';
 import { MediaService } from './media.service';
 
-const ALLOWED_FOLDERS = new Set(['onboarding', 'banners', 'shortcuts', 'cms']);
+const ALLOWED_FOLDERS = new Set([
+  'onboarding',
+  'banners',
+  'shortcuts',
+  'cms',
+  'welcome',
+]);
 
 @ApiTags('Admin Media')
 @Controller('admin/media')
@@ -31,9 +37,11 @@ export class AdminMediaController {
 
   @Post('upload')
   @AnyPermissions(
+    'cms.manage',
     'cms.create',
     'cms.update',
     'mobile_config.update',
+    'ad_placements.manage',
     'ad_placements.update',
   )
   @ApiOperation({

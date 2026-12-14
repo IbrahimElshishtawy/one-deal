@@ -7,7 +7,7 @@ interface ImageUploadFieldProps {
   label: string;
   value: string;
   onChange: (url: string, storageKey?: string | null) => void;
-  folder: 'onboarding' | 'banners' | 'shortcuts' | 'cms';
+  folder: 'onboarding' | 'banners' | 'shortcuts' | 'cms' | 'welcome';
   disabled?: boolean;
   helperText?: string;
 }

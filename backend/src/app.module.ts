@@ -44,6 +44,7 @@ import { AdPlacementsModule } from './modules/ad-placements/ad-placements.module
 import { EnterpriseOpsModule } from './modules/enterprise-ops/enterprise-ops.module';
 import { AuthPolicyModule } from './modules/auth-policy/auth-policy.module';
 import { OnboardingCmsModule } from './modules/onboarding-cms/onboarding-cms.module';
+import { WelcomeScreenModule } from './modules/welcome-screen/welcome-screen.module';
 import { HomeCmsModule } from './modules/home-cms/home-cms.module';
 import { FiltersModule } from './modules/filters/filters.module';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module';
@@ -102,6 +103,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     EnterpriseOpsModule,
     AuthPolicyModule,
     OnboardingCmsModule,
+    WelcomeScreenModule,
     HomeCmsModule,
     FiltersModule,
     WhatsAppModule,
