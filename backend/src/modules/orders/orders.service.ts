@@ -4,9 +4,11 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
 import {
+  CancellationRequestStatus,
   OrderPaymentMethod,
   OrderPaymentStatus,
   OrderStatus,
@@ -15,18 +17,21 @@ import {
   ShippingPricingStrategy,
 } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
+import { ShippingQuoteService } from './shipping-quote.service';
 import {
   AddShipmentEventDto,
   AdminCancelOrderDto,
   AdminHoldOrderDto,
   AdminRefundPaymentDto,
   CreateCheckoutDto,
+  DecideCancellationRequestDto,
   RequestOrderCancellationDto,
   ReviewTransferPaymentDto,
   SubmitTransferProofDto,
   TransitionOrderStatusDto,
 } from './dto/orders.dto';
 import {
+  canTransitionCancellationStatus,
   canTransitionOrderStatus,
   canTransitionPaymentStatus,
   getCancellationEligibility,
@@ -34,7 +39,15 @@ import {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly shippingQuoteService: ShippingQuoteService;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() shippingQuoteService?: ShippingQuoteService,
+  ) {
+    this.shippingQuoteService =
+      shippingQuoteService ?? new ShippingQuoteService();
+  }
 
   private computeRequestHash(dto: CreateCheckoutDto): string {
     const canonical = JSON.stringify({
@@ -70,6 +83,56 @@ export class OrdersService {
         status: 'PENDING',
       },
     });
+  }
+
+  /**
+   * F-01: Single-source, atomic, idempotent inventory restoration.
+   * Uses a conditional DB update on (inventoryReserved = true AND inventoryRestoredAt IS NULL)
+   * so concurrent or repeated cancellations/rejections can NEVER double-restore stock.
+   */
+  private async restoreOrderInventoryOnce(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+  ): Promise<boolean> {
+    const claimed = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        inventoryReserved: true,
+        inventoryRestoredAt: null,
+      },
+      data: {
+        inventoryRestoredAt: new Date(),
+      },
+    });
+    if (claimed.count === 0) {
+      return false;
+    }
+
+    const items = await tx.orderItem.findMany({
+      where: { orderId },
+      select: { listingId: true, quantity: true },
+    });
+
+    // Aggregate quantities per listingId to handle multiple order items referencing the same listing
+    const qtyByListing = new Map<string, number>();
+    for (const item of items) {
+      if (item.quantity > 0) {
+        qtyByListing.set(
+          item.listingId,
+          (qtyByListing.get(item.listingId) ?? 0) + item.quantity,
+        );
+      }
+    }
+
+    for (const [listingId, totalQty] of qtyByListing.entries()) {
+      await tx.listing.update({
+        where: { id: listingId },
+        data: {
+          availableQuantity: { increment: totalQty },
+        },
+      });
+    }
+    return true;
   }
 
   /**
@@ -196,10 +259,35 @@ export class OrdersService {
     const shippingOwner = dto.shippingOwner ?? ShippingOwner.SELLER;
     const shippingStrategy =
       dto.shippingStrategy ?? ShippingPricingStrategy.FIXED;
-    const shippingAmount = new Prisma.Decimal(0);
+
+    // Derive total weight from cart item variantAttributes (if present) for WEIGHT strategy
+    let totalWeightKg = 0;
+    for (const ci of cartItems) {
+      const attrs =
+        ci.variantAttributes && typeof ci.variantAttributes === 'object'
+          ? (ci.variantAttributes as Record<string, unknown>)
+          : {};
+      const itemWeight = Number(attrs.weightKg ?? 0);
+      if (Number.isFinite(itemWeight) && itemWeight > 0) {
+        totalWeightKg += itemWeight * ci.quantity;
+      }
+    }
+
+    // F-02: Calculate authoritative server-side shipping quote BEFORE opening DB transaction.
+    // Any failure (invalid zone, missing weight, unavailable provider quote) aborts checkout
+    // before any stock is reserved or order is created.
+    const shippingQuote = this.shippingQuoteService.calculateQuote({
+      shippingOwner,
+      pricingStrategy: shippingStrategy,
+      governorate: dto.address.governorate,
+      weightKg: totalWeightKg > 0 ? totalWeightKg : undefined,
+      currency,
+    });
+
+    const shippingAmount = shippingQuote.quotedAmount;
     const discountAmount = new Prisma.Decimal(0);
     const totalAmount = subtotal.add(shippingAmount).sub(discountAmount);
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    const expiresAt = shippingQuote.expiresAt;
 
     // 5. Atomic DB Transaction: Reserve Stock -> Create Order -> Items -> Payment -> Shipment -> Remove Cart Items
     const result = await this.prisma.$transaction(async (tx) => {
@@ -255,6 +343,7 @@ export class OrdersService {
           discountAmount,
           totalAmount,
           currency,
+          inventoryReserved: true,
           notes: dto.notes,
           items: {
             create: cartItems.map((ci) => {
@@ -303,12 +392,8 @@ export class OrdersService {
               pricingStrategy: shippingStrategy,
               quotedAmount: shippingAmount,
               currency,
-              quoteSnapshot: {
-                strategy: shippingStrategy,
-                owner: shippingOwner,
-                quotedAmount: shippingAmount.toString(),
-                currency,
-              },
+              quoteSnapshot:
+                shippingQuote.quoteSnapshot as Prisma.InputJsonValue,
             },
           },
           statusHistory: {
@@ -529,6 +614,13 @@ export class OrdersService {
         throw new ConflictException('Concurrent order update detected.');
       }
 
+      if (
+        dto.toStatus === OrderStatus.REJECTED ||
+        dto.toStatus === OrderStatus.CANCELLED
+      ) {
+        await this.restoreOrderInventoryOnce(tx, order.id);
+      }
+
       await tx.orderStatusHistory.create({
         data: {
           orderId: order.id,
@@ -588,13 +680,22 @@ export class OrdersService {
 
     if (eligibility === 'DIRECT_ALLOWED') {
       return this.prisma.$transaction(async (tx) => {
-        await tx.order.update({
-          where: { id: order.id },
+        const updated = await tx.order.updateMany({
+          where: { id: order.id, version: order.version },
           data: {
             status: OrderStatus.CANCELLED,
             version: { increment: 1 },
           },
         });
+        if (updated.count === 0) {
+          throw new ConflictException('Concurrent order cancellation detected.');
+        }
+
+        const inventoryRestored = await this.restoreOrderInventoryOnce(
+          tx,
+          order.id,
+        );
+
         await tx.orderStatusHistory.create({
           data: {
             orderId: order.id,
@@ -605,10 +706,28 @@ export class OrdersService {
             reason: dto.reason,
           },
         });
+
+        await this.emitOutboxEvent(
+          tx,
+          'order',
+          order.id,
+          'ORDER_STATUS_CHANGED',
+          {
+            orderId: order.id,
+            buyerUserId: order.buyerUserId,
+            sellerAccountId: order.sellerAccountId,
+            fromStatus: order.status,
+            toStatus: OrderStatus.CANCELLED,
+            actorType: 'buyer',
+            inventoryRestored,
+          },
+        );
+
         return {
           mode: 'DIRECT_CANCELLED',
           orderId: order.id,
           status: OrderStatus.CANCELLED,
+          inventoryRestored,
         };
       });
     }
@@ -849,13 +968,21 @@ export class OrdersService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.order.update({
-        where: { id: order.id },
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, version: order.version },
         data: {
           status: OrderStatus.CANCELLED,
           version: { increment: 1 },
         },
       });
+      if (claimed.count === 0) {
+        throw new ConflictException('Concurrent order update detected.');
+      }
+
+      const inventoryRestored = await this.restoreOrderInventoryOnce(
+        tx,
+        order.id,
+      );
 
       await tx.orderStatusHistory.create({
         data: {
@@ -875,11 +1002,227 @@ export class OrdersService {
           actionType: 'ADMIN_CANCEL',
           reason: dto.reason,
           previousState: { status: order.status },
-          newState: { status: OrderStatus.CANCELLED },
+          newState: { status: OrderStatus.CANCELLED, inventoryRestored },
         },
       });
 
-      return updated;
+      await this.emitOutboxEvent(tx, 'order', order.id, 'ORDER_STATUS_CHANGED', {
+        orderId: order.id,
+        buyerUserId: order.buyerUserId,
+        sellerAccountId: order.sellerAccountId,
+        fromStatus: order.status,
+        toStatus: OrderStatus.CANCELLED,
+        actorType: 'staff',
+        inventoryRestored,
+      });
+
+      return tx.order.findUnique({ where: { id: order.id } });
+    });
+  }
+
+  /**
+   * F-07: Seller approves or rejects a pending cancellation request for their own order.
+   */
+  async decideCancellationRequestBySeller(
+    sellerUserId: string,
+    orderId: string,
+    requestId: string,
+    dto: DecideCancellationRequestDto,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+
+    const account = await this.prisma.account.findFirst({
+      where: {
+        id: order.sellerAccountId,
+        OR: [
+          { ownerUserId: sellerUserId },
+          { members: { some: { userId: sellerUserId } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!account) {
+      throw new ForbiddenException(
+        'You do not have permission to decide cancellation requests for this seller account.',
+      );
+    }
+
+    return this.executeCancellationDecision(
+      order,
+      requestId,
+      'seller',
+      sellerUserId,
+      dto,
+    );
+  }
+
+  /**
+   * F-07: Admin with orders.cancel approves or rejects a pending cancellation request.
+   */
+  async decideCancellationRequestByAdmin(
+    staffUserId: string,
+    orderId: string,
+    requestId: string,
+    dto: DecideCancellationRequestDto,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+
+    return this.executeCancellationDecision(
+      order,
+      requestId,
+      'staff',
+      staffUserId,
+      dto,
+    );
+  }
+
+  private async executeCancellationDecision(
+    order: {
+      id: string;
+      buyerUserId: string;
+      sellerAccountId: string;
+      status: OrderStatus;
+      version: number;
+    },
+    requestId: string,
+    actorType: 'seller' | 'staff',
+    actorId: string,
+    dto: DecideCancellationRequestDto,
+  ) {
+    const reqRecord = await this.prisma.orderCancellationRequest.findFirst({
+      where: { id: requestId, orderId: order.id },
+    });
+    if (!reqRecord) {
+      throw new NotFoundException('Cancellation request not found.');
+    }
+
+    const decisionTarget =
+      dto.decision === 'APPROVE'
+        ? CancellationRequestStatus.APPROVED
+        : CancellationRequestStatus.REJECTED;
+
+    if (!canTransitionCancellationStatus(reqRecord.status, decisionTarget)) {
+      throw new ConflictException(
+        `Cannot ${dto.decision.toLowerCase()} cancellation request in status ${reqRecord.status}.`,
+      );
+    }
+
+    if (
+      dto.decision === 'APPROVE' &&
+      !canTransitionOrderStatus(order.status, OrderStatus.CANCELLED)
+    ) {
+      throw new BadRequestException(
+        `Order in status ${order.status} cannot be cancelled.`,
+      );
+    }
+
+    const now = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      // Optimistically claim the REQUESTED cancellation row to prevent concurrent double-execution
+      const claimedReq = await tx.orderCancellationRequest.updateMany({
+        where: { id: reqRecord.id, status: CancellationRequestStatus.REQUESTED },
+        data: {
+          status:
+            dto.decision === 'APPROVE'
+              ? CancellationRequestStatus.EXECUTED
+              : CancellationRequestStatus.REJECTED,
+          decisionByActorType: actorType,
+          decisionByActorId: actorId,
+          decisionNote: dto.note,
+          decidedAt: now,
+          ...(dto.decision === 'APPROVE' ? { executedAt: now } : {}),
+        },
+      });
+      if (claimedReq.count === 0) {
+        throw new ConflictException(
+          'Cancellation request was already decided concurrently.',
+        );
+      }
+
+      let inventoryRestored = false;
+      if (dto.decision === 'APPROVE') {
+        const claimedOrder = await tx.order.updateMany({
+          where: { id: order.id, version: order.version },
+          data: {
+            status: OrderStatus.CANCELLED,
+            version: { increment: 1 },
+          },
+        });
+        if (claimedOrder.count === 0) {
+          throw new ConflictException('Concurrent order update detected.');
+        }
+
+        inventoryRestored = await this.restoreOrderInventoryOnce(tx, order.id);
+
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            fromStatus: order.status,
+            toStatus: OrderStatus.CANCELLED,
+            actorType,
+            actorId,
+            reason: dto.note || reqRecord.reason,
+          },
+        });
+      }
+
+      if (actorType === 'staff') {
+        await tx.adminOrderAction.create({
+          data: {
+            orderId: order.id,
+            staffUserId: actorId,
+            actionType: `CANCELLATION_${dto.decision}`,
+            reason: dto.note || reqRecord.reason,
+            previousState: {
+              orderStatus: order.status,
+              requestStatus: reqRecord.status,
+            },
+            newState: {
+              orderStatus:
+                dto.decision === 'APPROVE' ? OrderStatus.CANCELLED : order.status,
+              requestStatus:
+                dto.decision === 'APPROVE'
+                  ? CancellationRequestStatus.EXECUTED
+                  : CancellationRequestStatus.REJECTED,
+              inventoryRestored,
+            },
+          },
+        });
+      }
+
+      await this.emitOutboxEvent(
+        tx,
+        'order',
+        order.id,
+        'ORDER_CANCELLATION_DECIDED',
+        {
+          orderId: order.id,
+          requestId: reqRecord.id,
+          decision: dto.decision,
+          actorType,
+          inventoryRestored,
+        },
+      );
+
+      return {
+        requestId: reqRecord.id,
+        orderId: order.id,
+        status:
+          dto.decision === 'APPROVE'
+            ? CancellationRequestStatus.EXECUTED
+            : CancellationRequestStatus.REJECTED,
+        inventoryRestored,
+      };
     });
   }
 

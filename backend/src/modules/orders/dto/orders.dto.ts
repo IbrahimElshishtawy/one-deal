@@ -219,3 +219,13 @@ export class AdminRefundPaymentDto {
   @MaxLength(500)
   reason!: string;
 }
+
+export class DecideCancellationRequestDto {
+  @IsEnum(['APPROVE', 'REJECT'] as const)
+  decision!: 'APPROVE' | 'REJECT';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}

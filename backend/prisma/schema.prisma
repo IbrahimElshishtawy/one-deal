@@ -3071,10 +3071,12 @@ model Order {
   discountAmount    Decimal            @default(0) @map("discount_amount") @db.Decimal(14, 2)
   totalAmount       Decimal            @map("total_amount") @db.Decimal(14, 2)
   currency          String             @default("EGP") @db.VarChar(3)
-  isHeld            Boolean            @default(false) @map("is_held")
-  holdReason        String?            @map("hold_reason") @db.Text
-  notes             String?            @db.Text
-  version           Int                @default(1)
+  isHeld              Boolean            @default(false) @map("is_held")
+  holdReason          String?            @map("hold_reason") @db.Text
+  inventoryReserved   Boolean            @default(false) @map("inventory_reserved")
+  inventoryRestoredAt DateTime?          @map("inventory_restored_at") @db.Timestamptz
+  notes               String?            @db.Text
+  version             Int                @default(1)
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 

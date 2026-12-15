@@ -15,6 +15,7 @@ import {
   AddShipmentEventDto,
   CalculateShippingQuoteDto,
   CreateCheckoutDto,
+  DecideCancellationRequestDto,
   RequestOrderCancellationDto,
   ReviewTransferPaymentDto,
   SubmitTransferProofDto,
@@ -107,6 +108,21 @@ export class OrdersController {
     return this.ordersService.addShipmentEventBySeller(
       req.user.userId,
       id,
+      dto,
+    );
+  }
+
+  @Post(':id/cancellations/:requestId/seller/decision')
+  decideCancellationBySeller(
+    @Req() req: any,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @Body() dto: DecideCancellationRequestDto,
+  ) {
+    return this.ordersService.decideCancellationRequestBySeller(
+      req.user.userId,
+      id,
+      requestId,
       dto,
     );
   }
