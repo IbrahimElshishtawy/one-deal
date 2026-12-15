@@ -193,6 +193,7 @@ describe('OrdersService (Phase 5 Vertical Slice)', () => {
       version: 1,
     });
     const adminActionCreate = jest.fn().mockResolvedValue({});
+    const outboxCreate = jest.fn().mockResolvedValue({});
     prisma.$transaction.mockImplementation(async (fn: any) =>
       fn({
         orderPayment: {
@@ -204,6 +205,7 @@ describe('OrdersService (Phase 5 Vertical Slice)', () => {
         },
         order: { update: jest.fn().mockResolvedValue({}) },
         adminOrderAction: { create: adminActionCreate },
+        outboxEvent: { create: outboxCreate },
       }),
     );
 
@@ -215,5 +217,14 @@ describe('OrdersService (Phase 5 Vertical Slice)', () => {
 
     expect(result?.status).toBe(OrderPaymentStatus.PARTIALLY_REFUNDED);
     expect(adminActionCreate).toHaveBeenCalledTimes(1);
+    expect(outboxCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          aggregateType: 'order_payment',
+          eventType: 'ORDER_PAYMENT_REFUNDED',
+          status: 'PENDING',
+        }),
+      }),
+    );
   });
 });

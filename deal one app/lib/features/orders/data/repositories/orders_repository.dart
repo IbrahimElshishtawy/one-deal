@@ -59,6 +59,14 @@ class OrdersRepository {
         .toList();
   }
 
+  Future<List<OrderEntity>> getSellerIncomingOrders() async {
+    final response = await apiClient.get('/orders/seller/incoming');
+    return _unwrapList(response.data)
+        .whereType<Map>()
+        .map((e) => OrderEntity.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
   Future<OrderEntity> getOrderById(String orderId) async {
     final response = await apiClient.get('/orders/$orderId');
     return OrderEntity.fromJson(_unwrapObject(response.data));

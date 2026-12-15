@@ -49,3 +49,42 @@ final buyerOrdersNotifierProvider =
     StateNotifierProvider<BuyerOrdersNotifier, AsyncValue<List<OrderEntity>>>(
       (ref) => BuyerOrdersNotifier(ref.watch(ordersRepositoryProvider)),
     );
+
+class SellerOrdersNotifier extends StateNotifier<AsyncValue<List<OrderEntity>>> {
+  final OrdersRepository _repository;
+
+  SellerOrdersNotifier(this._repository) : super(const AsyncValue.loading());
+
+  Future<void> load() async {
+    state = const AsyncValue.loading();
+    try {
+      final orders = await _repository.getSellerIncomingOrders();
+      state = AsyncValue.data(orders);
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+    }
+  }
+
+  Future<void> transition(String orderId, String toStatus, {String? reason}) async {
+    await _repository.transitionBySeller(
+      orderId: orderId,
+      toStatus: toStatus,
+      reason: reason,
+    );
+    await load();
+  }
+
+  Future<void> reviewTransfer(String orderId, String decision, {String? note}) async {
+    await _repository.reviewTransferBySeller(
+      orderId: orderId,
+      decision: decision,
+      note: note,
+    );
+    await load();
+  }
+}
+
+final sellerOrdersNotifierProvider =
+    StateNotifierProvider<SellerOrdersNotifier, AsyncValue<List<OrderEntity>>>(
+      (ref) => SellerOrdersNotifier(ref.watch(ordersRepositoryProvider)),
+    );

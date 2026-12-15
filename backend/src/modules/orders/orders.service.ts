@@ -53,6 +53,25 @@ export class OrdersService {
     return `DO-${ts}-${rand}`;
   }
 
+  private async emitOutboxEvent(
+    tx: Prisma.TransactionClient,
+    aggregateType: 'order' | 'order_payment' | 'shipment',
+    aggregateId: string,
+    eventType: string,
+    payload: Record<string, unknown>,
+  ) {
+    if (!tx.outboxEvent) return;
+    await tx.outboxEvent.create({
+      data: {
+        aggregateType,
+        aggregateId,
+        eventType,
+        payload: payload as Prisma.InputJsonValue,
+        status: 'PENDING',
+      },
+    });
+  }
+
   /**
    * Single-seller atomic checkout matching system desigen/mermaid-diagram.png
    */
@@ -317,6 +336,16 @@ export class OrdersService {
         },
       });
 
+      await this.emitOutboxEvent(tx, 'order', order.id, 'ORDER_CREATED', {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        buyerUserId,
+        sellerAccountId: dto.sellerAccountId,
+        totalAmount: totalAmount.toString(),
+        currency,
+        paymentMethod: dto.paymentMethod,
+      });
+
       return { attemptId: attempt.id, order };
     });
 
@@ -381,6 +410,20 @@ export class OrdersService {
         data: { paymentStatus: OrderPaymentStatus.AWAITING_VERIFICATION },
       });
 
+      await this.emitOutboxEvent(
+        tx,
+        'order_payment',
+        payment.id,
+        'ORDER_TRANSFER_PROOF_SUBMITTED',
+        {
+          orderId,
+          paymentId: payment.id,
+          buyerUserId,
+          sellerAccountId: payment.sellerAccountId,
+          status: OrderPaymentStatus.AWAITING_VERIFICATION,
+        },
+      );
+
       return tx.orderPayment.findUnique({ where: { id: payment.id } });
     });
   }
@@ -389,6 +432,27 @@ export class OrdersService {
     return this.prisma.order.findMany({
       where: { buyerUserId },
       include: { items: true, payments: true, shipments: true },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+  }
+
+  async listSellerIncomingOrders(sellerUserId: string) {
+    const accounts = await this.prisma.account.findMany({
+      where: {
+        OR: [
+          { ownerUserId: sellerUserId },
+          { members: { some: { userId: sellerUserId } } },
+        ],
+      },
+      select: { id: true },
+    });
+    const accountIds = accounts.map((a) => a.id);
+    if (accountIds.length === 0) return [];
+
+    return this.prisma.order.findMany({
+      where: { sellerAccountId: { in: accountIds } },
+      include: { items: true, payments: true, shipments: true, address: true },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
@@ -475,6 +539,21 @@ export class OrdersService {
           reason: dto.reason,
         },
       });
+
+      await this.emitOutboxEvent(
+        tx,
+        'order',
+        order.id,
+        'ORDER_STATUS_CHANGED',
+        {
+          orderId: order.id,
+          buyerUserId: order.buyerUserId,
+          sellerAccountId: order.sellerAccountId,
+          fromStatus: order.status,
+          toStatus: dto.toStatus,
+          actorType: 'seller',
+        },
+      );
 
       return tx.order.findUnique({
         where: { id: order.id },
@@ -643,6 +722,20 @@ export class OrdersService {
           },
         });
       }
+
+      await this.emitOutboxEvent(
+        tx,
+        'order_payment',
+        payment.id,
+        'ORDER_PAYMENT_REVIEWED',
+        {
+          orderId,
+          paymentId: payment.id,
+          decision: dto.decision,
+          paymentStatus: targetStatus,
+          actorType,
+        },
+      );
 
       return tx.orderPayment.findUnique({ where: { id: payment.id } });
     });
@@ -845,7 +938,7 @@ export class OrdersService {
         },
       });
 
-      return tx.shipmentEvent.create({
+      const event = await tx.shipmentEvent.create({
         data: {
           shipmentId: shipment.id,
           status: dto.status,
@@ -855,6 +948,22 @@ export class OrdersService {
           actorId: sellerUserId,
         },
       });
+
+      await this.emitOutboxEvent(
+        tx,
+        'shipment',
+        shipment.id,
+        'ORDER_SHIPMENT_UPDATED',
+        {
+          orderId,
+          shipmentId: shipment.id,
+          buyerUserId: order.buyerUserId,
+          status: dto.status,
+          trackingNumber: dto.trackingNumber ?? shipment.trackingNumber,
+        },
+      );
+
+      return event;
     });
   }
 
@@ -930,6 +1039,20 @@ export class OrdersService {
           },
         },
       });
+
+      await this.emitOutboxEvent(
+        tx,
+        'order_payment',
+        payment.id,
+        'ORDER_PAYMENT_REFUNDED',
+        {
+          orderId,
+          paymentId: payment.id,
+          refundedAmount: requestedAmount.toString(),
+          currency: payment.currency,
+          paymentStatus: finalStatus,
+        },
+      );
 
       return tx.orderPayment.findUnique({ where: { id: payment.id } });
     });

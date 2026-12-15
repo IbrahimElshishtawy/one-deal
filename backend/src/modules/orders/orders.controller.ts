@@ -44,6 +44,11 @@ export class OrdersController {
     return this.ordersService.listBuyerOrders(req.user.userId);
   }
 
+  @Get('seller/incoming')
+  listSellerIncomingOrders(@Req() req: any) {
+    return this.ordersService.listSellerIncomingOrders(req.user.userId);
+  }
+
   @Get(':id')
   getMyOrder(@Req() req: any, @Param('id', ParseUUIDPipe) id: string) {
     return this.ordersService.getBuyerOrderById(req.user.userId, id);
