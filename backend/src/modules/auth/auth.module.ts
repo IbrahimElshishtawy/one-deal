@@ -18,9 +18,11 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { AccountTenantGuard } from './guards/account-tenant.guard';
 import { RateLimitGuard } from '../../core/guards/rate-limit.guard';
+import { WhatsAppModule } from '../whatsapp/whatsapp.module';
 
 @Module({
   imports: [
+    WhatsAppModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],

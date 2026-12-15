@@ -112,6 +112,37 @@ export class WhatsAppAdminController {
     return this.connectionService.getDiagnostics();
   }
 
+  @Post('connection/test-message')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 300, { bucketKey: 'admin:whatsapp:test-message' })
+  @Permissions('whatsapp.connect')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Send a safe non-OTP diagnostic test message via the active WhatsApp provider',
+  })
+  async sendTestMessage(
+    @Body() body: { recipientPhone: string; message?: string },
+  ) {
+    const provider = await this.connectionService.getActiveProvider();
+    const text =
+      body?.message?.trim() ||
+      'Deal One Admin diagnostic test message — WhatsApp connection verified.';
+    const result = await provider.sendTextMessage({
+      toPhone: body?.recipientPhone || '',
+      body: text,
+      isOtp: false,
+    });
+    return {
+      acceptedByProvider: result.success,
+      deliveryConfirmed: false,
+      providerType: result.providerType,
+      providerMessageId: result.providerMessageId ?? null,
+      error: result.error ?? null,
+      retryable: result.retryable ?? false,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
   @Post('connection/qr')
   @UseGuards(RateLimitGuard)
   @RateLimit(10, 300, { bucketKey: 'admin:whatsapp:qr' })

@@ -348,8 +348,19 @@ export class BaileysWhatsAppProvider
       };
     }
 
+    // Verify underlying WebSocket is actually open (readyState === 1) when exposed
+    const wsReadyState = this.socket?.ws?.readyState;
+    if (typeof wsReadyState === 'number' && wsReadyState !== 1) {
+      return {
+        success: false,
+        providerType: this.providerType,
+        error: 'WhatsApp socket is not in OPEN state.',
+        retryable: true,
+      };
+    }
+
     const digits = input.toPhone.replace(/[^\d]/g, '');
-    if (!digits) {
+    if (!digits || digits.length < 8 || digits.length > 15) {
       return {
         success: false,
         providerType: this.providerType,
@@ -358,10 +369,41 @@ export class BaileysWhatsAppProvider
       };
     }
 
-    const jid = `${digits}@s.whatsapp.net`;
+    let jid = `${digits}@s.whatsapp.net`;
+
+    // Verify recipient is registered on WhatsApp and resolve canonical JID when supported
+    if (typeof this.socket.onWhatsApp === 'function') {
+      try {
+        const lookup = await this.withTimeout(
+          this.socket.onWhatsApp(digits),
+          8_000,
+          'WhatsApp recipient lookup timed out.',
+        );
+        const match = Array.isArray(lookup) ? lookup[0] : null;
+        if (match && match.exists === false) {
+          return {
+            success: false,
+            providerType: this.providerType,
+            error: 'Recipient phone number is not registered on WhatsApp.',
+            retryable: false,
+          };
+        }
+        if (match?.jid) {
+          jid = match.jid;
+        }
+      } catch (lookupErr: any) {
+        this.logger.warn(
+          `Baileys onWhatsApp lookup warning for ${digits.slice(0, 4)}***: ${lookupErr?.message || 'unknown'}`,
+        );
+      }
+    }
 
     try {
-      const sent = await this.socket.sendMessage(jid, { text: input.body });
+      const sent = await this.withTimeout<any>(
+        this.socket.sendMessage(jid, { text: input.body }),
+        15_000,
+        'WhatsApp sendMessage timed out after 15s.',
+      );
       const messageId = sent?.key?.id || `baileys-${Date.now()}`;
       return {
         success: true,
@@ -378,6 +420,25 @@ export class BaileysWhatsAppProvider
         error: err?.message || 'WhatsApp message send failed',
         retryable: true,
       };
+    }
+  }
+
+  private async withTimeout<T>(
+    promise: Promise<T>,
+    timeoutMs: number,
+    message: string,
+  ): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+          timer.unref?.();
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
