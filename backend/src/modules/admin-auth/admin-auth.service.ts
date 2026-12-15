@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Injectable,
   Logger,
+  OnModuleInit,
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../../core/database/prisma.service';
 import { RedisService } from '../../core/redis/redis.service';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
+import { ADMIN_PERMISSIONS } from './constants/admin-permissions.constant';
 import { EmailService } from '../email/email.service';
 import { StaffSessionService } from './services/staff-session.service';
 import { TotpService } from './services/totp.service';
@@ -32,7 +34,7 @@ const LOCKOUT_MAX_FAILURES = 5;
 const LOCKOUT_WINDOW_MINUTES = 15;
 
 @Injectable()
-export class AdminAuthService {
+export class AdminAuthService implements OnModuleInit {
   private readonly logger = new Logger(AdminAuthService.name);
   private readonly jwtIssuer = 'deal-one.eg';
   private readonly mfaAudience = 'deal-one-admin-mfa';
@@ -47,6 +49,39 @@ export class AdminAuthService {
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly emailService?: EmailService,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    if (this.configService.get<string>('NODE_ENV') === 'test') {
+      return;
+    }
+    try {
+      const superRole = await this.prisma.staffRole.findUnique({
+        where: { name: 'super_admin' },
+      });
+      if (!superRole) return;
+
+      const existing = Array.isArray(superRole.permissions)
+        ? (superRole.permissions as string[])
+        : [];
+      const existingSet = new Set(existing);
+      const missing = ADMIN_PERMISSIONS.filter((p) => !existingSet.has(p));
+
+      if (missing.length > 0) {
+        const merged = Array.from(new Set([...existing, ...ADMIN_PERMISSIONS]));
+        await this.prisma.staffRole.update({
+          where: { id: superRole.id },
+          data: { permissions: merged },
+        });
+        this.logger.log(
+          `Synced ${missing.length} new catalog permission(s) to super_admin role: [${missing.join(', ')}]`,
+        );
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        `Skipping super_admin permission catalog sync: ${err?.message || 'unknown'}`,
+      );
+    }
+  }
 
   async login(
     dto: AdminLoginDto,
@@ -684,9 +719,13 @@ export class AdminAuthService {
       permissions: unknown;
     };
   }) {
-    const permissions = Array.isArray(staff.role?.permissions)
+    const rawPermissions = Array.isArray(staff.role?.permissions)
       ? (staff.role.permissions as string[])
       : [];
+    const permissions =
+      staff.role?.name === 'super_admin'
+        ? Array.from(new Set([...rawPermissions, ...ADMIN_PERMISSIONS]))
+        : rawPermissions;
 
     return {
       id: staff.id,

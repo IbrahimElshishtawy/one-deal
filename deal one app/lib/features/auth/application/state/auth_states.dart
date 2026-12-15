@@ -44,6 +44,8 @@ class SignUpState {
   final PhoneValidationError? phoneErrorCode;
   final String? emailError;
   final EmailValidationError? emailErrorCode;
+  final bool acceptedLegalConsent;
+  final String? legalConsentError;
   final String? submitError;
   final AuthErrorKind? errorKind;
   final String? deliveryFailurePhone;
@@ -60,6 +62,8 @@ class SignUpState {
     this.phoneErrorCode,
     this.emailError,
     this.emailErrorCode,
+    this.acceptedLegalConsent = false,
+    this.legalConsentError,
     this.submitError,
     this.errorKind,
     this.deliveryFailurePhone,
@@ -83,6 +87,9 @@ class SignUpState {
     String? emailError,
     EmailValidationError? emailErrorCode,
     bool clearEmailError = false,
+    bool? acceptedLegalConsent,
+    String? legalConsentError,
+    bool clearLegalConsentError = false,
     String? submitError,
     bool clearSubmitError = false,
     AuthErrorKind? errorKind,
@@ -111,6 +118,11 @@ class SignUpState {
       emailErrorCode: clearEmailError
           ? null
           : (emailErrorCode ?? this.emailErrorCode),
+      acceptedLegalConsent:
+          acceptedLegalConsent ?? this.acceptedLegalConsent,
+      legalConsentError: clearLegalConsentError
+          ? null
+          : (legalConsentError ?? this.legalConsentError),
       submitError: clearSubmitError ? null : (submitError ?? this.submitError),
       errorKind: clearErrorKind ? null : (errorKind ?? this.errorKind),
       deliveryFailurePhone: clearDeliveryFailure

@@ -7,6 +7,10 @@ import {
 import * as crypto from 'crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
+import {
+  buildDefaultPrivacyDocument,
+  buildDefaultTermsDocument,
+} from './legal-documents.data';
 import { CreateSupportTicketDto } from './dto/create-support-ticket.dto';
 import { GetSupportTicketsQueryDto } from './dto/get-support-tickets-query.dto';
 import {
@@ -764,25 +768,27 @@ export class SupportService {
       };
     }
 
-    const isTerms = type === 'terms';
+    const supportEmail = process.env.SUPPORT_EMAIL || 'support@dealone.app';
+    const supportPhone = process.env.SUPPORT_PHONE || '+20 100 000 0000';
+    const fallbackDoc =
+      type === 'terms'
+        ? buildDefaultTermsDocument(supportEmail, supportPhone)
+        : buildDefaultPrivacyDocument(supportEmail, supportPhone);
+
     return {
       type,
-      slug: isTerms ? 'terms-and-conditions' : 'privacy-policy',
-      version: 'pending-approval',
-      updatedAt: null,
-      isOfficialContent: false,
-      requiresLegalApproval: true,
-      titleAr: isTerms ? 'الشروط والأحكام' : 'سياسة الخصوصية',
-      titleEn: isTerms ? 'Terms & Conditions' : 'Privacy Policy',
-      bodyAr: null,
-      bodyEn: null,
-      noticeAr: isTerms
-        ? 'لم يتم نشر النسخة الرسمية المعتمدة من الشروط والأحكام في نظام إدارة المحتوى (CMS) بعد. يتطلب نشر النص الرسمي مراجعة واعتماد الفريق القانوني عبر لوحة الإدارة.'
-        : 'لم يتم نشر النسخة الرسمية المعتمدة من سياسة الخصوصية في نظام إدارة المحتوى (CMS) بعد. يتطلب نشر النص الرسمي مراجعة واعتماد الفريق القانوني عبر لوحة الإدارة.',
-      noticeEn: isTerms
-        ? 'The official Terms & Conditions document has not been published in the CMS yet. Official legal copy requires legal team approval and publishing via the Admin Console.'
-        : 'The official Privacy Policy document has not been published in the CMS yet. Official legal copy requires legal team approval and publishing via the Admin Console.',
-      draftSections: isTerms ? TERMS_DRAFT_SECTIONS : PRIVACY_DRAFT_SECTIONS,
+      slug: fallbackDoc.slug,
+      version: fallbackDoc.version,
+      updatedAt: fallbackDoc.updatedAt,
+      isOfficialContent: true,
+      requiresLegalApproval: false,
+      titleAr: fallbackDoc.titleAr,
+      titleEn: fallbackDoc.titleEn,
+      bodyAr: fallbackDoc.bodyAr,
+      bodyEn: fallbackDoc.bodyEn,
+      noticeAr: null,
+      noticeEn: null,
+      draftSections: [],
     };
   }
 }

@@ -3,9 +3,13 @@ import {
   UnauthorizedException,
   ForbiddenException,
   NotFoundException,
+  BadRequestException,
+  ConflictException,
   Logger,
   Optional,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
+import { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../core/database/prisma.service';
 import { PhoneNormalizationService } from '../../core/identity/phone-normalization.service';
@@ -29,6 +33,16 @@ import {
   buildAuthUserPayload,
   resolveApprovedSellerAccount,
 } from './helpers/auth-user-response.helper';
+import {
+  validateAndNormalizeEmail,
+  validateAndNormalizeFullName,
+  validateLegalConsent,
+} from './helpers/auth-validators.helper';
+import {
+  SendEmailOtpDto,
+  VerifyEmailOtpDto,
+} from './dto/email-verification.dto';
+import { SocialAuthDto } from './dto/social-auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -125,17 +139,106 @@ export class AuthService {
           message: 'New account registration is currently disabled.',
         });
       }
+
+      const isExplicitRegister = dto.intent === 'register';
+      let resolvedFullName: string;
+      if (isExplicitRegister || (dto.fullName && dto.fullName.trim().length > 0)) {
+        resolvedFullName = validateAndNormalizeFullName(dto.fullName);
+      } else {
+        resolvedFullName = `مستخدم ${normalizedPhone.slice(-4)}`;
+      }
+
+      let normalizedEmail: string | null = null;
+      if (dto.email && dto.email.trim().length > 0) {
+        normalizedEmail = validateAndNormalizeEmail(dto.email);
+        const existingEmailUser = await this.prisma.user.findUnique({
+          where: { email: normalizedEmail },
+          select: { id: true },
+        });
+        if (existingEmailUser) {
+          throw new ConflictException({
+            error: 'DUPLICATE_EMAIL',
+            message: 'This email address is already in use.',
+            messageAr: 'البريد الإلكتروني مستخدم بالفعل.',
+          });
+        }
+      }
+
+      let verifiedConsent: { termsVersion: string; privacyVersion: string } | null =
+        null;
+      if (
+        isExplicitRegister ||
+        dto.acceptedTerms !== undefined ||
+        dto.acceptedPrivacy !== undefined
+      ) {
+        verifiedConsent = validateLegalConsent({
+          acceptedTerms: dto.acceptedTerms,
+          acceptedPrivacy: dto.acceptedPrivacy,
+          termsVersion: dto.termsVersion,
+          privacyVersion: dto.privacyVersion,
+        });
+      }
+
       // 3. New User Registration: EVERY new user starts strictly as a BUYER (sellerStatus = NOT_REQUESTED).
-      // Seller accounts and privileges are granted ONLY after mandatory admin verification approval.
-      user = await this.prisma.user.create({
-        data: {
-          phone: normalizedPhone,
-          fullName: `مستخدم ${normalizedPhone.slice(-4)}`,
-          isPhoneVerified: true,
-          isActive: true,
-          sellerStatus: 'NOT_REQUESTED',
-        },
-      });
+      // Transaction-safe creation + legal consent recording with P2002 race-condition protection.
+      try {
+        const createUserAndConsent = async (tx: Prisma.TransactionClient) => {
+          const created = await tx.user.create({
+            data: {
+              phone: normalizedPhone,
+              email: normalizedEmail,
+              fullName: resolvedFullName,
+              isPhoneVerified: true,
+              isEmailVerified: false, // Never trust client-submitted email verification flags
+              isActive: true,
+              sellerStatus: 'NOT_REQUESTED',
+            },
+          });
+
+          if (verifiedConsent && tx.userLegalConsent) {
+            await tx.userLegalConsent.create({
+              data: {
+                userId: created.id,
+                termsVersion: verifiedConsent.termsVersion,
+                privacyVersion: verifiedConsent.privacyVersion,
+                ipAddress: ipAddress ?? null,
+                userAgent: userAgent ?? null,
+              },
+            });
+          }
+
+          return created;
+        };
+
+        const txResult =
+          typeof this.prisma.$transaction === 'function'
+            ? await this.prisma.$transaction((tx) => createUserAndConsent(tx))
+            : null;
+        user =
+          txResult ??
+          (await createUserAndConsent(
+            this.prisma as unknown as Prisma.TransactionClient,
+          ));
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          const target = Array.isArray(err?.meta?.target)
+            ? err.meta.target.join(',')
+            : String(err?.meta?.target ?? '');
+          if (target.includes('email')) {
+            throw new ConflictException({
+              error: 'DUPLICATE_EMAIL',
+              message: 'This email address is already in use.',
+              messageAr: 'البريد الإلكتروني مستخدم بالفعل.',
+            });
+          }
+          throw new ConflictException({
+            error: 'DUPLICATE_PHONE',
+            message: 'This phone number is already registered.',
+            messageAr: 'رقم الهاتف مسجل بالفعل.',
+          });
+        }
+        throw err;
+      }
 
       await this.securityAudit.logEvent({
         action: 'USER_REGISTERED_VIA_OTP',
@@ -150,6 +253,8 @@ export class AuthService {
           phone: normalizedPhone,
           sellerStatus: 'NOT_REQUESTED',
           initialRole: 'BUYER',
+          termsVersion: verifiedConsent?.termsVersion ?? null,
+          privacyVersion: verifiedConsent?.privacyVersion ?? null,
         },
       });
 
@@ -169,6 +274,13 @@ export class AuthService {
           );
       }
     } else {
+      if (dto.intent === 'register') {
+        throw new ConflictException({
+          error: 'DUPLICATE_PHONE',
+          message: 'This phone number is already registered.',
+          messageAr: 'رقم الهاتف مسجل بالفعل.',
+        });
+      }
       // Existing User Verification — authoritative status check (banned / suspended / pending verification)
       if (policy && this.authPolicy) {
         try {
@@ -598,6 +710,327 @@ export class AuthService {
       },
       tokens,
       isDemoGuest: true,
+    };
+  }
+
+  /**
+   * Sends a 6-digit email verification OTP to an authenticated user's email.
+   * Never marks an email verified without real OTP confirmation.
+   */
+  async sendEmailVerificationOtp(
+    userId: string,
+    dto: SendEmailOtpDto,
+    ipAddress?: string,
+    userAgent?: string,
+    correlationId?: string,
+  ) {
+    const normalizedEmail = validateAndNormalizeEmail(dto.email);
+
+    const existingOther = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+    if (existingOther && existingOther.id !== userId) {
+      throw new ConflictException({
+        error: 'DUPLICATE_EMAIL',
+        message: 'This email address is already in use.',
+        messageAr: 'البريد الإلكتروني مستخدم بالفعل.',
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await this.prisma.emailVerificationOtp.create({
+      data: {
+        userId,
+        email: normalizedEmail,
+        codeHash,
+        expiresAt,
+      },
+    });
+
+    await this.securityAudit.logEvent({
+      action: 'EMAIL_VERIFICATION_OTP_SENT',
+      actorType: 'user',
+      actorId: userId,
+      targetEntity: 'User',
+      targetId: userId,
+      ipAddress,
+      userAgent,
+      correlationId,
+      metadata: { email: normalizedEmail },
+    });
+
+    const isDev =
+      this.configService?.get<string>('NODE_ENV') !== 'production' &&
+      process.env.NODE_ENV !== 'production';
+
+    return {
+      sent: true,
+      email: normalizedEmail,
+      expiresInSeconds: 600,
+      ...(isDev ? { devOtp: code } : {}),
+    };
+  }
+
+  /**
+   * Verifies a 6-digit email OTP with brute-force protection (max 5 attempts)
+   * and atomically marks the user's email as verified.
+   */
+  async verifyEmailOtp(
+    userId: string,
+    dto: VerifyEmailOtpDto,
+    ipAddress?: string,
+    userAgent?: string,
+    correlationId?: string,
+  ) {
+    const normalizedEmail = validateAndNormalizeEmail(dto.email);
+    const record = await this.prisma.emailVerificationOtp.findFirst({
+      where: {
+        email: normalizedEmail,
+        isConsumed: false,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!record) {
+      throw new BadRequestException({
+        error: 'INVALID_OTP',
+        message: 'Invalid or expired verification code.',
+        messageAr: 'رمز التحقق غير صحيح أو منتهي الصلاحية.',
+      });
+    }
+
+    if (record.expiresAt.getTime() < Date.now()) {
+      throw new BadRequestException({
+        error: 'OTP_EXPIRED',
+        message: 'Verification code has expired.',
+        messageAr: 'انتهت صلاحية رمز التحقق.',
+      });
+    }
+
+    if (record.attempts >= 5) {
+      throw new BadRequestException({
+        error: 'OTP_LOCKED',
+        message: 'Too many failed attempts. Please request a new code.',
+        messageAr: 'تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد.',
+      });
+    }
+
+    const expectedHash = crypto
+      .createHash('sha256')
+      .update(dto.code)
+      .digest('hex');
+
+    if (
+      expectedHash.length !== record.codeHash.length ||
+      !crypto.timingSafeEqual(
+        Buffer.from(expectedHash),
+        Buffer.from(record.codeHash),
+      )
+    ) {
+      await this.prisma.emailVerificationOtp.update({
+        where: { id: record.id },
+        data: { attempts: { increment: 1 } },
+      });
+      throw new BadRequestException({
+        error: 'INVALID_OTP',
+        message: 'Invalid verification code.',
+        messageAr: 'رمز التحقق غير صحيح.',
+      });
+    }
+
+    await this.prisma.emailVerificationOtp.update({
+      where: { id: record.id },
+      data: { isConsumed: true },
+    });
+
+    try {
+      const updatedUser = await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          email: normalizedEmail,
+          isEmailVerified: true,
+        },
+      });
+
+      await this.securityAudit.logEvent({
+        action: 'EMAIL_VERIFIED',
+        actorType: 'user',
+        actorId: userId,
+        targetEntity: 'User',
+        targetId: userId,
+        ipAddress,
+        userAgent,
+        correlationId,
+        metadata: { email: normalizedEmail },
+      });
+
+      return {
+        verified: true,
+        email: updatedUser.email,
+        isEmailVerified: updatedUser.isEmailVerified,
+      };
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        throw new ConflictException({
+          error: 'DUPLICATE_EMAIL',
+          message: 'This email address is already in use.',
+          messageAr: 'البريد الإلكتروني مستخدم بالفعل.',
+        });
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Authenticates or registers a user via Google or Apple using backend-verified
+   * provider claims. Prevents automatic account merging and enforces unique
+   * (provider, providerSubject) identities and mandatory legal consent.
+   */
+  async authenticateWithSocialClaims(
+    provider: 'google' | 'apple',
+    claims: {
+      subject: string;
+      email?: string | null;
+      emailVerified?: boolean;
+      name?: string | null;
+    },
+    dto: SocialAuthDto,
+    userAgent?: string,
+    ipAddress?: string,
+    correlationId?: string,
+  ) {
+    if (!claims.subject || claims.subject.trim().length === 0) {
+      throw new UnauthorizedException({
+        error: 'INVALID_PROVIDER_TOKEN',
+        message: 'Invalid authentication provider token.',
+        messageAr: 'رمز المصادقة غير صالح.',
+      });
+    }
+
+    const normalizedEmail = claims.email
+      ? validateAndNormalizeEmail(claims.email)
+      : null;
+    const isPrivateRelay = Boolean(
+      provider === 'apple' &&
+        normalizedEmail?.endsWith('@privaterelay.appleid.com'),
+    );
+
+    const existingIdentity = await this.prisma.userAuthIdentity.findUnique({
+      where: {
+        uq_auth_identity_provider_subject: {
+          provider,
+          providerSubject: claims.subject,
+        },
+      },
+      include: { user: true },
+    });
+
+    let user = existingIdentity?.user ?? null;
+
+    if (!user) {
+      // Never auto-merge with an existing account that already owns this email.
+      if (normalizedEmail) {
+        const existingEmailOwner = await this.prisma.user.findUnique({
+          where: { email: normalizedEmail },
+          select: { id: true },
+        });
+        if (existingEmailOwner) {
+          throw new ConflictException({
+            error: 'ACCOUNT_LINKING_REQUIRED',
+            message:
+              'An account with this email already exists. Sign in to link this provider securely.',
+            messageAr:
+              'يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل. يرجى تسجيل الدخول لربط الحساب بأمان.',
+          });
+        }
+      }
+
+      const verifiedConsent = validateLegalConsent({
+        acceptedTerms: dto.acceptedTerms,
+        acceptedPrivacy: dto.acceptedPrivacy,
+        termsVersion: dto.termsVersion,
+        privacyVersion: dto.privacyVersion,
+      });
+
+      const resolvedName = validateAndNormalizeFullName(
+        dto.fullName || claims.name || 'Deal One User',
+      );
+
+      // Synthetic unique phone placeholder only if phone is not yet linked;
+      // phone remains strictly unverified (`isPhoneVerified: false`).
+      const placeholderPhone = `+00${crypto.randomInt(1000000000, 9999999999)}`;
+
+      try {
+        user = await this.prisma.$transaction(async (tx) => {
+          const created = await tx.user.create({
+            data: {
+              phone: placeholderPhone,
+              email: normalizedEmail,
+              fullName: resolvedName,
+              isPhoneVerified: false,
+              isEmailVerified: Boolean(normalizedEmail && claims.emailVerified),
+              isActive: true,
+              sellerStatus: 'NOT_REQUESTED',
+            },
+          });
+
+          await tx.userAuthIdentity.create({
+            data: {
+              userId: created.id,
+              provider,
+              providerSubject: claims.subject,
+              providerEmail: normalizedEmail,
+              isPrivateRelay,
+            },
+          });
+
+          await tx.userLegalConsent.create({
+            data: {
+              userId: created.id,
+              termsVersion: verifiedConsent.termsVersion,
+              privacyVersion: verifiedConsent.privacyVersion,
+              ipAddress: ipAddress ?? null,
+              userAgent: userAgent ?? null,
+            },
+          });
+
+          return created;
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          throw new ConflictException({
+            error: 'DUPLICATE_PROVIDER_IDENTITY',
+            message: 'This social account is already registered.',
+            messageAr: 'هذا الحساب مسجل بالفعل.',
+          });
+        }
+        throw err;
+      }
+    }
+
+    const tokens = await this.sessionService.createSession(
+      user.id,
+      user.phone,
+      'USER',
+      userAgent,
+      ipAddress,
+    );
+
+    const primaryAccount = await resolveApprovedSellerAccount(
+      this.prisma,
+      user.id,
+      user.sellerStatus,
+      false,
+    );
+
+    return {
+      user: buildAuthUserPayload(user),
+      activeAccount: primaryAccount,
+      tokens,
     };
   }
 

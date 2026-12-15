@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -17,11 +18,16 @@ class SignUpFormCard extends StatefulWidget {
   final String? fullNameError;
   final String? phoneError;
   final String? emailError;
+  final bool acceptedLegalConsent;
+  final String? legalConsentError;
   final String? submitError;
   final bool isSubmitting;
   final ValueChanged<String> onFullNameChanged;
   final ValueChanged<String> onPhoneChanged;
   final ValueChanged<String>? onEmailChanged;
+  final ValueChanged<bool>? onLegalConsentChanged;
+  final VoidCallback? onTermsTap;
+  final VoidCallback? onPrivacyTap;
   final VoidCallback onSubmit;
 
   const SignUpFormCard({
@@ -32,11 +38,16 @@ class SignUpFormCard extends StatefulWidget {
     this.fullNameError,
     this.phoneError,
     this.emailError,
+    this.acceptedLegalConsent = false,
+    this.legalConsentError,
     this.submitError,
     required this.isSubmitting,
     required this.onFullNameChanged,
     required this.onPhoneChanged,
     this.onEmailChanged,
+    this.onLegalConsentChanged,
+    this.onTermsTap,
+    this.onPrivacyTap,
     required this.onSubmit,
   });
 
@@ -47,11 +58,29 @@ class SignUpFormCard extends StatefulWidget {
 class _SignUpFormCardState extends State<SignUpFormCard> {
   final FocusNode _phoneFocusNode = FocusNode();
   final FocusNode _emailFocusNode = FocusNode();
+  late final TapGestureRecognizer _termsRecognizer;
+  late final TapGestureRecognizer _privacyRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _termsRecognizer = TapGestureRecognizer()..onTap = widget.onTermsTap;
+    _privacyRecognizer = TapGestureRecognizer()..onTap = widget.onPrivacyTap;
+  }
+
+  @override
+  void didUpdateWidget(covariant SignUpFormCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _termsRecognizer.onTap = widget.onTermsTap;
+    _privacyRecognizer.onTap = widget.onPrivacyTap;
+  }
 
   @override
   void dispose() {
     _phoneFocusNode.dispose();
     _emailFocusNode.dispose();
+    _termsRecognizer.dispose();
+    _privacyRecognizer.dispose();
     super.dispose();
   }
 
@@ -64,11 +93,10 @@ class _SignUpFormCardState extends State<SignUpFormCard> {
       padding: const EdgeInsets.all(AuthDesignTokens.spaceBase),
       decoration: BoxDecoration(
         color: AuthDesignTokens.surfaceOf(context).withValues(
-          alpha: AuthDesignTokens.isDark(context) ? 0.55 : 1.0,
+          alpha: AuthDesignTokens.isDark(context) ? 0.65 : 0.94,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AuthDesignTokens.cardRadius),
         border: Border.all(color: AuthDesignTokens.borderOf(context)),
-        boxShadow: AuthDesignTokens.cardShadowOf(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,7 +205,118 @@ class _SignUpFormCardState extends State<SignUpFormCard> {
               ],
             ),
           ),
-          const SizedBox(height: AuthDesignTokens.spaceBase),
+          const SizedBox(height: AuthDesignTokens.spaceMd),
+          if (widget.onLegalConsentChanged != null) ...[
+            Semantics(
+              checked: widget.acceptedLegalConsent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: widget.isSubmitting
+                    ? null
+                    : () => widget.onLegalConsentChanged!(
+                        !widget.acceptedLegalConsent,
+                      ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Checkbox(
+                          key: const Key('signup_legal_consent_checkbox'),
+                          value: widget.acceptedLegalConsent,
+                          onChanged: widget.isSubmitting
+                              ? null
+                              : (val) =>
+                                    widget.onLegalConsentChanged!(val ?? false),
+                          activeColor: AuthDesignTokens.primaryActionOf(context),
+                          side: BorderSide(
+                            color: widget.legalConsentError != null
+                                ? AuthDesignTokens.errorRed
+                                : AuthDesignTokens.borderOf(context),
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.5,
+                              color: AuthDesignTokens.bodyOf(context),
+                            ),
+                            children: [
+                              TextSpan(
+                                text: isRtl
+                                    ? 'أقرّ بأنني قرأت وأوافق على '
+                                    : 'I agree to the ',
+                              ),
+                              TextSpan(
+                                text: isRtl
+                                    ? 'الشروط والأحكام'
+                                    : 'Terms and Conditions',
+                                recognizer: _termsRecognizer,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AuthDesignTokens.linkOf(context),
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: AuthDesignTokens.linkOf(
+                                    context,
+                                  ),
+                                ),
+                              ),
+                              TextSpan(
+                                text: isRtl
+                                    ? ' وأقرّ بقراءة '
+                                    : ' and acknowledge that I have read the ',
+                              ),
+                              TextSpan(
+                                text: isRtl
+                                    ? 'سياسة الخصوصية'
+                                    : 'Privacy Policy',
+                                recognizer: _privacyRecognizer,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AuthDesignTokens.linkOf(context),
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: AuthDesignTokens.linkOf(
+                                    context,
+                                  ),
+                                ),
+                              ),
+                              const TextSpan(text: '.'),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (widget.legalConsentError != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                widget.legalConsentError!,
+                key: const Key('signup_legal_consent_error'),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AuthDesignTokens.errorTextOf(context),
+                ),
+              ),
+            ],
+            const SizedBox(height: AuthDesignTokens.spaceBase),
+          ] else ...[
+            const SizedBox(height: AuthDesignTokens.spaceBase),
+          ],
           AuthPrimaryButton(
             key: const Key('signup_submit_button'),
             label: l10n.signUpSubmitButton,

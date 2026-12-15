@@ -89,6 +89,8 @@ model User {
 
   sessions                    UserSession[]
   devices                     UserDevice[]
+  authIdentities              UserAuthIdentity[]
+  legalConsents               UserLegalConsent[]
   notificationPreference      UserNotificationPreference?
   accountClosureRequests      AccountClosureRequest[]
   ownedAccounts               Account[]                    @relation("AccountOwner")
@@ -170,6 +172,52 @@ model Otp {
   @@index([phone, expiresAt, isConsumed])
   @@index([phone, purpose, expiresAt, isConsumed])
   @@map("otps")
+}
+
+model UserAuthIdentity {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  provider        String   @db.VarChar(30) // 'google' | 'apple'
+  providerSubject String   @map("provider_subject") @db.VarChar(255)
+  providerEmail   String?  @map("provider_email") @db.VarChar(255)
+  isPrivateRelay  Boolean  @default(false) @map("is_private_relay")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSubject], name: "uq_auth_identity_provider_subject")
+  @@index([userId])
+  @@map("user_auth_identities")
+}
+
+model UserLegalConsent {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  termsVersion   String   @map("terms_version") @db.VarChar(30)
+  privacyVersion String   @map("privacy_version") @db.VarChar(30)
+  acceptedAt     DateTime @default(now()) @map("accepted_at") @db.Timestamptz
+  ipAddress      String?  @map("ip_address") @db.VarChar(50)
+  userAgent      String?  @map("user_agent") @db.VarChar(500)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, acceptedAt])
+  @@map("user_legal_consents")
+}
+
+model EmailVerificationOtp {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  email      String   @db.VarChar(255)
+  codeHash   String   @map("code_hash") @db.VarChar(255)
+  attempts   Int      @default(0) @db.SmallInt
+  isConsumed Boolean  @default(false) @map("is_consumed")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([email, expiresAt, isConsumed])
+  @@map("email_verification_otps")
 }
 
 // -------------------------------------------------------------

@@ -46,6 +46,9 @@ import { HomeBannersPage } from './features/cms-builder/HomeBannersPage';
 import { ConfigHistoryPage } from './features/cms-builder/ConfigHistoryPage';
 import { NativeBrandingPage } from './features/cms-builder/NativeBrandingPage';
 import { WhatsAppManagementPage } from './features/whatsapp/WhatsAppManagementPage';
+import { OtpChannelsPage } from './features/whatsapp/OtpChannelsPage';
+import { SmsSettingsPage } from './features/settings/SmsSettingsPage';
+import { EmailSettingsPage } from './features/settings/EmailSettingsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -230,6 +233,30 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="whatsapp.read">
               <WhatsAppManagementPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/otp-channels"
+          element={
+            <PagePermissionGuard permission="whatsapp.read">
+              <OtpChannelsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/sms-settings"
+          element={
+            <PagePermissionGuard permission="settings.read">
+              <SmsSettingsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/email-settings"
+          element={
+            <PagePermissionGuard permission="settings.read">
+              <EmailSettingsPage />
             </PagePermissionGuard>
           }
         />

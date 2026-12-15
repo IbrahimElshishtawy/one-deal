@@ -898,6 +898,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
+                style: CinematicTransitionStyle.reveal,
                 child: SignUpPage(
                   redirectTo: state.uri.queryParameters['redirect'],
                 ),
@@ -910,6 +911,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
+                style: CinematicTransitionStyle.reveal,
                 child: LoginPage(
                   redirectTo: state.uri.queryParameters['redirect'],
                 ),
@@ -923,6 +925,7 @@ class AppRouter {
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,
+              style: CinematicTransitionStyle.reveal,
               child: OtpVerificationPage(
                 authContext: extra is PendingAuthContext ? extra : null,
               ),

@@ -66,7 +66,7 @@ class AuthDesignTokens {
   static const double spaceXs = 4;
   static const double spaceSm = 8;
   static const double spaceMd = 12;
-  static const double spaceBase = 16;
+  static const double spaceBase = 15;
   static const double spaceLg = 20;
   static const double spaceXl = 24;
   static const double space2xl = 32;
@@ -74,8 +74,8 @@ class AuthDesignTokens {
 
   // Dimensions & Radii (Balanced, accessible sizing)
   static const double maxContentWidth = 420;
-  static const double horizontalPadding = spaceLg;
-  static const double verticalPadding = spaceBase;
+  static const double horizontalPadding = 10;
+  static const double verticalPadding = 12;
   static const double topBarHeight = 42;
   static const double logoSize = 72;
   static const double inputHeight = 48;
@@ -83,8 +83,8 @@ class AuthDesignTokens {
   static const double socialButtonHeight = 46;
   static const double headingFontSize = 21.5;
   static const double subtitleFontSize = 13.5;
-  static const double headerToFormGap = spaceLg;
-  static const double sectionGap = spaceBase;
+  static const double headerToFormGap = 12;
+  static const double sectionGap = 12;
   static const double inputRadius = 12;
   static const double buttonRadius = 12;
   static const double cardRadius = 14;

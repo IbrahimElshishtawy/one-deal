@@ -23,11 +23,22 @@ class OnboardingPage extends ConsumerStatefulWidget {
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   late final PageController _pageController;
+  final Set<String> _precachedUrls = <String>{};
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+  }
+
+  void _precacheSlideImages(List<RemoteOnboardingSlide> slides) {
+    for (final slide in slides) {
+      final url = slide.imageUrl.trim();
+      if (url.isEmpty || _precachedUrls.contains(url)) continue;
+      _precachedUrls.add(url);
+      // Warm Flutter's image cache asynchronously without blocking the UI thread.
+      precacheImage(NetworkImage(url), context).catchError((_) {});
+    }
   }
 
   @override
@@ -91,6 +102,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final state = ref.watch(onboardingControllerProvider);
     final remoteAsync = ref.watch(publishedOnboardingProvider);
     final remoteSlides = remoteAsync.valueOrNull?.slides ?? const <RemoteOnboardingSlide>[];
+    if (remoteSlides.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _precacheSlideImages(remoteSlides);
+      });
+    }
     final fallbackSlides = OnboardingSlideData.localizedSlides(l10n);
 
     final useRemote = remoteSlides.isNotEmpty;
@@ -119,6 +135,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           PageView.builder(
             key: const Key('onboarding_pageview'),
             controller: _pageController,
+            allowImplicitScrolling: true,
+            physics: const ClampingScrollPhysics(),
             itemCount: totalPages,
             onPageChanged: (index) {
               ref.read(onboardingControllerProvider.notifier).setPage(index);

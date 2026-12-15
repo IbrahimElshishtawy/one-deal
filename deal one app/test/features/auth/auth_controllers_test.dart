@@ -192,6 +192,16 @@ void main() {
 
         notifier.updateFullName('  أحمد   طارق ');
         notifier.updatePhone('01012345678');
+
+        // Must fail when mandatory legal consent is unchecked
+        expect(await notifier.submit(), isNull);
+        expect(
+          container.read(signUpControllerProvider).legalConsentError,
+          isNotNull,
+        );
+
+        // Succeeds once legal consent is accepted
+        notifier.toggleLegalConsent(true);
         final pending = await notifier.submit();
 
         expect(pending, isNotNull);

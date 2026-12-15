@@ -37,11 +37,10 @@ class LoginFormCard extends StatelessWidget {
       padding: const EdgeInsets.all(AuthDesignTokens.spaceLg),
       decoration: BoxDecoration(
         color: AuthDesignTokens.surfaceOf(context).withValues(
-          alpha: AuthDesignTokens.isDark(context) ? 0.55 : 1.0,
+          alpha: AuthDesignTokens.isDark(context) ? 0.65 : 0.94,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AuthDesignTokens.cardRadius),
         border: Border.all(color: AuthDesignTokens.borderOf(context)),
-        boxShadow: AuthDesignTokens.cardShadowOf(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

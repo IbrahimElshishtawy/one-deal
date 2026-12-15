@@ -253,8 +253,24 @@ export class AdminJwtAuthGuard implements CanActivate {
       return null;
     }
 
-    await this.redis?.set(cacheKey, staff, 60);
-    return staff;
+    const normalizedRolePermissions = Array.isArray(staff.role?.permissions)
+      ? (staff.role.permissions as string[])
+      : [];
+    const effectiveStaff =
+      staff.role?.name === 'super_admin'
+        ? {
+            ...staff,
+            role: {
+              ...staff.role,
+              permissions: Array.from(
+                new Set([...normalizedRolePermissions, ...ADMIN_PERMISSIONS]),
+              ),
+            },
+          }
+        : staff;
+
+    await this.redis?.set(cacheKey, effectiveStaff, 60);
+    return effectiveStaff;
   }
 
   private async isMobileTokenRevoked(payload: {

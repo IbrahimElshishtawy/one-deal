@@ -120,13 +120,13 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
-            runSpacing: 4,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Text(
                 l10n.signUpAlreadyHaveAccount,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 12.5,
                   color: AuthDesignTokens.mutedOf(context),
                 ),
               ),
@@ -173,7 +173,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 side: BorderSide(color: AuthDesignTokens.borderOf(context)),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 backgroundColor: AuthDesignTokens.surfaceOf(context).withValues(
                   alpha: AuthDesignTokens.isDark(context) ? 0.5 : 0.9,
@@ -188,7 +188,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               label: Text(
                 l10n.authBrowseAsGuest,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w600,
                   color: AuthDesignTokens.bodyOf(context),
                 ),
@@ -199,7 +199,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           AuthLogoHeader(
             title: l10n.signUpTitle,
             subtitle: l10n.signUpSubtitle,
-            logoSize: 78,
+            logoSize: AuthDesignTokens.logoSize,
+            showLogo: false,
           ),
           const SizedBox(height: AuthDesignTokens.spaceBase),
           SignUpFormCard(
@@ -209,11 +210,20 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             fullNameError: localizedNameError,
             phoneError: localizedPhoneError,
             emailError: localizedEmailError,
+            acceptedLegalConsent: state.acceptedLegalConsent,
+            legalConsentError: state.legalConsentError != null
+                ? (context.isRtl
+                      ? 'يجب الموافقة على الشروط والأحكام وسياسة الخصوصية'
+                      : 'You must agree to the Terms & Conditions and Privacy Policy')
+                : null,
             submitError: localizedSubmitError,
             isSubmitting: state.isSubmitting,
             onFullNameChanged: controller.updateFullName,
             onPhoneChanged: controller.updatePhone,
             onEmailChanged: controller.updateEmail,
+            onLegalConsentChanged: controller.toggleLegalConsent,
+            onTermsTap: () => context.push(RouteNames.terms),
+            onPrivacyTap: () => context.push(RouteNames.privacy),
             onSubmit: _handleSubmit,
           ),
           const SizedBox(height: AuthDesignTokens.spaceBase),

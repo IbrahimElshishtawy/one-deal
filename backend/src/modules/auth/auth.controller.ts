@@ -29,6 +29,10 @@ import { SetPasswordDto } from './dto/set-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import {
+  SendEmailOtpDto,
+  VerifyEmailOtpDto,
+} from './dto/email-verification.dto';
 import { ActiveSessionResponseDto } from './dto/session-response.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RateLimit, RateLimitGuard } from '../../core/guards/rate-limit.guard';
@@ -437,6 +441,48 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCurrentIdentity(@CurrentUser() user: AuthenticatedUser) {
     return this.authService.getCurrentIdentity(user.id);
+  }
+
+  @Post('email/send-otp')
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @ApiBearerAuth('BearerAuth')
+  @RateLimit(5, 900, { anonymousLimit: 5, bucketKey: 'auth:email:send' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send 6-digit email verification OTP' })
+  async sendEmailVerificationOtp(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SendEmailOtpDto,
+    @Req() req: FastifyRequest,
+    @Headers('x-trace-id') traceId?: string,
+  ) {
+    return this.authService.sendEmailVerificationOtp(
+      user.id,
+      dto,
+      req.ip,
+      req.headers['user-agent'],
+      traceId,
+    );
+  }
+
+  @Post('email/verify-otp')
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @ApiBearerAuth('BearerAuth')
+  @RateLimit(10, 900, { anonymousLimit: 10, bucketKey: 'auth:email:verify' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify email ownership using 6-digit OTP' })
+  async verifyEmailOtp(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: VerifyEmailOtpDto,
+    @Req() req: FastifyRequest,
+    @Headers('x-trace-id') traceId?: string,
+  ) {
+    return this.authService.verifyEmailOtp(
+      user.id,
+      dto,
+      req.ip,
+      req.headers['user-agent'],
+      traceId,
+    );
   }
 
   @Post('dev-guest')

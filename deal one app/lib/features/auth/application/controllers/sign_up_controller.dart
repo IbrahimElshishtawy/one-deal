@@ -43,6 +43,15 @@ class SignUpController extends AutoDisposeNotifier<SignUpState> {
     );
   }
 
+  void toggleLegalConsent(bool value) {
+    state = state.copyWith(
+      acceptedLegalConsent: value,
+      clearLegalConsentError: true,
+      clearSubmitError: true,
+      clearErrorKind: true,
+    );
+  }
+
   Future<PendingAuthContext?> submit({String? redirectTo}) async {
     if (state.isSubmitting) return null;
 
@@ -57,10 +66,14 @@ class SignUpController extends AutoDisposeNotifier<SignUpState> {
     final emailError = trimmedEmail.isEmpty
         ? null
         : EmailValidator.validate(trimmedEmail);
+    final consentError = state.acceptedLegalConsent
+        ? null
+        : 'يجب الموافقة على الشروط والأحكام وسياسة الخصوصية';
 
     if (nameErrorCode != null ||
         phoneErrorCode != null ||
-        emailErrorCode != null) {
+        emailErrorCode != null ||
+        consentError != null) {
       state = state.copyWith(
         fullNameError: nameError,
         fullNameErrorCode: nameErrorCode,
@@ -71,6 +84,8 @@ class SignUpController extends AutoDisposeNotifier<SignUpState> {
         emailError: emailError,
         emailErrorCode: emailErrorCode,
         clearEmailError: emailErrorCode == null,
+        legalConsentError: consentError,
+        clearLegalConsentError: consentError == null,
         clearSubmitError: true,
         clearErrorKind: true,
         clearDeliveryFailure: true,

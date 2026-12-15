@@ -4,14 +4,18 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  MessageEvent,
   Param,
   ParseUUIDPipe,
   Post,
   Put,
   Query,
   Req,
+  Sse,
   UseGuards,
 } from '@nestjs/common';
+import { Observable, from, interval } from 'rxjs';
+import { startWith, switchMap } from 'rxjs/operators';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FastifyRequest } from 'fastify';
 import { AdminJwtAuthGuard } from '../../admin-auth/guards/admin-jwt-auth.guard';
@@ -76,6 +80,36 @@ export class WhatsAppAdminController {
       return { ...status, qrCodeDataUrl: null };
     }
     return status;
+  }
+
+  @Sse('connection/stream')
+  @Permissions('whatsapp.read')
+  @ApiOperation({
+    summary: 'Real-time Server-Sent Events stream for sanitized WhatsApp connection & QR status',
+  })
+  streamConnectionStatus(
+    @CurrentStaff() staff?: AuthenticatedStaff,
+  ): Observable<MessageEvent> {
+    const canConnect = Boolean(staff?.permissions?.includes('whatsapp.connect'));
+    return interval(2000).pipe(
+      startWith(0),
+      switchMap(() =>
+        from(
+          this.connectionService.getSanitizedConnectionStatus().then((status) => ({
+            data: canConnect ? status : { ...status, qrCodeDataUrl: null },
+          })),
+        ),
+      ),
+    );
+  }
+
+  @Get('diagnostics')
+  @Permissions('whatsapp.read')
+  @ApiOperation({
+    summary: 'Get sanitized WhatsApp provider, Redis, and socket diagnostics',
+  })
+  async getDiagnostics() {
+    return this.connectionService.getDiagnostics();
   }
 
   @Post('connection/qr')

@@ -1,68 +1,47 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity,
-  BarChart3,
   Bell,
-  BookOpen,
-  CalendarClock,
   ChevronDown,
-  FileText,
-  Flag,
-  FolderTree,
-  Sliders,
+  ChevronLeft,
+  ChevronRight,
   Globe,
-  Headphones,
-  History,
-  Image as ImageIcon,
-  Layers,
-  LayoutDashboard,
-  LayoutGrid,
   Lock,
   LogOut,
-  Megaphone,
   Menu,
-  MessageCircle,
-  MessageSquareWarning,
   Moon,
-  Navigation,
-  Palette,
-  PhoneCall,
   Search,
-  Settings,
-  Shield,
-  ShieldCheck,
-  ShoppingBag,
-  Smartphone,
-  Sparkles,
   Sun,
-  Zap,
-  UserCog,
-  Users,
   X,
 } from 'lucide-react';
 import { apiClient } from '../core/api/client';
 import { useAuth } from '../core/auth/AuthContext';
 import { useI18n } from '../core/i18n/I18nContext';
 import { useTheme } from '../core/theme/ThemeContext';
+import {
+  canAccessNavItem,
+  getNavGroupLabel,
+  getNavItemLabel,
+  SIDEBAR_NAVIGATION,
+} from '../core/navigation/navigationConfig';
 import { Button, Input } from './ui';
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: React.ReactNode;
-  permission?: string;
-}
+const COLLAPSED_GROUPS_STORAGE_KEY = 'dealone.admin.sidebar.collapsedGroups';
 
-interface NavGroup {
-  id: string;
-  label: string;
-  items: NavItem[];
+function loadCollapsedGroups(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(COLLAPSED_GROUPS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 
 export function AppShell() {
-  const { admin, hasPermission, logout } = useAuth();
+  const { admin, hasPermission, hasAnyPermission, logout } = useAuth();
   const { t, locale, toggleLocale } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
@@ -71,6 +50,9 @@ export function AppShell() {
   const [quickSearch, setQuickSearch] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(
+    () => loadCollapsedGroups(),
+  );
 
   const alertsQuery = useQuery({
     queryKey: ['header-alerts-summary'],
@@ -91,286 +73,19 @@ export function AppShell() {
     alertsQuery.data?.kpis.moderation.pendingVerifications ?? 0;
   const totalAlerts = pendingListings + openReports + pendingVerifications;
 
-  const navGroups: NavGroup[] = useMemo(
-    () => [
-      {
-        id: 'overview',
-        label: t.navGroups.overview,
-        items: [
-          {
-            to: '/',
-            label: t.nav.overview,
-            icon: <LayoutDashboard className="h-4 w-4" />,
-            permission: 'analytics.read',
-          },
-        ],
-      },
-      {
-        id: 'mobileControl',
-        label: t.navGroups.mobileControl,
-        items: [
-          {
-            to: '/welcome-screen',
-            label: locale === 'ar' ? 'الشاشة الترحيبية' : 'Welcome Screen',
-            icon: <Sparkles className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/home-builder',
-            label: locale === 'ar' ? 'منشئ الصفحة الرئيسية' : 'Home Screen Builder',
-            icon: <Layers className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/home-shortcuts',
-            label: locale === 'ar' ? 'الاختصارات السريعة' : 'Home Shortcuts',
-            icon: <LayoutGrid className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/home-banners',
-            label: locale === 'ar' ? 'البانرات الترويجية' : 'Promotional Banners',
-            icon: <ImageIcon className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/onboarding-cms',
-            label: locale === 'ar' ? 'شاشات الترحيب' : 'Onboarding Management',
-            icon: <Sparkles className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/auth-settings',
-            label: locale === 'ar' ? 'إعدادات المصادقة والأمان' : 'Auth & Security Policy',
-            icon: <Lock className="h-4 w-4" />,
-            permission: 'settings.read',
-          },
-          {
-            to: '/mobile-app',
-            label: locale === 'ar' ? 'مظهر التطبيق والتحكم' : 'Application Appearance',
-            icon: <Palette className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/native-branding',
-            label: locale === 'ar' ? 'الهوية الأصلية وسبلاش' : 'Native Branding & Splash',
-            icon: <Smartphone className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/config-history',
-            label: locale === 'ar' ? 'سجل الإصدارات' : 'Configuration History',
-            icon: <History className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/navigation',
-            label: t.nav.navigation,
-            icon: <Navigation className="h-4 w-4" />,
-            permission: 'mobile_config.read',
-          },
-          {
-            to: '/feature-flags',
-            label: t.nav.featureFlags,
-            icon: <Flag className="h-4 w-4" />,
-            permission: 'feature_flags.read',
-          },
-          {
-            to: '/app-updates',
-            label: t.nav.appUpdates,
-            icon: <Smartphone className="h-4 w-4" />,
-            permission: 'settings.read',
-          },
-          {
-            to: '/ota-updates',
-            label: t.nav.otaUpdates,
-            icon: <Zap className="h-4 w-4" />,
-            permission: 'settings.read',
-          },
-        ],
-      },
-      {
-        id: 'marketplace',
-        label: t.navGroups.marketplace,
-        items: [
-          {
-            to: '/listings',
-            label: t.nav.listings,
-            icon: <ShoppingBag className="h-4 w-4" />,
-            permission: 'listings.read',
-          },
-          {
-            to: '/viewings',
-            label: t.nav.viewings,
-            icon: <CalendarClock className="h-4 w-4" />,
-            permission: 'listings.read',
-          },
-          {
-            to: '/ad-placements',
-            label: t.nav.adPlacements,
-            icon: <Megaphone className="h-4 w-4" />,
-            permission: 'ad_placements.read',
-          },
-          {
-            to: '/cms',
-            label: t.nav.cms,
-            icon: <FileText className="h-4 w-4" />,
-            permission: 'cms.read',
-          },
-          {
-            to: '/categories',
-            label: t.nav.categories,
-            icon: <FolderTree className="h-4 w-4" />,
-            permission: 'categories.read',
-          },
-          {
-            to: '/filters',
-            label: locale === 'ar' ? 'إدارة الفلاتر' : 'Filter Builder',
-            icon: <Sliders className="h-4 w-4" />,
-            permission: 'categories.read',
-          },
-          {
-            to: '/reports',
-            label: t.nav.reports,
-            icon: <Flag className="h-4 w-4" />,
-            permission: 'reports.read',
-          },
-        ],
-      },
-      {
-        id: 'usersSellers',
-        label: t.navGroups.usersSellers,
-        items: [
-          {
-            to: '/users',
-            label: t.nav.users,
-            icon: <Users className="h-4 w-4" />,
-            permission: 'users.read',
-          },
-          {
-            to: '/verification',
-            label: t.nav.verification,
-            icon: <ShieldCheck className="h-4 w-4" />,
-            permission: 'verification.read',
-          },
-        ],
-      },
-      {
-        id: 'engagement',
-        label: t.navGroups.engagement,
-        items: [
-          {
-            to: '/notifications',
-            label: t.nav.notifications,
-            icon: <Bell className="h-4 w-4" />,
-            permission: 'notifications.read',
-          },
-          {
-            to: '/whatsapp',
-            label: locale === 'ar' ? 'إدارة واتساب' : 'WhatsApp Management',
-            icon: <MessageCircle className="h-4 w-4" />,
-            permission: 'whatsapp.read',
-          },
-          {
-            to: '/messaging',
-            label: t.nav.messaging,
-            icon: <MessageSquareWarning className="h-4 w-4" />,
-            permission: 'messaging.complaints.read',
-          },
-        ],
-      },
-      {
-        id: 'supportOps',
-        label: t.navGroups.supportOps,
-        items: [
-          {
-            to: '/call-center',
-            label: t.nav.callCenter,
-            icon: <PhoneCall className="h-4 w-4" />,
-            permission: 'call_center.read',
-          },
-          {
-            to: '/support-tickets',
-            label: t.nav.supportTickets,
-            icon: <Headphones className="h-4 w-4" />,
-            permission: 'support.tickets.read',
-          },
-          {
-            to: '/live-chat',
-            label: t.nav.liveChat,
-            icon: <MessageCircle className="h-4 w-4" />,
-            permission: 'live_chat.read',
-          },
-          {
-            to: '/knowledge-base',
-            label: t.nav.knowledgeBase,
-            icon: <BookOpen className="h-4 w-4" />,
-            permission: 'knowledge_base.read',
-          },
-        ],
-      },
-      {
-        id: 'governance',
-        label: t.navGroups.governance,
-        items: [
-          {
-            to: '/analytics',
-            label: t.nav.analytics,
-            icon: <BarChart3 className="h-4 w-4" />,
-            permission: 'analytics.read',
-          },
-          {
-            to: '/admins',
-            label: t.nav.admins,
-            icon: <UserCog className="h-4 w-4" />,
-            permission: 'admins.read',
-          },
-          {
-            to: '/roles',
-            label: t.nav.roles,
-            icon: <Shield className="h-4 w-4" />,
-            permission: 'roles.read',
-          },
-          {
-            to: '/audit-logs',
-            label: t.nav.auditLogs,
-            icon: <Lock className="h-4 w-4" />,
-            permission: 'audit_logs.read',
-          },
-          {
-            to: '/system-health',
-            label: t.nav.systemHealth,
-            icon: <Activity className="h-4 w-4" />,
-            permission: 'system_health.read',
-          },
-          {
-            to: '/settings',
-            label: t.nav.settings,
-            icon: <Settings className="h-4 w-4" />,
-            permission: 'settings.read',
-          },
-          {
-            to: '/security',
-            label: t.nav.security,
-            icon: <Lock className="h-4 w-4" />,
-          },
-        ],
-      },
-    ],
-    [t],
-  );
-
   const visibleGroups = useMemo(
     () =>
-      navGroups
-        .map((group) => ({
-          ...group,
-          items: group.items.filter(
-            (item) => !item.permission || hasPermission(item.permission),
-          ),
-        }))
-        .filter((group) => group.items.length > 0),
-    [navGroups, hasPermission],
+      SIDEBAR_NAVIGATION.map((group) => ({
+        ...group,
+        label: getNavGroupLabel(group, locale),
+        items: group.items
+          .filter((item) => canAccessNavItem(item, hasPermission, hasAnyPermission))
+          .map((item) => ({
+            ...item,
+            label: getNavItemLabel(item, locale),
+          })),
+      })).filter((group) => group.items.length > 0),
+    [locale, hasPermission, hasAnyPermission],
   );
 
   const visibleNav = useMemo(
@@ -379,8 +94,51 @@ export function AppShell() {
   );
 
   const currentNav = visibleNav.find((n) =>
-    n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to),
+    n.exact || n.to === '/'
+      ? location.pathname === n.to
+      : location.pathname === n.to || location.pathname.startsWith(`${n.to}/`),
   );
+
+  // Auto-expand the group containing the currently active route
+  useEffect(() => {
+    const activeGroup = visibleGroups.find((g) =>
+      g.items.some((item) =>
+        item.exact || item.to === '/'
+          ? location.pathname === item.to
+          : location.pathname === item.to ||
+            location.pathname.startsWith(`${item.to}/`),
+      ),
+    );
+    if (activeGroup && collapsedGroups[activeGroup.id]) {
+      setCollapsedGroups((prev) => {
+        const next = { ...prev, [activeGroup.id]: false };
+        try {
+          window.localStorage.setItem(
+            COLLAPSED_GROUPS_STORAGE_KEY,
+            JSON.stringify(next),
+          );
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    }
+  }, [location.pathname, visibleGroups, collapsedGroups]);
+
+  const toggleGroup = (groupId: string) => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [groupId]: !prev[groupId] };
+      try {
+        window.localStorage.setItem(
+          COLLAPSED_GROUPS_STORAGE_KEY,
+          JSON.stringify(next),
+        );
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const handleQuickSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -405,7 +163,7 @@ export function AppShell() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 z-50 flex w-64 flex-col border-e bg-card transition-transform lg:static lg:!translate-x-0 ${
+        className={`fixed inset-y-0 z-50 flex w-72 flex-col border-e bg-card transition-transform lg:static lg:!translate-x-0 ${
           sidebarOpen
             ? 'translate-x-0'
             : 'ltr:-translate-x-full rtl:translate-x-full'
@@ -433,37 +191,64 @@ export function AppShell() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-          {visibleGroups.map((group) => (
-            <div key={group.id} className="space-y-1">
-              <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
-                {group.label}
-              </p>
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  onClick={() => setSidebarOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                      isActive
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                    }`
-                  }
+        <nav
+          className="flex-1 space-y-3 overflow-y-auto p-3"
+          aria-label={locale === 'ar' ? 'القائمة الرئيسية' : 'Main Navigation'}
+        >
+          {visibleGroups.map((group) => {
+            const isCollapsed = Boolean(collapsedGroups[group.id]);
+            return (
+              <div key={group.id} className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id)}
+                  aria-expanded={!isCollapsed}
+                  className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/90 transition hover:bg-muted/60 hover:text-foreground"
                 >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </NavLink>
-              ))}
-            </div>
-          ))}
+                  <span>{group.label}</span>
+                  {isCollapsed ? (
+                    locale === 'ar' ? (
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    )
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                {!isCollapsed && (
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <NavLink
+                          key={item.id}
+                          to={item.to}
+                          end={item.exact || item.to === '/'}
+                          onClick={() => setSidebarOpen(false)}
+                          className={({ isActive }) =>
+                            `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                              isActive
+                                ? 'bg-primary text-primary-foreground shadow-sm'
+                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                            }`
+                          }
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="border-t p-3 text-xs text-muted-foreground">
           <div className="flex items-center justify-between">
-            <span>{admin?.role?.name}</span>
+            <span className="font-medium">{admin?.role?.name}</span>
             <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
               {admin?.mfaEnabled ? 'MFA ON' : 'MFA OFF'}
             </span>

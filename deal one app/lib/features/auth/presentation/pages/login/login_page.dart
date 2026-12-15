@@ -126,7 +126,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: Text(
                   l10n.loginCreateAccountNow,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                     color: AuthDesignTokens.linkOf(context),
                     decoration: TextDecoration.underline,
@@ -181,13 +181,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             ),
           ),
-          const SizedBox(height: AuthDesignTokens.spaceBase),
+          const SizedBox(height: AuthDesignTokens.spaceSm),
           AuthLogoHeader(
             title: l10n.loginTitle,
             subtitle: l10n.loginSubtitle,
-            showLogo: false,
+            logoSize: 168,
+            showLogo: true,
           ),
-          const SizedBox(height: AuthDesignTokens.spaceLg),
+          const SizedBox(height: AuthDesignTokens.spaceSm),
           LoginFormCard(
             phoneController: _phoneController,
             phoneError: localizedPhoneError,

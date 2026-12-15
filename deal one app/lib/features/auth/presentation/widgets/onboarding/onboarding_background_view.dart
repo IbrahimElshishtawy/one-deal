@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/features/auth/domain/entities/onboarding_config.dart';
-import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_illustration.dart';
+import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_slide_data.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Full-bleed onboarding background renderer supporting real backend-managed images
 /// with configurable fit, alignment, and contrast-safe multi-stop gradient overlay.
-/// Falls back cleanly to [OnboardingIllustration] when offline or image fails.
+///
+/// Wrapped in [RepaintBoundary] to eliminate swipe jank, and falls back cleanly
+/// to the official Deal One app logo ([AuthDesignTokens.logoAssetPath]) whenever
+/// an image is unavailable or fails to load.
 class OnboardingBackgroundView extends StatelessWidget {
   final RemoteOnboardingSlide? remoteSlide;
   final OnboardingSlideData fallbackSlide;
@@ -22,38 +25,100 @@ class OnboardingBackgroundView extends StatelessWidget {
   Widget build(BuildContext context) {
     final slide = remoteSlide;
     if (slide == null || slide.imageUrl.trim().isEmpty) {
-      return OnboardingIllustration(slide: fallbackSlide);
+      return const RepaintBoundary(child: _OnboardingBrandLogoFallback());
     }
 
     final overlay = slide.resolvedOverlayColor;
     final opacity = slide.overlayOpacity;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        AppNetworkImage(
-          key: Key('onboarding_bg_image_${slide.id}'),
-          imageUrl: slide.imageUrl,
-          fit: slide.resolvedBoxFit,
-          errorWidget: OnboardingIllustration(slide: fallbackSlide),
-        ),
-        // Top subtle scrim for Skip button contrast
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0.0, 0.25, 0.55, 1.0],
-              colors: [
-                overlay.withValues(alpha: (opacity * 0.55).clamp(0.15, 0.55)),
-                overlay.withValues(alpha: (opacity * 0.20).clamp(0.05, 0.30)),
-                overlay.withValues(alpha: (opacity * 0.85).clamp(0.35, 0.85)),
-                overlay.withValues(alpha: (opacity + 0.35).clamp(0.70, 0.96)),
-              ],
+    return RepaintBoundary(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AppNetworkImage(
+            key: Key('onboarding_bg_image_${slide.id}'),
+            imageUrl: slide.imageUrl,
+            fit: slide.resolvedBoxFit,
+            placeholder: const _OnboardingBrandLogoFallback(isLoading: true),
+            errorWidget: const _OnboardingBrandLogoFallback(),
+          ),
+          // Top & bottom contrast-safe gradient scrim
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.25, 0.55, 1.0],
+                  colors: [
+                    overlay.withValues(alpha: (opacity * 0.55).clamp(0.15, 0.55)),
+                    overlay.withValues(alpha: (opacity * 0.20).clamp(0.05, 0.30)),
+                    overlay.withValues(alpha: (opacity * 0.85).clamp(0.35, 0.85)),
+                    overlay.withValues(alpha: (opacity + 0.35).clamp(0.70, 0.96)),
+                  ],
+                ),
+              ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Branded fallback displaying the official Deal One app icon/logo cleanly
+/// over a refined dark navy gradient when onboarding images fail to load.
+class _OnboardingBrandLogoFallback extends StatelessWidget {
+  final bool isLoading;
+
+  const _OnboardingBrandLogoFallback({this.isLoading = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const Key('onboarding_logo_fallback'),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AuthDesignTokens.onboardingSkyDarkTop,
+            AuthDesignTokens.navyPrimary,
+            AuthDesignTokens.onboardingScrimDark,
+          ],
         ),
-      ],
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 110),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 148,
+                height: 148,
+                child: Image.asset(
+                  AuthDesignTokens.logoAssetPath,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                ),
+              ),
+              if (isLoading) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

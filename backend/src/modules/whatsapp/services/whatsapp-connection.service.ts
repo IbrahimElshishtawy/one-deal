@@ -75,6 +75,37 @@ export class WhatsAppConnectionService {
     };
   }
 
+  async getDiagnostics(connectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID) {
+    const conn = await this.getOrCreateConnection(connectionId);
+    const status = await this.getSanitizedConnectionStatus(connectionId);
+    let redisAvailable = true;
+    let leaseOwnerActive = false;
+    try {
+      const owner = await this.sessionService.getActiveLeaseOwner(connectionId);
+      leaseOwnerActive = Boolean(owner);
+    } catch {
+      redisAvailable = false;
+    }
+
+    return {
+      providerType: conn.providerType,
+      status: status.status,
+      workerEnabled:
+        this.configService.get<boolean>('ENABLE_WHATSAPP_WORKER', true) ?? true,
+      redisAvailable,
+      leaseOwnerActive,
+      hasStoredSession: status.hasStoredSession,
+      qrActive: Boolean(status.qrCodeDataUrl && !status.qrExpired),
+      qrExpired: status.qrExpired,
+      lastConnectedAt: status.lastConnectedAt,
+      lastDisconnectedAt: status.lastDisconnectedAt,
+      lastError: status.lastError
+        ? String(status.lastError).slice(0, 300)
+        : null,
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
   async getOrCreateConnection(
     connectionId: string = WHATSAPP_DEFAULT_CONNECTION_ID,
   ): Promise<WhatsAppConnection> {
