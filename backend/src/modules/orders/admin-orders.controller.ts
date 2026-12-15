@@ -21,6 +21,7 @@ import {
   AdminCancelOrderDto,
   AdminHoldOrderDto,
   AdminRefundPaymentDto,
+  ConfirmCodCollectionDto,
   DecideCancellationRequestDto,
   ReviewTransferPaymentDto,
 } from './dto/orders.dto';
@@ -90,6 +91,20 @@ export class AdminOrdersController {
     @Body() dto: AdminRefundPaymentDto,
   ) {
     return this.ordersService.refundPaymentByAdmin(staff.staffId!, id, dto);
+  }
+
+  @Post(':id/payment/cod-collect')
+  @Permissions('payments.review')
+  confirmCodCollection(
+    @CurrentStaff() staff: AuthenticatedStaff,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmCodCollectionDto,
+  ) {
+    return this.ordersService.confirmCodCollectionByAdmin(
+      staff.staffId!,
+      id,
+      dto,
+    );
   }
 
   @Post(':id/cancellations/:requestId/decision')

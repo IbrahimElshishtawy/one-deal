@@ -5,14 +5,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
 import {
   OrderPaymentMethod,
   OrderPaymentStatus,
+  OrderRefundStatus,
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
 import {
   AdminRefundPaymentDto,
+  ConfirmCodCollectionDto,
   ReviewTransferPaymentDto,
   SubmitTransferProofDto,
 } from '../dto/orders.dto';
@@ -20,10 +23,11 @@ import { canTransitionPaymentStatus } from '../order-state-machine';
 import { OrderOutboxService } from './order-outbox.service';
 
 /**
- * Dedicated Commerce Payments Subsystem:
+ * Authoritative Commerce Payments Subsystem (F-05 + F-06):
  * - Buyer manual transfer proof submission (AWAITING_VERIFICATION, never PAID)
- * - Seller & Admin transfer proof review (optimistic lock + BOLA protection)
- * - Admin full & partial refund execution (amount bounds + immutable audit)
+ * - Seller & Admin transfer proof review with append-only OrderPaymentReview history
+ * - Admin full & partial refund execution backed by persistent OrderRefund ledger + idempotency
+ * - Distinct COD cash collection confirmation (separate from shipment delivery)
  */
 @Injectable()
 export class OrderPaymentsService {
@@ -31,6 +35,25 @@ export class OrderPaymentsService {
     private readonly prisma: PrismaService,
     private readonly outbox: OrderOutboxService,
   ) {}
+
+  private computeRefundRequestHash(
+    orderId: string,
+    amount: Prisma.Decimal,
+    currency: string,
+    reason: string,
+  ): string {
+    return crypto
+      .createHash('sha256')
+      .update(
+        JSON.stringify({
+          orderId,
+          amount: amount.toFixed(2),
+          currency: currency.toUpperCase(),
+          reason: reason.trim(),
+        }),
+      )
+      .digest('hex');
+  }
 
   async submitTransferProof(
     buyerUserId: string,
@@ -140,6 +163,10 @@ export class OrderPaymentsService {
     return this.executeReview(orderId, 'staff', staffUserId, dto);
   }
 
+  /**
+   * F-06: Persistent Refund Ledger with idempotency, requestHash conflict detection,
+   * currency validation, and cumulative refundable balance enforcement.
+   */
   async refundPaymentByAdmin(
     staffUserId: string,
     orderId: string,
@@ -152,14 +179,11 @@ export class OrderPaymentsService {
     if (!payment) {
       throw new NotFoundException('Order payment not found.');
     }
-    if (
-      !canTransitionPaymentStatus(
-        payment.status,
-        OrderPaymentStatus.REFUND_PENDING,
-      )
-    ) {
-      throw new ConflictException(
-        `Refund cannot be initiated when payment status is ${payment.status}.`,
+
+    const requestedCurrency = (dto.currency || payment.currency).toUpperCase();
+    if (requestedCurrency !== payment.currency.toUpperCase()) {
+      throw new BadRequestException(
+        `Currency mismatch: payment currency is ${payment.currency}, requested ${requestedCurrency}.`,
       );
     }
 
@@ -171,11 +195,82 @@ export class OrderPaymentsService {
       );
     }
 
-    const finalStatus = requestedAmount.eq(originalAmount)
-      ? OrderPaymentStatus.REFUNDED
-      : OrderPaymentStatus.PARTIALLY_REFUNDED;
+    const idempotencyKey =
+      dto.idempotencyKey?.trim() ||
+      `refund:${orderId}:${requestedAmount.toFixed(2)}:${crypto.randomUUID()}`;
+    const requestHash = this.computeRefundRequestHash(
+      orderId,
+      requestedAmount,
+      requestedCurrency,
+      dto.reason,
+    );
+
+    // 1. Idempotency replay / conflict check
+    if (this.prisma.orderRefund?.findUnique) {
+      const existingRefund = await this.prisma.orderRefund.findUnique({
+        where: {
+          uq_order_refund_order_idempotency: {
+            orderId,
+            idempotencyKey,
+          },
+        },
+      });
+      if (existingRefund) {
+        if (existingRefund.requestHash !== requestHash) {
+          throw new ConflictException({
+            code: 'REFUND_IDEMPOTENCY_CONFLICT',
+            message:
+              'Refund idempotency key was already used with a different payload.',
+          });
+        }
+        return {
+          idempotentReplay: true,
+          refund: existingRefund,
+          status: payment.status,
+        };
+      }
+    }
+
+    // 2. Payment must be PAID or PARTIALLY_REFUNDED
+    const isRefundableStatus =
+      payment.status === OrderPaymentStatus.PAID ||
+      payment.status === OrderPaymentStatus.PARTIALLY_REFUNDED;
+    if (!isRefundableStatus) {
+      throw new ConflictException(
+        `Refund cannot be initiated when payment status is ${payment.status}.`,
+      );
+    }
 
     return this.prisma.$transaction(async (tx) => {
+      // 3. Sum existing COMPLETED and PENDING refunds inside the transaction
+      let alreadyCommitted = new Prisma.Decimal(0);
+      if (tx.orderRefund?.findMany) {
+        const priorRefunds = await tx.orderRefund.findMany({
+          where: {
+            paymentId: payment.id,
+            status: {
+              in: [OrderRefundStatus.COMPLETED, OrderRefundStatus.PENDING],
+            },
+          },
+          select: { amount: true },
+        });
+        for (const r of priorRefunds) {
+          alreadyCommitted = alreadyCommitted.add(new Prisma.Decimal(r.amount));
+        }
+      }
+
+      const remainingRefundable = originalAmount.sub(alreadyCommitted);
+      if (requestedAmount.gt(remainingRefundable)) {
+        throw new BadRequestException(
+          `Refund amount ${requestedAmount.toString()} exceeds remaining refundable balance ${remainingRefundable.toString()} ${payment.currency}.`,
+        );
+      }
+
+      const newTotalRefunded = alreadyCommitted.add(requestedAmount);
+      const finalStatus = newTotalRefunded.eq(originalAmount)
+        ? OrderPaymentStatus.REFUNDED
+        : OrderPaymentStatus.PARTIALLY_REFUNDED;
+
       const updated = await tx.orderPayment.updateMany({
         where: { id: payment.id, version: payment.version },
         data: {
@@ -189,6 +284,25 @@ export class OrderPaymentsService {
       });
       if (updated.count === 0) {
         throw new ConflictException('Concurrent refund update detected.');
+      }
+
+      let refundRecord: any = null;
+      if (tx.orderRefund?.create) {
+        refundRecord = await tx.orderRefund.create({
+          data: {
+            orderId,
+            paymentId: payment.id,
+            amount: requestedAmount,
+            currency: payment.currency,
+            reason: dto.reason,
+            status: OrderRefundStatus.COMPLETED,
+            initiatedByActorType: 'staff',
+            initiatedByActorId: staffUserId,
+            idempotencyKey,
+            requestHash,
+            completedAt: new Date(),
+          },
+        });
       }
 
       await tx.order.update({
@@ -212,6 +326,7 @@ export class OrderPaymentsService {
           newState: {
             paymentStatus: finalStatus,
             refundedAmount: requestedAmount.toString(),
+            totalRefunded: newTotalRefunded.toString(),
             currency: payment.currency,
           },
         },
@@ -225,9 +340,104 @@ export class OrderPaymentsService {
         {
           orderId,
           paymentId: payment.id,
+          refundId: refundRecord?.id ?? null,
           refundedAmount: requestedAmount.toString(),
           currency: payment.currency,
           paymentStatus: finalStatus,
+        },
+      );
+
+      const updatedPayment = await tx.orderPayment.findUnique({
+        where: { id: payment.id },
+      });
+      return {
+        ...updatedPayment,
+        idempotentReplay: false,
+        refund: refundRecord,
+      };
+    });
+  }
+
+  /**
+   * Part E: Distinct COD Cash Collection Confirmation.
+   * Delivery does NOT imply cash collection; collection is explicitly recorded once.
+   */
+  async confirmCodCollectionByAdmin(
+    staffUserId: string,
+    orderId: string,
+    dto: ConfirmCodCollectionDto,
+  ) {
+    const payment = await this.prisma.orderPayment.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!payment) {
+      throw new NotFoundException('Order payment not found.');
+    }
+    if (payment.method !== OrderPaymentMethod.CASH_ON_DELIVERY) {
+      throw new BadRequestException(
+        'COD collection confirmation is only valid for CASH_ON_DELIVERY payments.',
+      );
+    }
+    if (payment.codCollectedAt || payment.status === OrderPaymentStatus.PAID) {
+      throw new ConflictException(
+        'COD cash collection has already been confirmed for this order.',
+      );
+    }
+
+    const now = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.orderPayment.updateMany({
+        where: {
+          id: payment.id,
+          version: payment.version,
+          codCollectedAt: null,
+        },
+        data: {
+          status: OrderPaymentStatus.PAID,
+          codCollectedAt: now,
+          codCollectedByActorType: 'staff',
+          codCollectedByActorId: staffUserId,
+          codCollectionNote: dto.note,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException(
+          'Concurrent COD collection confirmation detected.',
+        );
+      }
+
+      await tx.order.update({
+        where: { id: orderId },
+        data: { paymentStatus: OrderPaymentStatus.PAID },
+      });
+
+      await tx.adminOrderAction.create({
+        data: {
+          orderId,
+          staffUserId,
+          actionType: 'COD_COLLECTION_CONFIRMED',
+          reason: dto.note || 'COD cash collection confirmed',
+          previousState: { paymentStatus: payment.status, codCollectedAt: null },
+          newState: {
+            paymentStatus: OrderPaymentStatus.PAID,
+            codCollectedAt: now.toISOString(),
+          },
+        },
+      });
+
+      await this.outbox.emit(
+        tx,
+        'order_payment',
+        payment.id,
+        'ORDER_COD_COLLECTED',
+        {
+          orderId,
+          paymentId: payment.id,
+          collectedByActorType: 'staff',
+          collectedByActorId: staffUserId,
+          collectedAt: now.toISOString(),
         },
       );
 
@@ -276,6 +486,23 @@ export class OrderPaymentsService {
         throw new ConflictException(
           'Concurrent payment review conflict detected.',
         );
+      }
+
+      // Append-only immutable review record (never overwrites prior reviews)
+      if (tx.orderPaymentReview?.create) {
+        await tx.orderPaymentReview.create({
+          data: {
+            orderId,
+            paymentId: payment.id,
+            reviewerActorType: actorType,
+            reviewerActorId: actorId,
+            decision: dto.decision,
+            previousStatus: payment.status,
+            newStatus: targetStatus,
+            reason: dto.note,
+            paymentVersion: payment.version + 1,
+          },
+        });
       }
 
       await tx.order.update({

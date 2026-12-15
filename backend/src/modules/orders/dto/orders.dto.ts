@@ -218,6 +218,23 @@ export class AdminRefundPaymentDto {
   @IsNotEmpty()
   @MaxLength(500)
   reason!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  idempotencyKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  currency?: string;
+}
+
+export class ConfirmCodCollectionDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }
 
 export class DecideCancellationRequestDto {

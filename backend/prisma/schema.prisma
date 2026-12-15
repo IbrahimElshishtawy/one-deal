@@ -3028,6 +3028,12 @@ enum CancellationRequestStatus {
   REJECTED
 }
 
+enum OrderRefundStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
 model CheckoutAttempt {
   id               String                  @id @default(uuid()) @db.Uuid
   buyerUserId      String                  @map("buyer_user_id") @db.Uuid
@@ -3155,12 +3161,18 @@ model OrderPayment {
   reviewedByActorId       String?            @map("reviewed_by_actor_id") @db.Uuid
   reviewedAt              DateTime?          @map("reviewed_at") @db.Timestamptz
   reviewNote              String?            @map("review_note") @db.Text
+  codCollectedAt          DateTime?          @map("cod_collected_at") @db.Timestamptz
+  codCollectedByActorType String?            @map("cod_collected_by_actor_type") @db.VarChar(20)
+  codCollectedByActorId   String?            @map("cod_collected_by_actor_id") @db.Uuid
+  codCollectionNote       String?            @map("cod_collection_note") @db.Text
   expiresAt               DateTime?          @map("expires_at") @db.Timestamptz
   version                 Int                @default(1)
   createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz
   updatedAt               DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  order   Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds OrderRefund[]
+  reviews OrderPaymentReview[]
 
   @@index([orderId, status], name: "idx_order_payments_order_status")
   @@index([sellerAccountId, status], name: "idx_order_payments_seller_status")
@@ -3263,4 +3275,50 @@ model OrderCancellationRequest {
 
   @@index([orderId, status], name: "idx_order_cancellations_order_status")
   @@map("order_cancellation_requests")
+}
+
+model OrderRefund {
+  id                   String            @id @default(uuid()) @db.Uuid
+  orderId              String            @map("order_id") @db.Uuid
+  paymentId            String            @map("payment_id") @db.Uuid
+  amount               Decimal           @db.Decimal(14, 2)
+  currency             String            @default("EGP") @db.VarChar(3)
+  reason               String            @db.Text
+  status               OrderRefundStatus @default(PENDING)
+  initiatedByActorType String            @map("initiated_by_actor_type") @db.VarChar(20)
+  initiatedByActorId   String            @map("initiated_by_actor_id") @db.Uuid
+  providerReference    String?           @map("provider_reference") @db.VarChar(150)
+  idempotencyKey       String            @map("idempotency_key") @db.VarChar(128)
+  requestHash          String            @map("request_hash") @db.VarChar(64)
+  failureReason        String?           @map("failure_reason") @db.Text
+  completedAt          DateTime?         @map("completed_at") @db.Timestamptz
+  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  payment OrderPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, idempotencyKey], name: "uq_order_refund_order_idempotency")
+  @@index([paymentId, status], name: "idx_order_refunds_payment_status")
+  @@index([orderId, createdAt], name: "idx_order_refunds_order_created")
+  @@map("order_refunds")
+}
+
+model OrderPaymentReview {
+  id                String             @id @default(uuid()) @db.Uuid
+  orderId           String             @map("order_id") @db.Uuid
+  paymentId         String             @map("payment_id") @db.Uuid
+  reviewerActorType String             @map("reviewer_actor_type") @db.VarChar(20)
+  reviewerActorId   String             @map("reviewer_actor_id") @db.Uuid
+  decision          String             @db.VarChar(20)
+  previousStatus    OrderPaymentStatus @map("previous_status")
+  newStatus         OrderPaymentStatus @map("new_status")
+  reason            String?            @db.Text
+  paymentVersion    Int                @map("payment_version")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  payment OrderPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, createdAt], name: "idx_order_payment_reviews_payment_created")
+  @@index([orderId, createdAt], name: "idx_order_payment_reviews_order_created")
+  @@map("order_payment_reviews")
 }
