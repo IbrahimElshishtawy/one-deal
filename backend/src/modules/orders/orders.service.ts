@@ -1,0 +1,937 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import * as crypto from 'crypto';
+import {
+  OrderPaymentMethod,
+  OrderPaymentStatus,
+  OrderStatus,
+  Prisma,
+  ShippingOwner,
+  ShippingPricingStrategy,
+} from '@prisma/client';
+import { PrismaService } from '../../core/database/prisma.service';
+import {
+  AddShipmentEventDto,
+  AdminCancelOrderDto,
+  AdminHoldOrderDto,
+  AdminRefundPaymentDto,
+  CreateCheckoutDto,
+  RequestOrderCancellationDto,
+  ReviewTransferPaymentDto,
+  SubmitTransferProofDto,
+  TransitionOrderStatusDto,
+} from './dto/orders.dto';
+import {
+  canTransitionOrderStatus,
+  canTransitionPaymentStatus,
+  getCancellationEligibility,
+} from './order-state-machine';
+
+@Injectable()
+export class OrdersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private computeRequestHash(dto: CreateCheckoutDto): string {
+    const canonical = JSON.stringify({
+      sellerAccountId: dto.sellerAccountId,
+      paymentMethod: dto.paymentMethod,
+      shippingOwner: dto.shippingOwner ?? ShippingOwner.SELLER,
+      shippingStrategy: dto.shippingStrategy ?? ShippingPricingStrategy.FIXED,
+      address: dto.address,
+    });
+    return crypto.createHash('sha256').update(canonical).digest('hex');
+  }
+
+  private generateOrderNumber(): string {
+    const ts = Date.now().toString(36).toUpperCase();
+    const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
+    return `DO-${ts}-${rand}`;
+  }
+
+  /**
+   * Single-seller atomic checkout matching system desigen/mermaid-diagram.png
+   */
+  async createCheckout(buyerUserId: string, dto: CreateCheckoutDto) {
+    const requestHash = this.computeRequestHash(dto);
+
+    // 1. Idempotency check (safe retry vs conflicting payload)
+    const existingAttempt = await this.prisma.checkoutAttempt.findUnique({
+      where: {
+        uq_checkout_attempt_buyer_idempotency: {
+          buyerUserId,
+          idempotencyKey: dto.idempotencyKey,
+        },
+      },
+      include: {
+        order: {
+          include: {
+            items: true,
+            address: true,
+            payments: true,
+            shipments: true,
+          },
+        },
+      },
+    });
+
+    if (existingAttempt) {
+      if (existingAttempt.requestHash !== requestHash) {
+        throw new ConflictException({
+          code: 'IDEMPOTENCY_KEY_CONFLICT',
+          message:
+            'Idempotency key was already used with a different checkout payload.',
+        });
+      }
+      if (existingAttempt.order) {
+        return {
+          idempotentReplay: true,
+          checkoutAttemptId: existingAttempt.id,
+          order: existingAttempt.order,
+        };
+      }
+    }
+
+    // 2. Validate seller approval
+    const sellerAccount = await this.prisma.account.findUnique({
+      where: { id: dto.sellerAccountId },
+      select: { id: true, verificationStatus: true, ownerUserId: true },
+    });
+    if (!sellerAccount || sellerAccount.verificationStatus !== 'approved') {
+      throw new BadRequestException({
+        code: 'SELLER_NOT_APPROVED',
+        message: 'Selected seller is not approved to accept orders.',
+      });
+    }
+    if (sellerAccount.ownerUserId === buyerUserId) {
+      throw new BadRequestException({
+        code: 'SELF_PURCHASE_NOT_ALLOWED',
+        message: 'You cannot place an order with your own seller account.',
+      });
+    }
+
+    // 3. Load buyer's cart items strictly for this single seller
+    const cartItems = await this.prisma.cartItem.findMany({
+      where: {
+        userId: buyerUserId,
+        listing: { accountId: dto.sellerAccountId },
+      },
+      include: {
+        listing: {
+          select: {
+            id: true,
+            title: true,
+            price: true,
+            currency: true,
+            publicationStatus: true,
+            availabilityStatus: true,
+            availableQuantity: true,
+            accountId: true,
+          },
+        },
+      },
+    });
+
+    if (cartItems.length === 0) {
+      throw new BadRequestException({
+        code: 'EMPTY_SELLER_CART',
+        message: 'No cart items found for the selected seller.',
+      });
+    }
+
+    // 4. Validate products, stock, and recalculate authoritative server-side prices
+    let subtotal = new Prisma.Decimal(0);
+    const currency = cartItems[0].listing.currency || 'EGP';
+
+    for (const ci of cartItems) {
+      if (
+        ci.listing.publicationStatus !== 'published' ||
+        ci.listing.availabilityStatus !== 'available'
+      ) {
+        throw new BadRequestException({
+          code: 'LISTING_UNAVAILABLE',
+          message: `Listing "${ci.listing.title}" is no longer available.`,
+        });
+      }
+      if (ci.quantity <= 0) {
+        throw new BadRequestException({
+          code: 'INVALID_QUANTITY',
+          message: `Invalid quantity for "${ci.listing.title}".`,
+        });
+      }
+      if (ci.listing.availableQuantity < ci.quantity) {
+        throw new ConflictException({
+          code: 'INSUFFICIENT_STOCK',
+          message: `Insufficient stock for "${ci.listing.title}".`,
+        });
+      }
+      subtotal = subtotal.add(
+        new Prisma.Decimal(ci.listing.price).mul(ci.quantity),
+      );
+    }
+
+    const shippingOwner = dto.shippingOwner ?? ShippingOwner.SELLER;
+    const shippingStrategy =
+      dto.shippingStrategy ?? ShippingPricingStrategy.FIXED;
+    const shippingAmount = new Prisma.Decimal(0);
+    const discountAmount = new Prisma.Decimal(0);
+    const totalAmount = subtotal.add(shippingAmount).sub(discountAmount);
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    // 5. Atomic DB Transaction: Reserve Stock -> Create Order -> Items -> Payment -> Shipment -> Remove Cart Items
+    const result = await this.prisma.$transaction(async (tx) => {
+      for (const ci of cartItems) {
+        const updated = await tx.listing.updateMany({
+          where: {
+            id: ci.listing.id,
+            availableQuantity: { gte: ci.quantity },
+          },
+          data: {
+            availableQuantity: { decrement: ci.quantity },
+          },
+        });
+        if (updated.count === 0) {
+          throw new ConflictException({
+            code: 'STOCK_RESERVATION_FAILED',
+            message: `Concurrent stock exhaustion for "${ci.listing.title}".`,
+          });
+        }
+      }
+
+      const attempt = await tx.checkoutAttempt.create({
+        data: {
+          buyerUserId,
+          sellerAccountId: dto.sellerAccountId,
+          idempotencyKey: dto.idempotencyKey,
+          requestHash,
+          paymentMethod: dto.paymentMethod,
+          shippingOwner,
+          shippingStrategy,
+          subtotalAmount: subtotal,
+          shippingAmount,
+          discountAmount,
+          totalAmount,
+          currency,
+          status: 'COMPLETED',
+          expiresAt,
+        },
+      });
+
+      const order = await tx.order.create({
+        data: {
+          orderNumber: this.generateOrderNumber(),
+          buyerUserId,
+          sellerAccountId: dto.sellerAccountId,
+          checkoutAttemptId: attempt.id,
+          status: OrderStatus.PENDING_SELLER,
+          paymentStatus: OrderPaymentStatus.PENDING,
+          paymentMethod: dto.paymentMethod,
+          shippingOwner,
+          subtotalAmount: subtotal,
+          shippingAmount,
+          discountAmount,
+          totalAmount,
+          currency,
+          notes: dto.notes,
+          items: {
+            create: cartItems.map((ci) => {
+              const unitPrice = new Prisma.Decimal(ci.listing.price);
+              return {
+                listingId: ci.listing.id,
+                titleSnapshot: ci.listing.title,
+                variantKey: ci.variantKey,
+                variantAttributes: ci.variantAttributes as Prisma.InputJsonValue,
+                unitPriceSnapshot: unitPrice,
+                quantity: ci.quantity,
+                lineTotalAmount: unitPrice.mul(ci.quantity),
+                currency,
+              };
+            }),
+          },
+          address: {
+            create: {
+              recipientName: dto.address.recipientName,
+              recipientPhone: dto.address.recipientPhone,
+              governorate: dto.address.governorate,
+              city: dto.address.city,
+              area: dto.address.area,
+              streetAddress: dto.address.streetAddress,
+              building: dto.address.building,
+              floor: dto.address.floor,
+              apartment: dto.address.apartment,
+              postalCode: dto.address.postalCode,
+              notes: dto.address.notes,
+            },
+          },
+          payments: {
+            create: {
+              buyerUserId,
+              sellerAccountId: dto.sellerAccountId,
+              method: dto.paymentMethod,
+              status: OrderPaymentStatus.PENDING,
+              amount: totalAmount,
+              currency,
+              expiresAt,
+            },
+          },
+          shipments: {
+            create: {
+              shippingOwner,
+              pricingStrategy: shippingStrategy,
+              quotedAmount: shippingAmount,
+              currency,
+              quoteSnapshot: {
+                strategy: shippingStrategy,
+                owner: shippingOwner,
+                quotedAmount: shippingAmount.toString(),
+                currency,
+              },
+            },
+          },
+          statusHistory: {
+            create: {
+              fromStatus: null,
+              toStatus: OrderStatus.PENDING_SELLER,
+              actorType: 'buyer',
+              actorId: buyerUserId,
+              reason: 'Order created from checkout',
+            },
+          },
+        },
+        include: {
+          items: true,
+          address: true,
+          payments: true,
+          shipments: true,
+        },
+      });
+
+      await tx.cartItem.deleteMany({
+        where: {
+          id: { in: cartItems.map((c) => c.id) },
+          userId: buyerUserId,
+        },
+      });
+
+      return { attemptId: attempt.id, order };
+    });
+
+    return {
+      idempotentReplay: false,
+      checkoutAttemptId: result.attemptId,
+      order: result.order,
+    };
+  }
+
+  /**
+   * Buyer submits manual transfer proof -> AWAITING_VERIFICATION (NEVER PAID).
+   */
+  async submitTransferProof(
+    buyerUserId: string,
+    orderId: string,
+    dto: SubmitTransferProofDto,
+  ) {
+    const payment = await this.prisma.orderPayment.findFirst({
+      where: { orderId, buyerUserId },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!payment) {
+      throw new NotFoundException('Order payment not found for this buyer.');
+    }
+    if (
+      payment.method !== OrderPaymentMethod.BANK_TRANSFER &&
+      payment.method !== OrderPaymentMethod.WALLET_TRANSFER
+    ) {
+      throw new BadRequestException(
+        'Transfer proof is only accepted for bank or wallet transfer payments.',
+      );
+    }
+    if (
+      !canTransitionPaymentStatus(
+        payment.status,
+        OrderPaymentStatus.AWAITING_VERIFICATION,
+      )
+    ) {
+      throw new ConflictException(
+        `Cannot submit transfer proof when payment status is ${payment.status}.`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.orderPayment.updateMany({
+        where: { id: payment.id, version: payment.version },
+        data: {
+          status: OrderPaymentStatus.AWAITING_VERIFICATION,
+          transferProofStorageKey: dto.transferProofStorageKey,
+          transferReference: dto.transferReference,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('Concurrent payment update detected.');
+      }
+
+      await tx.order.update({
+        where: { id: orderId },
+        data: { paymentStatus: OrderPaymentStatus.AWAITING_VERIFICATION },
+      });
+
+      return tx.orderPayment.findUnique({ where: { id: payment.id } });
+    });
+  }
+
+  async listBuyerOrders(buyerUserId: string) {
+    return this.prisma.order.findMany({
+      where: { buyerUserId },
+      include: { items: true, payments: true, shipments: true },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+  }
+
+  async getBuyerOrderById(buyerUserId: string, orderId: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, buyerUserId },
+      include: {
+        items: true,
+        address: true,
+        payments: true,
+        shipments: { include: { events: true } },
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+        cancellationRequests: true,
+      },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+    return order;
+  }
+
+  async transitionOrderBySeller(
+    sellerUserId: string,
+    orderId: string,
+    dto: TransitionOrderStatusDto,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+
+    // Verify seller account ownership/membership on backend
+    const account = await this.prisma.account.findFirst({
+      where: {
+        id: order.sellerAccountId,
+        OR: [
+          { ownerUserId: sellerUserId },
+          { members: { some: { userId: sellerUserId } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!account) {
+      throw new ForbiddenException(
+        'You do not have permission to manage orders for this seller account.',
+      );
+    }
+
+    if (order.isHeld) {
+      throw new ConflictException(
+        'Order is currently under administrative hold and cannot be transitioned.',
+      );
+    }
+
+    if (!canTransitionOrderStatus(order.status, dto.toStatus)) {
+      throw new BadRequestException(
+        `Invalid order transition from ${order.status} to ${dto.toStatus}.`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.order.updateMany({
+        where: { id: order.id, version: order.version },
+        data: {
+          status: dto.toStatus,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('Concurrent order update detected.');
+      }
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          fromStatus: order.status,
+          toStatus: dto.toStatus,
+          actorType: 'seller',
+          actorId: sellerUserId,
+          reason: dto.reason,
+        },
+      });
+
+      return tx.order.findUnique({
+        where: { id: order.id },
+        include: { statusHistory: { orderBy: { createdAt: 'asc' } } },
+      });
+    });
+  }
+
+  async requestCancellationByBuyer(
+    buyerUserId: string,
+    orderId: string,
+    dto: RequestOrderCancellationDto,
+  ) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, buyerUserId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+
+    const eligibility = getCancellationEligibility(order.status);
+    if (eligibility === 'NOT_ALLOWED') {
+      throw new BadRequestException(
+        `Order in status ${order.status} cannot be cancelled.`,
+      );
+    }
+    if (eligibility === 'RETURN_OR_DISPUTE_ONLY') {
+      throw new BadRequestException(
+        `Order in status ${order.status} requires a return or dispute request instead of standard cancellation.`,
+      );
+    }
+
+    if (eligibility === 'DIRECT_ALLOWED') {
+      return this.prisma.$transaction(async (tx) => {
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: OrderStatus.CANCELLED,
+            version: { increment: 1 },
+          },
+        });
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            fromStatus: order.status,
+            toStatus: OrderStatus.CANCELLED,
+            actorType: 'buyer',
+            actorId: buyerUserId,
+            reason: dto.reason,
+          },
+        });
+        return {
+          mode: 'DIRECT_CANCELLED',
+          orderId: order.id,
+          status: OrderStatus.CANCELLED,
+        };
+      });
+    }
+
+    const request = await this.prisma.orderCancellationRequest.create({
+      data: {
+        orderId: order.id,
+        requestedByActorType: 'buyer',
+        requestedByActorId: buyerUserId,
+        reason: dto.reason,
+      },
+    });
+    return {
+      mode: eligibility,
+      request,
+    };
+  }
+
+  /**
+   * Seller reviews manual bank/wallet transfer proof for their own order.
+   * Uses optimistic locking and prevents cross-seller BOLA.
+   */
+  async reviewTransferPaymentBySeller(
+    sellerUserId: string,
+    orderId: string,
+    dto: ReviewTransferPaymentDto,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+
+    const account = await this.prisma.account.findFirst({
+      where: {
+        id: order.sellerAccountId,
+        OR: [
+          { ownerUserId: sellerUserId },
+          { members: { some: { userId: sellerUserId } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!account) {
+      throw new ForbiddenException(
+        'You do not have permission to review payments for this seller account.',
+      );
+    }
+
+    return this.executePaymentReview(orderId, 'seller', sellerUserId, dto);
+  }
+
+  private async executePaymentReview(
+    orderId: string,
+    actorType: 'seller' | 'staff',
+    actorId: string,
+    dto: ReviewTransferPaymentDto,
+  ) {
+    const payment = await this.prisma.orderPayment.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!payment) {
+      throw new NotFoundException('Order payment record not found.');
+    }
+
+    const targetStatus =
+      dto.decision === 'APPROVE'
+        ? OrderPaymentStatus.PAID
+        : OrderPaymentStatus.FAILED;
+
+    if (!canTransitionPaymentStatus(payment.status, targetStatus)) {
+      throw new ConflictException(
+        `Cannot ${dto.decision.toLowerCase()} payment when status is ${payment.status}.`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.orderPayment.updateMany({
+        where: { id: payment.id, version: payment.version },
+        data: {
+          status: targetStatus,
+          reviewedByActorType: actorType,
+          reviewedByActorId: actorId,
+          reviewedAt: new Date(),
+          reviewNote: dto.note,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException(
+          'Concurrent payment review conflict detected.',
+        );
+      }
+
+      await tx.order.update({
+        where: { id: orderId },
+        data: { paymentStatus: targetStatus },
+      });
+
+      if (actorType === 'staff') {
+        await tx.adminOrderAction.create({
+          data: {
+            orderId,
+            staffUserId: actorId,
+            actionType: `PAYMENT_${dto.decision}`,
+            reason: dto.note || `Admin ${dto.decision.toLowerCase()}d transfer proof`,
+            previousState: { paymentStatus: payment.status },
+            newState: { paymentStatus: targetStatus },
+          },
+        });
+      }
+
+      return tx.orderPayment.findUnique({ where: { id: payment.id } });
+    });
+  }
+
+  async listAdminOrders(params: {
+    status?: OrderStatus;
+    paymentStatus?: OrderPaymentStatus;
+    page?: number;
+    limit?: number;
+  }) {
+    const page = Math.max(1, Number(params.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
+    const where: Prisma.OrderWhereInput = {
+      ...(params.status ? { status: params.status } : {}),
+      ...(params.paymentStatus ? { paymentStatus: params.paymentStatus } : {}),
+    };
+
+    const [items, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        include: {
+          items: true,
+          payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+          shipments: { take: 1 },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    return {
+      items,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async getAdminOrderById(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        address: true,
+        payments: { orderBy: { createdAt: 'desc' } },
+        shipments: { include: { events: { orderBy: { occurredAt: 'asc' } } } },
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+        adminActions: { orderBy: { createdAt: 'desc' } },
+        cancellationRequests: { orderBy: { createdAt: 'desc' } },
+      },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+    return order;
+  }
+
+  async holdOrderByAdmin(
+    staffUserId: string,
+    orderId: string,
+    dto: AdminHoldOrderDto,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          isHeld: Boolean(dto.isHeld),
+          holdReason: dto.isHeld ? dto.reason : null,
+          version: { increment: 1 },
+        },
+      });
+
+      await tx.adminOrderAction.create({
+        data: {
+          orderId: order.id,
+          staffUserId,
+          actionType: dto.isHeld ? 'ORDER_HOLD' : 'ORDER_UNHOLD',
+          reason: dto.reason,
+          previousState: { isHeld: order.isHeld, holdReason: order.holdReason },
+          newState: { isHeld: updated.isHeld, holdReason: updated.holdReason },
+        },
+      });
+
+      return updated;
+    });
+  }
+
+  async cancelOrderByAdmin(
+    staffUserId: string,
+    orderId: string,
+    dto: AdminCancelOrderDto,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+    if (!canTransitionOrderStatus(order.status, OrderStatus.CANCELLED)) {
+      throw new BadRequestException(
+        `Order in status ${order.status} cannot be administratively cancelled.`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: OrderStatus.CANCELLED,
+          version: { increment: 1 },
+        },
+      });
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          fromStatus: order.status,
+          toStatus: OrderStatus.CANCELLED,
+          actorType: 'staff',
+          actorId: staffUserId,
+          reason: dto.reason,
+        },
+      });
+
+      await tx.adminOrderAction.create({
+        data: {
+          orderId: order.id,
+          staffUserId,
+          actionType: 'ADMIN_CANCEL',
+          reason: dto.reason,
+          previousState: { status: order.status },
+          newState: { status: OrderStatus.CANCELLED },
+        },
+      });
+
+      return updated;
+    });
+  }
+
+  async reviewPaymentByAdmin(
+    staffUserId: string,
+    orderId: string,
+    dto: ReviewTransferPaymentDto,
+  ) {
+    return this.executePaymentReview(orderId, 'staff', staffUserId, dto);
+  }
+
+  /**
+   * Seller adds an authenticated shipment tracking event for their own order.
+   */
+  async addShipmentEventBySeller(
+    sellerUserId: string,
+    orderId: string,
+    dto: AddShipmentEventDto,
+  ) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { shipments: { orderBy: { createdAt: 'desc' }, take: 1 } },
+    });
+    if (!order || order.shipments.length === 0) {
+      throw new NotFoundException('Order or shipment not found.');
+    }
+
+    const account = await this.prisma.account.findFirst({
+      where: {
+        id: order.sellerAccountId,
+        OR: [
+          { ownerUserId: sellerUserId },
+          { members: { some: { userId: sellerUserId } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!account) {
+      throw new ForbiddenException(
+        'You do not have permission to update shipments for this seller account.',
+      );
+    }
+
+    const shipment = order.shipments[0];
+    return this.prisma.$transaction(async (tx) => {
+      await tx.shipment.update({
+        where: { id: shipment.id },
+        data: {
+          status: dto.status,
+          ...(dto.carrierName ? { carrierName: dto.carrierName } : {}),
+          ...(dto.trackingNumber ? { trackingNumber: dto.trackingNumber } : {}),
+          ...(dto.status === 'IN_TRANSIT' || dto.status === 'PICKED_UP'
+            ? { shippedAt: shipment.shippedAt ?? new Date() }
+            : {}),
+          ...(dto.status === 'DELIVERED' ? { deliveredAt: new Date() } : {}),
+        },
+      });
+
+      return tx.shipmentEvent.create({
+        data: {
+          shipmentId: shipment.id,
+          status: dto.status,
+          description: dto.description,
+          location: dto.location,
+          actorType: 'seller',
+          actorId: sellerUserId,
+        },
+      });
+    });
+  }
+
+  /**
+   * Admin executes a full or partial refund against a PAID payment.
+   * Enforces amount bounds, prevents duplicate/over-refund, and logs AdminOrderAction.
+   */
+  async refundPaymentByAdmin(
+    staffUserId: string,
+    orderId: string,
+    dto: AdminRefundPaymentDto,
+  ) {
+    const payment = await this.prisma.orderPayment.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!payment) {
+      throw new NotFoundException('Order payment not found.');
+    }
+    if (!canTransitionPaymentStatus(payment.status, OrderPaymentStatus.REFUND_PENDING)) {
+      throw new ConflictException(
+        `Refund cannot be initiated when payment status is ${payment.status}.`,
+      );
+    }
+
+    const requestedAmount = new Prisma.Decimal(dto.amount.toFixed(2));
+    const originalAmount = new Prisma.Decimal(payment.amount);
+    if (requestedAmount.lte(0) || requestedAmount.gt(originalAmount)) {
+      throw new BadRequestException(
+        `Refund amount must be between 0.01 and ${originalAmount.toString()} ${payment.currency}.`,
+      );
+    }
+
+    const finalStatus = requestedAmount.eq(originalAmount)
+      ? OrderPaymentStatus.REFUNDED
+      : OrderPaymentStatus.PARTIALLY_REFUNDED;
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.orderPayment.updateMany({
+        where: { id: payment.id, version: payment.version },
+        data: {
+          status: finalStatus,
+          reviewedByActorType: 'staff',
+          reviewedByActorId: staffUserId,
+          reviewedAt: new Date(),
+          reviewNote: dto.reason,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('Concurrent refund update detected.');
+      }
+
+      await tx.order.update({
+        where: { id: orderId },
+        data: { paymentStatus: finalStatus },
+      });
+
+      await tx.adminOrderAction.create({
+        data: {
+          orderId,
+          staffUserId,
+          actionType:
+            finalStatus === OrderPaymentStatus.REFUNDED
+              ? 'PAYMENT_REFUND_FULL'
+              : 'PAYMENT_REFUND_PARTIAL',
+          reason: dto.reason,
+          previousState: { paymentStatus: payment.status, amount: originalAmount.toString() },
+          newState: {
+            paymentStatus: finalStatus,
+            refundedAmount: requestedAmount.toString(),
+            currency: payment.currency,
+          },
+        },
+      });
+
+      return tx.orderPayment.findUnique({ where: { id: payment.id } });
+    });
+  }
+}

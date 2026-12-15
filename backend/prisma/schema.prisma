@@ -2961,3 +2961,304 @@ model WelcomeComponentMedia {
   @@index([componentId, sortOrder], name: "idx_welcome_component_media_order")
   @@map("welcome_component_media")
 }
+
+// ============================================================================
+// PHASE 4: ENTERPRISE COMMERCE DOMAIN (ADDITIVE — ERD & STATE MACHINES)
+// ============================================================================
+
+enum OrderStatus {
+  PENDING_SELLER
+  CONFIRMED
+  PROCESSING
+  READY_FOR_SHIPMENT
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  DISPUTED
+  REJECTED
+  CANCELLED
+}
+
+enum OrderPaymentMethod {
+  CASH_ON_DELIVERY
+  BANK_TRANSFER
+  WALLET_TRANSFER
+  ONLINE_GATEWAY
+}
+
+enum OrderPaymentStatus {
+  PENDING
+  AWAITING_VERIFICATION
+  PROCESSING
+  PAID
+  FAILED
+  EXPIRED
+  REFUND_PENDING
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum ShippingOwner {
+  SELLER
+  PLATFORM
+}
+
+enum ShippingPricingStrategy {
+  FIXED
+  ZONE
+  WEIGHT
+  PROVIDER
+}
+
+enum ShipmentStatus {
+  PENDING
+  LABEL_CREATED
+  PICKED_UP
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+}
+
+enum CancellationRequestStatus {
+  REQUESTED
+  APPROVED
+  EXECUTED
+  REJECTED
+}
+
+model CheckoutAttempt {
+  id               String                  @id @default(uuid()) @db.Uuid
+  buyerUserId      String                  @map("buyer_user_id") @db.Uuid
+  sellerAccountId  String                  @map("seller_account_id") @db.Uuid
+  idempotencyKey   String                  @map("idempotency_key") @db.VarChar(128)
+  requestHash      String                  @map("request_hash") @db.VarChar(64)
+  paymentMethod    OrderPaymentMethod      @map("payment_method")
+  shippingOwner    ShippingOwner           @default(SELLER) @map("shipping_owner")
+  shippingStrategy ShippingPricingStrategy @default(FIXED) @map("shipping_strategy")
+  subtotalAmount   Decimal                 @map("subtotal_amount") @db.Decimal(14, 2)
+  shippingAmount   Decimal                 @default(0) @map("shipping_amount") @db.Decimal(14, 2)
+  discountAmount   Decimal                 @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  totalAmount      Decimal                 @map("total_amount") @db.Decimal(14, 2)
+  currency         String                  @default("EGP") @db.VarChar(3)
+  status           String                  @default("INITIATED") @db.VarChar(30)
+  failureReason    String?                 @map("failure_reason") @db.Text
+  expiresAt        DateTime                @map("expires_at") @db.Timestamptz
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  order Order?
+
+  @@unique([buyerUserId, idempotencyKey], name: "uq_checkout_attempt_buyer_idempotency")
+  @@index([buyerUserId, createdAt], name: "idx_checkout_attempts_buyer_created")
+  @@index([sellerAccountId, createdAt], name: "idx_checkout_attempts_seller_created")
+  @@map("checkout_attempts")
+}
+
+model Order {
+  id                String             @id @default(uuid()) @db.Uuid
+  orderNumber       String             @unique @map("order_number") @db.VarChar(40)
+  buyerUserId       String             @map("buyer_user_id") @db.Uuid
+  sellerAccountId   String             @map("seller_account_id") @db.Uuid
+  checkoutAttemptId String             @unique @map("checkout_attempt_id") @db.Uuid
+  status            OrderStatus        @default(PENDING_SELLER)
+  paymentStatus     OrderPaymentStatus @default(PENDING) @map("payment_status")
+  paymentMethod     OrderPaymentMethod @map("payment_method")
+  shippingOwner     ShippingOwner      @default(SELLER) @map("shipping_owner")
+  subtotalAmount    Decimal            @map("subtotal_amount") @db.Decimal(14, 2)
+  shippingAmount    Decimal            @default(0) @map("shipping_amount") @db.Decimal(14, 2)
+  discountAmount    Decimal            @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  totalAmount       Decimal            @map("total_amount") @db.Decimal(14, 2)
+  currency          String             @default("EGP") @db.VarChar(3)
+  isHeld            Boolean            @default(false) @map("is_held")
+  holdReason        String?            @map("hold_reason") @db.Text
+  notes             String?            @db.Text
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  checkoutAttempt      CheckoutAttempt            @relation(fields: [checkoutAttemptId], references: [id], onDelete: Restrict)
+  items                OrderItem[]
+  address              OrderAddress?
+  payments             OrderPayment[]
+  shipments            Shipment[]
+  statusHistory        OrderStatusHistory[]
+  adminActions         AdminOrderAction[]
+  cancellationRequests OrderCancellationRequest[]
+
+  @@index([buyerUserId, createdAt], name: "idx_orders_buyer_created")
+  @@index([sellerAccountId, status, createdAt], name: "idx_orders_seller_status_created")
+  @@index([status, createdAt], name: "idx_orders_status_created")
+  @@map("orders")
+}
+
+model OrderItem {
+  id                String   @id @default(uuid()) @db.Uuid
+  orderId           String   @map("order_id") @db.Uuid
+  listingId         String   @map("listing_id") @db.Uuid
+  titleSnapshot     String   @map("title_snapshot") @db.VarChar(250)
+  variantKey        String   @default("default") @map("variant_key") @db.VarChar(100)
+  variantAttributes Json     @default("{}") @map("variant_attributes")
+  unitPriceSnapshot Decimal  @map("unit_price_snapshot") @db.Decimal(14, 2)
+  quantity          Int
+  lineTotalAmount   Decimal  @map("line_total_amount") @db.Decimal(14, 2)
+  currency          String   @default("EGP") @db.VarChar(3)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId], name: "idx_order_items_order")
+  @@index([listingId], name: "idx_order_items_listing")
+  @@map("order_items")
+}
+
+model OrderAddress {
+  id             String   @id @default(uuid()) @db.Uuid
+  orderId        String   @unique @map("order_id") @db.Uuid
+  recipientName  String   @map("recipient_name") @db.VarChar(150)
+  recipientPhone String   @map("recipient_phone") @db.VarChar(30)
+  governorate    String   @db.VarChar(100)
+  city           String   @db.VarChar(100)
+  area           String?  @db.VarChar(100)
+  streetAddress  String   @map("street_address") @db.VarChar(300)
+  building       String?  @db.VarChar(50)
+  floor          String?  @db.VarChar(30)
+  apartment      String?  @db.VarChar(30)
+  postalCode     String?  @map("postal_code") @db.VarChar(20)
+  notes          String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_addresses")
+}
+
+model OrderPayment {
+  id                      String             @id @default(uuid()) @db.Uuid
+  orderId                 String             @map("order_id") @db.Uuid
+  buyerUserId             String             @map("buyer_user_id") @db.Uuid
+  sellerAccountId         String             @map("seller_account_id") @db.Uuid
+  paymentSessionId        String             @unique @default(uuid()) @map("payment_session_id") @db.Uuid
+  method                  OrderPaymentMethod
+  status                  OrderPaymentStatus @default(PENDING)
+  amount                  Decimal            @db.Decimal(14, 2)
+  currency                String             @default("EGP") @db.VarChar(3)
+  providerName            String?            @map("provider_name") @db.VarChar(60)
+  providerReference       String?            @map("provider_reference") @db.VarChar(150)
+  providerEventId         String?            @unique @map("provider_event_id") @db.VarChar(150)
+  transferProofStorageKey String?            @map("transfer_proof_storage_key") @db.VarChar(500)
+  transferReference       String?            @map("transfer_reference") @db.VarChar(120)
+  reviewedByActorType     String?            @map("reviewed_by_actor_type") @db.VarChar(20)
+  reviewedByActorId       String?            @map("reviewed_by_actor_id") @db.Uuid
+  reviewedAt              DateTime?          @map("reviewed_at") @db.Timestamptz
+  reviewNote              String?            @map("review_note") @db.Text
+  expiresAt               DateTime?          @map("expires_at") @db.Timestamptz
+  version                 Int                @default(1)
+  createdAt               DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, status], name: "idx_order_payments_order_status")
+  @@index([sellerAccountId, status], name: "idx_order_payments_seller_status")
+  @@index([buyerUserId, createdAt], name: "idx_order_payments_buyer_created")
+  @@map("order_payments")
+}
+
+model Shipment {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  orderId             String                  @map("order_id") @db.Uuid
+  shippingOwner       ShippingOwner           @map("shipping_owner")
+  pricingStrategy     ShippingPricingStrategy @map("pricing_strategy")
+  carrierName         String?                 @map("carrier_name") @db.VarChar(100)
+  trackingNumber      String?                 @map("tracking_number") @db.VarChar(120)
+  status              ShipmentStatus          @default(PENDING)
+  quotedAmount        Decimal                 @default(0) @map("quoted_amount") @db.Decimal(14, 2)
+  currency            String                  @default("EGP") @db.VarChar(3)
+  quoteSnapshot       Json                    @default("{}") @map("quote_snapshot")
+  estimatedDeliveryAt DateTime?               @map("estimated_delivery_at") @db.Timestamptz
+  shippedAt           DateTime?               @map("shipped_at") @db.Timestamptz
+  deliveredAt         DateTime?               @map("delivered_at") @db.Timestamptz
+  createdAt           DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  order  Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  events ShipmentEvent[]
+
+  @@index([orderId], name: "idx_shipments_order")
+  @@index([trackingNumber], name: "idx_shipments_tracking")
+  @@map("shipments")
+}
+
+model ShipmentEvent {
+  id          String         @id @default(uuid()) @db.Uuid
+  shipmentId  String         @map("shipment_id") @db.Uuid
+  status      ShipmentStatus
+  description String         @db.Text
+  location    String?        @db.VarChar(150)
+  actorType   String         @map("actor_type") @db.VarChar(20)
+  actorId     String?        @map("actor_id") @db.Uuid
+  occurredAt  DateTime       @default(now()) @map("occurred_at") @db.Timestamptz
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, occurredAt], name: "idx_shipment_events_shipment_occurred")
+  @@map("shipment_events")
+}
+
+model OrderStatusHistory {
+  id         String       @id @default(uuid()) @db.Uuid
+  orderId    String       @map("order_id") @db.Uuid
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus  @map("to_status")
+  actorType  String       @map("actor_type") @db.VarChar(20)
+  actorId    String?      @map("actor_id") @db.Uuid
+  reason     String?      @db.Text
+  metadata   Json         @default("{}")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt], name: "idx_order_status_history_order_created")
+  @@map("order_status_history")
+}
+
+model AdminOrderAction {
+  id            String   @id @default(uuid()) @db.Uuid
+  orderId       String   @map("order_id") @db.Uuid
+  staffUserId   String   @map("staff_user_id") @db.Uuid
+  actionType    String   @map("action_type") @db.VarChar(50)
+  reason        String   @db.Text
+  previousState Json     @default("{}") @map("previous_state")
+  newState      Json     @default("{}") @map("new_state")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt], name: "idx_admin_order_actions_order_created")
+  @@index([staffUserId, createdAt], name: "idx_admin_order_actions_staff_created")
+  @@map("admin_order_actions")
+}
+
+model OrderCancellationRequest {
+  id                   String                    @id @default(uuid()) @db.Uuid
+  orderId              String                    @map("order_id") @db.Uuid
+  requestedByActorType String                    @map("requested_by_actor_type") @db.VarChar(20)
+  requestedByActorId   String                    @map("requested_by_actor_id") @db.Uuid
+  status               CancellationRequestStatus @default(REQUESTED)
+  reason               String                    @db.Text
+  decisionByActorType  String?                   @map("decision_by_actor_type") @db.VarChar(20)
+  decisionByActorId    String?                   @map("decision_by_actor_id") @db.Uuid
+  decisionNote         String?                   @map("decision_note") @db.Text
+  decidedAt            DateTime?                 @map("decided_at") @db.Timestamptz
+  executedAt           DateTime?                 @map("executed_at") @db.Timestamptz
+  createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, status], name: "idx_order_cancellations_order_status")
+  @@map("order_cancellation_requests")
+}

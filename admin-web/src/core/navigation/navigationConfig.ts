@@ -217,6 +217,14 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'listings.read',
       },
       {
+        id: 'orders',
+        to: '/orders',
+        labelAr: 'الطلبات والمدفوعات',
+        labelEn: 'Orders & Payments',
+        icon: ShoppingBag,
+        permission: 'orders.read',
+      },
+      {
         id: 'ad-placements',
         to: '/ad-placements',
         labelAr: 'مواضع الإعلانات',
