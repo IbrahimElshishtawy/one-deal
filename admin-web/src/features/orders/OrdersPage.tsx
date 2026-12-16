@@ -79,6 +79,55 @@ export function OrdersPage() {
     onError: (err: any) => setActionError(err?.message || 'Review failed'),
   });
 
+  const cancelMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      apiClient.post(`/admin/orders/${id}/cancel`, { reason }),
+    onSuccess: () => {
+      setActionError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+    },
+    onError: (err: any) => setActionError(err?.message || 'Cancellation failed'),
+  });
+
+  const codCollectMutation = useMutation({
+    mutationFn: ({ id }: { id: string }) =>
+      apiClient.post(`/admin/orders/${id}/payment/cod-collect`, {
+        note: 'COD cash collection confirmed by Finance/Admin',
+      }),
+    onSuccess: () => {
+      setActionError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+    },
+    onError: (err: any) =>
+      setActionError(err?.message || 'COD collection confirmation failed'),
+  });
+
+  const refundMutation = useMutation({
+    mutationFn: ({
+      id,
+      amount,
+      currency,
+    }: {
+      id: string;
+      amount: number;
+      currency: string;
+    }) =>
+      apiClient.post(`/admin/orders/${id}/payment/refund`, {
+        amount,
+        currency,
+        reason: 'Admin initiated full refund',
+        idempotencyKey:
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? `admin-refund-${crypto.randomUUID()}`
+            : `admin-refund-${id}-${Date.now()}`,
+      }),
+    onSuccess: () => {
+      setActionError(null);
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+    },
+    onError: (err: any) => setActionError(err?.message || 'Refund failed'),
+  });
+
   const orders = data?.items ?? [];
   const meta = data?.meta;
 
@@ -255,6 +304,59 @@ export function OrdersPage() {
                             className="rounded bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-700"
                           >
                             {isAr ? 'رفض الدفع' : 'Reject Payment'}
+                          </button>
+                        </PermissionGate>
+                      )}
+
+                      {order.paymentMethod === 'CASH_ON_DELIVERY' &&
+                        order.paymentStatus === 'PENDING' && (
+                          <PermissionGate permission="payments.review">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                codCollectMutation.mutate({ id: order.id })
+                              }
+                              className="rounded bg-teal-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-teal-700"
+                            >
+                              {isAr ? 'تأكيد تحصيل COD' : 'Confirm COD'}
+                            </button>
+                          </PermissionGate>
+                        )}
+
+                      {(order.paymentStatus === 'PAID' ||
+                        order.paymentStatus === 'PARTIALLY_REFUNDED') && (
+                        <PermissionGate permission="payments.refund">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              refundMutation.mutate({
+                                id: order.id,
+                                amount: Number(order.totalAmount),
+                                currency: order.currency,
+                              })
+                            }
+                            className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700"
+                          >
+                            {isAr ? 'استرداد' : 'Refund'}
+                          </button>
+                        </PermissionGate>
+                      )}
+
+                      {['PENDING_SELLER', 'CONFIRMED', 'PROCESSING', 'READY_FOR_SHIPMENT'].includes(
+                        order.status,
+                      ) && (
+                        <PermissionGate permission="orders.cancel">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              cancelMutation.mutate({
+                                id: order.id,
+                                reason: 'Administrative cancellation',
+                              })
+                            }
+                            className="rounded bg-slate-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                          >
+                            {isAr ? 'إلغاء إداري' : 'Cancel'}
                           </button>
                         </PermissionGate>
                       )}
