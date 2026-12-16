@@ -19,21 +19,111 @@ class ActivityHubL10n {
     return '$formatted $currency';
   }
 
-  static String tabLabel(BuildContext context, ActivityHubTab tab) {
+  static bool isArabic(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'ar';
+
+  static String hubTitle(BuildContext context, {bool isFavoritesOnly = false}) {
+    final ar = isArabic(context);
+    if (isFavoritesOnly) {
+      return AppLocalization.of(context).activityTabFavorites;
+    }
+    return ar ? 'مركز النشاط' : 'Activity Hub';
+  }
+
+  static String roleLabel(BuildContext context, ActivityHubRoleMode mode) {
+    final ar = isArabic(context);
+    switch (mode) {
+      case ActivityHubRoleMode.buyer:
+        return ar ? 'مشتري' : 'Buyer';
+      case ActivityHubRoleMode.seller:
+        return ar ? 'بائع' : 'Seller';
+    }
+  }
+
+  static String searchPlaceholder(BuildContext context) {
+    return isArabic(context)
+        ? 'ابحث برقم الطلب أو المنتج...'
+        : 'Search by order # or product...';
+  }
+
+  static String statusFilterLabel(
+    BuildContext context,
+    ActivityStatusFilter filter,
+  ) {
+    final ar = isArabic(context);
+    switch (filter) {
+      case ActivityStatusFilter.all:
+        return ar ? 'الكل' : 'All';
+      case ActivityStatusFilter.active:
+        return ar ? 'نشط' : 'Active';
+      case ActivityStatusFilter.completed:
+        return ar ? 'مكتمل' : 'Completed';
+      case ActivityStatusFilter.cancelled:
+        return ar ? 'ملغي' : 'Cancelled';
+    }
+  }
+
+  static String tabLabel(
+    BuildContext context,
+    ActivityHubTab tab, {
+    ActivityHubRoleMode roleMode = ActivityHubRoleMode.buyer,
+  }) {
     final l10n = AppLocalization.of(context);
+    final ar = isArabic(context);
     switch (tab) {
       case ActivityHubTab.cart:
-        return l10n.activityTabCart;
+        if (roleMode == ActivityHubRoleMode.seller) {
+          return ar ? 'الطلبات' : 'Orders';
+        }
+        return ar ? 'السلة' : 'Cart';
       case ActivityHubTab.bookings:
-        return l10n.activityTabBookings;
+        return ar ? 'الحجوزات' : 'Reservations';
       case ActivityHubTab.rfq:
-        return l10n.activityTabRfq;
+        return ar ? 'طلبات التسعير' : 'Price Requests';
       case ActivityHubTab.favorites:
         return l10n.activityTabFavorites;
       case ActivityHubTab.purchaseRequests:
-        return Localizations.localeOf(context).languageCode == 'ar'
-            ? 'طلبات الشراء'
-            : 'Purchase Requests';
+        return ar ? 'المفاوضات' : 'Negotiations';
+    }
+  }
+
+  static String chatActionLabel(BuildContext context) =>
+      isArabic(context) ? 'المحادثة' : 'Chat';
+
+  static String filterSheetTitle(BuildContext context) =>
+      isArabic(context) ? 'تصفية حسب الحالة' : 'Filter by Status';
+
+  static String resetFiltersLabel(BuildContext context) =>
+      isArabic(context) ? 'إعادة تعيين الفلاتر' : 'Reset Filters';
+
+  static String noMatchingResultsTitle(BuildContext context) =>
+      isArabic(context) ? 'لا توجد نتائج مطابقة' : 'No matching results';
+
+  static String noMatchingResultsMessage(BuildContext context) =>
+      isArabic(context)
+          ? 'جرب تعديل البحث أو إزالة الفلاتر الحالية.'
+          : 'Try adjusting your search or clearing active filters.';
+
+  static String compactSectorLabel(
+    BuildContext context,
+    MarketplaceSectorCategory sector,
+  ) {
+    final ar = isArabic(context);
+    switch (sector) {
+      case MarketplaceSectorCategory.all:
+        return ar ? 'الكل' : 'All';
+      case MarketplaceSectorCategory.buildingMaterials:
+        return ar ? 'مواد البناء' : 'Building Materials';
+      case MarketplaceSectorCategory.carsMaintenance:
+        return ar ? 'السيارات' : 'Cars';
+      case MarketplaceSectorCategory.realEstate:
+        return ar ? 'العقارات' : 'Real Estate';
+      case MarketplaceSectorCategory.servicesEngineering:
+        return ar ? 'الخدمات' : 'Services';
+      case MarketplaceSectorCategory.homeAppliances:
+        return ar ? 'الأجهزة' : 'Appliances';
+      case MarketplaceSectorCategory.fashionAccessories:
+        return ar ? 'الأزياء' : 'Fashion';
     }
   }
 

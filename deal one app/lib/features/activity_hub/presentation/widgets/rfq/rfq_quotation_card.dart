@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/app/app_localization.dart';
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/core/theme/app_radii.dart';
-import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/activity_hub/domain/entities/rfq_entity.dart';
+import 'package:market_space/features/activity_hub/presentation/theme/activity_hub_theme.dart';
 import 'package:market_space/features/activity_hub/presentation/utils/activity_hub_l10n.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_action_button.dart';
 
@@ -26,11 +24,11 @@ class RfqQuotationCard extends StatelessWidget {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSecondaryOf(context),
-        borderRadius: AppRadii.md,
-        border: Border.all(color: AppColors.borderOf(context)),
+        color: ActivityHubTheme.inputSurfaceOf(context),
+        borderRadius: BorderRadius.circular(ActivityHubTheme.controlRadius),
+        border: Border.all(color: ActivityHubTheme.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,12 +42,13 @@ class RfqQuotationCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimaryOf(context),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: ActivityHubTheme.textPrimaryOf(context),
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 ActivityHubL10n.formatPrice(
                   quotation.totalPrice,
@@ -57,36 +56,36 @@ class RfqQuotationCard extends StatelessWidget {
                   isArabic: isArabic,
                 ),
                 style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w900,
-                  color: DealOneDesignColors.amberPrice,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: ActivityHubTheme.accent,
                 ),
               ),
             ],
           ),
           if (quotation.deliveryEstimate != null &&
               quotation.deliveryEstimate!.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               quotation.deliveryEstimate!,
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondaryOf(context),
+                color: ActivityHubTheme.textSecondaryOf(context),
               ),
             ),
           ],
           if (quotation.notes != null && quotation.notes!.isNotEmpty) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
               quotation.notes!,
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textMutedOf(context),
+                color: ActivityHubTheme.textSecondaryOf(context),
               ),
             ),
           ],
           if (quotation.canAccept || quotation.canReject) ...[
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 8),
             Row(
               children: [
                 if (quotation.canAccept && onAccept != null)
@@ -98,7 +97,7 @@ class RfqQuotationCard extends StatelessWidget {
                     ),
                   ),
                 if (quotation.canAccept && quotation.canReject)
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: 8),
                 if (quotation.canReject && onReject != null)
                   Expanded(
                     child: ActivityActionButton(

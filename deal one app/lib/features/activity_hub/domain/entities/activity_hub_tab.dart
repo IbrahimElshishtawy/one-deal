@@ -1,5 +1,11 @@
 import 'package:market_space/core/routing/route_names.dart';
 
+/// Role mode for the Activity Hub Buyer/Seller segmented switch.
+enum ActivityHubRoleMode { buyer, seller }
+
+/// Unified status filter supported across Activity Hub tabs.
+enum ActivityStatusFilter { all, active, completed, cancelled }
+
 /// Primary navigation tabs inside the Activity & Commerce Hub.
 enum ActivityHubTab {
   cart,
@@ -8,19 +14,31 @@ enum ActivityHubTab {
   favorites,
   purchaseRequests;
 
+  /// Ordered primary tabs displayed in the redesigned Activity Hub tab bar.
+  static const List<ActivityHubTab> hubTabs = [
+    ActivityHubTab.cart,
+    ActivityHubTab.rfq,
+    ActivityHubTab.bookings,
+    ActivityHubTab.purchaseRequests,
+  ];
+
   static ActivityHubTab fromQuery(String? value) {
     switch (value?.toLowerCase().trim()) {
       case 'cart':
         return ActivityHubTab.cart;
       case 'bookings':
+      case 'reservations':
         return ActivityHubTab.bookings;
       case 'rfq':
+      case 'price_requests':
+      case 'quotations':
         return ActivityHubTab.rfq;
       case 'favorites':
         return ActivityHubTab.favorites;
       case 'purchase_requests':
       case 'purchaserequests':
       case 'requests':
+      case 'negotiations':
         return ActivityHubTab.purchaseRequests;
       default:
         return ActivityHubTab.cart;

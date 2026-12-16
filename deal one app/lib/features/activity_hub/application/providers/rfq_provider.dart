@@ -51,8 +51,9 @@ class RfqState {
 
 class RfqNotifier extends StateNotifier<RfqState> {
   final RfqRepository _repository;
+  final String scope;
 
-  RfqNotifier(this._repository)
+  RfqNotifier(this._repository, {this.scope = 'mine'})
     : super(RfqState(isBackendSupported: _repository.isBackendSupported)) {
     loadRfqs();
   }
@@ -68,7 +69,10 @@ class RfqNotifier extends StateNotifier<RfqState> {
     }
 
     try {
-      final list = await _repository.getMyRfqs();
+      final repo = _repository;
+      final list = repo is RfqRepositoryImpl
+          ? await repo.getMyRfqs(scope: scope)
+          : await repo.getMyRfqs();
       state = state.copyWith(
         items: AsyncValue.data(list),
         isRefreshing: false,
@@ -128,3 +132,11 @@ final rfqProvider = StateNotifierProvider<RfqNotifier, RfqState>((ref) {
   final repo = ref.watch(rfqRepositoryProvider);
   return RfqNotifier(repo);
 });
+
+/// Supplier-side (seller) open RFQs (`GET /api/v1/rfqs?scope=open_for_suppliers`).
+/// Auto-disposed so it is only fetched when the user switches to Seller mode.
+final sellerRfqProvider =
+    StateNotifierProvider.autoDispose<RfqNotifier, RfqState>((ref) {
+      final repo = ref.watch(rfqRepositoryProvider);
+      return RfqNotifier(repo, scope: 'open_for_suppliers');
+    });

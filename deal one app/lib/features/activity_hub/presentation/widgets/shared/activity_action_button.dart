@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/core/theme/app_radii.dart';
+import 'package:market_space/features/activity_hub/presentation/theme/activity_hub_theme.dart';
 
 class ActivityActionButton extends StatelessWidget {
   final String label;
@@ -23,22 +22,17 @@ class ActivityActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
     final baseColor = isDestructive
-        ? AppColors.errorOf(context)
-        : (isDark ? AppColors.darkPrimary : DealOneDesignColors.navy);
+        ? ActivityHubTheme.errorOf(context)
+        : ActivityHubTheme.accent;
 
     final child = isLoading
         ? SizedBox(
-            width: 16,
-            height: 16,
+            width: 15,
+            height: 15,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: isOutlined
-                  ? baseColor
-                  : (isDark && !isDestructive
-                        ? AppColors.darkOnPrimary
-                        : Colors.white),
+              color: isOutlined ? baseColor : Colors.white,
             ),
           )
         : Row(
@@ -46,8 +40,8 @@ class ActivityActionButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16),
-                const SizedBox(width: 6),
+                Icon(icon, size: 15),
+                const SizedBox(width: 5),
               ],
               Flexible(
                 child: Text(
@@ -55,7 +49,7 @@ class ActivityActionButton extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -64,13 +58,25 @@ class ActivityActionButton extends StatelessWidget {
           );
 
     if (isOutlined) {
+      final outlineFg = isDestructive
+          ? baseColor
+          : ActivityHubTheme.textPrimaryOf(context);
+      final outlineBorder = isDestructive
+          ? baseColor.withValues(alpha: 0.4)
+          : ActivityHubTheme.borderOf(context);
+
       return OutlinedButton(
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: baseColor,
-          side: BorderSide(color: baseColor.withValues(alpha: 0.45)),
-          minimumSize: const Size(44, 42),
-          shape: RoundedRectangleBorder(borderRadius: AppRadii.md),
+          foregroundColor: outlineFg,
+          backgroundColor: ActivityHubTheme.inputSurfaceOf(context),
+          side: BorderSide(color: outlineBorder),
+          minimumSize: const Size(40, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ActivityHubTheme.controlRadius),
+          ),
         ),
         child: child,
       );
@@ -80,12 +86,14 @@ class ActivityActionButton extends StatelessWidget {
       onPressed: isLoading ? null : onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: baseColor,
-        foregroundColor: isDark && !isDestructive
-            ? AppColors.darkOnPrimary
-            : Colors.white,
+        foregroundColor: Colors.white,
         elevation: 0,
-        minimumSize: const Size(44, 42),
-        shape: RoundedRectangleBorder(borderRadius: AppRadii.md),
+        minimumSize: const Size(40, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ActivityHubTheme.controlRadius),
+        ),
       ),
       child: child,
     );

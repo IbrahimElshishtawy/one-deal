@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/core/theme/app_radii.dart';
-import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/activity_hub/presentation/theme/activity_hub_theme.dart';
 
 class ActivityFilterOption<T> {
   final T value;
@@ -12,6 +10,7 @@ class ActivityFilterOption<T> {
   const ActivityFilterOption({required this.value, required this.label});
 }
 
+/// Compact horizontally scrollable category chip row.
 class ActivityFilterBar<T> extends StatelessWidget {
   final List<ActivityFilterOption<T>> options;
   final T selectedValue;
@@ -26,44 +25,62 @@ class ActivityFilterBar<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
+    if (options.isEmpty) return const SizedBox.shrink();
     final hPad = context.horizontalScreenPadding;
+    final inputBg = ActivityHubTheme.inputSurfaceOf(context);
+    final borderColor = ActivityHubTheme.borderOf(context);
+    final secondaryText = ActivityHubTheme.textSecondaryOf(context);
 
     return SizedBox(
-      height: 40,
+      height: 34,
       child: ListView.separated(
         padding: EdgeInsets.symmetric(horizontal: hPad),
         scrollDirection: Axis.horizontal,
         itemCount: options.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final option = options[index];
           final isSelected = option.value == selectedValue;
-          final bg = isSelected
-              ? (isDark ? AppColors.darkPrimary : DealOneDesignColors.navy)
-              : AppColors.surfaceOf(context);
-          final fg = isSelected
-              ? (isDark ? AppColors.darkOnPrimary : Colors.white)
-              : AppColors.textSecondaryOf(context);
 
-          return ChoiceChip(
-            label: Text(
-              option.label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                color: fg,
+          return Semantics(
+            button: true,
+            selected: isSelected,
+            label: option.label,
+            child: InkWell(
+              onTap: () => onSelected(option.value),
+              borderRadius: BorderRadius.circular(ActivityHubTheme.pillRadius),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? ActivityHubTheme.accent.withValues(alpha: 0.16)
+                      : inputBg,
+                  borderRadius: BorderRadius.circular(
+                    ActivityHubTheme.pillRadius,
+                  ),
+                  border: Border.all(
+                    color: isSelected
+                        ? ActivityHubTheme.accent.withValues(alpha: 0.55)
+                        : borderColor,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  option.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? ActivityHubTheme.accent : secondaryText,
+                  ),
+                ),
               ),
             ),
-            selected: isSelected,
-            showCheckmark: false,
-            backgroundColor: bg,
-            selectedColor: bg,
-            side: BorderSide(
-              color: isSelected ? bg : AppColors.borderOf(context),
-            ),
-            shape: RoundedRectangleBorder(borderRadius: AppRadii.full),
-            onSelected: (_) => onSelected(option.value),
           );
         },
       ),

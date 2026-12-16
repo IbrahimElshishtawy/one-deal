@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
+import 'package:market_space/features/activity_hub/presentation/theme/activity_hub_theme.dart';
 import 'package:market_space/shared/widgets/market_widgets/safe_network_image.dart';
 
 class CartItemImage extends StatelessWidget {
@@ -24,11 +24,11 @@ class CartItemImage extends StatelessWidget {
                 fallbackIcon: Icons.shopping_bag_outlined,
               )
             : Container(
-                color: AppColors.surfaceSecondaryOf(context),
+                color: ActivityHubTheme.inputSurfaceOf(context),
                 child: Icon(
                   Icons.shopping_bag_outlined,
-                  color: AppColors.textMutedOf(context),
-                  size: 28,
+                  color: ActivityHubTheme.textSecondaryOf(context),
+                  size: size * 0.42,
                 ),
               ),
       ),

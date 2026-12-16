@@ -1,128 +1,132 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/core/theme/app_radii.dart';
-import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
+import 'package:market_space/features/activity_hub/presentation/theme/activity_hub_theme.dart';
 import 'package:market_space/features/activity_hub/presentation/utils/activity_hub_l10n.dart';
 
+/// Compact horizontal underline tab bar for the Activity Hub.
+///
+/// Displays the 4 core tabs (Cart, Price Requests, Reservations, Negotiations)
+/// with live count badges, underline active indicator, horizontal scrolling on
+/// narrow devices, and full RTL support.
 class ActivityHubTabBar extends StatelessWidget {
   final ActivityHubTab selectedTab;
   final ValueChanged<ActivityHubTab> onTabSelected;
   final Map<ActivityHubTab, int> badgeCounts;
+  final ActivityHubRoleMode roleMode;
 
   const ActivityHubTabBar({
     super.key,
     required this.selectedTab,
     required this.onTabSelected,
     this.badgeCounts = const {},
+    this.roleMode = ActivityHubRoleMode.buyer,
   });
-
-  IconData _iconFor(ActivityHubTab tab) {
-    switch (tab) {
-      case ActivityHubTab.cart:
-        return Icons.shopping_basket_rounded;
-      case ActivityHubTab.bookings:
-        return Icons.calendar_month_rounded;
-      case ActivityHubTab.rfq:
-        return Icons.request_quote_rounded;
-      case ActivityHubTab.favorites:
-        return Icons.favorite_rounded;
-      case ActivityHubTab.purchaseRequests:
-        return Icons.shopping_bag_rounded;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
     final hPad = context.horizontalScreenPadding;
+    final borderColor = ActivityHubTheme.borderOf(context);
+    final primaryText = ActivityHubTheme.textPrimaryOf(context);
+    final secondaryText = ActivityHubTheme.textSecondaryOf(context);
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: hPad),
-      padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSecondaryOf(context),
-        borderRadius: AppRadii.lg,
-        border: Border.all(color: AppColors.borderOf(context)),
+        border: Border(bottom: BorderSide(color: borderColor, width: 1)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: hPad),
         child: Row(
-          children: ActivityHubTab.values.map((tab) {
+          children: ActivityHubTab.hubTabs.map((tab) {
             final isSelected = tab == selectedTab;
             final count = badgeCounts[tab] ?? 0;
-            final selectedBg = isDark
-                ? AppColors.darkPrimary
-                : DealOneDesignColors.navy;
-            final selectedFg = isDark ? AppColors.darkOnPrimary : Colors.white;
-            final unselectedFg = AppColors.textSecondaryOf(context);
+            final label = ActivityHubL10n.tabLabel(
+              context,
+              tab,
+              roleMode: roleMode,
+            );
 
             return Padding(
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-              child: Material(
-                color: isSelected ? selectedBg : Colors.transparent,
-                borderRadius: AppRadii.md,
+              padding: const EdgeInsetsDirectional.only(end: 18),
+              child: Semantics(
+                button: true,
+                selected: isSelected,
+                label: count > 0 ? '$label ($count)' : label,
                 child: InkWell(
+                  key: Key('activity_tab_${tab.name}'),
                   onTap: () => onTabSelected(tab),
-                  borderRadius: AppRadii.md,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 42),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _iconFor(tab),
-                            size: 17,
-                            color: isSelected ? selectedFg : unselectedFg,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            ActivityHubL10n.tabLabel(context, tab),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                              color: isSelected ? selectedFg : unselectedFg,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(6),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              label,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected ? primaryText : secondaryText,
+                              ),
                             ),
-                          ),
-                          if (count > 0) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? selectedFg.withValues(alpha: 0.2)
-                                    : DealOneDesignColors.amberPrice.withValues(
-                                        alpha: 0.16,
-                                      ),
-                                borderRadius: AppRadii.full,
-                              ),
-                              child: Text(
-                                '$count',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
+                            if (count > 0) ...[
+                              const SizedBox(width: 5),
+                              Container(
+                                key: Key('activity_tab_badge_${tab.name}'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
                                   color: isSelected
-                                      ? selectedFg
-                                      : DealOneDesignColors.amberPrice,
+                                      ? ActivityHubTheme.accent.withValues(
+                                          alpha: 0.18,
+                                        )
+                                      : ActivityHubTheme.inputSurfaceOf(
+                                          context,
+                                        ),
+                                  borderRadius: BorderRadius.circular(
+                                    ActivityHubTheme.pillRadius,
+                                  ),
+                                ),
+                                child: Text(
+                                  '$count',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: isSelected
+                                        ? ActivityHubTheme.accent
+                                        : secondaryText,
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        height: 2.5,
+                        width: isSelected ? 28 : 0,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ActivityHubTheme.accent
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

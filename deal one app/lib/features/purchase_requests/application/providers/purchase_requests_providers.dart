@@ -9,19 +9,26 @@ final purchaseRequestsRepositoryProvider = Provider<PurchaseRequestsRepository>(
 
 class BuyerPurchaseRequestsNotifier
     extends StateNotifier<AsyncValue<List<PurchaseRequestEntity>>> {
-  final PurchaseRequestsRepository _repository;
+  final PurchaseRequestsRepository? _repository;
 
   BuyerPurchaseRequestsNotifier(this._repository)
-    : super(const AsyncValue.loading());
+    : super(_repository == null
+          ? const AsyncValue.data([])
+          : const AsyncValue.loading());
 
   void setEmpty() {
     state = const AsyncValue.data([]);
   }
 
   Future<void> load() async {
+    final repo = _repository;
+    if (repo == null) {
+      state = const AsyncValue.data([]);
+      return;
+    }
     state = const AsyncValue.loading();
     try {
-      final items = await _repository.getMyRequests();
+      final items = await repo.getMyRequests();
       state = AsyncValue.data(items);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -33,9 +40,13 @@ class BuyerPurchaseRequestsNotifier
     int quantity = 1,
     String? buyerNotes,
   }) async {
+    final repo = _repository;
+    if (repo == null) {
+      throw StateError('Authentication required to create purchase requests.');
+    }
     final idempotencyKey =
         'pr-${listingId.substring(0, listingId.length.clamp(0, 8))}-${DateTime.now().microsecondsSinceEpoch}';
-    final created = await _repository.createRequest(
+    final created = await repo.createRequest(
       listingId: listingId,
       quantity: quantity,
       idempotencyKey: idempotencyKey,
@@ -49,7 +60,11 @@ class BuyerPurchaseRequestsNotifier
     required String requestId,
     String? reason,
   }) async {
-    final updated = await _repository.cancelRequest(
+    final repo = _repository;
+    if (repo == null) {
+      throw StateError('Authentication required to cancel purchase requests.');
+    }
+    final updated = await repo.cancelRequest(
       requestId: requestId,
       reason: reason,
     );
@@ -64,31 +79,37 @@ final buyerPurchaseRequestsProvider =
       AsyncValue<List<PurchaseRequestEntity>>
     >((ref) {
       final session = ref.watch(sessionProvider);
+      if (!session.isAuthenticated) {
+        return BuyerPurchaseRequestsNotifier(null);
+      }
       final repo = ref.watch(purchaseRequestsRepositoryProvider);
       final notifier = BuyerPurchaseRequestsNotifier(repo);
-      if (session.isAuthenticated) {
-        notifier.load();
-      } else {
-        notifier.setEmpty();
-      }
+      notifier.load();
       return notifier;
     });
 
 class SellerPurchaseRequestsNotifier
     extends StateNotifier<AsyncValue<List<PurchaseRequestEntity>>> {
-  final PurchaseRequestsRepository _repository;
+  final PurchaseRequestsRepository? _repository;
 
   SellerPurchaseRequestsNotifier(this._repository)
-    : super(const AsyncValue.loading());
+    : super(_repository == null
+          ? const AsyncValue.data([])
+          : const AsyncValue.loading());
 
   void setEmpty() {
     state = const AsyncValue.data([]);
   }
 
   Future<void> load() async {
+    final repo = _repository;
+    if (repo == null) {
+      state = const AsyncValue.data([]);
+      return;
+    }
     state = const AsyncValue.loading();
     try {
-      final items = await _repository.getSellerRequests();
+      final items = await repo.getSellerRequests();
       state = AsyncValue.data(items);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -101,7 +122,11 @@ class SellerPurchaseRequestsNotifier
     String? sellerNotes,
     String? rejectionReason,
   }) async {
-    final updated = await _repository.respondToRequest(
+    final repo = _repository;
+    if (repo == null) {
+      throw StateError('Authentication required to respond to requests.');
+    }
+    final updated = await repo.respondToRequest(
       requestId: requestId,
       action: action,
       sellerNotes: sellerNotes,
@@ -118,12 +143,11 @@ final sellerPurchaseRequestsProvider =
       AsyncValue<List<PurchaseRequestEntity>>
     >((ref) {
       final session = ref.watch(sessionProvider);
+      if (!session.isAuthenticated) {
+        return SellerPurchaseRequestsNotifier(null);
+      }
       final repo = ref.watch(purchaseRequestsRepositoryProvider);
       final notifier = SellerPurchaseRequestsNotifier(repo);
-      if (session.isAuthenticated) {
-        notifier.load();
-      } else {
-        notifier.setEmpty();
-      }
+      notifier.load();
       return notifier;
     });

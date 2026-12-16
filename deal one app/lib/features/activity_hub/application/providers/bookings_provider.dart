@@ -58,8 +58,9 @@ class BookingsState {
 
 class BookingsNotifier extends StateNotifier<BookingsState> {
   final BookingsRepository _repository;
+  final String role;
 
-  BookingsNotifier(this._repository)
+  BookingsNotifier(this._repository, {this.role = 'requester'})
     : super(BookingsState(isBackendSupported: _repository.isBackendSupported)) {
     loadBookings();
   }
@@ -75,7 +76,10 @@ class BookingsNotifier extends StateNotifier<BookingsState> {
     }
 
     try {
-      final list = await _repository.getBookings();
+      final repo = _repository;
+      final list = repo is BookingsRepositoryImpl
+          ? await repo.getBookings(role: role)
+          : await repo.getBookings();
       state = state.copyWith(
         items: AsyncValue.data(list),
         isRefreshing: false,
@@ -138,3 +142,11 @@ final bookingsProvider = StateNotifierProvider<BookingsNotifier, BookingsState>(
     return BookingsNotifier(repo);
   },
 );
+
+/// Provider-side (seller) incoming bookings (`GET /api/v1/bookings?role=provider`).
+/// Auto-disposed so it is only fetched when the user switches to Seller mode.
+final sellerBookingsProvider =
+    StateNotifierProvider.autoDispose<BookingsNotifier, BookingsState>((ref) {
+      final repo = ref.watch(bookingsRepositoryProvider);
+      return BookingsNotifier(repo, role: 'provider');
+    });

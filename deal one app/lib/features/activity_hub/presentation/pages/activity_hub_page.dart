@@ -5,22 +5,20 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/app/app_localization.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
 import 'package:market_space/features/activity_hub/application/providers/bookings_provider.dart';
 import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
+import 'package:market_space/features/activity_hub/presentation/theme/activity_hub_theme.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/activity_hub_header.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/activity_hub_tab_bar.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/activity_search_bar.dart';
-import 'package:market_space/features/activity_hub/presentation/widgets/activity_summary_section.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/bookings/bookings_tab_view.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/cart/cart_tab_view.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/favorites/favorites_tab_view.dart';
+import 'package:market_space/features/activity_hub/presentation/widgets/negotiations/negotiations_tab_view.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/rfq/rfq_tab_view.dart';
-import 'package:market_space/features/purchase_requests/presentation/widgets/buyer_purchase_requests_view.dart';
 
 class ActivityHubPage extends ConsumerStatefulWidget {
   final ActivityHubTab initialTab;
@@ -108,6 +106,17 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
     }
   }
 
+  Future<void> _openStatusFilterSheet() async {
+    final current = ref.read(activityHubControllerProvider).statusFilter;
+    final selected = await ActivitySearchBar.showStatusFilterSheet(
+      context,
+      current: current,
+    );
+    if (selected != null && mounted) {
+      ref.read(activityHubControllerProvider.notifier).setStatusFilter(selected);
+    }
+  }
+
   void _selectHubTab(ActivityHubTab tab) {
     ref.read(activityHubControllerProvider.notifier).selectTab(tab);
     if (!DealOneNavigationShellScope.isInsideShell(context)) return;
@@ -126,40 +135,61 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
   @override
   Widget build(BuildContext context) {
     final hubState = ref.watch(activityHubControllerProvider);
+    final canSell = ref.watch(canAccessSellerActivityProvider);
+    final effectiveRole = ref.watch(effectiveActivityRoleProvider);
     final summary = ref.watch(activityHubSummaryProvider);
     final effectiveTab = widget.isFavoritesOnly
         ? ActivityHubTab.favorites
         : hubState.selectedTab;
 
+    // Sync controller text if filters were reset externally.
+    if (_searchController.text != hubState.searchQuery &&
+        hubState.searchQuery.isEmpty) {
+      _searchController.clear();
+    }
+
+    final supportsStatusFilter =
+        !widget.isFavoritesOnly &&
+        (effectiveTab != ActivityHubTab.cart ||
+            effectiveRole == ActivityHubRoleMode.seller);
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundOf(context),
+      backgroundColor: ActivityHubTheme.backgroundOf(context),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             ActivityHubHeader(
+              isFavoritesOnly: widget.isFavoritesOnly,
+              showRoleSwitch: !widget.isFavoritesOnly && canSell,
+              roleMode: effectiveRole,
+              onRoleModeChanged: (mode) => ref
+                  .read(activityHubControllerProvider.notifier)
+                  .setRoleMode(mode),
               showClearCart:
+                  !widget.isFavoritesOnly &&
+                  effectiveRole == ActivityHubRoleMode.buyer &&
                   effectiveTab == ActivityHubTab.cart &&
                   summary.cartCount > 0,
               onClearCartTap: _confirmClearCart,
             ),
-            if (!widget.isFavoritesOnly) ...[
-              ActivitySummarySection(counts: summary, onQuickTap: _selectHubTab),
-              const SizedBox(height: AppSpacing.sm),
+            if (!widget.isFavoritesOnly)
               ActivityHubTabBar(
                 selectedTab: effectiveTab,
+                roleMode: effectiveRole,
                 onTabSelected: _selectHubTab,
                 badgeCounts: {
                   ActivityHubTab.cart: summary.cartCount,
-                  ActivityHubTab.bookings: summary.bookingsCount,
                   ActivityHubTab.rfq: summary.rfqCount,
-                  ActivityHubTab.favorites: summary.favoritesCount,
+                  ActivityHubTab.bookings: summary.bookingsCount,
+                  ActivityHubTab.purchaseRequests: summary.negotiationsCount,
                 },
               ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
             ActivitySearchBar(
               controller: _searchController,
+              showFilterButton: supportsStatusFilter,
+              statusFilter: hubState.statusFilter,
+              onFilterTap: _openStatusFilterSheet,
               onChanged: (value) {
                 setState(() {});
                 ref
@@ -188,8 +218,8 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
                         FavoritesTabView(
                           key: PageStorageKey('activity_favorites_tab'),
                         ),
-                        BuyerPurchaseRequestsView(
-                          key: PageStorageKey('activity_purchase_requests_tab'),
+                        NegotiationsTabView(
+                          key: PageStorageKey('activity_negotiations_tab'),
                         ),
                       ],
                     ),
