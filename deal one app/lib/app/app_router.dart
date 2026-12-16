@@ -55,6 +55,8 @@ import 'package:market_space/features/live_viewings/presentation/screens/my_view
 import 'package:market_space/features/live_viewings/presentation/screens/viewing_details_page.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
+import 'package:market_space/features/orders/presentation/screens/my_orders_screen.dart';
+import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_edit_listing_page.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_listing_detail_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/business_profile_page.dart';
@@ -373,6 +375,26 @@ class AppRouter {
               child: ListingDetailScreen(listingId: id),
             );
           },
+        ),
+        GoRoute(
+          path: RouteNames.myOrders,
+          name: RouteNames.myOrdersName,
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            child: const MyOrdersScreen(),
+          ),
+        ),
+        GoRoute(
+          path: RouteNames.sellerOrders,
+          name: RouteNames.sellerOrdersName,
+          parentNavigatorKey: rootNavigatorKey,
+          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
+            context: context,
+            state: state,
+            child: const SellerOrdersScreen(),
+          ),
         ),
         GoRoute(
           path: RouteNames.realEstate,

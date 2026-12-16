@@ -41,6 +41,8 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.sellerVerificationProfile,
     RouteNames.sellerVerificationUpgrade,
     RouteNames.sellerCenter,
+    RouteNames.myOrders,
+    RouteNames.sellerOrders,
     RouteNames.sellerSettings,
     RouteNames.sellerSettingsBusinessProfile,
     RouteNames.sellerSettingsPermissions,

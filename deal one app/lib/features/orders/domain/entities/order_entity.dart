@@ -141,6 +141,18 @@ class OrderEntity {
     this.createdAt,
   });
 
+  bool get canBuyerRequestCancellation => const {
+    'PENDING_SELLER',
+    'CONFIRMED',
+    'PROCESSING',
+    'READY_FOR_SHIPMENT',
+  }.contains(status);
+
+  bool get canSubmitTransferProof =>
+      (paymentMethod == 'BANK_TRANSFER' ||
+          paymentMethod == 'WALLET_TRANSFER') &&
+      paymentStatus == 'PENDING';
+
   factory OrderEntity.fromJson(Map<String, dynamic> json) {
     final rawItems = (json['items'] as List?) ?? const [];
     final rawPayments = (json['payments'] as List?) ?? const [];

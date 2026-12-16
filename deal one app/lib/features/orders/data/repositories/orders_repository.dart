@@ -26,6 +26,41 @@ class OrdersRepository {
     return const <String, dynamic>{};
   }
 
+  /// Server-side shipping quote calculation (never fabricates zero shipping).
+  Future<Map<String, dynamic>> calculateShippingQuote({
+    required String shippingOwner,
+    required String pricingStrategy,
+    required String governorate,
+    double? weightKg,
+  }) async {
+    final response = await apiClient.post(
+      '/orders/shipping/quote',
+      data: {
+        'shippingOwner': shippingOwner,
+        'pricingStrategy': pricingStrategy,
+        'governorate': governorate.trim(),
+        'weightKg': ?weightKg,
+      },
+    );
+    return _unwrapObject(response.data);
+  }
+
+  Future<Map<String, dynamic>> decideCancellationBySeller({
+    required String orderId,
+    required String requestId,
+    required String decision, // APPROVE | REJECT
+    String? note,
+  }) async {
+    final response = await apiClient.post(
+      '/orders/$orderId/cancellations/$requestId/seller/decision',
+      data: {
+        'decision': decision,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    );
+    return _unwrapObject(response.data);
+  }
+
   /// Single-seller atomic checkout with mandatory idempotencyKey.
   Future<CheckoutResult> createCheckout({
     required String sellerAccountId,

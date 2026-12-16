@@ -316,4 +316,10 @@ class RouteNames {
   static const String sellerCenterName = 'seller_center';
   static const String sellerListingDetailName = 'seller_listing_detail';
   static const String sellerListingEditName = 'seller_listing_edit';
+
+  // Phase 17 — Enterprise Commerce Orders Routes
+  static const String myOrders = '/orders';
+  static const String myOrdersName = 'my_orders';
+  static const String sellerOrders = '/seller/orders';
+  static const String sellerOrdersName = 'seller_orders';
 }
