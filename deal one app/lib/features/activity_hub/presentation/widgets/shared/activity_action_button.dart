@@ -24,7 +24,7 @@ class ActivityActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final baseColor = isDestructive
         ? ActivityHubTheme.errorOf(context)
-        : ActivityHubTheme.accent;
+        : ActivityHubTheme.primaryButtonOf(context);
 
     final child = isLoading
         ? SizedBox(

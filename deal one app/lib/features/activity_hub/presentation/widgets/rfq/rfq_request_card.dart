@@ -151,10 +151,10 @@ class _RfqRequestCardState extends State<RfqRequestCard> {
                             : 'Lowest quote: ${ActivityHubL10n.formatPrice(lowest.totalPrice, currency: lowest.currency, isArabic: false)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: ActivityHubTheme.accent,
+                          color: primaryText,
                         ),
                       ),
                     ],

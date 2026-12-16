@@ -25,8 +25,10 @@ class ActivityHubTheme {
   static const Color darkTextSecondary = Color(0xFF92929A);
   static final Color darkSubtleBorder = Colors.white.withValues(alpha: 0.06);
 
-  // Single consistent Deal One primary accent
-  static const Color accent = DealOneDesignColors.amberPrice; // #D97706
+  // Single consistent Deal One primary accent (Classic Navy)
+  static const Color accent = DealOneDesignColors.navy; // #1B2B48
+  static const Color accentDarkSurface = Color(0xFF1E3A5F); // Crisp navy on dark bg
+  static const Color accentLightText = Color(0xFF60A5FA); // Legible navy-blue tint for text/icons on dark
 
   // Semantic Status Colors (used strictly for statuses, never decorative)
   static const Color statusSuccessDark = Color(0xFF22C55E);
@@ -60,6 +62,14 @@ class ActivityHubTheme {
 
   static Color borderOf(BuildContext context) =>
       isDark(context) ? darkSubtleBorder : AppColors.border;
+
+  /// Primary navy fill for buttons, active tabs, and interactive controls.
+  static Color primaryButtonOf(BuildContext context) =>
+      isDark(context) ? accentDarkSurface : accent;
+
+  /// Legible accent color for inline highlights (focus border, active filter, badges).
+  static Color accentForegroundOf(BuildContext context) =>
+      isDark(context) ? accentLightText : accent;
 
   static Color successOf(BuildContext context) =>
       isDark(context) ? statusSuccessDark : statusSuccessLight;

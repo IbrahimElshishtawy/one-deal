@@ -141,10 +141,10 @@ class CartItemCard extends StatelessWidget {
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w800,
-                                  color: ActivityHubTheme.accent,
+                                  color: primaryText,
                                 ),
                               ),
                             ),

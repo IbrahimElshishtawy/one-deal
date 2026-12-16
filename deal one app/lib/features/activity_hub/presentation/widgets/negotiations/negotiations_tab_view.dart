@@ -363,10 +363,10 @@ class _NegotiationCard extends StatelessWidget {
                         const SizedBox(height: 5),
                         Text(
                           '${request.quantity} × ${ActivityHubL10n.formatPrice(request.unitPrice, currency: request.currency, isArabic: ar)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
-                            color: ActivityHubTheme.accent,
+                            color: primaryText,
                           ),
                         ),
                         if (isSeller &&

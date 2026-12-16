@@ -445,10 +445,10 @@ class _SellerIncomingOrdersViewState
                     const SizedBox(height: 4),
                     Text(
                       '${order.items.length} ${ar ? 'منتج' : 'items'} • ${order.totalAmount} ${order.currency}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: ActivityHubTheme.accent,
+                        color: ActivityHubTheme.textPrimaryOf(context),
                       ),
                     ),
                     const SizedBox(height: 10),

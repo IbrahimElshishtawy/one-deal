@@ -113,7 +113,9 @@ class _ActivityHubPageState extends ConsumerState<ActivityHubPage> {
       current: current,
     );
     if (selected != null && mounted) {
-      ref.read(activityHubControllerProvider.notifier).setStatusFilter(selected);
+      ref
+          .read(activityHubControllerProvider.notifier)
+          .setStatusFilter(selected);
     }
   }
 

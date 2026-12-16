@@ -187,10 +187,10 @@ class BookingCard extends StatelessWidget {
                           currency: booking.currency,
                           isArabic: isArabic,
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
-                          color: ActivityHubTheme.accent,
+                          color: primaryText,
                         ),
                       ),
                     ],

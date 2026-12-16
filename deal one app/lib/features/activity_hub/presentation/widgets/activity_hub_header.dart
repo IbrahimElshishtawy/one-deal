@@ -11,7 +11,7 @@ import 'package:market_space/features/activity_hub/presentation/utils/activity_h
 
 /// Compact Action-First header for the Activity Hub.
 ///
-/// - Displays the title ("مركز النشاط" / "Activity Hub") without a subtitle.
+/// - Displays the title ("مركز النشاط" / "Activity Hub") centered in the top bar.
 /// - Omits the back button when accessed from the main Bottom Navigation shell.
 /// - Displays the Buyer/Seller segmented switch only when [showRoleSwitch] is true.
 class ActivityHubHeader extends StatelessWidget {
@@ -40,86 +40,103 @@ class ActivityHubHeader extends StatelessWidget {
     final showBackButton = !isInsideShell && Navigator.of(context).canPop();
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(hPad, 10, hPad, 6),
-      child: Row(
+      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (showBackButton) ...[
-            Material(
-              color: ActivityHubTheme.inputSurfaceOf(context),
-              borderRadius: BorderRadius.circular(ActivityHubTheme.controlRadius),
-              child: InkWell(
-                onTap: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go(RouteNames.root);
-                  }
-                },
-                borderRadius: BorderRadius.circular(
-                  ActivityHubTheme.controlRadius,
-                ),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(
-                      ActivityHubTheme.controlRadius,
-                    ),
-                    border: Border.all(
-                      color: ActivityHubTheme.borderOf(context),
+          SizedBox(
+            height: 40,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (showBackButton)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Material(
+                      color: ActivityHubTheme.inputSurfaceOf(context),
+                      borderRadius: BorderRadius.circular(
+                        ActivityHubTheme.controlRadius,
+                      ),
+                      child: InkWell(
+                        onTap: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(RouteNames.root);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(
+                          ActivityHubTheme.controlRadius,
+                        ),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              ActivityHubTheme.controlRadius,
+                            ),
+                            border: Border.all(
+                              color: ActivityHubTheme.borderOf(context),
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 16,
+                            color: ActivityHubTheme.textPrimaryOf(context),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  child: Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    size: 16,
-                    color: ActivityHubTheme.textPrimaryOf(context),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 44),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      ActivityHubL10n.hubTitle(
+                        context,
+                        isFavoritesOnly: isFavoritesOnly,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                        color: ActivityHubTheme.textPrimaryOf(context),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                ActivityHubL10n.hubTitle(
-                  context,
-                  isFavoritesOnly: isFavoritesOnly,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: ActivityHubTheme.textPrimaryOf(context),
-                ),
-              ),
+                if (showClearCart && onClearCartTap != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: l10n.cartClearAction,
+                        onPressed: onClearCartTap,
+                        icon: Icon(
+                          Icons.delete_sweep_outlined,
+                          size: 20,
+                          color: ActivityHubTheme.errorOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           if (showRoleSwitch && onRoleModeChanged != null) ...[
-            const SizedBox(width: 8),
-            _BuyerSellerSwitch(
-              key: const Key('activity_hub_role_switch'),
-              selectedMode: roleMode,
-              onChanged: onRoleModeChanged!,
-            ),
-          ],
-          if (showClearCart && onClearCartTap != null) ...[
-            const SizedBox(width: 4),
-            SizedBox(
-              width: 36,
-              height: 36,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                tooltip: l10n.cartClearAction,
-                onPressed: onClearCartTap,
-                icon: Icon(
-                  Icons.delete_sweep_outlined,
-                  size: 20,
-                  color: ActivityHubTheme.errorOf(context),
-                ),
+            const SizedBox(height: 6),
+            Center(
+              child: _BuyerSellerSwitch(
+                key: const Key('activity_hub_role_switch'),
+                selectedMode: roleMode,
+                onChanged: onRoleModeChanged!,
               ),
             ),
           ],
@@ -187,6 +204,7 @@ class _SegmentButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navyBg = ActivityHubTheme.primaryButtonOf(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -196,9 +214,9 @@ class _SegmentButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(7),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           decoration: BoxDecoration(
-            color: selected ? ActivityHubTheme.accent : Colors.transparent,
+            color: selected ? navyBg : Colors.transparent,
             borderRadius: BorderRadius.circular(7),
           ),
           alignment: Alignment.center,

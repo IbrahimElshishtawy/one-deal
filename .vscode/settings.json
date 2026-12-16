@@ -21,7 +21,10 @@
     "**/.dart_tool/**": true,
     "**/.venv/**": true,
     "**/coverage/**": true,
-    "**/.pub-cache/**": true
+    "**/.pub-cache/**": true,
+    "**/.gradle/**": true,
+    "**/ios/Pods/**": true,
+    "**/market_space/**": true
   },
   "search.exclude": {
     "**/node_modules": true,
@@ -29,7 +32,17 @@
     "**/build": true,
     "**/.dart_tool": true,
     "**/.venv": true,
-    "**/coverage": true
+    "**/coverage": true,
+    "**/.gradle": true,
+    "**/market_space": true
   },
-  "typescript.tsserver.maxTsServerMemory": 1024
+  "typescript.tsserver.maxTsServerMemory": 1024,
+  "cSpell.enabled": false,
+  "java.autobuild.enabled": false,
+  "dart.analysisExcludedFolders": [
+    "backend",
+    "admin-web",
+    "backend_tests",
+    "market_space"
+  ]
 }

@@ -78,7 +78,9 @@ class ActivitySearchBar extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     tileColor: isSelected
-                        ? ActivityHubTheme.accent.withValues(alpha: 0.12)
+                        ? ActivityHubTheme.primaryButtonOf(
+                            sheetContext,
+                          ).withValues(alpha: 0.18)
                         : Colors.transparent,
                     title: Text(
                       ActivityHubL10n.statusFilterLabel(sheetContext, option),
@@ -88,15 +90,17 @@ class ActivitySearchBar extends StatelessWidget {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: isSelected
-                            ? ActivityHubTheme.accent
+                            ? ActivityHubTheme.accentForegroundOf(sheetContext)
                             : primaryText,
                       ),
                     ),
                     trailing: isSelected
-                        ? const Icon(
+                        ? Icon(
                             Icons.check_rounded,
                             size: 18,
-                            color: ActivityHubTheme.accent,
+                            color: ActivityHubTheme.accentForegroundOf(
+                              sheetContext,
+                            ),
                           )
                         : Icon(
                             Icons.circle_outlined,
@@ -184,8 +188,8 @@ class ActivitySearchBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(
                       ActivityHubTheme.controlRadius,
                     ),
-                    borderSide: const BorderSide(
-                      color: ActivityHubTheme.accent,
+                    borderSide: BorderSide(
+                      color: ActivityHubTheme.accentForegroundOf(context),
                       width: 1.2,
                     ),
                   ),
@@ -200,7 +204,7 @@ class ActivitySearchBar extends StatelessWidget {
               label: ActivityHubL10n.filterSheetTitle(context),
               child: Material(
                 color: hasActiveFilter
-                    ? ActivityHubTheme.accent.withValues(alpha: 0.16)
+                    ? ActivityHubTheme.primaryButtonOf(context)
                     : inputBg,
                 borderRadius: BorderRadius.circular(
                   ActivityHubTheme.controlRadius,
@@ -220,7 +224,9 @@ class ActivitySearchBar extends StatelessWidget {
                       ),
                       border: Border.all(
                         color: hasActiveFilter
-                            ? ActivityHubTheme.accent.withValues(alpha: 0.5)
+                            ? (ActivityHubTheme.isDark(context)
+                                  ? Colors.white.withValues(alpha: 0.18)
+                                  : ActivityHubTheme.primaryButtonOf(context))
                             : borderColor,
                       ),
                     ),
@@ -230,9 +236,7 @@ class ActivitySearchBar extends StatelessWidget {
                         Icon(
                           Icons.tune_rounded,
                           size: 19,
-                          color: hasActiveFilter
-                              ? ActivityHubTheme.accent
-                              : primaryText,
+                          color: hasActiveFilter ? Colors.white : primaryText,
                         ),
                         if (hasActiveFilter)
                           PositionedDirectional(
@@ -242,7 +246,7 @@ class ActivitySearchBar extends StatelessWidget {
                               width: 7,
                               height: 7,
                               decoration: const BoxDecoration(
-                                color: ActivityHubTheme.accent,
+                                color: Colors.white,
                                 shape: BoxShape.circle,
                               ),
                             ),

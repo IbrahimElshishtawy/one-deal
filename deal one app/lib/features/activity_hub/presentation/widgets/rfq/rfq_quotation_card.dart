@@ -55,10 +55,10 @@ class RfqQuotationCard extends StatelessWidget {
                   currency: quotation.currency,
                   isArabic: isArabic,
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
-                  color: ActivityHubTheme.accent,
+                  color: ActivityHubTheme.textPrimaryOf(context),
                 ),
               ),
             ],

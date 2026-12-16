@@ -66,7 +66,7 @@ class ActivityEmptyWidget extends StatelessWidget {
                 ElevatedButton(
                   onPressed: onActionTap,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: ActivityHubTheme.accent,
+                    backgroundColor: ActivityHubTheme.primaryButtonOf(context),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     minimumSize: const Size(140, 40),

@@ -41,6 +41,7 @@ class ActivityFilterBar<T> extends StatelessWidget {
         itemBuilder: (context, index) {
           final option = options[index];
           final isSelected = option.value == selectedValue;
+          final navyBg = ActivityHubTheme.primaryButtonOf(context);
 
           return Semantics(
             button: true,
@@ -56,15 +57,15 @@ class ActivityFilterBar<T> extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? ActivityHubTheme.accent.withValues(alpha: 0.16)
-                      : inputBg,
+                  color: isSelected ? navyBg : inputBg,
                   borderRadius: BorderRadius.circular(
                     ActivityHubTheme.pillRadius,
                   ),
                   border: Border.all(
                     color: isSelected
-                        ? ActivityHubTheme.accent.withValues(alpha: 0.55)
+                        ? (ActivityHubTheme.isDark(context)
+                              ? Colors.white.withValues(alpha: 0.16)
+                              : navyBg)
                         : borderColor,
                   ),
                 ),
@@ -76,7 +77,7 @@ class ActivityFilterBar<T> extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? ActivityHubTheme.accent : secondaryText,
+                    color: isSelected ? Colors.white : secondaryText,
                   ),
                 ),
               ),
