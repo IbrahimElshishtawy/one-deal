@@ -10,16 +10,16 @@ class DealOneNavigationRoutes {
   static const String menuItemId = 'menu';
 
   /// 5-slot primary bottom navigation bar for Buyers (RTL right-to-left):
-  /// Listings (Browse) | Orders | Home (center cradle) | Chat | Menu (opens drawer)
+  /// Favorites (Buyer Journey Center) | Orders | Home (center cradle) | Chat | Menu (opens drawer)
   static const List<DealOneNavigationItem> primaryItems = [
     DealOneNavigationItem(
       tab: DealOneNavTab.favorites,
-      customId: 'listings',
-      labelAr: 'الإعلانات',
-      labelEn: 'Listings',
-      icon: Icons.real_estate_agent_outlined,
-      activeIcon: Icons.real_estate_agent_rounded,
-      route: RouteNames.search,
+      labelAr: 'المفضلة',
+      labelEn: 'Favorites',
+      icon: Icons.favorite_outline_rounded,
+      activeIcon: Icons.favorite_rounded,
+      route: RouteNames.favorites,
+      useBrandMarkIcon: true,
     ),
     DealOneNavigationItem(
       tab: DealOneNavTab.orders,
@@ -109,6 +109,7 @@ class DealOneNavigationRoutes {
   /// Maps a GoRouter [StatefulNavigationShell] branch index ([DealOneNavTab.index])
   /// to the corresponding visual slot index in [primaryItems].
   static int buyerActiveIndexForBranch(int branchIndex) {
+    if (branchIndex == DealOneNavTab.favorites.index) return 0; // Favorites
     if (branchIndex == 5) return 3; // Chat
     if (branchIndex == DealOneNavTab.orders.index) return 1; // Orders
     if (branchIndex == DealOneNavTab.home.index) return 2; // Home

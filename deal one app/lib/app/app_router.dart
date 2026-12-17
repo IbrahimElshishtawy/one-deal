@@ -9,6 +9,7 @@ import 'package:market_space/features/accounts/presentation/screens/edit_account
 import 'package:market_space/features/accounts/presentation/screens/profile_screen.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/activity_hub/presentation/pages/activity_hub_page.dart';
+import 'package:market_space/features/buyer_journey/presentation/pages/buyer_journey_center_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/category_landing_page.dart';
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
@@ -185,7 +186,7 @@ class AppRouter {
                 ),
               ],
             ),
-            // Branch 1: Favorites (المفضلة)
+            // Branch 1: Favorites (المفضلة — Buyer Journey Center)
             StatefulShellBranch(
               navigatorKey: branchNavigatorKeys[1],
               routes: [
@@ -196,10 +197,8 @@ class AppRouter {
                       AppPageTransitions.buildCinematicPage(
                         context: context,
                         state: state,
-                        child: const ActivityHubPage(
+                        child: const BuyerJourneyCenterPage(
                           key: ValueKey<String>('shell_favorites_tab'),
-                          initialTab: ActivityHubTab.favorites,
-                          isFavoritesOnly: true,
                         ),
                       ),
                   routes: [

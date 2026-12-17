@@ -40,6 +40,7 @@ class DealOneBottomNavigation extends StatelessWidget {
         label: item.labelFor(context),
         icon: item.icon,
         activeIcon: item.activeIcon,
+        useBrandMarkIcon: item.useBrandMarkIcon,
         badgeCount: badgeCounts[item.id] ?? 0,
         itemKey: Key('deal_one_nav_item_${item.id}'),
         badgeKey: Key('deal_one_nav_badge_${item.id}'),

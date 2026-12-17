@@ -45,6 +45,7 @@ class DealOneNavigationItem {
   final IconData icon;
   final IconData activeIcon;
   final String route;
+  final bool useBrandMarkIcon;
 
   const DealOneNavigationItem({
     required this.tab,
@@ -54,6 +55,7 @@ class DealOneNavigationItem {
     required this.icon,
     required this.activeIcon,
     required this.route,
+    this.useBrandMarkIcon = false,
   });
 
   String get id => customId ?? tab.id;

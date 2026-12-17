@@ -80,6 +80,7 @@ flutter:
   assets:
     - shorebird.yaml
     - assets/image/logo.png
+    - assets/image/logo_mark.png
     - assets/mock_data/
 
   # To add custom fonts to your application, add a fonts section here,

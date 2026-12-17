@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/deal_one_brand_mark.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -14,6 +15,7 @@ class DealOneCurvedNavItem {
   final String label;
   final IconData icon;
   final IconData activeIcon;
+  final bool useBrandMarkIcon;
   final int badgeCount;
   final bool isLoadingPlaceholder;
   final Key? itemKey;
@@ -24,6 +26,7 @@ class DealOneCurvedNavItem {
     required this.label,
     required this.icon,
     required this.activeIcon,
+    this.useBrandMarkIcon = false,
     this.badgeCount = 0,
     this.isLoadingPlaceholder = false,
     this.itemKey,
@@ -528,6 +531,7 @@ class _CurvedNavTabSlot extends StatelessWidget {
       builder: (context, animatedColor, _) {
         return _NavIconWithBadge(
           icon: isActive ? item.activeIcon : item.icon,
+          useBrandMarkIcon: item.useBrandMarkIcon,
           isActive: isActive,
           size: isCenter ? centerIconSize : sideIconSize,
           color: animatedColor ?? targetIconColor,
@@ -632,6 +636,7 @@ class _CurvedNavTabSlot extends StatelessWidget {
 
 class _NavIconWithBadge extends StatelessWidget {
   final IconData icon;
+  final bool useBrandMarkIcon;
   final bool isActive;
   final double size;
   final Color color;
@@ -642,6 +647,7 @@ class _NavIconWithBadge extends StatelessWidget {
 
   const _NavIconWithBadge({
     required this.icon,
+    this.useBrandMarkIcon = false,
     required this.isActive,
     required this.size,
     required this.color,
@@ -653,24 +659,34 @@ class _NavIconWithBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconWidget = AnimatedSwitcher(
-      duration: iconSwitchDuration,
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.85, end: 1.0).animate(animation),
-          child: child,
-        ),
-      ),
-      child: Icon(
-        icon,
-        key: ValueKey<bool>(isActive),
-        size: size,
-        color: color,
-      ),
-    );
+    final iconWidget = useBrandMarkIcon
+        ? AnimatedOpacity(
+            duration: iconSwitchDuration,
+            opacity: isActive ? 1.0 : 0.86,
+            child: DealOneBrandMark(
+              size: size + 4,
+              isActive: isActive,
+              fallbackColor: color,
+            ),
+          )
+        : AnimatedSwitcher(
+            duration: iconSwitchDuration,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.85, end: 1.0).animate(animation),
+                child: child,
+              ),
+            ),
+            child: Icon(
+              icon,
+              key: ValueKey<bool>(isActive),
+              size: size,
+              color: color,
+            ),
+          );
 
     if (badgeCount <= 0) {
       return iconWidget;

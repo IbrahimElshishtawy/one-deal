@@ -327,6 +327,11 @@ class _DealOneNavigationShellState
       return;
     }
 
+    if (selected.id == DealOneNavTab.favorites.id) {
+      _goToBranchOrResetIfActive(DealOneNavTab.favorites.index);
+      return;
+    }
+
     if (selected.id == DealOneNavTab.home.id) {
       _goToBranchOrResetIfActive(DealOneNavTab.home.index);
       return;

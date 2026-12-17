@@ -50,6 +50,10 @@ import { WhatsAppManagementPage } from './features/whatsapp/WhatsAppManagementPa
 import { OtpChannelsPage } from './features/whatsapp/OtpChannelsPage';
 import { SmsSettingsPage } from './features/settings/SmsSettingsPage';
 import { EmailSettingsPage } from './features/settings/EmailSettingsPage';
+import { MarketOverviewPage } from './features/intelligence/pages/MarketOverviewPage';
+import { ProductIntelligencePage } from './features/intelligence/pages/ProductIntelligencePage';
+import { AudienceInsightsPage } from './features/intelligence/pages/AudienceInsightsPage';
+import { CommercialOperationsPage } from './features/intelligence/pages/CommercialOperationsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -90,6 +94,38 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="analytics.read">
               <OverviewPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/intelligence"
+          element={
+            <PagePermissionGuard permission="analytics.read">
+              <MarketOverviewPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/intelligence/products"
+          element={
+            <PagePermissionGuard permission="analytics.read">
+              <ProductIntelligencePage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/intelligence/audience"
+          element={
+            <PagePermissionGuard permission="analytics.read">
+              <AudienceInsightsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/intelligence/commercial"
+          element={
+            <PagePermissionGuard permission="analytics.read">
+              <CommercialOperationsPage />
             </PagePermissionGuard>
           }
         />
