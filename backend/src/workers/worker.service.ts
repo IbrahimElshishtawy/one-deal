@@ -15,6 +15,7 @@ import { OutboxPublisherProcessor } from './outbox-publisher.processor';
 import { RfqExpiryProcessor } from './rfq-expiry.processor';
 import { SellerVerificationMaintenanceProcessor } from './seller-verification-maintenance.processor';
 import { ViewingRemindersProcessor } from './viewing-reminders.processor';
+import { ComparisonEventsRetentionProcessor } from './comparison-events-retention.processor';
 import {
   NotificationProcessor,
   PushNotificationJobData,
@@ -51,6 +52,8 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly sellerVerificationMaintenance?: SellerVerificationMaintenanceProcessor,
     @Optional()
     private readonly viewingReminders?: ViewingRemindersProcessor,
+    @Optional()
+    private readonly comparisonEventsRetention?: ComparisonEventsRetentionProcessor,
   ) {}
 
   async onModuleInit() {
@@ -114,6 +117,8 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
               return await this.sellerVerificationMaintenance?.processDocumentRetentionCleanup();
             case 'viewing-reminders':
               return await this.viewingReminders?.processUpcomingViewingReminders();
+            case 'comparison-events-retention':
+              return await this.comparisonEventsRetention?.processRetentionCleanup();
             default:
               return null;
           }
@@ -197,6 +202,14 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {
           repeat: { every: 10 * 60 * 1000 },
           jobId: 'repeat:viewing-reminders',
+        },
+      ),
+      this.maintenanceQueue.add(
+        'comparison-events-retention',
+        {},
+        {
+          repeat: { every: 24 * 60 * 60 * 1000 },
+          jobId: 'repeat:comparison-events-retention',
         },
       ),
     ]);

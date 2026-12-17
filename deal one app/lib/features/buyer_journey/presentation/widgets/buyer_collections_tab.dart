@@ -200,7 +200,8 @@ class BuyerCollectionsTab extends ConsumerWidget {
                                         width: 6,
                                         height: 6,
                                         decoration: BoxDecoration(
-                                          color: item.interestStatus.color,
+                                          color: item.interestStatus?.color ??
+                                              const Color(0xFF64748B),
                                           shape: BoxShape.circle,
                                         ),
                                       ),

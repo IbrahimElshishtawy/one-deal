@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Purchase journey interest stages for saved buyer listings.
+/// Option A1: `null` represents UNCLASSIFIED (legacy or newly saved without explicit stage).
 enum BuyerInterestStatus {
   interested(
     id: 'interested',
+    apiValue: 'INTERESTED',
     labelAr: 'مهتم',
     labelEn: 'Interested',
     color: Color(0xFF3B82F6),
@@ -12,6 +14,7 @@ enum BuyerInterestStatus {
   ),
   reviewing(
     id: 'reviewing',
+    apiValue: 'REVIEWING',
     labelAr: 'قيد المراجعة',
     labelEn: 'Reviewing',
     color: Color(0xFFF59E0B),
@@ -20,6 +23,7 @@ enum BuyerInterestStatus {
   ),
   contacted(
     id: 'contacted',
+    apiValue: 'CONTACTED',
     labelAr: 'تم التواصل',
     labelEn: 'Contacted',
     color: Color(0xFF06B6D4),
@@ -28,6 +32,7 @@ enum BuyerInterestStatus {
   ),
   shortlisted(
     id: 'shortlisted',
+    apiValue: 'SHORTLISTED',
     labelAr: 'القائمة المختصرة',
     labelEn: 'Shortlisted',
     color: Color(0xFF8B5CF6),
@@ -36,6 +41,7 @@ enum BuyerInterestStatus {
   ),
   purchased(
     id: 'purchased',
+    apiValue: 'PURCHASED',
     labelAr: 'تم الشراء',
     labelEn: 'Purchased',
     color: Color(0xFF22C55E),
@@ -44,6 +50,7 @@ enum BuyerInterestStatus {
   ),
   notInterested(
     id: 'not_interested',
+    apiValue: 'NOT_INTERESTED',
     labelAr: 'غير مهتم',
     labelEn: 'Not Interested',
     color: Color(0xFF94A3B8),
@@ -52,6 +59,7 @@ enum BuyerInterestStatus {
   );
 
   final String id;
+  final String apiValue;
   final String labelAr;
   final String labelEn;
   final Color color;
@@ -60,6 +68,7 @@ enum BuyerInterestStatus {
 
   const BuyerInterestStatus({
     required this.id,
+    required this.apiValue,
     required this.labelAr,
     required this.labelEn,
     required this.color,
@@ -68,4 +77,18 @@ enum BuyerInterestStatus {
   });
 
   String label({required bool isArabic}) => isArabic ? labelAr : labelEn;
+
+  static BuyerInterestStatus? fromApi(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final upper = raw.trim().toUpperCase();
+    for (final status in BuyerInterestStatus.values) {
+      if (status.apiValue == upper || status.id.toUpperCase() == upper) {
+        return status;
+      }
+    }
+    return null;
+  }
+
+  static String unclassifiedLabel({required bool isArabic}) =>
+      isArabic ? 'غير مصنف' : 'Unclassified';
 }

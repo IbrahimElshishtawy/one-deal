@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -10,6 +11,29 @@ import {
   Min,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+
+export const FAVORITE_INTEREST_FILTER_VALUES = [
+  'INTERESTED',
+  'REVIEWING',
+  'CONTACTED',
+  'SHORTLISTED',
+  'PURCHASED',
+  'NOT_INTERESTED',
+  'UNCLASSIFIED',
+] as const;
+
+export type FavoriteInterestFilter =
+  (typeof FAVORITE_INTEREST_FILTER_VALUES)[number];
+
+export const FAVORITE_SORT_VALUES = [
+  'newest',
+  'price_asc',
+  'price_desc',
+  'status_priority',
+  'recently_updated',
+] as const;
+
+export type FavoriteSortOption = (typeof FAVORITE_SORT_VALUES)[number];
 
 export class GetFavoritesQueryDto {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
@@ -58,4 +82,29 @@ export class GetFavoritesQueryDto {
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   includeUnavailable?: boolean = false;
+
+  @ApiPropertyOptional({
+    description:
+      'Filter by buyer interest status or UNCLASSIFIED (interest_status IS NULL)',
+    enum: FAVORITE_INTEREST_FILTER_VALUES,
+  })
+  @IsOptional()
+  @IsIn(FAVORITE_INTEREST_FILTER_VALUES)
+  interestStatus?: FavoriteInterestFilter;
+
+  @ApiPropertyOptional({
+    description: 'Filter favorites belonging to a buyer-owned collection UUID',
+  })
+  @IsOptional()
+  @IsUUID()
+  collectionId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Sort order for saved listings',
+    enum: FAVORITE_SORT_VALUES,
+    default: 'newest',
+  })
+  @IsOptional()
+  @IsIn(FAVORITE_SORT_VALUES)
+  sortBy?: FavoriteSortOption = 'newest';
 }

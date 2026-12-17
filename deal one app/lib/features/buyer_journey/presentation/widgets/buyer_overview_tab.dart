@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/buyer_journey/application/providers/buyer_journey_provider.dart';
-import 'package:market_space/features/buyer_journey/data/mock/buyer_journey_mock_data.dart';
+import 'package:market_space/features/buyer_journey/data/dto/buyer_journey_dtos.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_journey_theme.dart';
@@ -36,10 +36,8 @@ class BuyerOverviewTab extends ConsumerWidget {
         description: isArabic
             ? 'احفظ الإعلانات التي تهمك لمتابعة حالتها، كتابة ملاحظاتك الخاصة، ومقارنة الخيارات بسهولة.'
             : 'Save listings to track status, keep private notes, and compare options.',
-        actionLabel: isArabic
-            ? 'استعادة البيانات التوضيحية'
-            : 'Restore Demo Data',
-        onAction: notifier.restoreDemoData,
+        actionLabel: isArabic ? 'تحديث' : 'Refresh',
+        onAction: notifier.refresh,
       );
     }
 
@@ -267,7 +265,7 @@ class BuyerOverviewTab extends ConsumerWidget {
                     padding: EdgeInsets.zero,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: BuyerJourneyMockRepository.categories.length,
+                    itemCount: BuyerCategoryCatalog.canonical.length,
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: m.isExtraCompact ? 1 : (m.isWide ? 3 : 2),
                       crossAxisSpacing: 8,
@@ -275,7 +273,7 @@ class BuyerOverviewTab extends ConsumerWidget {
                       mainAxisExtent: 46,
                     ),
                     itemBuilder: (_, idx) {
-                      final cat = BuyerJourneyMockRepository.categories[idx];
+                      final cat = BuyerCategoryCatalog.canonical[idx];
                       final count = summary.categoryCounts[cat.slug] ?? 0;
                       final ratio = summary.totalSaved == 0
                           ? 0.0
@@ -457,17 +455,21 @@ class BuyerOverviewTab extends ConsumerWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: item.interestStatus.color.withValues(
-                              alpha: 0.14,
-                            ),
+                            color: (item.interestStatus?.color ??
+                                    const Color(0xFF64748B))
+                                .withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            item.interestStatus.label(isArabic: isArabic),
+                            item.interestStatus?.label(isArabic: isArabic) ??
+                                BuyerInterestStatus.unclassifiedLabel(
+                                  isArabic: isArabic,
+                                ),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: item.interestStatus.color,
+                              color: item.interestStatus?.color ??
+                                  const Color(0xFF64748B),
                             ),
                           ),
                         ),

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/buyer_journey/application/providers/buyer_journey_provider.dart';
-import 'package:market_space/features/buyer_journey/data/mock/buyer_journey_mock_data.dart';
+import 'package:market_space/features/buyer_journey/data/dto/buyer_journey_dtos.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_journey_theme.dart';
@@ -194,7 +194,7 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
                 onTap: () => notifier.setCategoryFilter('all'),
               ),
               const SizedBox(width: 8),
-              ...BuyerJourneyMockRepository.categories.map((cat) {
+              ...BuyerCategoryCatalog.canonical.map((cat) {
                 return Padding(
                   padding: const EdgeInsetsDirectional.only(end: 8),
                   child: _FilterChipPill(
@@ -307,14 +307,12 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
                             ? 'جرب تعديل الفئة أو حالة الاهتمام أو مسح نص البحث.'
                             : 'Try clearing category, status, or search filters.'),
                   actionLabel: state.activeListings.isEmpty
-                      ? (isArabic
-                            ? 'استعادة البيانات التوضيحية'
-                            : 'Restore Demo Data')
+                      ? (isArabic ? 'تحديث' : 'Refresh')
                       : (isArabic ? 'إعادة ضبط الفلاتر' : 'Reset Filters'),
                   onAction: () {
                     _searchController.clear();
                     if (state.activeListings.isEmpty) {
-                      notifier.restoreDemoData();
+                      notifier.refresh();
                     } else {
                       notifier.clearFilters();
                     }

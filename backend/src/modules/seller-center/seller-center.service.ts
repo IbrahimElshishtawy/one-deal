@@ -1289,7 +1289,10 @@ export class SellerCenterService {
               },
               orderBy: { createdAt: 'desc' },
               take: 50,
-              include: {
+              select: {
+                id: true,
+                listingId: true,
+                createdAt: true,
                 listing: { select: { id: true, title: true } },
                 user: { select: { fullName: true } },
               },

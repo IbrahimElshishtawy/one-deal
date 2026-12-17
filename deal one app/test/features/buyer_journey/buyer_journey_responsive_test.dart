@@ -8,6 +8,7 @@ import 'package:market_space/core/theme/app_theme_data.dart';
 import 'package:market_space/features/buyer_journey/application/providers/buyer_journey_provider.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
 import 'package:market_space/features/buyer_journey/presentation/pages/buyer_journey_center_page.dart';
+import 'fake_buyer_journey_repository.dart';
 
 const _phoneViewports = <({String label, Size size})>[
   (label: '320px small phone', size: Size(320, 568)),
@@ -30,7 +31,14 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
 
-          final container = ProviderContainer();
+          final repo = FakeBuyerJourneyRepository();
+          final container = ProviderContainer(
+            overrides: [
+              buyerJourneyProvider.overrideWith(
+                (ref) => BuyerJourneyNotifier(repo, autoLoad: true),
+              ),
+            ],
+          );
           addTearDown(container.dispose);
 
           await tester.pumpWidget(
@@ -74,7 +82,6 @@ void main() {
           final firstCard = find.byKey(const Key('buyer_saved_card_bj-101'));
           expect(firstCard, findsOneWidget);
           final cardHeight = tester.getSize(firstCard).height;
-          // Compact card height target: well below oversized 250dp+ cards
           expect(cardHeight, lessThanOrEqualTo(205));
           expect(tester.takeException(), isNull);
 

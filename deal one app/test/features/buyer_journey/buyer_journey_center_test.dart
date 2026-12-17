@@ -7,10 +7,11 @@ import 'package:market_space/core/navigation/presentation/widgets/deal_one_botto
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_theme_data.dart';
 import 'package:market_space/features/buyer_journey/application/providers/buyer_journey_provider.dart';
-import 'package:market_space/features/buyer_journey/data/mock/buyer_journey_mock_data.dart';
+import 'package:market_space/features/buyer_journey/data/dto/buyer_journey_dtos.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
 import 'package:market_space/features/buyer_journey/presentation/pages/buyer_journey_center_page.dart';
+import 'fake_buyer_journey_repository.dart';
 
 Widget _wrapRtlDark(Widget child, {ProviderContainer? container}) {
   final inner = MaterialApp(
@@ -26,6 +27,23 @@ Widget _wrapRtlDark(Widget child, {ProviderContainer? container}) {
     return UncontrolledProviderScope(container: container, child: inner);
   }
   return ProviderScope(child: inner);
+}
+
+ProviderContainer _createAuthenticatedContainer(
+  FakeBuyerJourneyRepository repo, {
+  Future<void> Function()? onFavoritesMutated,
+}) {
+  return ProviderContainer(
+    overrides: [
+      buyerJourneyProvider.overrideWith(
+        (ref) => BuyerJourneyNotifier(
+          repo,
+          autoLoad: true,
+          onFavoritesMutated: onFavoritesMutated,
+        ),
+      ),
+    ],
+  );
 }
 
 void main() {
@@ -50,7 +68,10 @@ void main() {
         expect(find.byType(DealOneBrandMark), findsOneWidget);
         expect(find.textContaining('Deal One'), findsNothing);
         expect(find.textContaining('DEAL ONE'), findsNothing);
-        expect(DealOneNavigationRoutes.primaryItems.first.route, RouteNames.favorites);
+        expect(
+          DealOneNavigationRoutes.primaryItems.first.route,
+          RouteNames.favorites,
+        );
       },
     );
 
@@ -80,27 +101,67 @@ void main() {
     );
   });
 
-  group('Buyer Journey Center State & UI', () {
-    test('Mock dataset covers all 6 canonical categories and 6 interest statuses', () {
-      expect(BuyerJourneyMockRepository.categories.length, 6);
-      final listings = BuyerJourneyMockRepository.initialSavedListings();
-      final representedCategories = listings.map((l) => l.categorySlug).toSet();
-      final representedStatuses = listings.map((l) => l.interestStatus).toSet();
+  group('Buyer Journey Center Production State, DTOs & UI', () {
+    test('DTO mapper preserves Option A1 nullable interestStatus (null = UNCLASSIFIED)', () {
+      final mapped = BuyerJourneyMapper.favoriteItemFromJson({
+        'favoriteId': 'fav-1',
+        'savedAt': '2026-12-17T10:00:00.000Z',
+        'interestStatus': null,
+        'privateNote': 'سعر مناسب',
+        'collectionIds': ['col-1'],
+        'isAvailable': true,
+        'listing': {
+          'id': 'listing-1',
+          'title': 'شقة بالتجمع',
+          'price': 4500000,
+          'currency': 'EGP',
+          'listingKind': 'sale',
+          'availabilityStatus': 'available',
+          'category': {
+            'slug': 'real-estate',
+            'nameAr': 'عقارات',
+            'nameEn': 'Real Estate',
+          },
+          'governorateName': 'القاهرة',
+          'cityName': 'التجمع الخامس',
+          'sellerName': 'بائع موثق',
+          'isVerified': true,
+        },
+      });
 
-      expect(representedCategories.length, 6);
-      expect(representedStatuses.length, BuyerInterestStatus.values.length);
+      expect(mapped.id, 'listing-1');
+      expect(mapped.interestStatus, isNull);
+      expect(mapped.privateNote, 'سعر مناسب');
+      expect(mapped.collectionIds, ['col-1']);
     });
 
-    test('Provider preserves favorites, status updates, and private notes independently', () {
-      final container = ProviderContainer();
+    test('Provider updates status (including null reset), private notes, and syncs favorites removal', () async {
+      var favoritesSynced = 0;
+      final repo = FakeBuyerJourneyRepository();
+      final container = _createAuthenticatedContainer(
+        repo,
+        onFavoritesMutated: () async {
+          favoritesSynced++;
+        },
+      );
       addTearDown(container.dispose);
 
       final notifier = container.read(buyerJourneyProvider.notifier);
+      await notifier.loadInitial();
       final initialCount = container.read(buyerJourneyProvider).listings.length;
       expect(initialCount, greaterThanOrEqualTo(12));
 
-      notifier.updateInterestStatus('bj-101', BuyerInterestStatus.purchased);
-      notifier.updatePrivateNote('bj-101', 'تم تأكيد الموعد');
+      final statusOk = await notifier.updateInterestStatus(
+        'bj-101',
+        BuyerInterestStatus.purchased,
+      );
+      expect(statusOk, isTrue);
+
+      final noteOk = await notifier.updatePrivateNote(
+        'bj-101',
+        'تم تأكيد الموعد',
+      );
+      expect(noteOk, isTrue);
 
       final updated = container
           .read(buyerJourneyProvider)
@@ -108,13 +169,56 @@ void main() {
           .firstWhere((e) => e.id == 'bj-101');
       expect(updated.interestStatus, BuyerInterestStatus.purchased);
       expect(updated.privateNote, 'تم تأكيد الموعد');
-      expect(container.read(buyerJourneyProvider).listings.length, initialCount);
+
+      // Reset to null (UNCLASSIFIED — Option A1)
+      await notifier.updateInterestStatus('bj-101', null);
+      final reset = container
+          .read(buyerJourneyProvider)
+          .listings
+          .firstWhere((e) => e.id == 'bj-101');
+      expect(reset.interestStatus, isNull);
+
+      // Remove favorite triggers bidirectional sync callback
+      final removed = await notifier.removeSavedListing('bj-101');
+      expect(removed, isTrue);
+      expect(repo.removeFavoriteCalls, 1);
+      expect(favoritesSynced, 1);
+      expect(container.read(buyerJourneyProvider).listings.length, initialCount - 1);
+    });
+
+    test('Provider rolls back optimistic status update on API error (no silent fake fallback)', () async {
+      final repo = FakeBuyerJourneyRepository();
+      final container = _createAuthenticatedContainer(repo);
+      addTearDown(container.dispose);
+
+      final notifier = container.read(buyerJourneyProvider.notifier);
+      await notifier.loadInitial();
+      final before = container
+          .read(buyerJourneyProvider)
+          .listings
+          .firstWhere((e) => e.id == 'bj-101')
+          .interestStatus;
+
+      repo.shouldFailNext = true;
+      final ok = await notifier.updateInterestStatus(
+        'bj-101',
+        BuyerInterestStatus.notInterested,
+      );
+      expect(ok, isFalse);
+
+      final after = container
+          .read(buyerJourneyProvider)
+          .listings
+          .firstWhere((e) => e.id == 'bj-101')
+          .interestStatus;
+      expect(after, before);
     });
 
     testWidgets(
-      'Renders Overview, Saved Listings, Collections, Compare, and Empty/Loading/Error states',
+      'Renders production Overview, Saved, Collections, Compare without Demo Data badge',
       (tester) async {
-        final container = ProviderContainer();
+        final repo = FakeBuyerJourneyRepository();
+        final container = _createAuthenticatedContainer(repo);
         addTearDown(container.dispose);
 
         await tester.pumpWidget(
@@ -122,9 +226,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Demonstrative badge visible
-        expect(find.byKey(const Key('buyer_demo_data_badge')), findsOneWidget);
-        expect(find.text('بيانات توضيحية'), findsOneWidget);
+        // Demo Data badge MUST NOT exist in production UI; refresh button exists
+        expect(find.byKey(const Key('buyer_demo_data_badge')), findsNothing);
+        expect(find.byKey(const Key('buyer_refresh_button')), findsOneWidget);
 
         // Overview tab renders
         expect(find.byKey(const Key('buyer_overview_tab')), findsOneWidget);
@@ -155,13 +259,19 @@ void main() {
             .read(buyerJourneyProvider.notifier)
             .setViewStateMode(BuyerViewStateMode.loading);
         await tester.pump();
-        expect(find.byKey(const Key('buyer_journey_loading_state')), findsOneWidget);
+        expect(
+          find.byKey(const Key('buyer_journey_loading_state')),
+          findsOneWidget,
+        );
 
         container
             .read(buyerJourneyProvider.notifier)
             .setViewStateMode(BuyerViewStateMode.error);
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('buyer_journey_error_state')), findsOneWidget);
+        expect(
+          find.byKey(const Key('buyer_journey_error_state')),
+          findsOneWidget,
+        );
 
         container
             .read(buyerJourneyProvider.notifier)
@@ -170,7 +280,10 @@ void main() {
             .read(buyerJourneyProvider.notifier)
             .setSection(BuyerJourneySection.overview);
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('buyer_journey_empty_state')), findsOneWidget);
+        expect(
+          find.byKey(const Key('buyer_journey_empty_state')),
+          findsOneWidget,
+        );
       },
     );
   });

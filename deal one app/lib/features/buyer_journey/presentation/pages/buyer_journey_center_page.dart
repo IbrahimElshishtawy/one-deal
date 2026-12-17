@@ -85,89 +85,22 @@ class BuyerJourneyCenterPage extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  // Demonstrative Data Badge + QA View State Menu
-                  PopupMenuButton<BuyerViewStateMode>(
-                    key: const Key('buyer_state_preview_menu'),
-                    tooltip: isArabic
-                        ? 'معاينة حالات الواجهة (بيانات توضيحية)'
-                        : 'Preview UI States (Demo)',
-                    color: BuyerJourneyTheme.surface(context),
-                    onSelected: notifier.setViewStateMode,
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: BuyerViewStateMode.normal,
-                        child: Text(
-                          isArabic ? 'الوضع الطبيعي (بيانات توضيحية)' : 'Normal (Demo Data)',
-                          style: TextStyle(
-                            color: BuyerJourneyTheme.textPrimary(context),
+                  // Refresh button (real production data sync)
+                  IconButton(
+                    key: const Key('buyer_refresh_button'),
+                    tooltip: isArabic ? 'تحديث المحفوظات' : 'Refresh Saved',
+                    onPressed: state.isLoading ? null : notifier.refresh,
+                    icon: state.isLoading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            Icons.refresh_rounded,
+                            size: 20,
+                            color: BuyerJourneyTheme.textSecondary(context),
                           ),
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: BuyerViewStateMode.empty,
-                        child: Text(
-                          isArabic ? 'معاينة الحالة الفارغة' : 'Preview Empty State',
-                          style: TextStyle(
-                            color: BuyerJourneyTheme.textPrimary(context),
-                          ),
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: BuyerViewStateMode.loading,
-                        child: Text(
-                          isArabic ? 'معاينة حالة التحميل' : 'Preview Loading State',
-                          style: TextStyle(
-                            color: BuyerJourneyTheme.textPrimary(context),
-                          ),
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: BuyerViewStateMode.error,
-                        child: Text(
-                          isArabic ? 'معاينة حالة الخطأ' : 'Preview Error State',
-                          style: TextStyle(
-                            color: BuyerJourneyTheme.textPrimary(context),
-                          ),
-                        ),
-                      ),
-                    ],
-                    child: Container(
-                      key: const Key('buyer_demo_data_badge'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: BuyerJourneyTheme.copperAmber.withValues(
-                          alpha: 0.14,
-                        ),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: BuyerJourneyTheme.copperAmber.withValues(
-                            alpha: 0.35,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.science_outlined,
-                            size: 14,
-                            color: BuyerJourneyTheme.copperWarm,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            isArabic ? 'بيانات توضيحية' : 'Demo Data',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: BuyerJourneyTheme.copperWarm,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -275,9 +208,9 @@ class BuyerJourneyCenterPage extends ConsumerWidget {
             ? 'تعذر تحميل بيانات رحلة المشتري'
             : 'Unable to load Buyer Journey',
         message: isArabic
-            ? 'هذه معاينة لحالة الخطأ. اضغط إعادة المحاولة للعودة إلى البيانات التوضيحية.'
-            : 'This is a preview of the error state. Tap retry to return to demo data.',
-        onRetry: () => notifier.setViewStateMode(BuyerViewStateMode.normal),
+            ? 'حدث خطأ أثناء الاتصال بالخادم. يرجى المحاولة مرة أخرى.'
+            : 'Could not reach the server. Please try again.',
+        onRetry: notifier.refresh,
       );
     }
 

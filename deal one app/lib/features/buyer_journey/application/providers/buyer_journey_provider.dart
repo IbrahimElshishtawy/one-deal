@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:market_space/features/buyer_journey/data/mock/buyer_journey_mock_data.dart';
+import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/features/buyer_journey/data/dto/buyer_journey_dtos.dart';
+import 'package:market_space/features/buyer_journey/data/repositories/buyer_journey_repository_impl.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
+import 'package:market_space/features/buyer_journey/domain/repositories/buyer_journey_repository.dart';
+import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
 
 /// Aggregated summary metrics for the Buyer Overview screen.
 @immutable
@@ -13,6 +17,7 @@ class BuyerJourneySummary {
   final int shortlistedCount;
   final int reviewingCount;
   final int purchasedCount;
+  final int unclassifiedCount;
   final int comparedCount;
   final int notesCount;
   final double journeyProgress; // 0.0 .. 1.0
@@ -25,6 +30,7 @@ class BuyerJourneySummary {
     required this.shortlistedCount,
     required this.reviewingCount,
     required this.purchasedCount,
+    required this.unclassifiedCount,
     required this.comparedCount,
     required this.notesCount,
     required this.journeyProgress,
@@ -39,35 +45,47 @@ class BuyerJourneyState {
   final BuyerJourneySection activeSection;
   final String selectedCategorySlug; // 'all' or canonical category slug
   final BuyerInterestStatus? selectedStatusFilter;
+  final bool filterUnclassifiedOnly;
   final String? selectedCollectionId;
   final String searchQuery;
   final BuyerSortOption sortOption;
   final List<String> comparedIds;
+  final BuyerComparisonResult? comparisonResult;
+  final bool isComparing;
+  final String? comparisonError;
   final BuyerViewStateMode viewStateMode;
+  final bool isLoading;
+  final bool isLoadingMore;
+  final bool hasMore;
+  final int currentPage;
+  final String? errorMessage;
 
   const BuyerJourneyState({
-    required this.listings,
-    required this.collections,
+    this.listings = const [],
+    this.collections = const [],
     this.activeSection = BuyerJourneySection.overview,
     this.selectedCategorySlug = 'all',
     this.selectedStatusFilter,
+    this.filterUnclassifiedOnly = false,
     this.selectedCollectionId,
     this.searchQuery = '',
     this.sortOption = BuyerSortOption.newestSaved,
-    this.comparedIds = const ['bj-101', 'bj-102'],
+    this.comparedIds = const [],
+    this.comparisonResult,
+    this.isComparing = false,
+    this.comparisonError,
     this.viewStateMode = BuyerViewStateMode.normal,
+    this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMore = false,
+    this.currentPage = 1,
+    this.errorMessage,
   });
-
-  factory BuyerJourneyState.initial() {
-    return BuyerJourneyState(
-      listings: BuyerJourneyMockRepository.initialSavedListings(),
-      collections: BuyerJourneyMockRepository.initialCollections(),
-    );
-  }
 
   bool get hasActiveFilters =>
       selectedCategorySlug != 'all' ||
       selectedStatusFilter != null ||
+      filterUnclassifiedOnly ||
       selectedCollectionId != null ||
       searchQuery.trim().isNotEmpty;
 
@@ -79,6 +97,9 @@ class BuyerJourneyState {
     final filtered = activeListings.where((item) {
       if (selectedCategorySlug != 'all' &&
           item.categorySlug != selectedCategorySlug) {
+        return false;
+      }
+      if (filterUnclassifiedOnly && item.interestStatus != null) {
         return false;
       }
       if (selectedStatusFilter != null &&
@@ -108,9 +129,7 @@ class BuyerJourneyState {
         filtered.sort((a, b) => b.price.compareTo(a.price));
       case BuyerSortOption.statusPriority:
         filtered.sort(
-          (a, b) => a.interestStatus.priority.compareTo(
-            b.interestStatus.priority,
-          ),
+          (a, b) => a.statusPriorityRank.compareTo(b.statusPriorityRank),
         );
       case BuyerSortOption.recentlyUpdated:
         filtered.sort((a, b) => b.lastUpdatedAt.compareTo(a.lastUpdatedAt));
@@ -125,6 +144,9 @@ class BuyerJourneyState {
   }
 
   List<BuyerSavedListing> get comparedListings {
+    if (comparisonResult != null && comparisonResult!.items.isNotEmpty) {
+      return comparisonResult!.items;
+    }
     final byId = {for (final l in activeListings) l.id: l};
     return comparedIds
         .map((id) => byId[id])
@@ -141,13 +163,14 @@ class BuyerJourneyState {
   BuyerJourneySummary get summary {
     final items = activeListings;
     final counts = <String, int>{
-      for (final c in BuyerJourneyMockRepository.categories) c.slug: 0,
+      for (final c in BuyerCategoryCatalog.canonical) c.slug: 0,
     };
     int interested = 0;
     int contacted = 0;
     int shortlisted = 0;
     int reviewing = 0;
     int purchased = 0;
+    int unclassified = 0;
     int notes = 0;
     int progressed = 0;
 
@@ -155,6 +178,8 @@ class BuyerJourneyState {
       counts[item.categorySlug] = (counts[item.categorySlug] ?? 0) + 1;
       if (item.privateNote.trim().isNotEmpty) notes++;
       switch (item.interestStatus) {
+        case null:
+          unclassified++;
         case BuyerInterestStatus.contacted:
           contacted++;
           progressed++;
@@ -173,12 +198,9 @@ class BuyerJourneyState {
       }
     }
 
-    final activeConsiderations = items
-        .where((i) => i.interestStatus != BuyerInterestStatus.notInterested)
-        .length;
-    final progress = activeConsiderations == 0
+    final progress = items.isEmpty
         ? 0.0
-        : (progressed / activeConsiderations).clamp(0.0, 1.0);
+        : (progressed / items.length).clamp(0.0, 1.0);
 
     return BuyerJourneySummary(
       totalSaved: items.length,
@@ -187,7 +209,8 @@ class BuyerJourneyState {
       shortlistedCount: shortlisted,
       reviewingCount: reviewing,
       purchasedCount: purchased,
-      comparedCount: comparedListings.length,
+      unclassifiedCount: unclassified,
+      comparedCount: comparedIds.length,
       notesCount: notes,
       journeyProgress: progress,
       categoryCounts: counts,
@@ -201,12 +224,24 @@ class BuyerJourneyState {
     String? selectedCategorySlug,
     BuyerInterestStatus? selectedStatusFilter,
     bool clearStatusFilter = false,
+    bool? filterUnclassifiedOnly,
     String? selectedCollectionId,
     bool clearCollectionFilter = false,
     String? searchQuery,
     BuyerSortOption? sortOption,
     List<String>? comparedIds,
+    BuyerComparisonResult? comparisonResult,
+    bool clearComparisonResult = false,
+    bool? isComparing,
+    String? comparisonError,
+    bool clearComparisonError = false,
     BuyerViewStateMode? viewStateMode,
+    bool? isLoading,
+    bool? isLoadingMore,
+    bool? hasMore,
+    int? currentPage,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return BuyerJourneyState(
       listings: listings ?? this.listings,
@@ -216,26 +251,123 @@ class BuyerJourneyState {
       selectedStatusFilter: clearStatusFilter
           ? null
           : (selectedStatusFilter ?? this.selectedStatusFilter),
+      filterUnclassifiedOnly:
+          filterUnclassifiedOnly ?? this.filterUnclassifiedOnly,
       selectedCollectionId: clearCollectionFilter
           ? null
           : (selectedCollectionId ?? this.selectedCollectionId),
       searchQuery: searchQuery ?? this.searchQuery,
       sortOption: sortOption ?? this.sortOption,
       comparedIds: comparedIds ?? this.comparedIds,
+      comparisonResult: clearComparisonResult
+          ? null
+          : (comparisonResult ?? this.comparisonResult),
+      isComparing: isComparing ?? this.isComparing,
+      comparisonError: clearComparisonError
+          ? null
+          : (comparisonError ?? this.comparisonError),
       viewStateMode: viewStateMode ?? this.viewStateMode,
+      isLoading: isLoading ?? this.isLoading,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      currentPage: currentPage ?? this.currentPage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
 
-/// App-scoped persistent Riverpod controller for the Buyer Journey Center.
-///
-/// Kept completely independent of Seller mode so switching between buyer and
-/// seller modes never deletes or resets saved listings, notes, or collections.
 class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
-  BuyerJourneyNotifier() : super(BuyerJourneyState.initial());
+  final BuyerJourneyRepository _repository;
+  final Future<void> Function()? onFavoritesMutated;
+
+  BuyerJourneyNotifier(
+    this._repository, {
+    this.onFavoritesMutated,
+    bool autoLoad = true,
+  }) : super(
+          BuyerJourneyState(
+            isLoading: autoLoad,
+            viewStateMode:
+                autoLoad ? BuyerViewStateMode.loading : BuyerViewStateMode.normal,
+          ),
+        ) {
+    if (autoLoad) {
+      loadInitial();
+    }
+  }
+
+  Future<void> loadInitial() async {
+    state = state.copyWith(
+      isLoading: true,
+      viewStateMode: BuyerViewStateMode.loading,
+      clearError: true,
+    );
+    try {
+      final results = await Future.wait([
+        _repository.getFavorites(page: 1, limit: 50, includeUnavailable: true),
+        _repository.getCollections(page: 1, limit: 50),
+      ]);
+      final favPage = results[0] as BuyerFavoritesPage;
+      final collections = results[1] as List<BuyerCollection>;
+
+      final validIds = favPage.items.map((e) => e.id).toSet();
+      final prunedCompared = state.comparedIds
+          .where(validIds.contains)
+          .toList(growable: false);
+
+      state = state.copyWith(
+        listings: favPage.items,
+        collections: collections,
+        comparedIds: prunedCompared,
+        hasMore: favPage.hasMore,
+        currentPage: favPage.page,
+        isLoading: false,
+        viewStateMode: BuyerViewStateMode.normal,
+        clearError: true,
+      );
+    } catch (err) {
+      state = state.copyWith(
+        isLoading: false,
+        viewStateMode: BuyerViewStateMode.error,
+        errorMessage: err.toString(),
+      );
+    }
+  }
+
+  Future<void> refresh() => loadInitial();
+
+  Future<void> loadMore() async {
+    if (state.isLoadingMore || !state.hasMore) return;
+    state = state.copyWith(isLoadingMore: true);
+    try {
+      final nextPage = state.currentPage + 1;
+      final favPage = await _repository.getFavorites(
+        page: nextPage,
+        limit: 50,
+        includeUnavailable: true,
+      );
+      final existingIds = state.listings.map((e) => e.id).toSet();
+      final merged = [
+        ...state.listings,
+        ...favPage.items.where((e) => !existingIds.contains(e.id)),
+      ];
+      state = state.copyWith(
+        listings: merged,
+        hasMore: favPage.hasMore,
+        currentPage: favPage.page,
+        isLoadingMore: false,
+      );
+    } catch (_) {
+      state = state.copyWith(isLoadingMore: false);
+    }
+  }
 
   void setSection(BuyerJourneySection section) {
     state = state.copyWith(activeSection: section);
+    if (section == BuyerJourneySection.compare &&
+        state.comparedIds.length >= 2) {
+      loadComparison();
+    }
   }
 
   void setCategoryFilter(String slug) {
@@ -243,137 +375,52 @@ class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
   }
 
   void setStatusFilter(BuyerInterestStatus? status) {
-    if (status == null) {
-      state = state.copyWith(clearStatusFilter: true);
-    } else {
-      state = state.copyWith(selectedStatusFilter: status);
-    }
+    state = state.copyWith(
+      selectedStatusFilter: status,
+      clearStatusFilter: status == null,
+      filterUnclassifiedOnly: false,
+    );
+  }
+
+  void setUnclassifiedFilter(bool enabled) {
+    state = state.copyWith(
+      filterUnclassifiedOnly: enabled,
+      clearStatusFilter: enabled,
+    );
   }
 
   void setCollectionFilter(String? collectionId) {
-    if (collectionId == null) {
-      state = state.copyWith(clearCollectionFilter: true);
-    } else {
-      state = state.copyWith(
-        selectedCollectionId: collectionId,
-        activeSection: BuyerJourneySection.saved,
-      );
-    }
+    state = state.copyWith(
+      selectedCollectionId: collectionId,
+      clearCollectionFilter: collectionId == null,
+    );
+  }
+
+  void openCollectionInSaved(String collectionId) {
+    state = state.copyWith(
+      activeSection: BuyerJourneySection.saved,
+      selectedCollectionId: collectionId,
+      selectedCategorySlug: 'all',
+      clearStatusFilter: true,
+      filterUnclassifiedOnly: false,
+    );
   }
 
   void setSearchQuery(String query) {
     state = state.copyWith(searchQuery: query);
   }
 
-  void setSortOption(BuyerSortOption option) {
-    state = state.copyWith(sortOption: option);
+  void setSortOption(BuyerSortOption sort) {
+    state = state.copyWith(sortOption: sort);
   }
 
   void clearFilters() {
     state = state.copyWith(
       selectedCategorySlug: 'all',
       clearStatusFilter: true,
+      filterUnclassifiedOnly: false,
       clearCollectionFilter: true,
       searchQuery: '',
-    );
-  }
-
-  void updateInterestStatus(String listingId, BuyerInterestStatus status) {
-    final now = DateTime.now();
-    state = state.copyWith(
-      listings: state.listings
-          .map(
-            (item) => item.id == listingId
-                ? item.copyWith(interestStatus: status, lastUpdatedAt: now)
-                : item,
-          )
-          .toList(growable: false),
-    );
-  }
-
-  void updatePrivateNote(String listingId, String note) {
-    final now = DateTime.now();
-    state = state.copyWith(
-      listings: state.listings
-          .map(
-            (item) => item.id == listingId
-                ? item.copyWith(
-                    privateNote: note.trim(),
-                    lastUpdatedAt: now,
-                  )
-                : item,
-          )
-          .toList(growable: false),
-    );
-  }
-
-  /// Toggles comparison membership (supports up to 3 listings simultaneously).
-  /// Returns `false` if the user tried to add a 4th item.
-  bool toggleCompare(String listingId) {
-    final current = [...state.comparedIds];
-    if (current.contains(listingId)) {
-      current.remove(listingId);
-      state = state.copyWith(comparedIds: current);
-      return true;
-    }
-    if (current.length >= 3) {
-      return false;
-    }
-    current.add(listingId);
-    state = state.copyWith(comparedIds: current);
-    return true;
-  }
-
-  void clearComparison() {
-    state = state.copyWith(comparedIds: const []);
-  }
-
-  void toggleCollectionMembership(String listingId, String collectionId) {
-    final now = DateTime.now();
-    state = state.copyWith(
-      listings: state.listings
-          .map((item) {
-            if (item.id != listingId) return item;
-            final next = [...item.collectionIds];
-            if (next.contains(collectionId)) {
-              next.remove(collectionId);
-            } else {
-              next.add(collectionId);
-            }
-            return item.copyWith(collectionIds: next, lastUpdatedAt: now);
-          })
-          .toList(growable: false),
-    );
-  }
-
-  void createCollection({
-    required String nameAr,
-    required String descriptionAr,
-  }) {
-    final trimmed = nameAr.trim();
-    if (trimmed.isEmpty) return;
-    final id = 'col_${DateTime.now().millisecondsSinceEpoch}';
-    final newCol = BuyerCollection(
-      id: id,
-      nameAr: trimmed,
-      nameEn: trimmed,
-      descriptionAr: descriptionAr.trim().isEmpty
-          ? 'مجموعة مخصصة لإعلاناتك المحفوظة'
-          : descriptionAr.trim(),
-      icon: Icons.folder_special_rounded,
-      accentColor: const Color(0xFF3B82F6),
-    );
-    state = state.copyWith(collections: [newCol, ...state.collections]);
-  }
-
-  void removeSavedListing(String listingId) {
-    state = state.copyWith(
-      listings: state.listings
-          .where((item) => item.id != listingId)
-          .toList(growable: false),
-      comparedIds: state.comparedIds
-          .where((id) => id != listingId)
-          .toList(growable: false),
     );
   }
 
@@ -381,12 +428,304 @@ class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
     state = state.copyWith(viewStateMode: mode);
   }
 
-  void restoreDemoData() {
-    state = BuyerJourneyState.initial();
+  /// Updates or resets (`null` = UNCLASSIFIED) buyer interest status via real API
+  /// with optimistic update and rollback on failure.
+  Future<bool> updateInterestStatus(
+    String listingId,
+    BuyerInterestStatus? status,
+  ) async {
+    final previous = state.listings;
+    final now = DateTime.now();
+    final updated = previous
+        .map(
+          (item) => item.id == listingId
+              ? item.copyWith(
+                  interestStatus: status,
+                  clearInterestStatus: status == null,
+                  lastUpdatedAt: now,
+                )
+              : item,
+        )
+        .toList(growable: false);
+    state = state.copyWith(listings: updated);
+
+    try {
+      await _repository.updateInterestStatus(
+        listingId: listingId,
+        interestStatus: status,
+      );
+      return true;
+    } catch (_) {
+      state = state.copyWith(listings: previous);
+      return false;
+    }
+  }
+
+  /// Creates, updates, or clears buyer private note in dedicated `buyer_listing_notes`
+  /// via real API with rollback on failure.
+  Future<bool> updatePrivateNote(String listingId, String note) async {
+    final trimmed = note.trim();
+    final previous = state.listings;
+    final now = DateTime.now();
+    final updated = previous
+        .map(
+          (item) => item.id == listingId
+              ? item.copyWith(privateNote: trimmed, lastUpdatedAt: now)
+              : item,
+        )
+        .toList(growable: false);
+    state = state.copyWith(listings: updated);
+
+    try {
+      await _repository.upsertPrivateNote(
+        listingId: listingId,
+        note: trimmed.isEmpty ? null : trimmed,
+      );
+      return true;
+    } catch (_) {
+      state = state.copyWith(listings: previous);
+      return false;
+    }
+  }
+
+  /// Toggles listing inclusion in side-by-side comparison (2..4 listings).
+  /// Returns true if added/removed, false if the 4-item limit was reached.
+  bool toggleCompare(String listingId) {
+    final current = [...state.comparedIds];
+    if (current.contains(listingId)) {
+      current.remove(listingId);
+      state = state.copyWith(
+        comparedIds: current,
+        clearComparisonResult: current.length < 2,
+      );
+      if (state.activeSection == BuyerJourneySection.compare &&
+          current.length >= 2) {
+        loadComparison();
+      }
+      return true;
+    }
+    if (current.length >= 4) {
+      return false;
+    }
+    current.add(listingId);
+    state = state.copyWith(comparedIds: current);
+    if (state.activeSection == BuyerJourneySection.compare &&
+        current.length >= 2) {
+      loadComparison();
+    }
+    return true;
+  }
+
+  Future<void> loadComparison() async {
+    if (state.comparedIds.length < 2) {
+      state = state.copyWith(
+        clearComparisonResult: true,
+        clearComparisonError: true,
+      );
+      return;
+    }
+    state = state.copyWith(isComparing: true, clearComparisonError: true);
+    try {
+      final result = await _repository.compareListings(state.comparedIds);
+      state = state.copyWith(
+        comparisonResult: result,
+        isComparing: false,
+        clearComparisonError: true,
+      );
+    } catch (err) {
+      state = state.copyWith(
+        isComparing: false,
+        comparisonError: err.toString(),
+      );
+    }
+  }
+
+  void clearComparison() {
+    state = state.copyWith(
+      comparedIds: const [],
+      clearComparisonResult: true,
+      clearComparisonError: true,
+    );
+  }
+
+  Future<bool> toggleCollectionMembership(
+    String listingId,
+    String collectionId,
+  ) async {
+    final previousListings = state.listings;
+    final target = previousListings.where((l) => l.id == listingId).firstOrNull;
+    if (target == null) return false;
+
+    final isMember = target.collectionIds.contains(collectionId);
+    final updatedListings = previousListings.map((item) {
+      if (item.id != listingId) return item;
+      final ids = [...item.collectionIds];
+      if (isMember) {
+        ids.remove(collectionId);
+      } else {
+        ids.add(collectionId);
+      }
+      return item.copyWith(collectionIds: ids, lastUpdatedAt: DateTime.now());
+    }).toList(growable: false);
+    state = state.copyWith(listings: updatedListings);
+
+    try {
+      if (isMember) {
+        await _repository.removeListingFromCollection(
+          collectionId: collectionId,
+          listingId: listingId,
+        );
+      } else {
+        await _repository.addListingToCollection(
+          collectionId: collectionId,
+          listingId: listingId,
+        );
+      }
+      return true;
+    } catch (_) {
+      state = state.copyWith(listings: previousListings);
+      return false;
+    }
+  }
+
+  Future<BuyerCollection?> createCollection({
+    required String nameAr,
+    String descriptionAr = '',
+    Color accentColor = const Color(0xFF3B82F6),
+  }) async {
+    final trimmed = nameAr.trim();
+    if (trimmed.isEmpty) return null;
+    final hex =
+        '#${accentColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+    try {
+      final created = await _repository.createCollection(
+        name: trimmed,
+        description: descriptionAr.trim().isEmpty ? null : descriptionAr.trim(),
+        colorHex: hex,
+      );
+      state = state.copyWith(collections: [created, ...state.collections]);
+      return created;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> renameCollection({
+    required String collectionId,
+    required String name,
+    String? description,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+    try {
+      final updated = await _repository.updateCollection(
+        collectionId: collectionId,
+        name: trimmed,
+        description: description?.trim(),
+      );
+      state = state.copyWith(
+        collections: state.collections
+            .map((c) => c.id == collectionId ? updated : c)
+            .toList(growable: false),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> deleteCollection(String collectionId) async {
+    final prevCollections = state.collections;
+    final prevListings = state.listings;
+
+    state = state.copyWith(
+      collections: prevCollections
+          .where((c) => c.id != collectionId)
+          .toList(growable: false),
+      listings: prevListings
+          .map(
+            (l) => l.copyWith(
+              collectionIds: l.collectionIds
+                  .where((id) => id != collectionId)
+                  .toList(growable: false),
+            ),
+          )
+          .toList(growable: false),
+      clearCollectionFilter: state.selectedCollectionId == collectionId,
+    );
+
+    try {
+      await _repository.deleteCollection(collectionId);
+      return true;
+    } catch (_) {
+      state = state.copyWith(
+        collections: prevCollections,
+        listings: prevListings,
+      );
+      return false;
+    }
+  }
+
+  /// Removes a saved listing via real API and synchronizes [favoritesProvider]
+  /// so Home, Search, Listing Details, Reels, Profile, and Activity Hub stay consistent.
+  Future<bool> removeSavedListing(String listingId) async {
+    final previousListings = state.listings;
+    final previousCompared = state.comparedIds;
+
+    state = state.copyWith(
+      listings: previousListings
+          .where((item) => item.id != listingId)
+          .toList(growable: false),
+      comparedIds: previousCompared
+          .where((id) => id != listingId)
+          .toList(growable: false),
+    );
+
+    try {
+      await _repository.removeFavorite(listingId);
+      await onFavoritesMutated?.call();
+      return true;
+    } catch (_) {
+      state = state.copyWith(
+        listings: previousListings,
+        comparedIds: previousCompared,
+      );
+      return false;
+    }
   }
 }
 
+final buyerJourneyRepositoryProvider = Provider<BuyerJourneyRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return BuyerJourneyRepositoryImpl(apiClient: apiClient);
+});
+
+/// Production Riverpod provider for Buyer Journey Center.
+/// - Watches session `(isAuthenticated, userId)` so logout/user switch clears cached state.
+/// - Independent of Buyer/Seller capability mode so switching modes preserves buyer state.
+/// - Bidirectionally synchronized with `favoritesProvider`.
 final buyerJourneyProvider =
     StateNotifierProvider<BuyerJourneyNotifier, BuyerJourneyState>((ref) {
-      return BuyerJourneyNotifier();
+  final repository = ref.watch(buyerJourneyRepositoryProvider);
+  final sessionKey = ref.watch(
+    sessionProvider.select((s) => (s.isAuthenticated, s.userId)),
+  );
+  final isAuthenticated = sessionKey.$1;
+
+  final notifier = BuyerJourneyNotifier(
+    repository,
+    autoLoad: isAuthenticated,
+    onFavoritesMutated: () => ref.read(favoritesProvider.notifier).loadFavorites(),
+  );
+
+  // Sync inbound favorites changes from Home/Search/Details/Reels/ActivityHub
+  if (isAuthenticated) {
+    ref.listen<Set<String>>(favoriteIdsProvider, (prev, next) {
+      if (prev != null && prev.length != next.length) {
+        notifier.loadInitial();
+      }
     });
+  }
+
+  return notifier;
+});

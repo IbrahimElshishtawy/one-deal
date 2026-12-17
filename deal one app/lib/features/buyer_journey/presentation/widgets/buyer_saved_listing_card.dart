@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_journey_theme.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_responsive_metrics.dart';
@@ -35,6 +36,10 @@ class BuyerSavedListingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final status = listing.interestStatus;
+    final statusColor = status?.color ?? const Color(0xFF64748B);
+    final statusLabel = status != null
+        ? status.label(isArabic: isArabic)
+        : BuyerInterestStatus.unclassifiedLabel(isArabic: isArabic);
     final formattedPrice =
         '${formatEgpPrice(listing.price, isArabic: isArabic)}'
         '${listing.priceUnitAr.isNotEmpty ? ' ${listing.priceUnitAr}' : ''}';
@@ -69,34 +74,52 @@ class BuyerSavedListingCard extends StatelessWidget {
                             color: listing.accentColor.withValues(alpha: 0.28),
                           ),
                         ),
-                        child: Stack(
-                          children: [
-                            Center(
-                              child: Icon(
-                                listing.categoryIcon,
-                                size: m.isExtraCompact ? 22 : 26,
-                                color: listing.accentColor,
-                              ),
-                            ),
-                            if (listing.isVerifiedSeller)
-                              PositionedDirectional(
-                                bottom: 4,
-                                end: 4,
-                                child: Container(
-                                  width: 16,
-                                  height: 16,
-                                  decoration: BoxDecoration(
-                                    color: BuyerJourneyTheme.surface(context),
-                                    shape: BoxShape.circle,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (listing.imageUrl != null &&
+                                  listing.imageUrl!.isNotEmpty)
+                                Image.network(
+                                  listing.imageUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Center(
+                                    child: Icon(
+                                      listing.categoryIcon,
+                                      size: m.isExtraCompact ? 22 : 26,
+                                      color: listing.accentColor,
+                                    ),
                                   ),
-                                  child: const Icon(
-                                    Icons.verified_rounded,
-                                    size: 13,
-                                    color: Color(0xFF22C55E),
+                                )
+                              else
+                                Center(
+                                  child: Icon(
+                                    listing.categoryIcon,
+                                    size: m.isExtraCompact ? 22 : 26,
+                                    color: listing.accentColor,
                                   ),
                                 ),
-                              ),
-                          ],
+                              if (listing.isVerifiedSeller)
+                                PositionedDirectional(
+                                  bottom: 4,
+                                  end: 4,
+                                  child: Container(
+                                    width: 16,
+                                    height: 16,
+                                    decoration: BoxDecoration(
+                                      color: BuyerJourneyTheme.surface(context),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.verified_rounded,
+                                      size: 13,
+                                      color: Color(0xFF22C55E),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -137,10 +160,10 @@ class BuyerSavedListingCard extends StatelessWidget {
                                   vertical: 2.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: status.color.withValues(alpha: 0.15),
+                                  color: statusColor.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: status.color.withValues(alpha: 0.4),
+                                    color: statusColor.withValues(alpha: 0.4),
                                   ),
                                 ),
                                 child: Row(
@@ -150,7 +173,7 @@ class BuyerSavedListingCard extends StatelessWidget {
                                       width: 6,
                                       height: 6,
                                       decoration: BoxDecoration(
-                                        color: status.color,
+                                        color: statusColor,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -160,20 +183,20 @@ class BuyerSavedListingCard extends StatelessWidget {
                                         maxWidth: m.isExtraCompact ? 76 : 104,
                                       ),
                                       child: Text(
-                                        status.label(isArabic: isArabic),
+                                        statusLabel,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w700,
-                                          color: status.color,
+                                          color: statusColor,
                                         ),
                                       ),
                                     ),
                                     Icon(
                                       Icons.keyboard_arrow_down_rounded,
                                       size: 13,
-                                      color: status.color,
+                                      color: statusColor,
                                     ),
                                   ],
                                 ),

@@ -202,9 +202,23 @@ class ApiEndpoints {
   static const String search = '/search';
   static const String searchSuggestions = '/search/suggestions';
 
-  // Favorites
+  // Favorites & Buyer Journey
   static const String favorites = '/favorites';
+  static const String favoritesSummary = '/favorites/summary';
+  static const String favoriteCollections = '/favorites/collections';
+  static String favoriteCollectionById(String collectionId) =>
+      '/favorites/collections/$collectionId';
+  static String favoriteCollectionItems(String collectionId) =>
+      '/favorites/collections/$collectionId/items';
+  static String favoriteCollectionItem(String collectionId, String listingId) =>
+      '/favorites/collections/$collectionId/items/$listingId';
+  static const String favoritesCompare = '/favorites/compare';
   static String favoriteItem(String listingId) => '/favorites/$listingId';
+  static String favoriteStatus(String listingId) =>
+      '/favorites/$listingId/status';
+  static String favoriteInterest(String listingId) =>
+      '/favorites/$listingId/interest';
+  static String favoriteNote(String listingId) => '/favorites/$listingId/note';
 
   // Bookings & Appointments
   static const String bookings = '/bookings';

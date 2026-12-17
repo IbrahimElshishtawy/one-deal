@@ -117,6 +117,8 @@ model User {
   propertyViewingBookings     PropertyViewingBooking[] @relation("UserPropertyViewingBookings")
   propertyViewingReports      PropertyViewingReport[]  @relation("UserPropertyViewingReports")
   savedSearches               SavedSearch[]
+  buyerListingNotes           BuyerListingNote[]
+  buyerCollections            BuyerCollection[]
 
   @@index([isDemo])
   @@index([sellerStatus])
@@ -728,8 +730,11 @@ model Listing {
   viewEvents        ListingViewEvent[]
   supportTickets    SupportTicket[]
   purchaseRequests  PurchaseRequest[]
-  propertyViewings  PropertyViewing[]
+  propertyViewings     PropertyViewing[]
   normalizedAttributes ListingAttribute[]
+  buyerListingNotes    BuyerListingNote[]
+  collectionItems      BuyerCollectionItem[]
+  comparisonEvents     ListingComparisonEvent[]
 
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([categoryId, price], name: "idx_listings_cat_price")
@@ -773,11 +778,22 @@ model ListingMedia {
 // MODULE 6: USER ENGAGEMENT, FAVORITES & REPORTS
 // -------------------------------------------------------------
 
+enum BuyerInterestStatus {
+  INTERESTED
+  REVIEWING
+  CONTACTED
+  SHORTLISTED
+  PURCHASED
+  NOT_INTERESTED
+}
+
 model Favorite {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  listingId String   @map("listing_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id             String               @id @default(uuid()) @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
+  listingId      String               @map("listing_id") @db.Uuid
+  interestStatus BuyerInterestStatus? @map("interest_status")
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
@@ -785,7 +801,75 @@ model Favorite {
   @@unique([userId, listingId], name: "uq_user_favorite")
   @@index([userId, createdAt(sort: Desc)])
   @@index([listingId])
+  @@index([userId, interestStatus], name: "idx_favorites_user_interest_status")
+  @@index([createdAt(sort: Desc)], name: "idx_favorites_created_at")
   @@map("favorites")
+}
+
+model BuyerListingNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  note      String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId], name: "uq_buyer_listing_note_user_listing")
+  @@index([userId, updatedAt(sort: Desc)], name: "idx_buyer_listing_notes_user_updated")
+  @@map("buyer_listing_notes")
+}
+
+model BuyerCollection {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  name           String   @db.VarChar(100)
+  normalizedName String   @map("normalized_name") @db.VarChar(100)
+  description    String?  @db.VarChar(240)
+  colorHex       String?  @map("color_hex") @db.VarChar(16)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user  User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items BuyerCollectionItem[]
+
+  @@unique([userId, normalizedName], name: "uq_buyer_collection_user_normalized_name")
+  @@index([userId, createdAt(sort: Desc)], name: "idx_buyer_collections_user_created")
+  @@map("buyer_collections")
+}
+
+model BuyerCollectionItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  collectionId String   @map("collection_id") @db.Uuid
+  listingId    String   @map("listing_id") @db.Uuid
+  addedAt      DateTime @default(now()) @map("added_at") @db.Timestamptz
+
+  collection BuyerCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  listing    Listing         @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, listingId], name: "uq_buyer_collection_item")
+  @@index([listingId], name: "idx_buyer_collection_items_listing")
+  @@map("buyer_collection_items")
+}
+
+model ListingComparisonEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  listingId     String   @map("listing_id") @db.Uuid
+  viewerHash    String   @map("viewer_hash") @db.VarChar(64)
+  comparisonKey String   @map("comparison_key") @db.VarChar(64)
+  keyVersion    Int      @default(1) @map("key_version") @db.SmallInt
+  comparedDay   DateTime @map("compared_day") @db.Date
+  comparedAt    DateTime @default(now()) @map("compared_at") @db.Timestamptz
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, viewerHash, comparisonKey, comparedDay, keyVersion], name: "uq_listing_comparison_daily_set")
+  @@index([listingId, comparisonKey, comparedDay], name: "idx_listing_comp_dedup_lookup")
+  @@index([listingId, comparedDay(sort: Desc)], name: "idx_listing_comp_listing_day")
+  @@index([comparedDay(sort: Desc)], name: "idx_listing_comp_day")
+  @@map("listing_comparison_events")
 }
 
 model Report {
@@ -1487,6 +1571,7 @@ model ListingViewEvent {
   @@unique([listingId, viewerHash, viewDay], name: "uq_listing_view_daily_viewer")
   @@index([listingId, viewDay(sort: Desc)], name: "idx_listing_views_listing_day")
   @@index([listingId, viewedAt(sort: Desc)], name: "idx_listing_views_listing_at")
+  @@index([viewDay(sort: Desc)], name: "idx_listing_views_day")
   @@map("listing_view_events")
 }
 

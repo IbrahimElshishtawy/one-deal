@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/buyer_journey/application/providers/buyer_journey_provider.dart';
+import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_journey_theme.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_responsive_metrics.dart';
@@ -20,16 +21,20 @@ class BuyerComparisonTab extends ConsumerWidget {
     final compared = state.comparedListings;
 
     if (compared.isEmpty) {
-      return BuyerEmptyStateView(
-        icon: Icons.compare_arrows_rounded,
-        title: isArabic
-            ? 'لا توجد إعلانات في المقارنة'
-            : 'No listings selected for comparison',
-        description: isArabic
-            ? 'اختر حتى ٣ إعلانات من المحفوظات لمقارنة الأسعار والمواصفات وحالة البائع جنباً إلى جنب.'
-            : 'Select up to 3 saved listings to compare prices, specs, and sellers.',
-        actionLabel: isArabic ? 'اختيار من المحفوظات' : 'Browse Saved Listings',
-        onAction: () => notifier.setSection(BuyerJourneySection.saved),
+      return KeyedSubtree(
+        key: const Key('buyer_comparison_tab'),
+        child: BuyerEmptyStateView(
+          icon: Icons.compare_arrows_rounded,
+          title: isArabic
+              ? 'لا توجد إعلانات في المقارنة'
+              : 'No listings selected for comparison',
+          description: isArabic
+              ? 'اختر من ٢ إلى ٤ إعلانات من المحفوظات لمقارنة الأسعار والمواصفات وحالة البائع جنباً إلى جنب.'
+              : 'Select 2 to 4 saved listings to compare prices, specs, and sellers.',
+          actionLabel:
+              isArabic ? 'اختيار من المحفوظات' : 'Browse Saved Listings',
+          onAction: () => notifier.setSection(BuyerJourneySection.saved),
+        ),
       );
     }
 
@@ -166,8 +171,12 @@ class BuyerComparisonTab extends ConsumerWidget {
                     const SizedBox(height: 12),
                     _CompareRow(
                       label: isArabic ? 'الحالة' : 'Status',
-                      value: item.interestStatus.label(isArabic: isArabic),
-                      valueColor: item.interestStatus.color,
+                      value: item.interestStatus?.label(isArabic: isArabic) ??
+                          BuyerInterestStatus.unclassifiedLabel(
+                            isArabic: isArabic,
+                          ),
+                      valueColor: item.interestStatus?.color ??
+                          const Color(0xFF64748B),
                     ),
                     _CompareRow(
                       label: isArabic ? 'الموقع' : 'Location',

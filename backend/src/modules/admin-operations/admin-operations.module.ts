@@ -6,6 +6,7 @@ import { AdminDashboardAnalyticsService } from './services/admin-dashboard-analy
 import { AdminMarketplaceService } from './services/admin-marketplace.service';
 import { AdminGrowthPlatformService } from './services/admin-growth-platform.service';
 import { AdminViewingsService } from './services/admin-viewings.service';
+import { AdminIntelligenceService } from './services/admin-intelligence.service';
 import { AdminDashboardController } from './controllers/admin-dashboard.controller';
 import { AdminUsersController } from './controllers/admin-users.controller';
 import { AdminListingsController } from './controllers/admin-listings.controller';
@@ -19,6 +20,7 @@ import { AdminAnalyticsController } from './controllers/admin-analytics.controll
 import { AdminSystemController } from './controllers/admin-system.controller';
 import { AdminFeatureFlagsController } from './controllers/admin-feature-flags.controller';
 import { AdminViewingsController } from './controllers/admin-viewings.controller';
+import { AdminIntelligenceController } from './controllers/admin-intelligence.controller';
 
 @Module({
   imports: [AdminAuthModule, NotificationsModule, MetricsModule],
@@ -34,18 +36,21 @@ import { AdminViewingsController } from './controllers/admin-viewings.controller
     AdminSystemController,
     AdminFeatureFlagsController,
     AdminViewingsController,
+    AdminIntelligenceController,
   ],
   providers: [
     AdminDashboardAnalyticsService,
     AdminMarketplaceService,
     AdminGrowthPlatformService,
     AdminViewingsService,
+    AdminIntelligenceService,
   ],
   exports: [
     AdminDashboardAnalyticsService,
     AdminMarketplaceService,
     AdminGrowthPlatformService,
     AdminViewingsService,
+    AdminIntelligenceService,
   ],
 })
 export class AdminOperationsModule {}

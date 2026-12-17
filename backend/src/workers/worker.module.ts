@@ -10,6 +10,7 @@ import { OutboxPublisherProcessor } from './outbox-publisher.processor';
 import { RfqExpiryProcessor } from './rfq-expiry.processor';
 import { SellerVerificationMaintenanceProcessor } from './seller-verification-maintenance.processor';
 import { ViewingRemindersProcessor } from './viewing-reminders.processor';
+import { ComparisonEventsRetentionProcessor } from './comparison-events-retention.processor';
 import { NotificationProcessor } from './notification.processor';
 import { WorkerService } from './worker.service';
 
@@ -24,6 +25,7 @@ import { WorkerService } from './worker.service';
     RfqExpiryProcessor,
     SellerVerificationMaintenanceProcessor,
     ViewingRemindersProcessor,
+    ComparisonEventsRetentionProcessor,
     NotificationProcessor,
     WorkerService,
   ],
@@ -33,6 +35,7 @@ import { WorkerService } from './worker.service';
     RfqExpiryProcessor,
     SellerVerificationMaintenanceProcessor,
     ViewingRemindersProcessor,
+    ComparisonEventsRetentionProcessor,
   ],
 })
 export class WorkerModule {}

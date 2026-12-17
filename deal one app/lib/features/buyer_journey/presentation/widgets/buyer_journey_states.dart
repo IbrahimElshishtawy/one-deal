@@ -24,14 +24,16 @@ class BuyerEmptyStateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Container(
-          key: const Key('buyer_journey_empty_state'),
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          padding: const EdgeInsets.all(24),
-          decoration: BuyerJourneyTheme.cardDecoration(context),
-          child: Column(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 96),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Container(
+            key: const Key('buyer_journey_empty_state'),
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.all(20),
+            decoration: BuyerJourneyTheme.cardDecoration(context),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
@@ -99,6 +101,7 @@ class BuyerEmptyStateView extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
