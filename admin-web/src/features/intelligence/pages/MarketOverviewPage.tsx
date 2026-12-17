@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Area,
@@ -6,336 +6,345 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import {
-  ArrowUpRight,
-  BookmarkCheck,
+  Bookmark,
   Eye,
-  Flame,
-  MapPin,
+  GitCompareArrows,
+  Info,
+  MessageSquare,
   TrendingUp,
 } from 'lucide-react';
 import { useI18n } from '../../../core/i18n/I18nContext';
-import { Card, StatCard } from '../../../components/ui';
+import {
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  StatCard,
+} from '../../../components/ui';
 import { IntelligenceHeader } from '../components/IntelligenceHeader';
 import {
-  formatEgp,
-  formatNumber,
-  MARKETPLACE_CATEGORIES_INTEL,
-  PRODUCT_INTELLIGENCE_LISTINGS,
-  REGIONAL_INTEREST_DATA,
-  TIME_ACTIVITY_BY_RANGE,
+  InterestConversionWidget,
+  UnavailableMetricCard,
+} from '../components/InterestConversionWidget';
+import {
+  useMarketOverview,
   type IntelligenceTimeframe,
-} from '../data/intelligenceMockData';
+} from '../api/intelligenceApi';
+import { formatEgp, formatNumber } from '../data/intelligenceMockData';
 
 export function MarketOverviewPage() {
   const { locale } = useI18n();
   const isAr = locale === 'ar';
   const navigate = useNavigate();
+
   const [timeframe, setTimeframe] = useState<IntelligenceTimeframe>('30d');
-
-  const multiplier = timeframe === '7d' ? 0.28 : timeframe === '90d' ? 2.8 : 1;
-
-  const kpis = useMemo(() => {
-    const totalFavorites = Math.round(
-      MARKETPLACE_CATEGORIES_INTEL.reduce((s, c) => s + c.favorites, 0) * multiplier,
-    );
-    const uniqueViewers = Math.round(
-      MARKETPLACE_CATEGORIES_INTEL.reduce((s, c) => s + c.uniqueViewers, 0) * multiplier,
-    );
-    const avgConversion = (
-      MARKETPLACE_CATEGORIES_INTEL.reduce((s, c) => s + c.contactConversionPct, 0) /
-      MARKETPLACE_CATEGORIES_INTEL.length
-    ).toFixed(1);
-    return { totalFavorites, uniqueViewers, avgConversion };
-  }, [multiplier]);
-
-  const timeSeries = useMemo(
-    () =>
-      TIME_ACTIVITY_BY_RANGE[timeframe].map((pt) => ({
-        ...pt,
-        label: isAr ? pt.labelAr : pt.labelEn,
-      })),
-    [timeframe, isAr],
-  );
-
-  const categoryChartData = useMemo(
-    () =>
-      MARKETPLACE_CATEGORIES_INTEL.map((c) => ({
-        name: isAr ? c.nameAr : c.nameEn,
-        favorites: Math.round(c.favorites * multiplier),
-        conversion: c.contactConversionPct,
-        color: c.color,
-      })),
-    [isAr, multiplier],
-  );
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    useMarketOverview({ timeframe });
 
   return (
-    <div className="space-y-6" data-testid="intelligence-market-overview">
+    <div data-testid="intelligence-market-overview" className="space-y-6">
       <IntelligenceHeader
         titleAr="نظرة عامة على السوق"
         titleEn="Market Overview"
-        subtitleAr="رصد مجمّع لحركة المفضلة، المشاهدات الفريدة، تحويل الاهتمام، والطلب الإقليمي عبر ٦ فئات رئيسية."
-        subtitleEn="Aggregated view of favorites activity, unique viewers, interest conversion, and regional demand across all 6 categories."
+        subtitleAr="مؤشرات حقيقية مجمعة للاهتمام، الوصول لكل إعلان، التواصل، والطلب الإقليمي."
+        subtitleEn="Real aggregated market signals across favorites, per-listing reach, contacts, and regional demand."
         timeframe={timeframe}
         onTimeframeChange={setTimeframe}
+        onRefresh={() => refetch()}
+        isFetching={isFetching}
       />
 
-      {/* Primary KPI Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title={isAr ? 'إجمالي إجراءات المفضلة' : 'Total Favorite Actions'}
-          value={formatNumber(kpis.totalFavorites)}
-          subtitle={isAr ? '+14.6% مقارنة بالفترة السابقة (توضيحي)' : '+14.6% vs prior period (demo)'}
-          icon={<BookmarkCheck className="h-5 w-5" />}
+      {isLoading ? (
+        <LoadingState message={isAr ? 'جارٍ تحميل تحليلات السوق...' : 'Loading market analytics...'} />
+      ) : isError ? (
+        <ErrorState
+          message={
+            error instanceof Error
+              ? error.message
+              : isAr
+                ? 'تعذر تحميل بيانات السوق'
+                : 'Failed to load market overview'
+          }
+          onRetry={() => refetch()}
         />
-        <StatCard
-          title={isAr ? 'المشاهدون الفريدون' : 'Unique Viewers'}
-          value={formatNumber(kpis.uniqueViewers)}
-          subtitle={isAr ? 'عبر جميع المحافظات المصرية' : 'Across Egyptian governorates'}
-          icon={<Eye className="h-5 w-5" />}
+      ) : !data ? (
+        <EmptyState
+          title={isAr ? 'لا توجد بيانات متاحة' : 'No analytics data available'}
+          description={
+            isAr
+              ? 'لم يتم تسجيل نشاط سوقي في الفترة المحددة.'
+              : 'No marketplace activity recorded in the selected window.'
+          }
         />
-        <StatCard
-          title={isAr ? 'متوسط تحويل الاهتمام للتواصل' : 'Interest Conversion Rate'}
-          value={`${kpis.avgConversion}%`}
-          subtitle={isAr ? 'من الحفظ في المفضلة إلى التواصل' : 'Saved-to-contact conversion'}
-          icon={<TrendingUp className="h-5 w-5" />}
-        />
-        <StatCard
-          title={isAr ? 'الإعلانات الرائجة' : 'Trending Listings'}
-          value={formatNumber(PRODUCT_INTELLIGENCE_LISTINGS.length * 14)}
-          subtitle={isAr ? 'أعلى زخم حفظ ومقارنة' : 'Highest save & compare momentum'}
-          icon={<Flame className="h-5 w-5" />}
-        />
-      </div>
+      ) : (
+        <>
+          {/* KPI Grid */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              title={isAr ? 'إجمالي المفضلة' : 'Total Favorites'}
+              value={formatNumber(data.kpis.totalFavorites, locale)}
+              subtitle={isAr ? 'إجراءات حفظ موثقة' : 'Verified save actions'}
+              icon={<Bookmark className="h-5 w-5 text-blue-500" />}
+            />
+            <StatCard
+              title={isAr ? 'وصول المشاهدين لكل إعلان' : 'Listing-Viewer Reach'}
+              value={formatNumber(data.kpis.listingViewerReach, locale)}
+              subtitle={
+                isAr
+                  ? `إجمالي المشاهدات: ${formatNumber(data.kpis.totalViews, locale)}`
+                  : `Total views: ${formatNumber(data.kpis.totalViews, locale)}`
+              }
+              icon={<Eye className="h-5 w-5 text-cyan-500" />}
+            />
+            <StatCard
+              title={isAr ? 'جهات اتصال فريدة (مُزال التكرار)' : 'Deduplicated Contacts'}
+              value={formatNumber(data.kpis.contacts.uniqueContactPairs, locale)}
+              subtitle={
+                isAr
+                  ? `كشف هاتف: ${data.kpis.contacts.uniquePhoneRevealPairs} | محادثات: ${data.kpis.contacts.conversationsStarted} | أول رسالة: ${data.kpis.contacts.conversationsWithFirstMessage}`
+                  : `Phone: ${data.kpis.contacts.uniquePhoneRevealPairs} | Chats: ${data.kpis.contacts.conversationsStarted} | 1st Msg: ${data.kpis.contacts.conversationsWithFirstMessage}`
+              }
+              icon={<MessageSquare className="h-5 w-5 text-emerald-500" />}
+            />
+            <StatCard
+              title={isAr ? 'معدل التواصل لكل إعلان' : 'Per-Listing Contact Rate'}
+              value={
+                data.kpis.contacts.perListingContactRatePct !== null
+                  ? `${data.kpis.contacts.perListingContactRatePct}%`
+                  : isAr
+                    ? 'غير متاح'
+                    : 'N/A'
+              }
+              subtitle={
+                isAr
+                  ? `مقارنات يومية: ${formatNumber(data.kpis.comparisonEvents, locale)}`
+                  : `Daily comparisons: ${formatNumber(data.kpis.comparisonEvents, locale)}`
+              }
+              icon={<GitCompareArrows className="h-5 w-5 text-violet-500" />}
+            />
+          </div>
 
-      {/* Time-Based Activity + Popular Categories Charts */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold">
-                {isAr ? 'النشاط الزمني للاهتمام والمشاهدات' : 'Time-Based Activity'}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {isAr ? 'المفضلة والتواصل والمقارنات عبر الزمن' : 'Favorites, contacts, and comparisons over time'}
-              </p>
-            </div>
-          </div>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={timeSeries}>
-                <defs>
-                  <linearGradient id="intelFavGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.02} />
-                  </linearGradient>
-                  <linearGradient id="intelCompGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#F59E0B" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'hsl(var(--card))',
-                    borderColor: 'hsl(var(--border))',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  isAnimationActive={false}
-                  type="monotone"
-                  dataKey="favorites"
-                  name={isAr ? 'إجراءات المفضلة' : 'Favorites'}
-                  stroke="#3B82F6"
-                  strokeWidth={2}
-                  fill="url(#intelFavGrad)"
-                />
-                <Area
-                  isAnimationActive={false}
-                  type="monotone"
-                  dataKey="comparisons"
-                  name={isAr ? 'المقارنات' : 'Comparisons'}
-                  stroke="#F59E0B"
-                  strokeWidth={2}
-                  fill="url(#intelCompGrad)"
-                />
-                <Area
-                  isAnimationActive={false}
-                  type="monotone"
-                  dataKey="contacts"
-                  name={isAr ? 'طلبات التواصل' : 'Contacts'}
-                  stroke="#10B981"
-                  strokeWidth={2}
-                  fillOpacity={0}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card className="p-5">
-          <div className="mb-4">
-            <h2 className="text-base font-bold">
-              {isAr ? 'الفئات الأكثر شعبية (٦ فئات)' : 'Popular Categories (6 Categories)'}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {isAr ? 'توزيع إجراءات الحفظ في المفضلة حسب فئة السوق' : 'Favorite actions by marketplace category'}
-            </p>
-          </div>
-          <div className="h-72 w-full" dir="ltr">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryChartData} layout="vertical" margin={{ left: 16, right: 16 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis type="number" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={126}
-                  tick={{ fontSize: 11 }}
-                  stroke="hsl(var(--muted-foreground))"
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'hsl(var(--card))',
-                    borderColor: 'hsl(var(--border))',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar
-                  isAnimationActive={false}
-                  dataKey="favorites"
-                  name={isAr ? 'إجراءات المفضلة' : 'Favorites'}
-                  radius={[0, 6, 6, 0]}
-                >
-                  {categoryChartData.map((entry, idx) => (
-                    <Cell key={idx} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-      </div>
-
-      {/* Regional Interest Distribution + Trending Listings */}
-      <div className="grid gap-6 xl:grid-cols-5">
-        <Card className="p-5 xl:col-span-2">
-          <div className="mb-4 flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-primary" />
-            <div>
-              <h2 className="text-base font-bold">
-                {isAr ? 'التوزيع الإقليمي للاهتمام' : 'Regional Interest Distribution'}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {isAr ? 'المحافظات والمدن المصرية الأعلى تفاعلاً' : 'Top Egyptian governorates & cities'}
-              </p>
-            </div>
-          </div>
-          <div className="space-y-3.5">
-            {REGIONAL_INTEREST_DATA.map((region) => (
-              <div key={region.governorateEn} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-semibold">
-                      {isAr ? region.governorateAr : region.governorateEn}
-                    </span>
-                    <span className="ms-2 text-muted-foreground">{region.cityHighlightAr}</span>
-                  </div>
-                  <span className="font-bold text-primary">{region.sharePct}%</span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{ width: `${region.sharePct}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-[11px] text-muted-foreground">
-                  <span>
-                    {formatNumber(Math.round(region.favorites * multiplier))}{' '}
-                    {isAr ? 'مفضلة' : 'favorites'}
-                  </span>
-                  <span>
-                    {isAr ? 'تحويل' : 'Conv.'}: {region.conversionPct}%
-                  </span>
+          {/* Explicit listingViewerReach & Cross-Listing Unique Viewers Disclaimers */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card className="border-blue-500/30 bg-blue-500/5 p-4 text-xs">
+              <div
+                data-testid="listing-viewer-reach-disclaimer"
+                className="flex items-start gap-3"
+              >
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-foreground">
+                    {isAr
+                      ? 'توضيح نطاق وصول المشاهدين (listingViewerReach)'
+                      : 'Listing-Viewer Reach Scope'}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {isAr
+                      ? 'يمثل هذا الرقم مجموع المشاهدين الفريدين لكل إعلان على حدة، وليس إجمالي المستخدمين الفريدين عبر المنصة بالكامل.'
+                      : data.metricAvailability.listingViewerReachNote}
+                  </p>
                 </div>
               </div>
-            ))}
-          </div>
-        </Card>
+            </Card>
 
-        <Card className="p-5 xl:col-span-3">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold">
-                {isAr ? 'الإعلانات الرائجة' : 'Trending Listings'}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {isAr
-                  ? 'اضغط على أي إعلان لعرض تحليلاته التفصيلية في ذكاء المنتجات'
-                  : 'Select any listing to open detailed analytics in Product Intelligence'}
-              </p>
+            <UnavailableMetricCard
+              testId="cross-listing-unique-viewers-unavailable"
+              titleAr="المستخدمون الفريدون عبر جميع الإعلانات"
+              titleEn="Platform-Wide Cross-Listing Unique Viewers"
+              reasonAr="معرّف المشاهد مشفّر على مستوى كل إعلان؛ لا يتم تتبع المستخدم الفريد عبر إعلانات متعددة."
+              reasonEn={data.metricAvailability.crossListingUniqueViewers.reason}
+            />
+          </div>
+
+          {/* Separated Interest Conversion Widget */}
+          <InterestConversionWidget data={data.interestConversion} />
+
+          {/* Historical Activity Chart */}
+          <Card className="p-5">
+            <h2 className="mb-4 text-base font-semibold">
+              {isAr ? 'النشاط اليومي التاريخي' : 'Historical Daily Activity'}
+            </h2>
+            <div className="h-72 w-full" dir="ltr">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.historicalActivity}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Area
+                    type="monotone"
+                    dataKey="views"
+                    name={isAr ? 'المشاهدات' : 'Views'}
+                    stroke="#06B6D4"
+                    fill="#06B6D4"
+                    fillOpacity={0.15}
+                    isAnimationActive={false}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="favorites"
+                    name={isAr ? 'المفضلة' : 'Favorites'}
+                    stroke="#3B82F6"
+                    fill="#3B82F6"
+                    fillOpacity={0.2}
+                    isAnimationActive={false}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="contacts"
+                    name={isAr ? 'التواصل الفريد' : 'Unique Contacts'}
+                    stroke="#22C55E"
+                    fill="#22C55E"
+                    fillOpacity={0.2}
+                    isAnimationActive={false}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-xs">
-              <thead>
-                <tr className="border-b text-muted-foreground">
-                  <th className="pb-2.5 text-start font-semibold">{isAr ? 'الإعلان' : 'Listing'}</th>
-                  <th className="pb-2.5 text-start font-semibold">{isAr ? 'الفئة' : 'Category'}</th>
-                  <th className="pb-2.5 text-start font-semibold">{isAr ? 'السعر' : 'Price'}</th>
-                  <th className="pb-2.5 text-start font-semibold">{isAr ? 'المفضلة' : 'Saves'}</th>
-                  <th className="pb-2.5 text-start font-semibold">{isAr ? 'التحويل' : 'Conv.'}</th>
-                  <th className="pb-2.5 text-end font-semibold" />
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {PRODUCT_INTELLIGENCE_LISTINGS.map((item) => (
-                  <tr
-                    key={item.id}
-                    onClick={() => navigate(`/intelligence/products?id=${item.id}`)}
-                    className="cursor-pointer transition-colors hover:bg-muted/50"
-                  >
-                    <td className="py-3 pe-3">
-                      <p className="max-w-xs truncate font-semibold">
-                        {isAr ? item.titleAr : item.titleEn}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {item.cityAr}، {item.governorateAr}
-                      </p>
-                    </td>
-                    <td className="py-3 pe-2 text-muted-foreground">
-                      {isAr ? item.categoryNameAr : item.categoryNameEn}
-                    </td>
-                    <td className="py-3 pe-2 font-semibold text-amber-600 dark:text-amber-400">
-                      {formatEgp(item.priceEgp, locale)}
-                    </td>
-                    <td className="py-3 pe-2 font-semibold">{formatNumber(item.favoritesCount)}</td>
-                    <td className="py-3 pe-2">
-                      <span className="inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                        {item.contactConversionPct}%
+          </Card>
+
+          {/* Popular Categories & Regional Demand */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card className="p-5">
+              <h2 className="mb-4 text-base font-semibold">
+                {isAr ? 'الفئات الأكثر طلباً' : 'Popular Categories'}
+              </h2>
+              {data.popularCategories.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {isAr ? 'لا توجد بيانات فئات.' : 'No category activity yet.'}
+                </p>
+              ) : (
+                <div className="h-64 w-full" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={data.popularCategories.map((c) => ({
+                        name: isAr ? c.nameAr : c.nameEn,
+                        favorites: c.favorites,
+                        contacts: c.uniqueContacts,
+                      }))}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="favorites" fill="#3B82F6" isAnimationActive={false} />
+                      <Bar dataKey="contacts" fill="#22C55E" isAnimationActive={false} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-5">
+              <div className="mb-3">
+                <h2 className="text-base font-semibold">
+                  {isAr ? 'الطلب الإقليمي حسب المحافظة' : 'Regional Demand by Governorate'}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {isAr
+                    ? 'بناءً على الموقع الجغرافي للإعلانات (لا يتم تتبع موقع المشاهدين).'
+                    : data.metricAvailability.regionalDemandNote}
+                </p>
+              </div>
+              {data.regionalDemand.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {isAr ? 'لا توجد بيانات إقليمية.' : 'No regional demand data yet.'}
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {data.regionalDemand.slice(0, 8).map((r) => (
+                    <div
+                      key={r.governorateId}
+                      className="flex items-center justify-between rounded-lg border px-3 py-2 text-xs"
+                    >
+                      <span className="font-semibold">
+                        {isAr ? r.nameAr : r.nameEn}
                       </span>
-                    </td>
-                    <td className="py-3 text-end">
-                      <ArrowUpRight className="inline h-4 w-4 text-muted-foreground" />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <div className="flex items-center gap-3 text-muted-foreground">
+                        <span>
+                          {isAr ? 'مشاهدات' : 'Views'}: <strong>{r.views}</strong>
+                        </span>
+                        <span>
+                          {isAr ? 'مفضلة' : 'Favs'}: <strong>{r.favorites}</strong>
+                        </span>
+                        <span>
+                          {isAr ? 'تواصل' : 'Contacts'}: <strong>{r.uniqueContacts}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
           </div>
-        </Card>
-      </div>
+
+          {/* Multi-Signal Trending Listings Table */}
+          <Card className="p-5">
+            <div className="mb-4 flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              <h2 className="text-base font-semibold">
+                {isAr
+                  ? 'الإعلانات الرائجة (ترتيب متعدد الإشارات)'
+                  : 'Trending Listings (Multi-Signal Ranking)'}
+              </h2>
+            </div>
+            {data.trendingListings.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {isAr
+                  ? 'لا توجد إعلانات نشطة مسجلة في هذه الفترة.'
+                  : 'No active trending listings in this timeframe.'}
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-start text-xs">
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="py-2 text-start">{isAr ? 'الإعلان' : 'Listing'}</th>
+                      <th className="py-2 text-start">{isAr ? 'الفئة' : 'Category'}</th>
+                      <th className="py-2 text-end">{isAr ? 'السعر' : 'Price'}</th>
+                      <th className="py-2 text-end">{isAr ? 'مشاهدون فريدون' : 'Unique Viewers'}</th>
+                      <th className="py-2 text-end">{isAr ? 'مفضلة' : 'Favorites'}</th>
+                      <th className="py-2 text-end">{isAr ? 'مقارنات' : 'Comparisons'}</th>
+                      <th className="py-2 text-end">{isAr ? 'تواصل فريد' : 'Contacts'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.trendingListings.map((item) => (
+                      <tr
+                        key={item.listingId}
+                        onClick={() =>
+                          navigate(`/intelligence/products?id=${item.listingId}`)
+                        }
+                        className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
+                      >
+                        <td className="py-2.5 font-medium">{item.title}</td>
+                        <td className="py-2.5 text-muted-foreground">
+                          {isAr ? item.categoryNameAr : item.categoryNameEn}
+                        </td>
+                        <td className="py-2.5 text-end font-semibold">
+                          {formatEgp(item.price, locale)}
+                        </td>
+                        <td className="py-2.5 text-end">{item.uniqueViewers}</td>
+                        <td className="py-2.5 text-end">{item.favorites}</td>
+                        <td className="py-2.5 text-end">{item.comparisons}</td>
+                        <td className="py-2.5 text-end font-semibold text-emerald-500">
+                          {item.uniqueContacts}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
     </div>
   );
 }

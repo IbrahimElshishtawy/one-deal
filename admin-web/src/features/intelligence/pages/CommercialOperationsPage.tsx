@@ -105,6 +105,7 @@ export function CommercialOperationsPage() {
         titleEn="Commercial Operations (Demo-Only UI)"
         subtitleAr="نموذج إداري للإعلانات المميزة، مواضع الرعاية، حملات الفئات والمحافظات، وفرص ترويج البائعين."
         subtitleEn="Administrative preview for featured listings, sponsored placements, category/regional campaigns, and seller promotions."
+        isDemoOnly={true}
         extraBadge={
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
             <FlaskConical className="h-3 w-3" />

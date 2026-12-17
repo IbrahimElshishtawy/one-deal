@@ -109,8 +109,8 @@ export function formatEgp(amount: number, locale: 'ar' | 'en'): string {
   return locale === 'ar' ? `${formatted} ج.م` : `EGP ${formatted}`;
 }
 
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('en-US').format(value);
+export function formatNumber(value: number, locale?: 'ar' | 'en'): string {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(value);
 }
 
 /** Canonical 6 Deal One marketplace categories with synchronized synthetic metrics. */
