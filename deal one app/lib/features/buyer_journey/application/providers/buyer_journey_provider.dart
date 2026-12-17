@@ -279,6 +279,7 @@ class BuyerJourneyState {
 class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
   final BuyerJourneyRepository _repository;
   final Future<void> Function()? onFavoritesMutated;
+  bool _isSyncingFromSelf = false;
 
   BuyerJourneyNotifier(
     this._repository, {
@@ -683,7 +684,12 @@ class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
 
     try {
       await _repository.removeFavorite(listingId);
-      await onFavoritesMutated?.call();
+      _isSyncingFromSelf = true;
+      try {
+        await onFavoritesMutated?.call();
+      } finally {
+        _isSyncingFromSelf = false;
+      }
       return true;
     } catch (_) {
       state = state.copyWith(
@@ -721,7 +727,9 @@ final buyerJourneyProvider =
   // Sync inbound favorites changes from Home/Search/Details/Reels/ActivityHub
   if (isAuthenticated) {
     ref.listen<Set<String>>(favoriteIdsProvider, (prev, next) {
-      if (prev != null && prev.length != next.length) {
+      if (notifier._isSyncingFromSelf) return;
+      if (prev != null &&
+          (prev.length != next.length || !prev.containsAll(next))) {
         notifier.loadInitial();
       }
     });

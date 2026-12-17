@@ -38,6 +38,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   >();
   private readonly inFlightGets = new Map<string, Promise<any>>();
   private readonly maxInMemoryRateLimitKeys = 10_000;
+  private readonly maxInMemoryFallbackKeys = 5_000;
 
   private static readonly RATE_LIMIT_LUA_SCRIPT = `
     local current = redis.call("INCR", KEYS[1])
@@ -511,6 +512,23 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
     const expiresAt =
       ttlSeconds && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : undefined;
+    if (
+      !this.inMemoryFallback.has(key) &&
+      this.inMemoryFallback.size >= this.maxInMemoryFallbackKeys
+    ) {
+      const now = Date.now();
+      for (const [k, entry] of this.inMemoryFallback.entries()) {
+        if (entry.expiresAt && now >= entry.expiresAt) {
+          this.inMemoryFallback.delete(k);
+        }
+      }
+      if (this.inMemoryFallback.size >= this.maxInMemoryFallbackKeys) {
+        const oldestKey = this.inMemoryFallback.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.inMemoryFallback.delete(oldestKey);
+        }
+      }
+    }
     this.inMemoryFallback.set(key, { value: serialized, expiresAt });
   }
 

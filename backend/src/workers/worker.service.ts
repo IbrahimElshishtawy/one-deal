@@ -210,6 +210,10 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {
           repeat: { every: 24 * 60 * 60 * 1000 },
           jobId: 'repeat:comparison-events-retention',
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: 50,
+          removeOnFail: 100,
         },
       ),
     ]);
@@ -368,6 +372,22 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         });
       },
       6 * 60 * 60 * 1000,
+    );
+
+    // Comparison events 180-day UTC retention cleanup every 24 hours (fallback when BullMQ offline)
+    registerInterval(
+      () => {
+        runWithLock('worker:comparison-events-retention', 600, () =>
+          this.comparisonEventsRetention
+            ? this.comparisonEventsRetention.processRetentionCleanup()
+            : Promise.resolve(),
+        ).catch((err) => {
+          this.logger.error(
+            `Error in comparison events retention job: ${err.message}`,
+          );
+        });
+      },
+      24 * 60 * 60 * 1000,
     );
   }
 

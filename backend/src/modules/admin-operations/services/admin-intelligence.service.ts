@@ -687,9 +687,11 @@ export class AdminIntelligenceService {
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
 
-    const cacheKey = `intel:v1:products:${timeframe}:${categorySlug ?? 'all'}:${search ?? 'none'}:${sortBy}:${page}:${limit}`;
+    const cacheKey = search
+      ? null
+      : `intel:v1:products:${timeframe}:${categorySlug ?? 'all'}:${sortBy}:${page}:${limit}`;
 
-    return this.cached(cacheKey, async () => {
+    const fetcher = async () => {
       const win = this.resolveWindow(timeframe);
 
       const categorySqlFilter = categorySlug
@@ -884,7 +886,9 @@ export class AdminIntelligenceService {
           totalPages: total === 0 ? 0 : Math.ceil(total / limit),
         },
       };
-    });
+    };
+
+    return cacheKey ? this.cached(cacheKey, fetcher) : fetcher();
   }
 
   /**
@@ -894,6 +898,8 @@ export class AdminIntelligenceService {
     listingId: string,
     timeframe: IntelligenceTimeframe = '30d',
   ) {
+    const cacheKey = `intel:v1:product:${listingId}:${timeframe}`;
+    return this.cached(cacheKey, async () => {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
       select: {
@@ -1080,15 +1086,36 @@ export class AdminIntelligenceService {
               AND l.moderation_status = 'approved'
               AND (c.id = ${rootCat.id}::uuid OR pc.id = ${rootCat.id}::uuid)
           ),
+          v_agg AS (
+            SELECT listing_id, COUNT(DISTINCT viewer_hash)::int AS uniq_viewers
+            FROM listing_view_events
+            WHERE view_day >= ${win.fromDayStr}::date AND view_day <= ${win.toDayStr}::date
+            GROUP BY listing_id
+          ),
+          f_agg AS (
+            SELECT listing_id, COUNT(*)::int AS favs
+            FROM favorites
+            WHERE created_at >= ${win.fromDate} AND created_at <= ${win.toDate}
+            GROUP BY listing_id
+          ),
+          comp_agg AS (
+            SELECT listing_id, COUNT(*)::int AS comps
+            FROM listing_comparison_events
+            WHERE compared_day >= ${win.fromDayStr}::date AND compared_day <= ${win.toDayStr}::date
+            GROUP BY listing_id
+          ),
           scored AS (
             SELECT
               cl.id,
               (
-                (SELECT COUNT(DISTINCT viewer_hash) FROM listing_view_events v WHERE v.listing_id = cl.id AND v.view_day >= ${win.fromDayStr}::date)
-                + (SELECT COUNT(*) * 3 FROM favorites f WHERE f.listing_id = cl.id AND f.created_at >= ${win.fromDate})
-                + (SELECT COUNT(*) * 2 FROM listing_comparison_events ce WHERE ce.listing_id = cl.id AND ce.compared_day >= ${win.fromDayStr}::date)
+                COALESCE(v.uniq_viewers, 0)
+                + COALESCE(f.favs, 0) * 3
+                + COALESCE(comp.comps, 0) * 2
               )::int AS score
             FROM cat_listings cl
+            LEFT JOIN v_agg v ON v.listing_id = cl.id
+            LEFT JOIN f_agg f ON f.listing_id = cl.id
+            LEFT JOIN comp_agg comp ON comp.listing_id = cl.id
           ),
           ranked AS (
             SELECT id, RANK() OVER (ORDER BY score DESC)::int AS rnk, COUNT(*) OVER ()::int AS total_cnt
@@ -1170,6 +1197,7 @@ export class AdminIntelligenceService {
         },
       },
     };
+    });
   }
 
   /**

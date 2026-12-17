@@ -140,18 +140,19 @@ export class BuyerComparisonService {
     // Enforce 30 requests per minute per authenticated user
     if (this.redis) {
       const rateKey = `compare:rl:${userId}`;
-      const allowed = await this.redis.checkRateLimit(
+      const rateResult = await this.redis.checkRateLimit(
         rateKey,
         COMPARE_RATE_LIMIT_MAX,
         COMPARE_RATE_LIMIT_WINDOW_SECONDS,
       );
-      if (!allowed) {
+      if (!rateResult.allowed) {
         throw new HttpException(
           {
             statusCode: HttpStatus.TOO_MANY_REQUESTS,
             message:
               'Comparison rate limit exceeded (30 requests per minute). Please try again shortly.',
             code: 'COMPARE_RATE_LIMIT_EXCEEDED',
+            retryAfterSeconds: rateResult.resetSeconds,
           },
           HttpStatus.TOO_MANY_REQUESTS,
         );

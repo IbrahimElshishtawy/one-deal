@@ -190,8 +190,12 @@ describe('Phase 2 Buyer Journey & Intelligence Unit Suite', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('enforces 30 req/min/user Redis rate limit with 429', async () => {
-      mockRedis.checkRateLimit.mockResolvedValue(false);
+    it('enforces 30 req/min/user Redis rate limit with 429 using { allowed, remaining, resetSeconds }', async () => {
+      mockRedis.checkRateLimit.mockResolvedValue({
+        allowed: false,
+        remaining: 0,
+        resetSeconds: 42,
+      });
       try {
         await service.compareListings('user-1', ['id-1', 'id-2']);
         fail('Expected 429');

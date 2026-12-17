@@ -44,8 +44,12 @@ export function MarketOverviewPage() {
   const navigate = useNavigate();
 
   const [timeframe, setTimeframe] = useState<IntelligenceTimeframe>('30d');
+  const [categorySlug, setCategorySlug] = useState<string>('');
   const { data, isLoading, isError, error, refetch, isFetching } =
-    useMarketOverview({ timeframe });
+    useMarketOverview({
+      timeframe,
+      ...(categorySlug ? { categorySlug } : {}),
+    });
 
   return (
     <div data-testid="intelligence-market-overview" className="space-y-6">
@@ -58,6 +62,22 @@ export function MarketOverviewPage() {
         onTimeframeChange={setTimeframe}
         onRefresh={() => refetch()}
         isFetching={isFetching}
+        extraBadge={
+          <select
+            aria-label={isAr ? 'تصفية حسب الفئة' : 'Filter by category'}
+            value={categorySlug}
+            onChange={(e) => setCategorySlug(e.target.value)}
+            className="rounded-lg border bg-background px-2.5 py-1 text-xs font-medium text-foreground"
+          >
+            <option value="">{isAr ? 'كل الفئات' : 'All Categories'}</option>
+            <option value="real-estate">{isAr ? 'عقارات' : 'Real Estate'}</option>
+            <option value="cars">{isAr ? 'سيارات' : 'Cars'}</option>
+            <option value="home-appliances">{isAr ? 'أجهزة منزلية' : 'Home Appliances'}</option>
+            <option value="services">{isAr ? 'خدمات' : 'Services'}</option>
+            <option value="building-materials">{isAr ? 'مواد بناء' : 'Building Materials'}</option>
+            <option value="fashion">{isAr ? 'موضة وأزياء' : 'Fashion'}</option>
+          </select>
+        }
       />
 
       {isLoading ? (
