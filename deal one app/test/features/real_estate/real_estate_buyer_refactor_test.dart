@@ -427,6 +427,7 @@ void main() {
           find.byKey(const Key('real_estate_advanced_filters_button')),
           findsOneWidget,
         );
+        expect(find.byKey(const Key('real_estate_map_button')), findsNothing);
 
         // 3 & 4. Deduplicated Filter Rows
         expect(find.byKey(const Key('op_filter_all')), findsOneWidget);
@@ -574,10 +575,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('تصفية النتائج'), findsOneWidget);
-        expect(find.text('عدد الغرف'), findsAtLeastNWidgets(1));
-        await tester.drag(find.byType(ListView).last, const Offset(0, -250));
+        expect(find.text('البحث المتقدم للعقارات'), findsOneWidget);
+        await tester.drag(find.byType(ListView).last, const Offset(0, -420));
         await tester.pumpAndSettle();
+        expect(find.text('عدد الغرف'), findsAtLeastNWidgets(1));
         expect(find.text('عدد الحمامات'), findsAtLeastNWidgets(1));
       },
     );

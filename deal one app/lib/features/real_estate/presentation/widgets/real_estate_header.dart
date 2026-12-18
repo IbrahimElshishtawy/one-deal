@@ -199,13 +199,13 @@ class RealEstateHeader extends ConsumerWidget {
   }
 }
 
-/// Compact Real Estate search + advanced filters + map shortcut row.
+/// Compact Real Estate search + advanced filters shortcut row.
+/// Map navigation lives exclusively in the Bottom Navigation Bar.
 class RealEstateSearchRow extends StatelessWidget {
   final String hintText;
   final int activeFilterCount;
   final VoidCallback onSearchTap;
   final VoidCallback onFilterTap;
-  final VoidCallback onMapTap;
 
   const RealEstateSearchRow({
     super.key,
@@ -213,7 +213,6 @@ class RealEstateSearchRow extends StatelessWidget {
     required this.activeFilterCount,
     required this.onSearchTap,
     required this.onFilterTap,
-    required this.onMapTap,
   });
 
   @override
@@ -240,10 +239,10 @@ class RealEstateSearchRow extends StatelessWidget {
                 onTap: onSearchTap,
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints: const BoxConstraints(minHeight: 46),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: 14,
+                    vertical: 9,
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
@@ -265,7 +264,7 @@ class RealEstateSearchRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             color: AppColors.textMutedOf(context),
                           ),
                         ),
@@ -278,18 +277,8 @@ class RealEstateSearchRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           _CompactActionSquare(
-            key: const Key('real_estate_map_button'),
-            icon: Icons.map_outlined,
-            tooltip: isArabic ? 'عرض على الخريطة' : 'Map View',
-            iconColor: iconColor,
-            surfaceColor: surfaceColor,
-            borderColor: borderColor,
-            onTap: onMapTap,
-          ),
-          const SizedBox(width: 6),
-          _CompactActionSquare(
             key: const Key('real_estate_advanced_filters_button'),
-            icon: Icons.tune_rounded,
+            icon: Icons.tune,
             tooltip: isArabic ? 'فلاتر متقدمة' : 'Advanced Filters',
             iconColor: activeFilterCount > 0 ? Colors.white : iconColor,
             surfaceColor: activeFilterCount > 0
@@ -356,6 +345,7 @@ class _CompactActionSquare extends StatelessWidget {
               top: -4,
               end: -4,
               child: Container(
+                key: const Key('real_estate_filter_badge'),
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                 decoration: BoxDecoration(

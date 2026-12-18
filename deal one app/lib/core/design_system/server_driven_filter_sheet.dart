@@ -15,6 +15,7 @@ Future<SectionFilterState?> showServerDrivenFilterSheet({
 }) {
   return showModalBottomSheet<SectionFilterState>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(

@@ -54,6 +54,17 @@ class DealOneBottomNavTokens {
   static const double sideActiveCircleDiameter = 40.0;
   static const double compactSideActiveCircleDiameter = 34.0;
 
+  /// Computes safe bottom scroll padding so the last item in scrollable feeds
+  /// clears the floating curved bottom navigation bar + system SafeArea inset.
+  static double safeScrollBottomPadding(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).width < 360;
+    final barHeight = isCompact
+        ? (compactCradleTopOverhang + compactCurvedBarBodyHeight)
+        : (cradleTopOverhang + curvedBarBodyHeight);
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    return barHeight + safeBottom + 20.0;
+  }
+
   // Corner Radii
   static const double floatingBarRadius = 16.0;
   static const double dockedBarRadius = 8.0;

@@ -6,6 +6,7 @@ import 'package:market_space/core/navigation/config/section_navigation_registry.
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_curved_nav_bar.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
+import 'package:market_space/core/navigation/providers/bottom_nav_visibility_provider.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
@@ -103,6 +104,12 @@ class DealOneSectionBottomNav extends ConsumerWidget {
     }
 
     final capabilities = ref.watch(accountCapabilitiesProvider);
+    final isNavVisible = ref.watch(isBottomNavVisibleProvider);
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final visibilityDuration = disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
     final config = ref.watch(sectionNavigationConfigProvider(sectionId));
     final items = config.items;
     final activeIndex = items.indexWhere((i) => i.id == activeTabId);
@@ -161,19 +168,34 @@ class DealOneSectionBottomNav extends ConsumerWidget {
           router.go(RouteNames.root);
         }
       },
-      child: DealOneCurvedNavBar(
-        barKey: Key('section_bottom_nav_$sectionId'),
-        items: curvedItems,
-        activeIndex: activeIndex,
-        onItemTap: (index) {
-          if (index < 0 || index >= items.length) return;
-          final item = items[index];
-          final isRoleDependentSlot =
-              item.visibilityRule == NavigationVisibilityRule.buyerOnly ||
-              item.visibilityRule == NavigationVisibilityRule.sellerOnly;
-          if (isRoleDependentSlot && capabilities.isLoading) return;
-          _navigateToItem(context, ref, item);
-        },
+      child: IgnorePointer(
+        ignoring: !isNavVisible,
+        child: AnimatedSlide(
+          key: const Key('section_bottom_nav_animated_slide'),
+          offset: isNavVisible ? Offset.zero : const Offset(0, 1.25),
+          duration: visibilityDuration,
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            key: const Key('section_bottom_nav_animated_opacity'),
+            opacity: isNavVisible ? 1.0 : 0.0,
+            duration: visibilityDuration,
+            curve: Curves.easeOutCubic,
+            child: DealOneCurvedNavBar(
+              barKey: Key('section_bottom_nav_$sectionId'),
+              items: curvedItems,
+              activeIndex: activeIndex,
+              onItemTap: (index) {
+                if (index < 0 || index >= items.length) return;
+                final item = items[index];
+                final isRoleDependentSlot =
+                    item.visibilityRule == NavigationVisibilityRule.buyerOnly ||
+                    item.visibilityRule == NavigationVisibilityRule.sellerOnly;
+                if (isRoleDependentSlot && capabilities.isLoading) return;
+                _navigateToItem(context, ref, item);
+              },
+            ),
+          ),
+        ),
       ),
     );
   }

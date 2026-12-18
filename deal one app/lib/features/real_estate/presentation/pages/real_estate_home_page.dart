@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
-import 'package:market_space/core/design_system/server_driven_filter_sheet.dart';
 import 'package:market_space/core/home/widgets/recently_viewed_section_widget.dart';
 import 'package:market_space/core/marketplace/section_home_controller.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/real_estate_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -14,8 +14,10 @@ import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/categories/domain/entities/category_entity.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
+import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/real_estate/presentation/providers/real_estate_view_mode_provider.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/property_card.dart';
+import 'package:market_space/features/real_estate/presentation/widgets/real_estate_advanced_search_sheet.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_feed_chrome.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_header.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
@@ -66,18 +68,36 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
   Future<void> _openFilterSheet(SectionHomeState state) async {
     final feed = state.feed;
     if (feed == null) return;
-    final updated = await showServerDrivenFilterSheet(
+    final initialCount = state.filters.hasActiveFilters
+        ? state.listings.length
+        : feed.section.listingsCount;
+    final result = await showRealEstateAdvancedSearchSheet(
       context: context,
       filterConfig: feed.filterConfig,
       currentFilters: state.filters,
+      initialMatchCount: initialCount,
+      initialGovernorate: ref.read(selectedGovernorateProvider),
+      initialCity: ref.read(selectedCityProvider),
+      initialArea: ref.read(selectedAreaProvider),
     );
-    if (updated != null && mounted) {
+    if (result != null && mounted) {
+      final prevGovId = ref.read(selectedGovernorateProvider)?.id;
+      final prevCityId = ref.read(selectedCityProvider)?.id;
+      if (prevGovId != result.governorate?.id) {
+        ref.read(selectedGovernorateProvider.notifier).state =
+            result.governorate;
+      }
+      if (prevCityId != result.city?.id) {
+        ref.read(selectedCityProvider.notifier).state = result.city;
+      }
+      ref.read(selectedAreaProvider.notifier).state = result.area;
+
       await ref
           .read(
             sectionHomeControllerProvider(RealEstateHomePage.sectionSlug)
                 .notifier,
           )
-          .applyFilters(updated);
+          .applyFilters(result.filters);
     }
   }
 
@@ -205,7 +225,7 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                   ),
                 ),
 
-              // 2. Compact Search + Map + Advanced Filters
+              // 2. Expanded Search + Advanced Filters (Map lives in Bottom Nav only)
               SliverToBoxAdapter(
                 child: RealEstateSearchRow(
                   hintText: isArabic
@@ -214,7 +234,6 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                   activeFilterCount: state.filters.activeFilterCount,
                   onSearchTap: _openSearch,
                   onFilterTap: () => _openFilterSheet(state),
-                  onMapTap: () => context.push(RouteNames.realEstateMap),
                 ),
               ),
 
@@ -315,8 +334,14 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                 ),
               ),
 
-              // Safe bottom spacing above Bottom Navigation Bar
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
+              // Safe bottom spacing above Floating Bottom Navigation Bar
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: DealOneBottomNavTokens.safeScrollBottomPadding(
+                    context,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
