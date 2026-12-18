@@ -318,9 +318,6 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                         final media = item.media[index];
                         return AppNetworkImage(
                           imageUrl: media.publicUrl,
-                          preferredVariantUrl: media.thumbnailUrl != media.publicUrl
-                              ? null
-                              : null,
                           variantSize: ImageVariantSize.largeDetails,
                           fit: BoxFit.cover,
                           enableRetry: true,

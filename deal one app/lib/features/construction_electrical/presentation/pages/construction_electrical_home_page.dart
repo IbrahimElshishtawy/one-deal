@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -312,11 +313,10 @@ class _ConstructionElectricalHomePageState
                 ),
                 if (state.isFiltering)
                   const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      ),
+                    child: ProductGridSkeleton(
+                      itemCount: 4,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.all(16),
                     ),
                   )
                 else if (state.listings.isEmpty)

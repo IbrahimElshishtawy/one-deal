@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/features/orders/application/providers/orders_providers.dart';
 import 'package:market_space/features/orders/domain/entities/order_entity.dart';
@@ -214,21 +215,12 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _submitting ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: _submitting
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(isAr ? 'تأكيد الطلب' : 'Confirm Order'),
+                DealOneLoadingButton(
+                  label: isAr ? 'تأكيد الطلب' : 'Confirm Order',
+                  loadingLabel: isAr ? 'جاري التأكيد...' : 'Confirming...',
+                  isLoading: _submitting,
+                  onPressed: _submit,
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ],
             ),

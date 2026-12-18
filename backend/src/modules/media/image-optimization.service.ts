@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import sharp, { Metadata } from 'sharp';
+import type { Metadata } from 'sharp';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const sharp = require('sharp') as typeof import('sharp').default;
 import { sha256Hex, verifyMagicBytes } from './media-integrity.util';
 
 export type ImageVariantTier = 'thumbnail' | 'small' | 'medium' | 'large';

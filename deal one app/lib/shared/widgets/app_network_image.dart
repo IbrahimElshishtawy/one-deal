@@ -153,7 +153,11 @@ class AppNetworkImage extends StatefulWidget {
     }
 
     try {
-      await precacheImage(provider, context);
+      await precacheImage(
+        provider,
+        context,
+        onError: (_, _) {},
+      );
     } catch (_) {
       // Precache failures are non-fatal; UI handles fallback gracefully.
     }

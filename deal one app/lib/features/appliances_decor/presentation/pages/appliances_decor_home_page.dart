@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -160,11 +161,10 @@ class _AppliancesDecorHomePageState
 
               if (state.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    ),
+                  child: ProductGridSkeleton(
+                    itemCount: 4,
+                    shrinkWrap: true,
+                    padding: EdgeInsets.all(16),
                   ),
                 )
               else if (state.error != null && feed == null)
@@ -186,11 +186,10 @@ class _AppliancesDecorHomePageState
                 ),
                 if (state.isFiltering)
                   const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      ),
+                    child: ProductGridSkeleton(
+                      itemCount: 4,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.all(16),
                     ),
                   )
                 else if (state.listings.isEmpty)

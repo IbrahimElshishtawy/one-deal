@@ -69,7 +69,7 @@ class DealOneLoadingButton extends StatelessWidget {
         backgroundColor = Colors.transparent;
         foregroundColor = DealOneTokens.textPrimaryOf(context);
         borderSide = BorderSide(
-          color: DealOneTokens.borderOf(context),
+          color: DealOneTokens.cardBorderOf(context),
           width: 1.2,
         );
         break;

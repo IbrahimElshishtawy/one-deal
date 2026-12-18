@@ -22,7 +22,7 @@ class ProductCardSkeleton extends StatelessWidget {
         color: DealOneTokens.cardSurfaceOf(context),
         borderRadius: radius,
         border: Border.all(
-          color: DealOneTokens.borderOf(context).withValues(alpha: 0.6),
+          color: DealOneTokens.cardBorderOf(context).withValues(alpha: 0.6),
         ),
       ),
       clipBehavior: Clip.antiAlias,
