@@ -214,6 +214,8 @@ class ApiEndpoints {
       '/favorites/collections/$collectionId/items/$listingId';
   static const String favoritesCompare = '/favorites/compare';
   static String favoriteItem(String listingId) => '/favorites/$listingId';
+  static String listingFavoriteToggle(String listingId) =>
+      '/listings/$listingId/favorite';
   static String favoriteStatus(String listingId) =>
       '/favorites/$listingId/status';
   static String favoriteInterest(String listingId) =>

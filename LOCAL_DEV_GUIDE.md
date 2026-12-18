@@ -134,7 +134,3 @@ cd "/home/ibrahim-elshishtawy/flutter project/deal one/deal one app"
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1
 ```
 
----
-
-وعملتلك ملف الدليل الكامل بأوامر التيرمنال لتشغيل الـ Backend والـ Admin Web والـ Flutter Emulator وحل مشاكل البورتات هنا:
-- [LOCAL_DEV_GUIDE.md](file:///home/ibrahim-elshishtawy/flutter%20project/deal%20one/LOCAL_DEV_GUIDE.md)

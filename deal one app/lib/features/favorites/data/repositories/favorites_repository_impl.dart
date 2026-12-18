@@ -12,7 +12,10 @@ class FavoritesRepositoryImpl implements FavoritesRepository {
 
   @override
   Future<List<FavoriteItem>> getMyFavorites() async {
-    final response = await apiClient.get(ApiEndpoints.favorites);
+    final response = await apiClient.get(
+      ApiEndpoints.favorites,
+      queryParameters: const {'limit': 100, 'includeUnavailable': true},
+    );
     final data = response.data;
 
     List rawList = [];
@@ -32,7 +35,9 @@ class FavoritesRepositoryImpl implements FavoritesRepository {
   @override
   Future<FavoriteToggleResult> toggleFavorite(String listingId) async {
     // Uses the atomic toggle endpoint supported by the backend
-    final response = await apiClient.post(ApiEndpoints.favoriteItem(listingId));
+    final response = await apiClient.post(
+      ApiEndpoints.listingFavoriteToggle(listingId),
+    );
     final data = response.data;
     final dto = FavoriteToggleResultDto.fromJson(Map<String, dynamic>.from(data as Map));
     return FavoriteMapper.toToggleResult(dto);

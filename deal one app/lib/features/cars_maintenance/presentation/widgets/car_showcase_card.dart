@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
 /// Full-width Car Showcase Card matching `Home 6 - Cars and their maintenance.png`.
@@ -106,6 +109,29 @@ class CarShowcaseCard extends StatelessWidget {
                             size: 46,
                           ),
                         ),
+                      PositionedDirectional(
+                        top: 10,
+                        start: 10,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FavoriteHeartButton(
+                              listingId: item.id,
+                              listing: item,
+                              size: 34,
+                              iconSize: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            CompareToggleButton(
+                              candidate: ComparisonCandidate.fromListingItem(
+                                item,
+                              ),
+                              size: 34,
+                              iconSize: 17,
+                            ),
+                          ],
+                        ),
+                      ),
                       PositionedDirectional(
                         top: 10,
                         end: 10,

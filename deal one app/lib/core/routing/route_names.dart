@@ -51,6 +51,8 @@ class RouteNames {
   static const String myActivity = '/my-activity';
   static const String activityHub = '/activity-hub';
   static const String favorites = '/favorites';
+  static const String compare = '/compare';
+  static const String compareName = 'compare';
   static const String profile = '/profile';
   static const String editAccount = '/profile/edit';
   static const String myRequests = '/profile/requests';

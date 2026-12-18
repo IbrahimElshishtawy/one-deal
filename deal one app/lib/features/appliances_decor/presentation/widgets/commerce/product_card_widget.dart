@@ -4,6 +4,9 @@ import 'package:market_space/features/appliances_decor/presentation/theme/commer
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_condition_badge_widget.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_image_widget.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_price_widget.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 
 class ProductCardWidget extends StatelessWidget {
   final CommerceProductItem product;
@@ -153,8 +156,8 @@ class ProductCardWidget extends StatelessWidget {
                         ),
                       if (product.isFeatured)
                         PositionedDirectional(
-                          top: 8,
-                          end: 8,
+                          bottom: 8,
+                          start: 8,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 7,
@@ -176,6 +179,29 @@ class ProductCardWidget extends StatelessWidget {
                             ),
                           ),
                         ),
+                      PositionedDirectional(
+                        top: 6,
+                        end: 6,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FavoriteHeartButton(
+                              listingId: product.id,
+                              size: 32,
+                              iconSize: 17,
+                            ),
+                            const SizedBox(height: 6),
+                            CompareToggleButton(
+                              candidate:
+                                  ComparisonCandidate.fromCommerceProduct(
+                                    product,
+                                  ),
+                              size: 32,
+                              iconSize: 16,
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                   if (isBounded) Expanded(child: body) else body,

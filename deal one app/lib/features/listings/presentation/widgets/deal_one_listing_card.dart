@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
 String formatEgpPrice(double price, {bool isArabic = true}) {
@@ -25,10 +27,6 @@ class DealOneListingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Watch favorites state so heart icon updates reactively
-    ref.watch(favoritesProvider);
-    final favoritesNotifier = ref.read(favoritesProvider.notifier);
-    final isFav = favoritesNotifier.isFavorited(item.id);
 
     final categoryLabel = isArabic
         ? (item.categoryNameAr.isNotEmpty
@@ -143,30 +141,28 @@ class DealOneListingCard extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        // Favorite Toggle (top end)
+                        // Favorite & Compare Actions (top end)
                         PositionedDirectional(
                           top: 6,
                           end: 6,
-                          child: Material(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () =>
-                                  favoritesNotifier.toggleFavorite(item.id),
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Icon(
-                                  isFav
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                  size: 17,
-                                  color: isFav
-                                      ? AppColors.error
-                                      : DealOneDesignColors.navy,
-                                ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FavoriteHeartButton(
+                                listingId: item.id,
+                                listing: item,
+                                size: 32,
+                                iconSize: 17,
                               ),
-                            ),
+                              const SizedBox(height: 6),
+                              CompareToggleButton(
+                                candidate: ComparisonCandidate.fromListingItem(
+                                  item,
+                                ),
+                                size: 32,
+                                iconSize: 16,
+                              ),
+                            ],
                           ),
                         ),
                       ],

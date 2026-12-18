@@ -7,6 +7,9 @@ import 'package:market_space/features/appliances_decor/presentation/theme/commer
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_condition_badge_widget.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_image_widget.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_price_widget.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
 /// Redesigned Appliances, Furniture & Home Decor Product Card.
@@ -55,8 +58,8 @@ class ApplianceProductCard extends ConsumerWidget {
                     ),
                   if (item.isFeatured)
                     PositionedDirectional(
-                      top: 8,
-                      end: 8,
+                      bottom: 8,
+                      start: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -78,6 +81,27 @@ class ApplianceProductCard extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  PositionedDirectional(
+                    top: 6,
+                    end: 6,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FavoriteHeartButton(
+                          listingId: item.id,
+                          listing: item,
+                          size: 32,
+                          iconSize: 17,
+                        ),
+                        const SizedBox(height: 6),
+                        CompareToggleButton(
+                          candidate: ComparisonCandidate.fromListingItem(item),
+                          size: 32,
+                          iconSize: 16,
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
               Expanded(

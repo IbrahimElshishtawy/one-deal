@@ -6,6 +6,9 @@ import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
 /// Construction & Electrical Material Card matching
@@ -116,8 +119,8 @@ class ConstructionMaterialCard extends ConsumerWidget {
                         ),
                         if (badgeText.isNotEmpty)
                           PositionedDirectional(
-                            top: 8,
-                            end: 8,
+                            bottom: 6,
+                            start: 6,
                             child: Container(
                               constraints: const BoxConstraints(maxWidth: 96),
                               padding: const EdgeInsets.symmetric(
@@ -142,6 +145,29 @@ class ConstructionMaterialCard extends ConsumerWidget {
                               ),
                             ),
                           ),
+                        PositionedDirectional(
+                          top: 6,
+                          end: 6,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FavoriteHeartButton(
+                                listingId: item.id,
+                                listing: item,
+                                size: 32,
+                                iconSize: 17,
+                              ),
+                              const SizedBox(height: 6),
+                              CompareToggleButton(
+                                candidate: ComparisonCandidate.fromListingItem(
+                                  item,
+                                ),
+                                size: 32,
+                                iconSize: 16,
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
