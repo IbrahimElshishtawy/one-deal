@@ -33,18 +33,17 @@ final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
 
 class FavoritesNotifier extends StateNotifier<AsyncValue<List<FavoriteItem>>> {
   final FavoritesRepository _repository;
-  final void Function(Set<String> ids)? _onIdsChanged;
+  final void Function(Set<String> ids)? onIdsChanged;
   final Set<String> _inFlightIds = <String>{};
   Set<String> _currentIds = const <String>{};
 
   FavoritesNotifier(
     this._repository, {
     bool autoLoad = true,
-    void Function(Set<String> ids)? onIdsChanged,
+    this.onIdsChanged,
     String? pendingListingId,
     void Function()? onPendingConsumed,
-  }) : _onIdsChanged = onIdsChanged,
-       super(
+  }) : super(
          autoLoad
              ? const AsyncValue.loading()
              : const AsyncValue.data(<FavoriteItem>[]),
@@ -74,7 +73,7 @@ class FavoritesNotifier extends StateNotifier<AsyncValue<List<FavoriteItem>>> {
 
   void _publishIds(Set<String> ids) {
     _currentIds = Set<String>.unmodifiable(ids);
-    _onIdsChanged?.call(_currentIds);
+    onIdsChanged?.call(_currentIds);
   }
 
   Set<String> get currentIds => _currentIds;
@@ -248,10 +247,14 @@ final favoritesControllerProvider = favoritesProvider;
 
 /// Reactive set of favorited listing IDs for O(1) lookup in product cards.
 final favoriteIdsProvider = Provider<Set<String>>((ref) {
-  // Ensure favoritesProvider is initialized & watched.
-  final favAsync = ref.watch(favoritesProvider);
-  final optimisticIds = ref.watch(_favoriteIdsStateProvider);
-  if (optimisticIds.isNotEmpty) return optimisticIds;
-  final favs = favAsync.valueOrNull ?? const <FavoriteItem>[];
-  return favs.map((f) => f.listing.id).toSet();
+  try {
+    // Ensure favoritesProvider is initialized & watched.
+    final favAsync = ref.watch(favoritesProvider);
+    final optimisticIds = ref.watch(_favoriteIdsStateProvider);
+    if (optimisticIds.isNotEmpty) return optimisticIds;
+    final favs = favAsync.valueOrNull ?? const <FavoriteItem>[];
+    return favs.map((f) => f.listing.id).toSet();
+  } catch (_) {
+    return const <String>{};
+  }
 });

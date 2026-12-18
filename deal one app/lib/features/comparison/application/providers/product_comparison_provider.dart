@@ -113,15 +113,13 @@ class ProductComparisonState {
 }
 
 class ProductComparisonNotifier extends StateNotifier<ProductComparisonState> {
-  final BuyerJourneyRepository? _repository;
-  final bool Function() _isAuthenticated;
+  final BuyerJourneyRepository? repository;
+  final bool Function() isAuthenticated;
 
   ProductComparisonNotifier({
-    BuyerJourneyRepository? repository,
-    required bool Function() isAuthenticated,
-  }) : _repository = repository,
-       _isAuthenticated = isAuthenticated,
-       super(const ProductComparisonState());
+    this.repository,
+    required this.isAuthenticated,
+  }) : super(const ProductComparisonState());
 
   /// Adds or removes [candidate] from the shared comparison tray.
   /// Enforces:
@@ -160,7 +158,7 @@ class ProductComparisonNotifier extends StateNotifier<ProductComparisonState> {
       clearLiveError: true,
     );
 
-    if (updated.length >= kMinComparisonItems && _isAuthenticated()) {
+    if (updated.length >= kMinComparisonItems && isAuthenticated()) {
       loadLiveComparison();
     }
 
@@ -192,7 +190,7 @@ class ProductComparisonNotifier extends StateNotifier<ProductComparisonState> {
       clearLiveResult: updated.length < kMinComparisonItems,
       clearLiveError: true,
     );
-    if (updated.length >= kMinComparisonItems && _isAuthenticated()) {
+    if (updated.length >= kMinComparisonItems && isAuthenticated()) {
       loadLiveComparison();
     }
   }
@@ -211,14 +209,14 @@ class ProductComparisonNotifier extends StateNotifier<ProductComparisonState> {
       state = state.copyWith(clearLiveResult: true, clearLiveError: true);
       return;
     }
-    if (_repository == null || !_isAuthenticated()) {
+    if (repository == null || !isAuthenticated()) {
       return;
     }
 
     state = state.copyWith(isLoadingLive: true, clearLiveError: true);
     try {
       final ids = state.items.map((e) => e.id).toList(growable: false);
-      final result = await _repository.compareListings(ids);
+      final result = await repository!.compareListings(ids);
       if (!mounted) return;
       state = state.copyWith(
         liveResult: result,
@@ -242,9 +240,20 @@ final productComparisonProvider =
     StateNotifierProvider<ProductComparisonNotifier, ProductComparisonState>((
       ref,
     ) {
-      final repo = ref.watch(buyerJourneyRepositoryProvider);
+      BuyerJourneyRepository? repo;
+      try {
+        repo = ref.watch(buyerJourneyRepositoryProvider);
+      } catch (_) {
+        repo = null;
+      }
       return ProductComparisonNotifier(
         repository: repo,
-        isAuthenticated: () => ref.read(sessionProvider).isAuthenticated,
+        isAuthenticated: () {
+          try {
+            return ref.read(sessionProvider).isAuthenticated;
+          } catch (_) {
+            return false;
+          }
+        },
       );
     });
