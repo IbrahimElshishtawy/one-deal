@@ -219,7 +219,7 @@ class _ProductComparisonTableState
                 ),
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   SizedBox(
                     width: labelColWidth,

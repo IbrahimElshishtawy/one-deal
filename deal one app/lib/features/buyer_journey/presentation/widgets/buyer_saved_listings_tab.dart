@@ -382,7 +382,7 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
                             crossAxisCount: 2,
                             crossAxisSpacing: 10,
                             mainAxisSpacing: 10,
-                            mainAxisExtent: 222,
+                            mainAxisExtent: 196,
                           ),
                       itemBuilder: (ctx, i) => _buildCard(ctx, items[i], state),
                     );

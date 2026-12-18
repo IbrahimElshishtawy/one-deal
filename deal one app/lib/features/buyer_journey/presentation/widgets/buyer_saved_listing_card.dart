@@ -243,7 +243,7 @@ class BuyerSavedListingCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
 
-                        // Prominent price + optional previous price/discount + location inline
+                        // Prominent price + optional discount + availability + seller inline (preserves compact card height <= 205px)
                         Row(
                           children: [
                             Flexible(
@@ -259,33 +259,33 @@ class BuyerSavedListingCard extends StatelessWidget {
                               ),
                             ),
                             if (prevPrice != null) ...[
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 4),
                               Text(
                                 formatEgpPrice(prevPrice, isArabic: isArabic),
                                 style: TextStyle(
-                                  fontSize: m.metaSize,
+                                  fontSize: 10,
                                   decoration: TextDecoration.lineThrough,
                                   color: BuyerJourneyTheme.textMuted(context),
                                 ),
                               ),
                             ],
                             if (discountPct != null) ...[
-                              const SizedBox(width: 5),
+                              const SizedBox(width: 4),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 1.5,
+                                  horizontal: 4,
+                                  vertical: 1,
                                 ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFEF4444).withValues(
                                     alpha: 0.14,
                                   ),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(5),
                                 ),
                                 child: Text(
                                   '-$discountPct%',
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 9.5,
                                     fontWeight: FontWeight.w700,
                                     color: Color(0xFFEF4444),
                                   ),
@@ -293,69 +293,36 @@ class BuyerSavedListingCard extends StatelessWidget {
                               ),
                             ],
                             const SizedBox(width: 6),
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 12,
-                              color: BuyerJourneyTheme.textMuted(context),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: availabilityColor.withValues(alpha: 0.13),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                availabilityText,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: availabilityColor,
+                                ),
+                              ),
                             ),
-                            const SizedBox(width: 2),
+                            const SizedBox(width: 5),
                             Flexible(
                               child: Text(
-                                listing.cityAr,
+                                listing.sellerName.isNotEmpty
+                                    ? '${listing.sellerName} · $savedDateLabel'
+                                    : '${listing.cityAr} · $savedDateLabel',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: m.metaSize,
                                   color: BuyerJourneyTheme.textMuted(context),
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        // Seller + Availability + Saved Date compact metadata row
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: availabilityColor.withValues(alpha: 0.13),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                availabilityText,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: availabilityColor,
-                                ),
-                              ),
-                            ),
-                            if (listing.sellerName.isNotEmpty) ...[
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  listing.sellerName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: m.metaSize,
-                                    color: BuyerJourneyTheme.textSecondary(
-                                      context,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(width: 6),
-                            Text(
-                              savedDateLabel,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: BuyerJourneyTheme.textMuted(context),
                               ),
                             ),
                           ],
