@@ -35,6 +35,21 @@ enum BuyerSortOption {
   String label({required bool isArabic}) => isArabic ? labelAr : labelEn;
 }
 
+/// Availability filter for Favorites Center.
+enum BuyerAvailabilityFilter {
+  all('all', 'الكل', 'All'),
+  available('available', 'متاح', 'Available'),
+  unavailable('unavailable', 'غير متاح', 'Unavailable');
+
+  final String id;
+  final String labelAr;
+  final String labelEn;
+
+  const BuyerAvailabilityFilter(this.id, this.labelAr, this.labelEn);
+
+  String label({required bool isArabic}) => isArabic ? labelAr : labelEn;
+}
+
 /// UI view state for async rendering & testability.
 enum BuyerViewStateMode { normal, empty, loading, error }
 
@@ -134,6 +149,33 @@ class BuyerSavedListing {
   }
 
   int get statusPriorityRank => interestStatus?.priority ?? 99;
+
+  /// Verified previous price extracted from listing attributes when strictly higher than [price].
+  double? get previousPrice {
+    for (final k in const [
+      'previous_price',
+      'previousPrice',
+      'original_price',
+      'originalPrice',
+      'old_price',
+      'oldPrice',
+    ]) {
+      final raw = specs[k];
+      if (raw != null) {
+        final parsed = double.tryParse(raw.replaceAll(',', '').trim());
+        if (parsed != null && parsed > price) return parsed;
+      }
+    }
+    return null;
+  }
+
+  /// Verified discount percentage when [previousPrice] is available.
+  int? get discountPercent {
+    final prev = previousPrice;
+    if (prev == null || prev <= price || price <= 0) return null;
+    final pct = (((prev - price) / prev) * 100).round();
+    return pct > 0 ? pct : null;
+  }
 
   BuyerSavedListing copyWith({
     BuyerInterestStatus? interestStatus,

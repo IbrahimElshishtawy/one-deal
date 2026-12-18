@@ -14,7 +14,9 @@ import 'package:market_space/features/activity_hub/presentation/widgets/bookings
 import 'package:market_space/features/activity_hub/presentation/widgets/cart/cart_variant_picker_sheet.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/rfq/rfq_create_sheet.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_action_button.dart';
-import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
 import 'package:market_space/features/listings/presentation/widgets/deal_one_listing_card.dart';
@@ -252,9 +254,6 @@ class _DetailViewState extends ConsumerState<_DetailView> {
     final item = widget.item;
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final revealState = ref.watch(contactRevealProvider(item.id));
-    ref.watch(favoritesProvider);
-    final favoritesNotifier = ref.read(favoritesProvider.notifier);
-    final isFav = favoritesNotifier.isFavorited(item.id);
     final categoryLabel = isArabic
         ? (item.categoryNameAr.isNotEmpty
               ? item.categoryNameAr
@@ -267,12 +266,30 @@ class _DetailViewState extends ConsumerState<_DetailView> {
       appBar: AppBar(
         title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          IconButton(
-            icon: Icon(
-              isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: isFav ? AppColors.errorOf(context) : null,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Center(
+              child: CompareToggleButton(
+                candidate: ComparisonCandidate.fromListingItem(item),
+                size: 36,
+                iconSize: 19,
+                showBorder: false,
+                backgroundColor: Colors.transparent,
+              ),
             ),
-            onPressed: () => favoritesNotifier.toggleFavorite(item.id),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Center(
+              child: FavoriteHeartButton(
+                listingId: item.id,
+                listing: item,
+                size: 36,
+                iconSize: 21,
+                showBorder: false,
+                backgroundColor: Colors.transparent,
+              ),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.flag_outlined),

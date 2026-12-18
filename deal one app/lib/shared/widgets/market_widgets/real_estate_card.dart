@@ -4,6 +4,7 @@ import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/shared/models/home_feed_models.dart';
 import 'package:market_space/shared/widgets/market_widgets/safe_network_image.dart';
 
@@ -189,28 +190,10 @@ class RealEstateCard extends StatelessWidget {
         Positioned(
           top: 8.0,
           left: 8.0,
-          child: InkWell(
-            onTap: onFavoriteTap,
-            borderRadius: AppRadii.full,
-            child: Container(
-              width: 32.0,
-              height: 32.0,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.9),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 4.0,
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.favorite_border_rounded,
-                size: 18.0,
-                color: AppColors.neutral,
-              ),
-            ),
+          child: FavoriteHeartButton(
+            listingId: item.id,
+            size: 32.0,
+            iconSize: 18.0,
           ),
         ),
 

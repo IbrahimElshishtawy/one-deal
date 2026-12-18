@@ -1,4 +1,7 @@
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_journey_theme.dart';
@@ -20,6 +23,7 @@ class BuyerSavedListingCard extends StatelessWidget {
   final VoidCallback onToggleCompare;
   final VoidCallback onManageCollections;
   final VoidCallback onRemove;
+  final VoidCallback? onTap;
 
   const BuyerSavedListingCard({
     super.key,
@@ -30,6 +34,7 @@ class BuyerSavedListingCard extends StatelessWidget {
     required this.onToggleCompare,
     required this.onManageCollections,
     required this.onRemove,
+    this.onTap,
   });
 
   @override
@@ -43,17 +48,35 @@ class BuyerSavedListingCard extends StatelessWidget {
     final formattedPrice =
         '${formatEgpPrice(listing.price, isArabic: isArabic)}'
         '${listing.priceUnitAr.isNotEmpty ? ' ${listing.priceUnitAr}' : ''}';
+    final prevPrice = listing.previousPrice;
+    final discountPct = listing.discountPercent;
+    final savedDateLabel = DateFormat('d/M/yyyy').format(listing.savedAt);
+    final availabilityColor = listing.isAvailable
+        ? const Color(0xFF22C55E)
+        : const Color(0xFFF59E0B);
+    final availabilityText = listing.isAvailable
+        ? (isArabic ? 'متاح' : 'Available')
+        : (listing.conditionAr.isNotEmpty
+              ? listing.conditionAr
+              : (isArabic ? 'غير متاح' : 'Unavailable'));
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final m = BuyerResponsiveMetrics.fromConstraints(context, constraints);
         final pad = m.cardPadding;
 
-        return Container(
-          key: Key('buyer_saved_card_${listing.id}'),
-          decoration: BuyerJourneyTheme.cardDecoration(context, radius: 14),
-          padding: EdgeInsets.all(pad),
-          child: Column(
+        return InkWell(
+          onTap:
+              onTap ??
+              () => GoRouter.maybeOf(
+                context,
+              )?.push(RouteNames.listingDetailFor(listing.id)),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            key: Key('buyer_saved_card_${listing.id}'),
+            decoration: BuyerJourneyTheme.cardDecoration(context, radius: 14),
+            padding: EdgeInsets.all(pad),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -220,7 +243,7 @@ class BuyerSavedListingCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
 
-                        // Prominent price + compact location inline
+                        // Prominent price + optional previous price/discount + location inline
                         Row(
                           children: [
                             Flexible(
@@ -235,6 +258,40 @@ class BuyerSavedListingCard extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (prevPrice != null) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                formatEgpPrice(prevPrice, isArabic: isArabic),
+                                style: TextStyle(
+                                  fontSize: m.metaSize,
+                                  decoration: TextDecoration.lineThrough,
+                                  color: BuyerJourneyTheme.textMuted(context),
+                                ),
+                              ),
+                            ],
+                            if (discountPct != null) ...[
+                              const SizedBox(width: 5),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEF4444).withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '-$discountPct%',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFEF4444),
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SizedBox(width: 6),
                             Icon(
                               Icons.location_on_outlined,
@@ -251,6 +308,54 @@ class BuyerSavedListingCard extends StatelessWidget {
                                   fontSize: m.metaSize,
                                   color: BuyerJourneyTheme.textMuted(context),
                                 ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        // Seller + Availability + Saved Date compact metadata row
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: availabilityColor.withValues(alpha: 0.13),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                availabilityText,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: availabilityColor,
+                                ),
+                              ),
+                            ),
+                            if (listing.sellerName.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  listing.sellerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: m.metaSize,
+                                    color: BuyerJourneyTheme.textSecondary(
+                                      context,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(width: 6),
+                            Text(
+                              savedDateLabel,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: BuyerJourneyTheme.textMuted(context),
                               ),
                             ),
                           ],
@@ -360,6 +465,23 @@ class BuyerSavedListingCard extends StatelessWidget {
                   SizedBox(
                     width: 34,
                     height: 34,
+                    child: IconButton(
+                      key: Key('quick_remove_fav_${listing.id}'),
+                      padding: EdgeInsets.zero,
+                      tooltip: isArabic
+                          ? 'إزالة من المفضلة'
+                          : 'Remove from favorites',
+                      onPressed: onRemove,
+                      icon: const Icon(
+                        Icons.favorite_rounded,
+                        size: 18,
+                        color: Color(0xFFEF4444),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 34,
+                    height: 34,
                     child: PopupMenuButton<String>(
                       padding: EdgeInsets.zero,
                       tooltip: isArabic ? 'المزيد من الخيارات' : 'More actions',
@@ -429,7 +551,8 @@ class BuyerSavedListingCard extends StatelessWidget {
               ),
             ],
           ),
-        );
+        ),
+      );
       },
     );
   }

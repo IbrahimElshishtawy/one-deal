@@ -44,6 +44,7 @@ class BuyerJourneyState {
   final List<BuyerCollection> collections;
   final BuyerJourneySection activeSection;
   final String selectedCategorySlug; // 'all' or canonical category slug
+  final BuyerAvailabilityFilter availabilityFilter;
   final BuyerInterestStatus? selectedStatusFilter;
   final bool filterUnclassifiedOnly;
   final String? selectedCollectionId;
@@ -65,6 +66,7 @@ class BuyerJourneyState {
     this.collections = const [],
     this.activeSection = BuyerJourneySection.overview,
     this.selectedCategorySlug = 'all',
+    this.availabilityFilter = BuyerAvailabilityFilter.all,
     this.selectedStatusFilter,
     this.filterUnclassifiedOnly = false,
     this.selectedCollectionId,
@@ -84,6 +86,7 @@ class BuyerJourneyState {
 
   bool get hasActiveFilters =>
       selectedCategorySlug != 'all' ||
+      availabilityFilter != BuyerAvailabilityFilter.all ||
       selectedStatusFilter != null ||
       filterUnclassifiedOnly ||
       selectedCollectionId != null ||
@@ -97,6 +100,14 @@ class BuyerJourneyState {
     final filtered = activeListings.where((item) {
       if (selectedCategorySlug != 'all' &&
           item.categorySlug != selectedCategorySlug) {
+        return false;
+      }
+      if (availabilityFilter == BuyerAvailabilityFilter.available &&
+          !item.isAvailable) {
+        return false;
+      }
+      if (availabilityFilter == BuyerAvailabilityFilter.unavailable &&
+          item.isAvailable) {
         return false;
       }
       if (filterUnclassifiedOnly && item.interestStatus != null) {
@@ -222,6 +233,7 @@ class BuyerJourneyState {
     List<BuyerCollection>? collections,
     BuyerJourneySection? activeSection,
     String? selectedCategorySlug,
+    BuyerAvailabilityFilter? availabilityFilter,
     BuyerInterestStatus? selectedStatusFilter,
     bool clearStatusFilter = false,
     bool? filterUnclassifiedOnly,
@@ -248,6 +260,7 @@ class BuyerJourneyState {
       collections: collections ?? this.collections,
       activeSection: activeSection ?? this.activeSection,
       selectedCategorySlug: selectedCategorySlug ?? this.selectedCategorySlug,
+      availabilityFilter: availabilityFilter ?? this.availabilityFilter,
       selectedStatusFilter: clearStatusFilter
           ? null
           : (selectedStatusFilter ?? this.selectedStatusFilter),
@@ -375,6 +388,10 @@ class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
     state = state.copyWith(selectedCategorySlug: slug);
   }
 
+  void setAvailabilityFilter(BuyerAvailabilityFilter filter) {
+    state = state.copyWith(availabilityFilter: filter);
+  }
+
   void setStatusFilter(BuyerInterestStatus? status) {
     state = state.copyWith(
       selectedStatusFilter: status,
@@ -418,6 +435,7 @@ class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
   void clearFilters() {
     state = state.copyWith(
       selectedCategorySlug: 'all',
+      availabilityFilter: BuyerAvailabilityFilter.all,
       clearStatusFilter: true,
       filterUnclassifiedOnly: false,
       clearCollectionFilter: true,

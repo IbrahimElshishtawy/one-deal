@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/shared/models/home_feed_models.dart';
 import 'package:market_space/shared/widgets/market_widgets/safe_network_image.dart';
 
@@ -57,6 +58,15 @@ class MaterialProductCard extends StatelessWidget {
                     top: Radius.circular(16.0),
                   ),
                   fallbackIcon: Icons.handyman_rounded,
+                ),
+                Positioned(
+                  top: 6.0,
+                  left: 6.0,
+                  child: FavoriteHeartButton(
+                    listingId: item.id,
+                    size: 30.0,
+                    iconSize: 16.0,
+                  ),
                 ),
                 Positioned(
                   top: 6.0,

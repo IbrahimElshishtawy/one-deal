@@ -9,6 +9,9 @@ import 'package:market_space/features/buyer_journey/presentation/theme/buyer_res
 import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_journey_states.dart';
 import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_listing_sheets.dart';
 import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_saved_listing_card.dart';
+import 'package:market_space/features/comparison/application/providers/product_comparison_provider.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
 
 /// Buyer Journey Center — Tab 2: Saved Listings with Category Filters,
 /// Search, Sorting, Interest Status Filters, Notes, and Compare toggles.
@@ -212,6 +215,34 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
         ),
         const SizedBox(height: 6),
 
+        // Availability Filter Chips (All / Available / Unavailable)
+        SizedBox(
+          height: 31,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: hPad),
+            children: BuyerAvailabilityFilter.values.map((filter) {
+              final accent = switch (filter) {
+                BuyerAvailabilityFilter.all =>
+                  BuyerJourneyTheme.accentBlue(context),
+                BuyerAvailabilityFilter.available => const Color(0xFF22C55E),
+                BuyerAvailabilityFilter.unavailable => const Color(0xFFF59E0B),
+              };
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: _FilterChipPill(
+                  key: Key('buyer_availability_chip_${filter.id}'),
+                  label: filter.label(isArabic: isArabic),
+                  accentColor: accent,
+                  selected: state.availabilityFilter == filter,
+                  onTap: () => notifier.setAvailabilityFilter(filter),
+                ),
+              );
+            }).toList(growable: false),
+          ),
+        ),
+        const SizedBox(height: 6),
+
         // Interest Status Filter Chips (All + 6 Statuses)
         SizedBox(
           height: 31,
@@ -368,8 +399,9 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
     BuyerJourneyState state,
   ) {
     final notifier = ref.read(buyerJourneyProvider.notifier);
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final isCompared = state.comparedIds.contains(listing.id);
+    final isCompared = ref.watch(
+      productComparisonProvider.select((s) => s.contains(listing.id)),
+    );
 
     return BuyerSavedListingCard(
       listing: listing,
@@ -390,17 +422,10 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
         }
       },
       onToggleCompare: () {
-        final ok = notifier.toggleCompare(listing.id);
-        if (!ok && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                isArabic
-                    ? 'يمكنك مقارنة ٣ إعلانات كحد أقصى في نفس الوقت.'
-                    : 'You can compare up to 3 listings at once.',
-              ),
-            ),
-          );
+        final candidate = ComparisonCandidate.fromBuyerSavedListing(listing);
+        final res = handleCompareCandidateTap(context, ref, candidate);
+        if (res.changed) {
+          notifier.toggleCompare(listing.id);
         }
       },
       onManageCollections: () {
@@ -412,7 +437,10 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
               notifier.toggleCollectionMembership(listing.id, colId),
         );
       },
-      onRemove: () => notifier.removeSavedListing(listing.id),
+      onRemove: () {
+        ref.read(productComparisonProvider.notifier).remove(listing.id);
+        notifier.removeSavedListing(listing.id);
+      },
     );
   }
 }

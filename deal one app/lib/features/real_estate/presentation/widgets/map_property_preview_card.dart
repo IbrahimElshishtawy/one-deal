@@ -4,6 +4,9 @@ import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
@@ -84,7 +87,22 @@ class MapPropertyPreviewCard extends StatelessWidget {
                           ),
                         ),
                         const Spacer(),
-                        if (onClose != null)
+                        FavoriteHeartButton(
+                          listingId: property.id,
+                          listing: property,
+                          size: 30,
+                          iconSize: 16,
+                        ),
+                        const SizedBox(width: 4),
+                        CompareToggleButton(
+                          candidate: ComparisonCandidate.fromListingItem(
+                            property,
+                          ),
+                          size: 30,
+                          iconSize: 15,
+                        ),
+                        if (onClose != null) ...[
+                          const SizedBox(width: 4),
                           InkWell(
                             onTap: onClose,
                             borderRadius: AppRadii.full,
@@ -94,6 +112,7 @@ class MapPropertyPreviewCard extends StatelessWidget {
                               color: DealOneTokens.textSecondaryOf(context),
                             ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 6),

@@ -6,7 +6,9 @@ import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/cart/cart_variant_picker_sheet.dart';
-import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
 /// Fashion Brand Product Card matching `الأكثر مبيعاً من أشهر الماركات`
@@ -21,8 +23,6 @@ class FashionBrandCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final favIds = ref.watch(favoriteIdsProvider);
-    final isFav = favIds.contains(item.id);
     final brand =
         item.attributes['brand']?.toString() ??
         (isArabic ? item.categoryNameAr : item.categoryNameEn);
@@ -88,27 +88,24 @@ class FashionBrandCard extends ConsumerWidget {
                         PositionedDirectional(
                           top: 8,
                           start: 8,
-                          child: GestureDetector(
-                            onTap: () => ref
-                                .read(favoritesControllerProvider.notifier)
-                                .toggleFavorite(item.id),
-                            child: Container(
-                              width: 30,
-                              height: 30,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FavoriteHeartButton(
+                                listingId: item.id,
+                                listing: item,
+                                size: 32,
+                                iconSize: 17,
                               ),
-                              child: Icon(
-                                isFav
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                size: 17,
-                                color: isFav
-                                    ? Colors.redAccent
-                                    : DealOneDesignColors.navy,
+                              const SizedBox(height: 6),
+                              CompareToggleButton(
+                                candidate: ComparisonCandidate.fromListingItem(
+                                  item,
+                                ),
+                                size: 32,
+                                iconSize: 16,
                               ),
-                            ),
+                            ],
                           ),
                         ),
                         if (brand.isNotEmpty)

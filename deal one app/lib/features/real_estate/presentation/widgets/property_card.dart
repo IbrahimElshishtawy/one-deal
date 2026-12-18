@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
-import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
 /// Full-width Property Card matching `Home 2 - Real Estate and Land.png`.
@@ -20,8 +22,6 @@ class RealEstatePropertyCard extends ConsumerWidget {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hPad = context.horizontalScreenPadding;
-    final favIds = ref.watch(favoriteIdsProvider);
-    final isFav = favIds.contains(item.id);
 
     final isRent =
         item.listingKind.toLowerCase() == 'rent' ||
@@ -120,25 +120,24 @@ class RealEstatePropertyCard extends ConsumerWidget {
                       PositionedDirectional(
                         top: 10,
                         start: 10,
-                        child: GestureDetector(
-                          onTap: () => ref
-                              .read(favoritesControllerProvider.notifier)
-                              .toggleFavorite(item.id),
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.38),
-                              shape: BoxShape.circle,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FavoriteHeartButton(
+                              listingId: item.id,
+                              listing: item,
+                              size: 34,
+                              iconSize: 18,
                             ),
-                            child: Icon(
-                              isFav
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: isFav ? Colors.redAccent : Colors.white,
-                              size: 19,
+                            const SizedBox(width: 6),
+                            CompareToggleButton(
+                              candidate: ComparisonCandidate.fromListingItem(
+                                item,
+                              ),
+                              size: 34,
+                              iconSize: 17,
                             ),
-                          ),
+                          ],
                         ),
                       ),
                       PositionedDirectional(
