@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 class ProductImageWidget extends StatelessWidget {
   final String? imageUrl;
@@ -20,14 +21,11 @@ class ProductImageWidget extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: aspectRatio,
         child: imageUrl != null && imageUrl!.isNotEmpty
-            ? Image.network(
-                imageUrl!,
+            ? AppNetworkImage(
+                imageUrl: imageUrl!,
+                variantSize: ImageVariantSize.smallCard,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _placeholder(context),
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return _placeholder(context);
-                },
+                errorWidget: _placeholder(context),
               )
             : _placeholder(context),
       ),

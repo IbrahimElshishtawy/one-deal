@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/providers/app_settings_providers.dart';
@@ -813,11 +814,12 @@ class _PromoCarousel extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    promo.imageUrl,
+                  AppNetworkImage(
+                    imageUrl: promo.imageUrl,
+                    variantSize: ImageVariantSize.mediumCard,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        Container(color: DealOneDesignColors.navy),
+                    backgroundColor: DealOneDesignColors.navy,
+                    errorWidget: Container(color: DealOneDesignColors.navy),
                   ),
                   Container(
                     decoration: BoxDecoration(

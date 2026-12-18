@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
@@ -85,19 +86,11 @@ class CarShowcaseCard extends StatelessWidget {
                     children: [
                       if (item.primaryImageUrl != null &&
                           item.primaryImageUrl!.isNotEmpty)
-                        Image.network(
-                          item.primaryImageUrl!,
+                        AppNetworkImage(
+                          imageUrl: item.primaryImageUrl!,
+                          variantSize: ImageVariantSize.mediumCard,
                           fit: BoxFit.cover,
-                          cacheWidth: 800,
-                          errorBuilder: (_, _, _) => Container(
-                            color: DealOneDesignColors.navy.withValues(
-                              alpha: 0.12,
-                            ),
-                            child: const Icon(
-                              Icons.directions_car_rounded,
-                              size: 46,
-                            ),
-                          ),
+                          fallbackIcon: Icons.directions_car_rounded,
                         )
                       else
                         Container(

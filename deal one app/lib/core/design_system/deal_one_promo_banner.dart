@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Hero Promotional Banner Carousel matching Homes 1, 3, 4, 5, 6, 7 reference PNGs:
 /// - Top-left (end in RTL) dark navy pill badge + optional top-right countdown timer.
@@ -62,12 +63,12 @@ class _DealOnePromoBannerCarouselState
                 fit: StackFit.expand,
                 children: [
                   if (promo.imageUrl.isNotEmpty)
-                    Image.network(
-                      promo.imageUrl,
+                    AppNetworkImage(
+                      imageUrl: promo.imageUrl,
+                      variantSize: ImageVariantSize.mediumCard,
                       fit: BoxFit.cover,
-                      cacheWidth: 900,
-                      errorBuilder: (_, _, _) =>
-                          Container(color: DealOneDesignColors.navy),
+                      backgroundColor: DealOneDesignColors.navy,
+                      errorWidget: Container(color: DealOneDesignColors.navy),
                     )
                   else
                     Container(

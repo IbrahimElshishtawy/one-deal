@@ -10,6 +10,7 @@ import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Formats an EGP price cleanly with thousands separators (e.g. `3,200,000 ج.م`).
 String formatDealOnePrice(
@@ -340,12 +341,13 @@ class DealOneLivePreviewsStrip extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
-                      Image.network(
-                        item.imageUrl!,
+                      AppNetworkImage(
+                        imageUrl: item.imageUrl!,
+                        width: cardWidth,
+                        variantSize: ImageVariantSize.smallCard,
                         fit: BoxFit.cover,
-                        cacheWidth: 420,
-                        errorBuilder: (_, _, _) =>
-                            Container(color: DealOneDesignColors.navy),
+                        backgroundColor: DealOneDesignColors.navy,
+                        errorWidget: Container(color: DealOneDesignColors.navy),
                       )
                     else
                       Container(color: DealOneDesignColors.navy),

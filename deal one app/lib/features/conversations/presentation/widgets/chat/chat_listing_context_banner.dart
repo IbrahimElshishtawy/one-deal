@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -73,14 +74,13 @@ class ChatListingContextBanner extends StatelessWidget {
                   height: 40,
                   color: DealOneTokens.softTileBgOf(context),
                   child: hasImage
-                      ? Image.network(
-                          listing.imageUrl!,
+                      ? AppNetworkImage(
+                          imageUrl: listing.imageUrl!,
+                          width: 40,
+                          height: 40,
+                          variantSize: ImageVariantSize.thumbnail,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.home_work_outlined,
-                            size: 20,
-                            color: accent,
-                          ),
+                          fallbackIcon: Icons.home_work_outlined,
                         )
                       : Icon(Icons.home_work_outlined, size: 20, color: accent),
                 ),

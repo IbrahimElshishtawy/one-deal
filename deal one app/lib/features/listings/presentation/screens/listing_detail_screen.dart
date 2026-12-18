@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/app/app_localization.dart';
@@ -66,7 +68,7 @@ class ListingDetailScreen extends ConsumerWidget {
         return _DetailView(item: item);
       },
       loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator.adaptive()),
+        body: SafeArea(child: ProductDetailSkeleton()),
       ),
       error: (err, _) {
         final isArabic = Directionality.of(context) == TextDirection.rtl;
@@ -314,18 +316,15 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                           setState(() => _currentImageIndex = idx),
                       itemBuilder: (context, index) {
                         final media = item.media[index];
-                        return Image.network(
-                          media.publicUrl,
+                        return AppNetworkImage(
+                          imageUrl: media.publicUrl,
+                          preferredVariantUrl: media.thumbnailUrl != media.publicUrl
+                              ? null
+                              : null,
+                          variantSize: ImageVariantSize.largeDetails,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: AppColors.surfaceSecondaryOf(context),
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 50,
-                                  color: AppColors.textMutedOf(context),
-                                ),
-                              ),
+                          enableRetry: true,
+                          fallbackIcon: Icons.photo_outlined,
                         );
                       },
                     ),

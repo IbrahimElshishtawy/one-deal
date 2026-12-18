@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:market_space/features/appliances_decor/domain/models/commerce_category_models.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 
@@ -39,10 +40,11 @@ class CategoryBannerWidget extends StatelessWidget {
             children: [
               if (bannerUrl != null && bannerUrl.isNotEmpty)
                 Positioned.fill(
-                  child: Image.network(
-                    bannerUrl,
+                  child: AppNetworkImage(
+                    imageUrl: bannerUrl,
+                    variantSize: ImageVariantSize.mediumCard,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    errorWidget: const SizedBox.shrink(),
                   ),
                 ),
               if (bannerUrl != null && bannerUrl.isNotEmpty)

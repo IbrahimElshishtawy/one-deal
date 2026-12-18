@@ -11,6 +11,7 @@ import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Shared Deal One Marketplace Header matching all 7 Home reference PNGs:
 /// - Warm circular portrait avatar with bottom overlapping Deal One handshake logo badge (`assets/image/logo.png`).
@@ -123,10 +124,13 @@ class DealOneHomeHeader extends ConsumerWidget {
                   ),
                   child: ClipOval(
                     child: avatarUrl != null && avatarUrl.isNotEmpty
-                        ? Image.network(
-                            avatarUrl,
+                        ? AppNetworkImage(
+                            imageUrl: avatarUrl,
+                            width: isSmall ? 44 : 52,
+                            height: isSmall ? 44 : 52,
+                            variantSize: ImageVariantSize.thumbnail,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Icon(
+                            errorWidget: Icon(
                               Icons.person_rounded,
                               size: isSmall ? 26 : 30,
                               color: DealOneDesignColors.navy,

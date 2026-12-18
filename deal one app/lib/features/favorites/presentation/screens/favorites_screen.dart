@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
@@ -314,12 +315,13 @@ class _FavoritePropertyCard extends StatelessWidget {
                 child:
                     item.primaryImageUrl != null &&
                         item.primaryImageUrl!.isNotEmpty
-                    ? Image.network(
-                        item.primaryImageUrl!,
+                    ? AppNetworkImage(
+                        imageUrl: item.primaryImageUrl!,
                         width: 102,
                         height: 98,
+                        variantSize: ImageVariantSize.smallCard,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _FallbackThumb(),
+                        errorWidget: _FallbackThumb(),
                       )
                     : _FallbackThumb(),
               ),

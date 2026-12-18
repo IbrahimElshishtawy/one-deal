@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/features/live_viewings/domain/models/property_viewing_models.dart';
@@ -57,10 +58,12 @@ class ViewingCardWidget extends StatelessWidget {
                     width: double.infinity,
                     child: viewing.property.primaryImageUrl != null &&
                             viewing.property.primaryImageUrl!.isNotEmpty
-                        ? Image.network(
-                            viewing.property.primaryImageUrl!,
+                        ? AppNetworkImage(
+                            imageUrl: viewing.property.primaryImageUrl!,
+                            height: 165,
+                            variantSize: ImageVariantSize.mediumCard,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => _imageFallback(context),
+                            errorWidget: _imageFallback(context),
                           )
                         : _imageFallback(context),
                   ),

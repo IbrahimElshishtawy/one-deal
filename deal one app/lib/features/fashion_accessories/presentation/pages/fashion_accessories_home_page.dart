@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -334,11 +336,10 @@ class _FashionAccessoriesHomePageState
                 ),
                 if (state.isFiltering)
                   const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(
-                        child: CircularProgressIndicator.adaptive(),
-                      ),
+                    child: ProductGridSkeleton(
+                      itemCount: 4,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.all(16),
                     ),
                   )
                 else if (state.listings.isEmpty)
@@ -456,13 +457,11 @@ class _FeaturedLookCard extends StatelessWidget {
                 children: [
                   if (item.primaryImageUrl != null &&
                       item.primaryImageUrl!.isNotEmpty)
-                    Image.network(
-                      item.primaryImageUrl!,
+                    AppNetworkImage(
+                      imageUrl: item.primaryImageUrl!,
+                      variantSize: ImageVariantSize.mediumCard,
                       fit: BoxFit.cover,
-                      cacheWidth: 800,
-                      errorBuilder: (_, _, _) => Container(
-                        color: DealOneDesignColors.navy.withValues(alpha: 0.12),
-                      ),
+                      fallbackIcon: Icons.checkroom_rounded,
                     )
                   else
                     Container(

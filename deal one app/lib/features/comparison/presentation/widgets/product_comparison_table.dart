@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_journey_theme.dart';
 import 'package:market_space/features/comparison/application/providers/product_comparison_provider.dart';
@@ -388,10 +389,12 @@ class _ProductHeaderColumn extends StatelessWidget {
                     width: double.infinity,
                     child:
                         item.imageUrl != null && item.imageUrl!.isNotEmpty
-                        ? Image.network(
-                            item.imageUrl!,
+                        ? AppNetworkImage(
+                            imageUrl: item.imageUrl!,
+                            height: 82,
+                            variantSize: ImageVariantSize.smallCard,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => _PlaceholderImage(
+                            errorWidget: _PlaceholderImage(
                               icon: item.categoryGroup.icon,
                             ),
                           )

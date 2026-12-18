@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -46,9 +47,7 @@ class RealEstateDetailsPage extends ConsumerWidget {
     return detailAsync.when(
       loading: () => Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
-        body: const SafeArea(
-          child: Center(child: CircularProgressIndicator.adaptive()),
-        ),
+        body: const SafeArea(child: ProductDetailSkeleton()),
       ),
       error: (err, _) {
         final isNotFound =

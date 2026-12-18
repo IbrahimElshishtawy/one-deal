@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:market_space/features/orders/application/providers/orders_providers.dart';
 import 'package:market_space/features/orders/domain/entities/order_entity.dart';
 
@@ -31,7 +32,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         scrolledUnderElevation: 1,
       ),
       body: ordersAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const OrdersSkeleton(),
         error: (err, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -78,8 +79,7 @@ class SectionCategoriesPage extends ConsumerWidget {
             ),
             Expanded(
               child: categoryAsync.when(
-                loading: () =>
-                    const Center(child: CircularProgressIndicator.adaptive()),
+                loading: () => const CategoryListSkeleton(),
                 error: (err, _) => DealOneErrorStateView(
                   error: err,
                   onRetry: () =>

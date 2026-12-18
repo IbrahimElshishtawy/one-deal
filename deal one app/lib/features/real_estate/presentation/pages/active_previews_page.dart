@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -481,12 +482,13 @@ class _ActivePreviewCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: AppRadii.md,
                 child: booking.imageUrl != null && booking.imageUrl!.isNotEmpty
-                    ? Image.network(
-                        booking.imageUrl!,
+                    ? AppNetworkImage(
+                        imageUrl: booking.imageUrl!,
                         width: 84,
                         height: 78,
+                        variantSize: ImageVariantSize.thumbnail,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _PlaceholderThumb(),
+                        errorWidget: _PlaceholderThumb(),
                       )
                     : _PlaceholderThumb(),
               ),

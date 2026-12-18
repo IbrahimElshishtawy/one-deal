@@ -7,6 +7,7 @@ import 'package:market_space/features/comparison/domain/models/comparison_models
 import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
 import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 String formatEgpPrice(double price, {bool isArabic = true}) {
   final formatted = NumberFormat('#,##0', 'en_US').format(price.round());
@@ -257,45 +258,11 @@ class _ListingImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (url == null || url!.isEmpty) {
-      return Container(
-        color: AppColors.surfaceSecondaryOf(context),
-        child: Center(
-          child: Icon(
-            Icons.photo_outlined,
-            size: 36,
-            color: AppColors.textMutedOf(context),
-          ),
-        ),
-      );
-    }
-
-    return Image.network(
-      url!,
+    return AppNetworkImage(
+      imageUrl: url,
+      variantSize: ImageVariantSize.smallCard,
       fit: BoxFit.cover,
-      loadingBuilder: (context, child, loadingProgress) {
-        if (loadingProgress == null) return child;
-        return Container(
-          color: AppColors.surfaceSecondaryOf(context),
-          child: const Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-            ),
-          ),
-        );
-      },
-      errorBuilder: (context, error, stackTrace) => Container(
-        color: AppColors.surfaceSecondaryOf(context),
-        child: Center(
-          child: Icon(
-            Icons.image_not_supported_outlined,
-            size: 30,
-            color: AppColors.textMutedOf(context),
-          ),
-        ),
-      ),
+      fallbackIcon: Icons.photo_outlined,
     );
   }
 }

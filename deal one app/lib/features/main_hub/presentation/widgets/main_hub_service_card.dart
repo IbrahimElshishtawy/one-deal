@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
@@ -65,19 +66,11 @@ class MainHubPopularCard extends StatelessWidget {
                         children: [
                           if (item.primaryImageUrl != null &&
                               item.primaryImageUrl!.isNotEmpty)
-                            Image.network(
-                              item.primaryImageUrl!,
+                            AppNetworkImage(
+                              imageUrl: item.primaryImageUrl!,
+                              variantSize: ImageVariantSize.smallCard,
                               fit: BoxFit.cover,
-                              cacheWidth: 420,
-                              errorBuilder: (_, _, _) => Container(
-                                color: DealOneDesignColors.navy.withValues(
-                                  alpha: 0.1,
-                                ),
-                                child: const Icon(
-                                  Icons.image_not_supported_outlined,
-                                  color: DealOneDesignColors.navy,
-                                ),
-                              ),
+                              fallbackIcon: Icons.handyman_outlined,
                             )
                           else
                             Container(

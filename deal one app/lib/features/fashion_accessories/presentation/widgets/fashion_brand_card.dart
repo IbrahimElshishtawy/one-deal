@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,16 +68,11 @@ class FashionBrandCard extends ConsumerWidget {
                       children: [
                         if (item.primaryImageUrl != null &&
                             item.primaryImageUrl!.isNotEmpty)
-                          Image.network(
-                            item.primaryImageUrl!,
+                          AppNetworkImage(
+                            imageUrl: item.primaryImageUrl!,
+                            variantSize: ImageVariantSize.smallCard,
                             fit: BoxFit.cover,
-                            cacheWidth: 420,
-                            errorBuilder: (_, _, _) => Container(
-                              color: DealOneDesignColors.navy.withValues(
-                                alpha: 0.1,
-                              ),
-                              child: const Icon(Icons.checkroom_rounded),
-                            ),
+                            fallbackIcon: Icons.checkroom_rounded,
                           )
                         else
                           Container(

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -393,9 +394,12 @@ class _ViewingDetailsPageState extends ConsumerState<ViewingDetailsPage> {
                                 width: double.infinity,
                                 child: viewing.property.primaryImageUrl != null &&
                                         viewing.property.primaryImageUrl!.isNotEmpty
-                                    ? Image.network(
-                                        viewing.property.primaryImageUrl!,
+                                    ? AppNetworkImage(
+                                        imageUrl: viewing.property.primaryImageUrl!,
+                                        height: 220,
+                                        variantSize: ImageVariantSize.largeDetails,
                                         fit: BoxFit.cover,
+                                        enableRetry: true,
                                       )
                                     : Container(
                                         color: DealOneTokens.softTileBgOf(context),

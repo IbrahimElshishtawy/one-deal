@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_journey_models.dart';
@@ -104,16 +105,11 @@ class BuyerSavedListingCard extends StatelessWidget {
                             children: [
                               if (listing.imageUrl != null &&
                                   listing.imageUrl!.isNotEmpty)
-                                Image.network(
-                                  listing.imageUrl!,
+                                AppNetworkImage(
+                                  imageUrl: listing.imageUrl!,
+                                  variantSize: ImageVariantSize.smallCard,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Center(
-                                    child: Icon(
-                                      listing.categoryIcon,
-                                      size: m.isExtraCompact ? 22 : 26,
-                                      color: listing.accentColor,
-                                    ),
-                                  ),
+                                  fallbackIcon: listing.categoryIcon,
                                 )
                               else
                                 Center(
