@@ -39,6 +39,30 @@ export class HomeController {
     return this.homeService.getRecommendedListings(query);
   }
 
+  @Get('most-requested-services')
+  @ApiOperation({
+    summary: 'Get most requested services ranked by real demand signals',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Most requested services returned',
+  })
+  async getMostRequestedServices(@Query() query: HomeQueryDto) {
+    return this.homeService.getMostRequestedServices(query);
+  }
+
+  @Get('most-requested-offers')
+  @ApiOperation({
+    summary: 'Get most requested offers ranked by real demand signals',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Most requested offers returned',
+  })
+  async getMostRequestedOffers(@Query() query: HomeQueryDto) {
+    return this.homeService.getMostRequestedOffers(query);
+  }
+
   @Get('categories')
   @ApiOperation({
     summary:

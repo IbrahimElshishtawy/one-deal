@@ -59,19 +59,18 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   String _resolveDestination(RemoteOnboardingSlide? remote) {
-    if (remote == null) return RouteNames.signUp;
-    switch (remote.ctaAction) {
-      case 'login':
-        return RouteNames.login;
-      case 'home':
-        return RouteNames.root;
-      case 'route':
-        final route = remote.ctaRoute?.trim();
-        if (route != null && route.startsWith('/')) return route;
-        return RouteNames.signUp;
-      default:
-        return RouteNames.signUp;
+    // Guest-first entry: completing onboarding always enters Home in Guest Mode
+    // rather than forcing Login or Sign-Up.
+    if (remote != null && remote.ctaAction == 'route') {
+      final route = remote.ctaRoute?.trim();
+      if (route != null &&
+          route.startsWith('/') &&
+          route != RouteNames.login &&
+          route != RouteNames.signUp) {
+        return route;
+      }
     }
+    return RouteNames.root;
   }
 
   Future<void> _handleNextOrStart({
@@ -100,10 +99,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     }
   }
 
-  Future<void> _handleSkipToAuth() async {
+  Future<void> _handleSkipToHome() async {
     await ref.read(onboardingControllerProvider.notifier).completeOnboarding();
     if (!mounted) return;
-    context.go(RouteNames.signUp);
+    context.go(RouteNames.root);
   }
 
   @override
@@ -178,7 +177,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   ),
                   child: TextButton(
                     key: const Key('onboarding_skip_button'),
-                    onPressed: state.isSubmitting ? null : _handleSkipToAuth,
+                    onPressed: state.isSubmitting ? null : _handleSkipToHome,
                     style: TextButton.styleFrom(
                       backgroundColor: Colors.black.withValues(alpha: 0.28),
                       foregroundColor: Colors.white,

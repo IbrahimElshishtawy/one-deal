@@ -184,25 +184,50 @@ class MainHubPopularCard extends StatelessWidget {
                           color: DealOneDesignColors.amberPrice,
                         ),
                       ),
-                      // Bottom Row matching PNG: overlapping avatars (+115) + star + 4.9
+                      // Bottom Row: real seller verification & view count (no fabricated ratings)
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          const Flexible(child: _ReviewerAvatarsPill()),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 15,
-                            color: Color(0xFFF59E0B),
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            item.isVerified ? '4.9' : '4.8',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                          if (item.isVerified) ...[
+                            Icon(
+                              Icons.verified_rounded,
+                              size: 14,
+                              color: AppColors.accent,
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Expanded(
+                            child: Text(
+                              item.sellerName.isNotEmpty
+                                  ? item.sellerName
+                                  : item.localizedLocation(
+                                      isArabic ? 'ar' : 'en',
+                                    ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textMutedOf(context),
+                              ),
                             ),
                           ),
+                          if (item.viewsCount > 0) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.visibility_outlined,
+                              size: 13,
+                              color: AppColors.textMutedOf(context),
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              '${item.viewsCount}',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textMutedOf(context),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -212,74 +237,6 @@ class MainHubPopularCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ReviewerAvatarsPill extends StatelessWidget {
-  const _ReviewerAvatarsPill();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 48,
-      height: 18,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          PositionedDirectional(
-            start: 0,
-            child: Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.2),
-              ),
-              child: const Icon(
-                Icons.person,
-                size: 11,
-                color: DealOneDesignColors.navy,
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            start: 11,
-            child: Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: const Color(0xFF94A3B8),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.2),
-              ),
-              child: const Icon(Icons.person, size: 11, color: Colors.white),
-            ),
-          ),
-          PositionedDirectional(
-            start: 22,
-            child: Container(
-              height: 18,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Colors.white, width: 1.2),
-              ),
-              child: const Text(
-                '+115',
-                style: TextStyle(
-                  fontSize: 7.5,
-                  fontWeight: FontWeight.w800,
-                  color: DealOneDesignColors.navy,
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

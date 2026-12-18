@@ -10,6 +10,7 @@ import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/errors/app_exception.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -100,11 +101,8 @@ class _RealEstateDetailsBody extends ConsumerWidget {
   const _RealEstateDetailsBody({required this.item});
 
   Future<void> _startConversation(BuildContext context, WidgetRef ref) async {
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
     final session = ref.read(sessionProvider);
-    if (!session.isAuthenticated) {
-      context.push(RouteNames.login);
-      return;
-    }
     try {
       final conv = await ref
           .read(conversationsRepositoryProvider)

@@ -130,6 +130,84 @@ export class HomeService {
     },
   };
 
+  private readonly demandListingInclude = {
+    ...this.listingInclude,
+    _count: {
+      select: {
+        favorites: true,
+        bookings: true,
+        purchaseRequests: true,
+        conversations: true,
+      },
+    },
+  };
+
+  private computeDemandScore(item: any): {
+    requestsCount: number;
+    favoritesCount: number;
+    viewsCount: number;
+    refreshedTime: number;
+  } {
+    const bookingsCount = item._count?.bookings ?? 0;
+    const purchaseRequestsCount = item._count?.purchaseRequests ?? 0;
+    const conversationsCount = item._count?.conversations ?? 0;
+    const contactRevealsCount = item.contactRevealsCount ?? 0;
+    const favoritesCount = item._count?.favorites ?? 0;
+    const viewsCount = item.viewsCount ?? 0;
+    const refreshedTime = item.refreshedAt
+      ? new Date(item.refreshedAt).getTime()
+      : 0;
+
+    return {
+      requestsCount:
+        bookingsCount +
+        purchaseRequestsCount +
+        conversationsCount +
+        contactRevealsCount,
+      favoritesCount,
+      viewsCount,
+      refreshedTime,
+    };
+  }
+
+  private sortByDemand<T>(items: T[]): T[] {
+    return [...items].sort((a, b) => {
+      const da = this.computeDemandScore(a);
+      const db = this.computeDemandScore(b);
+      if (db.requestsCount !== da.requestsCount) {
+        return db.requestsCount - da.requestsCount;
+      }
+      if (db.favoritesCount !== da.favoritesCount) {
+        return db.favoritesCount - da.favoritesCount;
+      }
+      if (db.viewsCount !== da.viewsCount) {
+        return db.viewsCount - da.viewsCount;
+      }
+      return db.refreshedTime - da.refreshedTime;
+    });
+  }
+
+  private async resolveServiceCategoryIds(): Promise<string[]> {
+    const servicesCategory = await this.prisma.category.findFirst({
+      where: {
+        OR: [
+          { slug: 'services' },
+          { slug: 'home-services' },
+          { slug: 'services-engineering' },
+        ],
+        isActive: true,
+      },
+      include: { children: { select: { id: true } } },
+    });
+
+    if (!servicesCategory) return [];
+    return resolveCategoryDescendantIds(
+      this.prisma,
+      servicesCategory.id,
+      servicesCategory.children.map((c) => c.id),
+    );
+  }
+
   private mapListing(item: any, now: Date) {
     const attrs = (item.attributes as any) || {};
     const catSlug = item.category?.slug ?? null;
@@ -161,6 +239,7 @@ export class HomeService {
       attributes: attrs,
       viewsCount: item.viewsCount,
       favoritesCount: item._count?.favorites ?? 0,
+      requestsCount: this.computeDemandScore(item).requestsCount,
       sellerName: item.account?.displayName ?? '',
       sellerType: item.account?.accountType ?? 'individual',
       sellerAvatarUrl: sanitizeAvatarUrl(item.account?.logoUrl, catSlug),
@@ -293,6 +372,80 @@ export class HomeService {
   }
 
   /**
+   * Most Requested Services — published service listings ranked by real demand
+   * signals (bookings, purchase requests, conversations, contact reveals,
+   * favorites, and views). Never fabricates items or mixes non-services.
+   */
+  async getMostRequestedServices(query: HomeQueryDto) {
+    const limit = query.limit ?? 8;
+    const now = new Date();
+    const where = this.buildBaseWhere(query);
+    const serviceCategoryIds = await this.resolveServiceCategoryIds();
+
+    if (serviceCategoryIds.length > 0) {
+      where.OR = [
+        { listingKind: 'service' },
+        { categoryId: { in: serviceCategoryIds } },
+      ];
+    } else {
+      where.listingKind = 'service';
+    }
+
+    const candidateLimit = Math.min(Math.max(limit * 4, 24), 60);
+    const candidates = await this.prisma.listing.findMany({
+      where,
+      take: candidateLimit,
+      orderBy: [
+        { contactRevealsCount: 'desc' },
+        { viewsCount: 'desc' },
+        { refreshedAt: 'desc' },
+      ],
+      include: this.demandListingInclude,
+    });
+
+    return this.sortByDemand(candidates)
+      .slice(0, limit)
+      .map((item) => this.mapListing(item, now));
+  }
+
+  /**
+   * Most Requested Offers — published non-service marketplace offers ranked by
+   * real demand/interaction signals (purchase requests, inquiries, bookings,
+   * contact reveals, favorites, and views). Distinct from Featured Offers
+   * (`promotedUntil > now`).
+   */
+  async getMostRequestedOffers(query: HomeQueryDto) {
+    const limit = query.limit ?? 8;
+    const now = new Date();
+    const where = this.buildBaseWhere(query);
+    await this.applyCategoryFilter(where, query.categorySlug);
+
+    if (!query.categorySlug) {
+      const serviceCategoryIds = await this.resolveServiceCategoryIds();
+      where.listingKind = { not: 'service' };
+      if (serviceCategoryIds.length > 0) {
+        where.categoryId = { notIn: serviceCategoryIds };
+      }
+    }
+
+    const candidateLimit = Math.min(Math.max(limit * 4, 24), 60);
+    const candidates = await this.prisma.listing.findMany({
+      where,
+      take: candidateLimit,
+      orderBy: [
+        { contactRevealsCount: 'desc' },
+        { viewsCount: 'desc' },
+        { refreshedAt: 'desc' },
+      ],
+      include: this.demandListingInclude,
+    });
+
+    return this.sortByDemand(candidates)
+      .slice(0, limit)
+      .map((item) => this.mapListing(item, now));
+  }
+
+  /**
    * Aggregated Home Feed endpoint — fetches all sections in parallel with short-TTL Redis caching.
    */
   async getHomeFeed(query: HomeQueryDto) {
@@ -303,9 +456,18 @@ export class HomeService {
       .digest('hex');
     const cacheKey = `home:feed:v${feedVer}:${hash}`;
     const compute = async () => {
-      const [categories, featured, latest, recommended] = await Promise.all([
+      const [
+        categories,
+        featured,
+        mostRequestedServices,
+        mostRequestedOffers,
+        latest,
+        recommended,
+      ] = await Promise.all([
         this.getPopularCategories(),
         this.getFeaturedListings({ ...query, limit: query.limit ?? 10 }),
+        this.getMostRequestedServices({ ...query, limit: query.limit ?? 8 }),
+        this.getMostRequestedOffers({ ...query, limit: query.limit ?? 8 }),
         this.getLatestListings({ ...query, limit: query.limit ?? 12 }),
         this.getRecommendedListings({ ...query, limit: query.limit ?? 10 }),
       ]);
@@ -318,6 +480,8 @@ export class HomeService {
         priceFreshnessTtlSeconds: HomeService.PRICE_FRESHNESS_TTL_SECONDS,
         categories,
         featured,
+        mostRequestedServices,
+        mostRequestedOffers,
         latest,
         recommended,
         promotions,

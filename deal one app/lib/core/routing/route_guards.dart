@@ -15,8 +15,10 @@ class SessionRouteGuard implements RouteGuard {
   /// Routes that require an authenticated session.
   static const Set<String> protectedRoutes = {
     RouteNames.favorites,
+    RouteNames.activityHub,
     RouteNames.myActivity,
     RouteNames.globalNotifications,
+    RouteNames.requestInspection,
     RouteNames.buildingMaterialsCart,
     RouteNames.buildingMaterialsCheckout,
     RouteNames.buildingMaterialsOrders,

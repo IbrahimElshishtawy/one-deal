@@ -389,6 +389,9 @@ class ProfileScreen extends ConsumerWidget {
     final confirmed = await LogoutConfirmationDialog.show(context);
     if (confirmed == true) {
       await ref.read(authControllerProvider.notifier).logout();
+      if (context.mounted) {
+        context.go(RouteNames.root);
+      }
     }
   }
 }

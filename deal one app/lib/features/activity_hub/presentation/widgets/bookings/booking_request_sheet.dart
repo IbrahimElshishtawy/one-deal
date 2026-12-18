@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:intl/intl.dart';
 
 import 'package:market_space/app/app_localization.dart';
@@ -273,6 +274,9 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
                                 () => _inlineError =
                                     l10n.bookingsValidationTimeRequired,
                               );
+                              return;
+                            }
+                            if (!AuthActionGuard.requireAuth(context, ref)) {
                               return;
                             }
                             final ok = await ref

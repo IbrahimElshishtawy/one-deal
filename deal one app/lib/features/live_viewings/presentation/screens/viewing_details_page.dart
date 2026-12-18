@@ -8,6 +8,7 @@ import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/features/conversations/presentation/providers/conversations_providers.dart';
 import 'package:market_space/features/live_viewings/application/providers/live_viewings_providers.dart';
 import 'package:market_space/features/live_viewings/domain/models/property_viewing_models.dart';
@@ -30,11 +31,7 @@ class _ViewingDetailsPageState extends ConsumerState<ViewingDetailsPage> {
   bool _isBusy = false;
 
   Future<void> _bookViewing(PropertyViewingEntity viewing, bool isArabic) async {
-    final session = ref.read(sessionProvider);
-    if (!session.isAuthenticated) {
-      context.push(RouteNames.login);
-      return;
-    }
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
 
     final notesCtrl = TextEditingController();
     final confirmed = await showDialog<bool>(
@@ -181,11 +178,8 @@ class _ViewingDetailsPageState extends ConsumerState<ViewingDetailsPage> {
     PropertyViewingEntity viewing,
     bool isArabic,
   ) async {
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
     final session = ref.read(sessionProvider);
-    if (!session.isAuthenticated) {
-      context.push(RouteNames.login);
-      return;
-    }
 
     setState(() => _isBusy = true);
     try {
@@ -214,11 +208,7 @@ class _ViewingDetailsPageState extends ConsumerState<ViewingDetailsPage> {
     PropertyViewingEntity viewing,
     bool isArabic,
   ) async {
-    final session = ref.read(sessionProvider);
-    if (!session.isAuthenticated) {
-      context.push(RouteNames.login);
-      return;
-    }
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
 
     String selectedReason = 'misleading';
     final detailsCtrl = TextEditingController();

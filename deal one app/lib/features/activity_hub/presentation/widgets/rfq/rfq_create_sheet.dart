@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 
 import 'package:market_space/app/app_localization.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
@@ -233,6 +234,9 @@ class _RfqCreateSheetState extends ConsumerState<RfqCreateSheet> {
                     isLoading: rfqState.isMutating,
                     onPressed: rfqState.isBackendSupported
                         ? () async {
+                            if (!AuthActionGuard.requireAuth(context, ref)) {
+                              return;
+                            }
                             final isArabic =
                                 Directionality.of(context) == TextDirection.rtl;
                             final locText = _locationController.text.trim();

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/app/app_localization.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
 import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
@@ -65,6 +66,7 @@ class CartTabView extends ConsumerWidget {
     WidgetRef ref,
     CartItemEntity item,
   ) async {
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
     final l10n = AppLocalization.of(context);
     final favNotifier = ref.read(favoritesProvider.notifier);
     if (!favNotifier.isFavorited(item.listingId)) {

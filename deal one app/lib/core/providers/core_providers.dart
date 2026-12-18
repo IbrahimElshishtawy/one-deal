@@ -296,7 +296,9 @@ class SessionNotifier extends Notifier<SessionState> {
     await tokens.clearTokens();
     await secureStorage.delete(StorageKeys.userId);
     ref.read(activeUserDisplayNameProvider.notifier).state = null;
-    state = const SessionState.unauthenticated();
+    if (state.isAuthenticated || state.userId != null) {
+      state = const SessionState.unauthenticated();
+    }
   }
 }
 

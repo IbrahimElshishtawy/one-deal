@@ -1,9 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/providers/core_providers.dart';
-import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
@@ -82,30 +81,19 @@ class _FavoriteHeartButtonState extends ConsumerState<FavoriteHeartButton>
     final isArabic = Directionality.of(context) == TextDirection.rtl;
 
     if (!isAuthenticated) {
-      ref.read(pendingFavoriteListingIdProvider.notifier).state =
-          widget.listingId;
       if (widget.onAuthRequired != null) {
+        ref.read(pendingFavoriteListingIdProvider.notifier).state =
+            widget.listingId;
         widget.onAuthRequired!();
         return;
       }
       if (!mounted) return;
-      final router = GoRouter.maybeOf(context);
-      if (router != null) {
-        final currentUri = GoRouterState.of(context).uri.toString();
-        final encoded = Uri.encodeComponent(currentUri);
-        router.push('${RouteNames.login}?redirect=$encoded');
-      } else {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              isArabic
-                  ? 'يرجى تسجيل الدخول لحفظ الإعلان في المفضلة.'
-                  : 'Please sign in to save this listing to favorites.',
-            ),
-          ),
-        );
-      }
+      AuthActionGuard.requireAuth(
+        context,
+        ref,
+        messageAr: 'سجّل دخولك للاستفادة من هذه الخدمة وحفظ المفضلة',
+        messageEn: 'Sign in to save this listing to your favorites',
+      );
       return;
     }
 

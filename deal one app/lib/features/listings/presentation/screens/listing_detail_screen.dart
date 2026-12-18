@@ -8,6 +8,7 @@ import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/home/providers/recently_viewed_provider.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
@@ -652,8 +653,10 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                         isArabic ? 'إرسال طلب شراء' : 'Send Purchase Request',
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
-                      onPressed: () =>
-                          PurchaseRequestSheet.show(context, listing: item),
+                      onPressed: () {
+                        if (!AuthActionGuard.requireAuth(context, ref)) return;
+                        PurchaseRequestSheet.show(context, listing: item);
+                      },
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -732,6 +735,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                   ),
                 ),
                 onPressed: () {
+                  if (!AuthActionGuard.requireAuth(context, ref)) return;
                   ref
                       .read(contactRevealProvider(item.id).notifier)
                       .reveal(item.id);
@@ -788,14 +792,17 @@ class _DetailViewState extends ConsumerState<_DetailView> {
             label: l10n.actionRequestViewing,
             icon: Icons.event_available_outlined,
             isOutlined: true,
-            onPressed: () => BookingRequestSheet.show(
-              context,
-              listingId: item.id,
-              title: item.title,
-              providerName: item.sellerName,
-              category: BookingCategory.realEstate,
-              defaultType: BookingType.propertyViewing,
-            ),
+            onPressed: () {
+              if (!AuthActionGuard.requireAuth(context, ref)) return;
+              BookingRequestSheet.show(
+                context,
+                listingId: item.id,
+                title: item.title,
+                providerName: item.sellerName,
+                category: BookingCategory.realEstate,
+                defaultType: BookingType.propertyViewing,
+              );
+            },
           ),
         );
       case MarketplaceSectorCategory.carsMaintenance:
@@ -805,14 +812,17 @@ class _DetailViewState extends ConsumerState<_DetailView> {
             label: l10n.actionBookInspection,
             icon: Icons.car_repair_outlined,
             isOutlined: true,
-            onPressed: () => BookingRequestSheet.show(
-              context,
-              listingId: item.id,
-              title: item.title,
-              providerName: item.sellerName,
-              category: BookingCategory.carsMaintenance,
-              defaultType: BookingType.vehicleInspection,
-            ),
+            onPressed: () {
+              if (!AuthActionGuard.requireAuth(context, ref)) return;
+              BookingRequestSheet.show(
+                context,
+                listingId: item.id,
+                title: item.title,
+                providerName: item.sellerName,
+                category: BookingCategory.carsMaintenance,
+                defaultType: BookingType.vehicleInspection,
+              );
+            },
           ),
         );
       case MarketplaceSectorCategory.servicesEngineering:
@@ -822,14 +832,17 @@ class _DetailViewState extends ConsumerState<_DetailView> {
             label: l10n.actionBookService,
             icon: Icons.handyman_outlined,
             isOutlined: true,
-            onPressed: () => BookingRequestSheet.show(
-              context,
-              listingId: item.id,
-              title: item.title,
-              providerName: item.sellerName,
-              category: BookingCategory.servicesEngineering,
-              defaultType: BookingType.engineering,
-            ),
+            onPressed: () {
+              if (!AuthActionGuard.requireAuth(context, ref)) return;
+              BookingRequestSheet.show(
+                context,
+                listingId: item.id,
+                title: item.title,
+                providerName: item.sellerName,
+                category: BookingCategory.servicesEngineering,
+                defaultType: BookingType.engineering,
+              );
+            },
           ),
         );
       case MarketplaceSectorCategory.buildingMaterials:
@@ -841,6 +854,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                 icon: Icons.add_shopping_cart_rounded,
                 isOutlined: true,
                 onPressed: () async {
+                  if (!AuthActionGuard.requireAuth(context, ref)) return;
                   final added = await ref
                       .read(cartProvider.notifier)
                       .addListingToCart(item);
@@ -866,8 +880,10 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                 label: l10n.actionRequestQuotation,
                 icon: Icons.request_quote_outlined,
                 isOutlined: true,
-                onPressed: () =>
-                    RfqCreateSheet.show(context, initialMaterials: item.title),
+                onPressed: () {
+                  if (!AuthActionGuard.requireAuth(context, ref)) return;
+                  RfqCreateSheet.show(context, initialMaterials: item.title);
+                },
               ),
             ),
           ],
@@ -880,6 +896,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
             icon: Icons.shopping_basket_outlined,
             isOutlined: true,
             onPressed: () async {
+              if (!AuthActionGuard.requireAuth(context, ref)) return;
               final added = await ref
                   .read(cartProvider.notifier)
                   .addListingToCart(item);
@@ -906,6 +923,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
             icon: Icons.shopping_bag_outlined,
             isOutlined: true,
             onPressed: () async {
+              if (!AuthActionGuard.requireAuth(context, ref)) return;
               final added = await CartVariantPickerSheet.show(
                 context,
                 listing: item,
@@ -936,6 +954,7 @@ class _DetailViewState extends ConsumerState<_DetailView> {
     WidgetRef ref,
     String listingId,
   ) {
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
     String selectedReason = 'scam';
     final notesController = TextEditingController();
 

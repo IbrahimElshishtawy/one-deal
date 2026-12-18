@@ -158,24 +158,35 @@ class HomeWidgetRegistry {
               orElse: () => const <Widget>[],
             );
 
-      case 'recommended_listings':
+      case 'most_requested_services':
         if (feed == null) return const [];
-        final items = feed.recommended.take(widgetConfig.itemLimit).toList();
+        final serviceItems = feed.mostRequestedServices
+            .take(widgetConfig.itemLimit)
+            .toList();
+        if (serviceItems.isEmpty) return const [];
         return [
           SliverToBoxAdapter(
-            key: const Key('home_widget_recommended'),
+            key: const Key('home_widget_most_requested_services'),
             child: DealOneSectionHeader(
               title: widgetConfig.title(isArabic: isArabic),
               actionLabel: isArabic ? 'عرض الكل' : 'View All',
-              onActionTap: () => onOpenSearch(),
+              onActionTap: () => onOpenSectionHome('services'),
             ),
           ),
-          if (items.isEmpty)
+          if (widgetConfig.layout == 'horizontal')
             SliverToBoxAdapter(
-              child: DealOneSectionEmptyCard(
-                message: isArabic
-                    ? 'لا توجد عروض شائعة حالياً'
-                    : 'No popular listings yet',
+              child: SizedBox(
+                height: context.responsiveFeaturedCarouselHeight,
+                child: ListView.separated(
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: serviceItems.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => SizedBox(
+                    width: context.isSmallPhone ? 168 : 192,
+                    child: MainHubPopularCard(item: serviceItems[index]),
+                  ),
+                ),
               ),
             )
           else
@@ -186,19 +197,98 @@ class HomeWidgetRegistry {
                   baseMainAxisExtent: 238,
                 ),
                 delegate: SliverChildBuilderDelegate(
-                  (context, index) => MainHubPopularCard(item: items[index]),
-                  childCount: items.length,
+                  (context, index) =>
+                      MainHubPopularCard(item: serviceItems[index]),
+                  childCount: serviceItems.length,
                 ),
               ),
             ),
+        ];
+
+      case 'most_requested_offers':
+        if (feed == null) return const [];
+        final offerItems = feed.mostRequestedOffers
+            .take(widgetConfig.itemLimit)
+            .toList();
+        if (offerItems.isEmpty) return const [];
+        return [
+          SliverToBoxAdapter(
+            key: const Key('home_widget_most_requested_offers'),
+            child: DealOneSectionHeader(
+              title: widgetConfig.title(isArabic: isArabic),
+              actionLabel: isArabic ? 'عرض الكل' : 'View All',
+              onActionTap: () => onOpenSearch(),
+            ),
+          ),
+          if (widgetConfig.layout == 'grid')
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: hPad),
+              sliver: SliverGrid(
+                gridDelegate: context.responsiveProductGridDelegate(
+                  baseMainAxisExtent: 256,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => DealOneListingCard(
+                    item: offerItems[index],
+                  ),
+                  childCount: offerItems.length,
+                ),
+              ),
+            )
+          else
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: context.responsiveFeaturedCarouselHeight,
+                child: ListView.separated(
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: offerItems.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) => SizedBox(
+                    width: context.isSmallPhone ? 168 : 192,
+                    child: DealOneListingCard(
+                      item: offerItems[index],
+                      compact: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ];
+
+      case 'recommended_listings':
+        if (feed == null) return const [];
+        final items = feed.recommended.take(widgetConfig.itemLimit).toList();
+        if (items.isEmpty) return const [];
+        return [
+          SliverToBoxAdapter(
+            key: const Key('home_widget_recommended'),
+            child: DealOneSectionHeader(
+              title: widgetConfig.title(isArabic: isArabic),
+              actionLabel: isArabic ? 'عرض الكل' : 'View All',
+              onActionTap: () => onOpenSearch(),
+            ),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: hPad),
+            sliver: SliverGrid(
+              gridDelegate: context.responsiveProductGridDelegate(
+                baseMainAxisExtent: 238,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => MainHubPopularCard(item: items[index]),
+                childCount: items.length,
+              ),
+            ),
+          ),
         ];
 
       case 'featured_listings':
       case 'popular_listings':
         if (feed == null) return const [];
         final source = widgetConfig.widgetKey == 'popular_listings'
-            ? (feed.recommended.isNotEmpty ? feed.recommended : feed.featured)
-            : feed.featured;
+            ? feed.recommended
+            : feed.featured.where((item) => item.isFeatured).toList();
         final items = source.take(widgetConfig.itemLimit).toList();
         if (items.isEmpty) return const [];
         return [

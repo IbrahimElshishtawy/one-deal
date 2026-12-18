@@ -124,8 +124,11 @@ class AuthInterceptor extends Interceptor {
     try {
       final currentRefreshToken = await tokenProvider.getRefreshToken();
       if (currentRefreshToken == null || currentRefreshToken.isEmpty) {
+        final hadAccessToken = await tokenProvider.hasValidToken();
         _refreshCompleter?.complete(null);
-        return const _RefreshResult(shouldInvalidateSession: true);
+        // Only invalidate session if a stored token actually existed;
+        // guests browsing without tokens should not trigger session-expired flows.
+        return _RefreshResult(shouldInvalidateSession: hadAccessToken);
       }
 
       // Execute unauthenticated raw refresh call using the same adapter

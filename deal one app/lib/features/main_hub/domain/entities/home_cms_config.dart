@@ -369,6 +369,54 @@ class HomeCmsConfigModel {
         'banners': banners.map((b) => b.toJson()).toList(),
       };
 
+  /// Returns widgets in Deal One's commercial priority order:
+  /// Header -> Search -> Main Categories -> Featured Offers ->
+  /// Most Requested Services -> Most Requested Offers -> Remaining sections.
+  ///
+  /// Preserves all enabled CMS sections, titles, layouts, and limits while
+  /// ensuring legacy cached/DB configs upgrade seamlessly without duplication.
+  List<HomeWidgetConfigModel> get orderedWidgets {
+    const priorityOrder = <String>[
+      'header',
+      'search',
+      'categories',
+      'featured_listings',
+      'most_requested_services',
+      'most_requested_offers',
+    ];
+
+    final defaultsByKey = <String, HomeWidgetConfigModel>{
+      for (final w in HomeCmsConfigModel.fallbackDefault().widgets)
+        w.widgetKey: w,
+    };
+
+    final byKey = <String, HomeWidgetConfigModel>{};
+    final remaining = <HomeWidgetConfigModel>[];
+
+    for (final w in widgets) {
+      if (w.widgetKey == 'recommended_listings') {
+        // Replaced by distinct `most_requested_services` & `most_requested_offers`
+        // sections so products and services are never mixed or duplicated.
+        continue;
+      }
+      if (priorityOrder.contains(w.widgetKey)) {
+        byKey.putIfAbsent(w.widgetKey, () => w);
+      } else {
+        remaining.add(w);
+      }
+    }
+
+    final result = <HomeWidgetConfigModel>[];
+    for (final key in priorityOrder) {
+      final resolved = byKey[key] ?? defaultsByKey[key];
+      if (resolved != null) {
+        result.add(resolved);
+      }
+    }
+    result.addAll(remaining);
+    return result;
+  }
+
   /// Safe offline fallback layout matching Deal One's modular Home structure
   /// (never includes reservations).
   factory HomeCmsConfigModel.fallbackDefault() {
@@ -391,48 +439,57 @@ class HomeCmsConfigModel {
           sortOrder: 1,
         ),
         HomeWidgetConfigModel(
-          id: 'default-promo',
-          widgetKey: 'promo_banners',
-          titleAr: 'العروض الترويجية',
-          titleEn: 'Promotional Offers',
-          sortOrder: 2,
-          layout: 'carousel',
-          itemLimit: 5,
-        ),
-        HomeWidgetConfigModel(
           id: 'default-categories',
           widgetKey: 'categories',
           titleAr: 'الأقسام الرئيسية',
           titleEn: 'Main Categories',
-          sortOrder: 4,
+          sortOrder: 2,
           layout: 'grid_2x3',
           itemLimit: 6,
+        ),
+        HomeWidgetConfigModel(
+          id: 'default-featured',
+          widgetKey: 'featured_listings',
+          titleAr: 'العروض المميزة',
+          titleEn: 'Featured Offers',
+          sortOrder: 3,
+          layout: 'horizontal',
+          itemLimit: 8,
+        ),
+        HomeWidgetConfigModel(
+          id: 'default-most-requested-services',
+          widgetKey: 'most_requested_services',
+          titleAr: 'الخدمات الأكثر طلبًا',
+          titleEn: 'Most Requested Services',
+          sortOrder: 4,
+          layout: 'grid',
+          itemLimit: 4,
+        ),
+        HomeWidgetConfigModel(
+          id: 'default-most-requested-offers',
+          widgetKey: 'most_requested_offers',
+          titleAr: 'العروض الأكثر طلبًا',
+          titleEn: 'Most Requested Offers',
+          sortOrder: 5,
+          layout: 'horizontal',
+          itemLimit: 8,
+        ),
+        HomeWidgetConfigModel(
+          id: 'default-promo',
+          widgetKey: 'promo_banners',
+          titleAr: 'العروض الترويجية',
+          titleEn: 'Promotional Offers',
+          sortOrder: 6,
+          layout: 'carousel',
+          itemLimit: 5,
         ),
         HomeWidgetConfigModel(
           id: 'default-showcase',
           widgetKey: 'showcase_categories',
           titleAr: 'أقسام مميزة',
           titleEn: 'Featured Showcases',
-          sortOrder: 5,
-          itemLimit: 4,
-        ),
-        HomeWidgetConfigModel(
-          id: 'default-recommended',
-          widgetKey: 'recommended_listings',
-          titleAr: 'الخدمات الأكثر طلباً',
-          titleEn: 'Most Requested & Popular',
-          sortOrder: 6,
-          layout: 'grid',
-          itemLimit: 4,
-        ),
-        HomeWidgetConfigModel(
-          id: 'default-featured',
-          widgetKey: 'featured_listings',
-          titleAr: 'العروض المميزة',
-          titleEn: 'Featured Listings',
           sortOrder: 7,
-          layout: 'horizontal',
-          itemLimit: 8,
+          itemLimit: 4,
         ),
         HomeWidgetConfigModel(
           id: 'default-trust',

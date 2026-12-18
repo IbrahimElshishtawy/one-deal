@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/features/orders/application/providers/orders_providers.dart';
 import 'package:market_space/features/orders/domain/entities/order_entity.dart';
 
@@ -50,6 +51,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
   }
 
   Future<void> _submit() async {
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
     if (!_formKey.currentState!.validate() || _submitting) return;
     setState(() {
       _submitting = true;

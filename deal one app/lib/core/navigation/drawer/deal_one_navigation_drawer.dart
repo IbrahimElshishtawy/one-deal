@@ -73,6 +73,8 @@ class DealOneNavigationDrawer extends ConsumerWidget {
       case DrawerItemAction.openSettingsSheet:
         return;
       case DrawerItemAction.logout:
+        final router = GoRouter.maybeOf(context);
+        router?.go(RouteNames.root);
         ref.read(authControllerProvider.notifier).logout();
         return;
       case DrawerItemAction.openCategorySearch:
@@ -270,7 +272,9 @@ class DealOneNavigationDrawer extends ConsumerWidget {
               isAuthenticated: capabilities.isAuthenticated,
               isArabic: isArabic,
               onLogout: () {
+                final router = GoRouter.maybeOf(context);
                 _closeDrawer(context);
+                router?.go(RouteNames.root);
                 ref.read(authControllerProvider.notifier).logout();
               },
             ),

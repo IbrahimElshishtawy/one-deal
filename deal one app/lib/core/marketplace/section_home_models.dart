@@ -348,6 +348,8 @@ class MainHubFeed {
   final List<CategoryItem> categories;
   final List<HomePromotion> promotions;
   final List<ListingItem> featured;
+  final List<ListingItem> mostRequestedServices;
+  final List<ListingItem> mostRequestedOffers;
   final List<ListingItem> latest;
   final List<ListingItem> recommended;
   final bool isFromCache;
@@ -359,6 +361,8 @@ class MainHubFeed {
     this.categories = const [],
     this.promotions = const [],
     this.featured = const [],
+    this.mostRequestedServices = const [],
+    this.mostRequestedOffers = const [],
     this.latest = const [],
     this.recommended = const [],
     this.isFromCache = false,
@@ -415,6 +419,8 @@ class MainHubFeed {
         );
       }).toList(),
       featured: parseListings(json['featured']),
+      mostRequestedServices: parseListings(json['mostRequestedServices']),
+      mostRequestedOffers: parseListings(json['mostRequestedOffers']),
       latest: parseListings(json['latest']),
       recommended: parseListings(json['recommended']),
       isFromCache: isFromCache,
@@ -424,6 +430,12 @@ class MainHubFeed {
   List<String> get allListingIds {
     final ids = <String>{};
     for (final l in featured) {
+      ids.add(l.id);
+    }
+    for (final l in mostRequestedServices) {
+      ids.add(l.id);
+    }
+    for (final l in mostRequestedOffers) {
       ids.add(l.id);
     }
     for (final l in latest) {

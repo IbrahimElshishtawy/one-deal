@@ -55,11 +55,11 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
     WidgetsBinding.instance.addObserver(this);
     final appConfig = ref.read(appConfigProvider);
     final initialRoute =
-        (appConfig.startOnHome || widget.dependencies.hasStoredSession)
+        (appConfig.startOnHome ||
+            widget.dependencies.hasStoredSession ||
+            widget.dependencies.onboardingCompleted)
         ? RouteNames.root
-        : (widget.dependencies.onboardingCompleted
-              ? RouteNames.login
-              : RouteNames.onboarding);
+        : RouteNames.onboarding;
     final routeGuard = SessionRouteGuard(
       tokenProvider: ref.read(tokenProvider),
       isAuthenticatedProvider: () => ref.read(sessionProvider).isAuthenticated,
@@ -127,12 +127,9 @@ class _MarketSpaceAppState extends ConsumerState<MarketSpaceApp>
         _router.go(RouteNames.root);
       } else if (!isAuthenticated &&
           !appConfig.startOnHome &&
-          widget.dependencies.hasStoredSession) {
-        _router.go(
-          widget.dependencies.onboardingCompleted
-              ? RouteNames.login
-              : RouteNames.onboarding,
-        );
+          widget.dependencies.hasStoredSession &&
+          !widget.dependencies.onboardingCompleted) {
+        _router.go(RouteNames.onboarding);
       }
     });
   }

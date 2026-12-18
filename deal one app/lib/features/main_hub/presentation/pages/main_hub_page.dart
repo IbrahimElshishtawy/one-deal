@@ -149,7 +149,7 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
     final slivers = <Widget>[];
     var insertedOfflineBanner = false;
 
-    for (final widgetConfig in cmsConfig.widgets) {
+    for (final widgetConfig in cmsConfig.orderedWidgets) {
       slivers.addAll(
         HomeWidgetRegistry.buildSliversForWidget(
           context: context,

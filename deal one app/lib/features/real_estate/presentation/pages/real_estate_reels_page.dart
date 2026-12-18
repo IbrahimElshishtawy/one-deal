@@ -6,6 +6,7 @@ import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/features/conversations/presentation/providers/conversations_providers.dart';
 import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
 import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
@@ -99,11 +100,8 @@ class _RealEstateReelsPageState extends ConsumerState<RealEstateReelsPage>
   }
 
   Future<void> _openChat(ReelItemEntity item) async {
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
     final session = ref.read(sessionProvider);
-    if (!session.isAuthenticated) {
-      context.push(RouteNames.login);
-      return;
-    }
     _pausePlayback();
     try {
       final conv = await ref
@@ -124,11 +122,7 @@ class _RealEstateReelsPageState extends ConsumerState<RealEstateReelsPage>
   }
 
   Future<void> _revealPhone(ReelItemEntity item) async {
-    final session = ref.read(sessionProvider);
-    if (!session.isAuthenticated) {
-      context.push(RouteNames.login);
-      return;
-    }
+    if (!AuthActionGuard.requireAuth(context, ref)) return;
     _pausePlayback();
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     await ref

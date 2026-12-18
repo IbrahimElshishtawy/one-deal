@@ -178,4 +178,94 @@ describe('HomeService', () => {
       expect.arrayContaining([expect.objectContaining({ key: 'rooms' })]),
     );
   });
+
+  it('ranks most requested services and offers by real demand signals separately from featured', async () => {
+    const prisma = createMockPrisma();
+    prisma.category.findFirst = jest.fn().mockResolvedValue({
+      id: 'cat-services',
+      slug: 'services',
+      children: [{ id: 'sub-ac' }],
+    });
+    const baseItem = {
+      description: 'desc',
+      price: 500,
+      currency: 'EGP',
+      isDemo: false,
+      promotedUntil: null,
+      category: {
+        id: 'sub-ac',
+        slug: 'ac-repair',
+        nameAr: 'تكييف',
+        nameEn: 'AC',
+        parentId: 'cat-services',
+      },
+      media: [],
+      area: null,
+      account: {
+        id: 'acc-1',
+        displayName: 'Provider',
+        slug: 'provider',
+        accountType: 'company',
+        logoUrl: null,
+        verificationStatus: 'approved',
+      },
+      attributes: {},
+      refreshedAt: new Date(),
+      createdAt: new Date(),
+    };
+    prisma.listing.findMany = jest.fn().mockResolvedValue([
+      {
+        ...baseItem,
+        id: 'low-demand',
+        title: 'Low Demand Service',
+        listingKind: 'service',
+        categoryId: 'sub-ac',
+        viewsCount: 300,
+        contactRevealsCount: 0,
+        _count: {
+          favorites: 1,
+          bookings: 0,
+          purchaseRequests: 0,
+          conversations: 0,
+        },
+      },
+      {
+        ...baseItem,
+        id: 'high-demand',
+        title: 'High Demand Service',
+        listingKind: 'service',
+        categoryId: 'sub-ac',
+        viewsCount: 40,
+        contactRevealsCount: 3,
+        _count: {
+          favorites: 2,
+          bookings: 5,
+          purchaseRequests: 1,
+          conversations: 4,
+        },
+      },
+    ]);
+
+    const service = new HomeService(
+      prisma as any,
+      createConfig({ NODE_ENV: 'production', ENABLE_DEMO_DATA: false }),
+    );
+
+    const services = await service.getMostRequestedServices({ limit: 4 });
+    expect(services).toHaveLength(2);
+    expect(services[0].id).toBe('high-demand');
+    expect(services[0].requestsCount).toBe(13);
+    expect(services[1].id).toBe('low-demand');
+
+    const offers = await service.getMostRequestedOffers({ limit: 4 });
+    expect(offers).toHaveLength(2);
+    expect(offers[0].id).toBe('high-demand');
+    expect(prisma.listing.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          listingKind: { not: 'service' },
+        }),
+      }),
+    );
+  });
 });

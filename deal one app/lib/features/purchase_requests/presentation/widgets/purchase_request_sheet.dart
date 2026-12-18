@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/security/auth_action_guard.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/features/purchase_requests/application/providers/purchase_requests_providers.dart';
@@ -45,7 +46,7 @@ class _PurchaseRequestSheetState extends ConsumerState<PurchaseRequestSheet> {
     final session = ref.read(sessionProvider);
     if (!session.isAuthenticated) {
       Navigator.of(context).pop();
-      context.push(RouteNames.login);
+      AuthActionGuard.showGuestAuthSheet(context);
       return;
     }
 
