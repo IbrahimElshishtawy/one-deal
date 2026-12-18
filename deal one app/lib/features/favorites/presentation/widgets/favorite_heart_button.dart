@@ -138,7 +138,7 @@ class _FavoriteHeartButtonState extends ConsumerState<FavoriteHeartButton>
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final resolvedActive = widget.activeColor ?? AppColors.accent;
+    final resolvedActive = widget.activeColor ?? const Color(0xFFEF4444);
     final resolvedInactive =
         widget.inactiveColor ??
         (isDark ? Colors.white.withValues(alpha: 0.9) : AppColors.textSecondary);

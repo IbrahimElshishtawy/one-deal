@@ -120,11 +120,13 @@ class ApplianceProductCard extends ConsumerWidget {
                             style: CommerceDesignTokens.caption(context),
                           ),
                         ),
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: CommerceDesignTokens.titleSmall(context),
+                      Flexible(
+                        child: Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: CommerceDesignTokens.titleSmall(context),
+                        ),
                       ),
                       const Spacer(),
                       ProductPriceWidget(

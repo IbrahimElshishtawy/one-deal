@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/theme/app_colors.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
+import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
 /// Popular Service / Listing Card matching `Home 1 - Main Hub.png`
@@ -90,33 +93,53 @@ class MainHubPopularCard extends StatelessWidget {
                             PositionedDirectional(
                               top: 6,
                               start: 6,
-                              end: 6,
-                              child: Align(
-                                alignment: AlignmentDirectional.topStart,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
+                              child: Container(
+                                constraints: const BoxConstraints(maxWidth: 104),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: DealOneDesignColors.navy.withValues(
+                                    alpha: 0.9,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: DealOneDesignColors.navy.withValues(
-                                      alpha: 0.9,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    badgeText,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  badgeText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
                             ),
+                          PositionedDirectional(
+                            top: 6,
+                            end: 6,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FavoriteHeartButton(
+                                  listingId: item.id,
+                                  listing: item,
+                                  size: 30,
+                                  iconSize: 16,
+                                ),
+                                const SizedBox(height: 5),
+                                CompareToggleButton(
+                                  candidate: ComparisonCandidate.fromListingItem(
+                                    item,
+                                  ),
+                                  size: 30,
+                                  iconSize: 15,
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),

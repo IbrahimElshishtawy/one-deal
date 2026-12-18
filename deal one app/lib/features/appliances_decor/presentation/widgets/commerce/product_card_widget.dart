@@ -45,29 +45,44 @@ class ProductCardWidget extends StatelessWidget {
                       style: CommerceDesignTokens.caption(context),
                     ),
                   ),
-                Text(
-                  product.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: CommerceDesignTokens.titleSmall(context).copyWith(
-                    fontSize: 12.5,
-                    height: 1.22,
+                if (isBounded)
+                  Flexible(
+                    child: Text(
+                      product.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: CommerceDesignTokens.titleSmall(context).copyWith(
+                        fontSize: 12.5,
+                        height: 1.2,
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    product.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: CommerceDesignTokens.titleSmall(context).copyWith(
+                      fontSize: 12.5,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Builder(
                   builder: (ctx) {
                     final specs = product.specHighlights(isArabic: isArabic);
                     if (specs.isEmpty) return const SizedBox.shrink();
-                    return Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: specs
-                          .map(
-                            (spec) => Container(
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const NeverScrollableScrollPhysics(),
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < specs.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 4),
+                            Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
-                                vertical: 2.5,
+                                vertical: 2,
                               ),
                               decoration: BoxDecoration(
                                 color: CommerceDesignTokens.surfaceMutedOf(ctx),
@@ -78,20 +93,23 @@ class ProductCardWidget extends StatelessWidget {
                                 ),
                               ),
                               child: Text(
-                                spec,
+                                specs[i],
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style:
-                                    CommerceDesignTokens.caption(ctx).copyWith(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color:
-                                      CommerceDesignTokens.textPrimaryOf(ctx),
-                                ),
+                                style: CommerceDesignTokens.caption(ctx)
+                                    .copyWith(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color:
+                                          CommerceDesignTokens.textPrimaryOf(
+                                            ctx,
+                                          ),
+                                    ),
                               ),
                             ),
-                          )
-                          .toList(),
+                          ],
+                        ],
+                      ),
                     );
                   },
                 ),
