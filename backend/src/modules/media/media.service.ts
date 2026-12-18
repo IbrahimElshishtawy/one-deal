@@ -5,6 +5,7 @@ import {
   InternalServerErrorException,
   Logger,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
@@ -21,6 +22,11 @@ import {
   sha256Hex,
   MAX_IMAGE_BYTES,
 } from './media-integrity.util';
+import {
+  IMMUTABLE_CACHE_CONTROL,
+  ImageOptimizationService,
+} from './image-optimization.service';
+import { ImageOptimizationQueueService } from './image-optimization.queue';
 
 export interface PresignedTarget {
   key: string;
@@ -42,6 +48,10 @@ export class MediaService {
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
+    @Optional()
+    private readonly imageOptimization?: ImageOptimizationService,
+    @Optional()
+    private readonly imageOptimizationQueue?: ImageOptimizationQueueService,
   ) {
     this.publicDomain = this.configService.get<string>(
       'R2_PUBLIC_DOMAIN',
@@ -58,6 +68,26 @@ export class MediaService {
       '',
     );
     this.nodeEnv = this.configService.get<string>('NODE_ENV', 'development');
+
+    this.imageOptimizationQueue?.registerStorageAdapter({
+      downloadBuffer: (storageKey, isLocalCms) =>
+        this.downloadPublicObjectBuffer(storageKey, isLocalCms),
+      uploadVariantBuffer: (
+        storageKey,
+        buffer,
+        contentType,
+        cacheControl,
+        isLocalCms,
+      ) =>
+        this.uploadPublicObjectBuffer(
+          storageKey,
+          buffer,
+          contentType,
+          cacheControl,
+          isLocalCms,
+        ),
+      getPublicDomain: () => this.publicDomain,
+    });
   }
 
   private hasRealR2Credentials(): boolean {
@@ -294,6 +324,104 @@ export class MediaService {
   }
 
   /**
+   * Deletes an original public object AND all of its deterministic optimized
+   * variants safely (ignoring 404 on missing variants).
+   */
+  async deletePublicObjectAndVariants(storageKey: string): Promise<{
+    deleted: boolean;
+    variantsDeleted: number;
+  }> {
+    await this.deletePublicObject(storageKey);
+
+    let variantsDeleted = 0;
+    const variantKeys =
+      this.imageOptimization?.listAllPossibleVariantKeys(storageKey) ?? [];
+    for (const variantKey of variantKeys) {
+      try {
+        await this.deletePublicObject(variantKey);
+        variantsDeleted++;
+      } catch (err: any) {
+        this.logger.warn(
+          `[MediaService] Variant cleanup deferred for ${variantKey}: ${err?.message || err}`,
+        );
+      }
+    }
+
+    return { deleted: true, variantsDeleted };
+  }
+
+  /**
+   * Downloads a stored public image buffer from R2 (or local CMS disk fallback)
+   * for asynchronous background optimization.
+   */
+  async downloadPublicObjectBuffer(
+    storageKey: string,
+    isLocalCms = false,
+  ): Promise<Buffer | null> {
+    const cleanKey = storageKey.replace(/^\/+/, '');
+    if (isLocalCms || !this.hasRealR2Credentials()) {
+      const diskPath = path.resolve(process.cwd(), 'public', cleanKey);
+      try {
+        return await fs.readFile(diskPath);
+      } catch {
+        return null;
+      }
+    }
+
+    const publicUrl = `${this.publicDomain}/${cleanKey}`;
+    try {
+      const res = await fetch(publicUrl, {
+        method: 'GET',
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return null;
+      return Buffer.from(await res.arrayBuffer());
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Uploads an immutable image variant buffer to R2 (with Cache-Control) or local disk.
+   */
+  async uploadPublicObjectBuffer(
+    storageKey: string,
+    buffer: Buffer,
+    contentType: string,
+    cacheControl = IMMUTABLE_CACHE_CONTROL,
+    isLocalCms = false,
+  ): Promise<string> {
+    const cleanKey = storageKey.replace(/^\/+/, '');
+    if (!isLocalCms && this.hasRealR2Credentials()) {
+      const presignedUrl = this.signR2PresignedPutUrl(
+        cleanKey,
+        contentType,
+        300,
+      );
+      const res = await fetch(presignedUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': String(buffer.length),
+          'Cache-Control': cacheControl,
+        },
+        body: new Uint8Array(buffer),
+      });
+      if (!res.ok) {
+        throw new InternalServerErrorException(
+          `Failed to upload image variant ${cleanKey} to R2 (HTTP ${res.status})`,
+        );
+      }
+      return `${this.publicDomain}/${cleanKey}`;
+    }
+
+    const diskPath = path.resolve(process.cwd(), 'public', cleanKey);
+    await fs.mkdir(path.dirname(diskPath), { recursive: true });
+    await fs.writeFile(diskPath, buffer);
+    return `/${cleanKey}`;
+  }
+
+  /**
    * Strictly validates storage key structure, resource type, owner identity, and blocks path traversal.
    * Supports both image keys:  uploads/images/YYYY-MM/<userId>/<uuid>.<ext>
    * and video keys:            uploads/videos/YYYY-MM/<userId>/<uuid>.<ext>
@@ -516,12 +644,35 @@ export class MediaService {
       });
     }
 
+    // Enqueue asynchronous variant generation (non-blocking, idempotent, retryable)
+    if (this.imageOptimizationQueue) {
+      this.imageOptimizationQueue
+        .enqueueOptimization({
+          storageKey: dto.storageKey,
+          mediaId: mediaRecord?.id ?? null,
+          category: 'listing',
+        })
+        .catch((err) => {
+          this.logger.warn(
+            `[MediaService] Failed to enqueue optimization for ${dto.storageKey}: ${err?.message || err}`,
+          );
+        });
+    }
+
     return {
       success: true,
       storageKey: dto.storageKey,
       publicUrl,
       mediaId: mediaRecord?.id ?? null,
       processingStatus: 'ready',
+      ...(this.imageOptimization
+        ? {
+            variants: this.imageOptimization.buildVariantUrlMap(
+              this.publicDomain,
+              dto.storageKey,
+            ),
+          }
+        : {}),
     };
   }
 
@@ -553,23 +704,35 @@ export class MediaService {
       );
     }
 
-    if (params.buffer.length === 0 || params.buffer.length > MAX_IMAGE_BYTES) {
-      throw new BadRequestException(
-        `Image size must be between 1 byte and ${Math.round(MAX_IMAGE_BYTES / (1024 * 1024))} MB.`,
+    const safeFolder = params.folder.replace(/[^a-z0-9_-]/gi, '') || 'cms';
+
+    let sha256: string;
+    if (this.imageOptimization) {
+      const validated = await this.imageOptimization.validateImageBuffer(
+        params.buffer,
+        params.contentType,
+        safeFolder,
       );
+      sha256 = validated.sha256;
+    } else {
+      if (params.buffer.length === 0 || params.buffer.length > MAX_IMAGE_BYTES) {
+        throw new BadRequestException(
+          `Image size must be between 1 byte and ${Math.round(MAX_IMAGE_BYTES / (1024 * 1024))} MB.`,
+        );
+      }
+
+      if (!verifyMagicBytes(params.buffer, params.contentType)) {
+        throw new BadRequestException(
+          'Uploaded file content does not match its declared image MIME type.',
+        );
+      }
+
+      sha256 = sha256Hex(params.buffer);
     }
 
-    if (!verifyMagicBytes(params.buffer, params.contentType)) {
-      throw new BadRequestException(
-        'Uploaded file content does not match its declared image MIME type.',
-      );
-    }
-
-    const sha256 = sha256Hex(params.buffer);
     const ext = this.getExtensionFromMime(params.contentType as AllowedImageMime);
     const datePrefix = new Date().toISOString().slice(0, 7);
     const filename = `${crypto.randomUUID()}.${ext}`;
-    const safeFolder = params.folder.replace(/[^a-z0-9_-]/gi, '') || 'cms';
     const storageKey = `cms/${safeFolder}/${datePrefix}/${filename}`;
 
     if (this.hasRealR2Credentials()) {
@@ -583,6 +746,7 @@ export class MediaService {
         headers: {
           'Content-Type': params.contentType,
           'Content-Length': String(params.buffer.length),
+          'Cache-Control': IMMUTABLE_CACHE_CONTROL,
         },
         body: new Uint8Array(params.buffer),
       });
@@ -594,9 +758,18 @@ export class MediaService {
           'Failed to store uploaded image in object storage.',
         );
       }
+      const fullStorageKey = `uploads/${storageKey}`;
+      this.imageOptimizationQueue
+        ?.enqueueOptimization({
+          storageKey: fullStorageKey,
+          declaredMime: params.contentType,
+          category: safeFolder,
+          isLocalCms: false,
+        })
+        .catch(() => {});
       return {
-        storageKey: `uploads/${storageKey}`,
-        publicUrl: `${this.publicDomain}/uploads/${storageKey}`,
+        storageKey: fullStorageKey,
+        publicUrl: `${this.publicDomain}/${fullStorageKey}`,
         contentType: params.contentType,
         sizeBytes: params.buffer.length,
         sha256,
@@ -614,9 +787,19 @@ export class MediaService {
     await fs.mkdir(diskDir, { recursive: true });
     await fs.writeFile(path.join(diskDir, filename), params.buffer);
 
+    const fullStorageKey = `uploads/${storageKey}`;
+    this.imageOptimizationQueue
+      ?.enqueueOptimization({
+        storageKey: fullStorageKey,
+        declaredMime: params.contentType,
+        category: safeFolder,
+        isLocalCms: true,
+      })
+      .catch(() => {});
+
     return {
-      storageKey: `uploads/${storageKey}`,
-      publicUrl: `/uploads/${storageKey}`,
+      storageKey: fullStorageKey,
+      publicUrl: `/${fullStorageKey}`,
       contentType: params.contentType,
       sizeBytes: params.buffer.length,
       sha256,

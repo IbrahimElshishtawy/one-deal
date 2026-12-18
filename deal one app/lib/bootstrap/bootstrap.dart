@@ -12,6 +12,7 @@ import 'package:market_space/core/config/app_config.dart';
 import 'package:market_space/core/config/config_validator.dart';
 import 'package:market_space/core/localization/locale_controller.dart';
 import 'package:market_space/core/logging/app_logger.dart';
+import 'package:market_space/core/media/deal_one_image_cache_manager.dart';
 import 'package:market_space/core/network/api_client.dart';
 import 'package:market_space/core/network/network_info.dart';
 import 'package:market_space/core/platform/platform_info.dart';
@@ -103,6 +104,7 @@ Future<AppDependencies> initializeDependencies(AppConfig config) async {
 
 Future<void> bootstrap(AppConfig config) async {
   WidgetsFlutterBinding.ensureInitialized();
+  DealOneImageCacheManager.configureMemoryImageCache();
 
   try {
     final dependencies = await initializeDependencies(config);

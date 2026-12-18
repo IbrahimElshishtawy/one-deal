@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:market_space/core/design_system/loading/deal_one_shimmer.dart';
 import 'package:market_space/features/auth/domain/entities/onboarding_config.dart';
 import 'package:market_space/features/auth/presentation/theme/auth_design_tokens.dart';
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_slide_data.dart';
@@ -38,7 +39,11 @@ class OnboardingBackgroundView extends StatelessWidget {
           AppNetworkImage(
             key: Key('onboarding_bg_image_${slide.id}'),
             imageUrl: slide.imageUrl,
+            variantSize: ImageVariantSize.largeDetails,
             fit: slide.resolvedBoxFit,
+            fadeInDuration: const Duration(milliseconds: 280),
+            gaplessPlayback: true,
+            backgroundColor: AuthDesignTokens.onboardingScrimDark,
             placeholder: const _OnboardingBrandLogoFallback(isLoading: true),
             errorWidget: const _OnboardingBrandLogoFallback(),
           ),
@@ -105,13 +110,15 @@ class _OnboardingBrandLogoFallback extends StatelessWidget {
                 ),
               ),
               if (isLoading) ...[
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white.withValues(alpha: 0.7),
+                const SizedBox(height: 18),
+                DealOneShimmer(
+                  baseColor: Colors.white.withValues(alpha: 0.14),
+                  highlightColor: Colors.white.withValues(alpha: 0.36),
+                  child: const DealOneShimmerBox(
+                    width: 84,
+                    height: 4,
+                    borderRadius: BorderRadius.all(Radius.circular(999)),
+                    color: Color(0x33FFFFFF),
                   ),
                 ),
               ],

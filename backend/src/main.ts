@@ -9,6 +9,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import cors from '@fastify/cors';
 import fastifyCookie from '@fastify/cookie';
+import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -58,9 +59,9 @@ async function bootstrap() {
     trustProxy,
   });
 
-  // Allow raw binary image uploads for Admin CMS media endpoints (magic-bytes validated server-side)
+  // Allow raw binary image uploads for Admin CMS media endpoints (magic-bytes + sharp decoded server-side)
   const fastifyInstance = fastifyAdapter.getInstance();
-  for (const mime of ['image/jpeg', 'image/png', 'image/webp']) {
+  for (const mime of ['image/jpeg', 'image/png', 'image/webp', 'image/avif']) {
     fastifyInstance.addContentTypeParser(
       mime,
       { parseAs: 'buffer', bodyLimit: 6 * 1024 * 1024 },
@@ -83,8 +84,12 @@ async function bootstrap() {
   const enableSwagger = configService.get<boolean>('ENABLE_SWAGGER', false);
   const swaggerEnabled = shouldEnableSwagger(nodeEnv, enableSwagger);
 
-  // Security Middleware
+  // Security & Compression Middleware
   await app.register(fastifyCookie);
+  await app.register(fastifyCompress, {
+    encodings: ['br', 'gzip', 'deflate'],
+    threshold: 1024,
+  });
   await app.register(helmet, buildHelmetOptions(swaggerEnabled));
   await app.register(cors, buildCorsOptions(corsOrigin, nodeEnv));
 

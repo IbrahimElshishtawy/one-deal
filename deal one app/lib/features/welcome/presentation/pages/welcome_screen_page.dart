@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/welcome/application/providers/welcome_screen_providers.dart';
 import 'package:market_space/features/welcome/domain/entities/welcome_screen_config.dart';
 import 'package:market_space/features/welcome/presentation/widgets/welcome_component_registry.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Modular, backend-driven Welcome Screen rendered dynamically from independent
 /// components via [WelcomeComponentRegistry]. Accessible publicly without login.
@@ -20,21 +22,23 @@ class WelcomeScreenPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0F1C),
       body: SafeArea(
-        child: asyncConfig.when(
-          loading: () => const Center(
-            key: Key('welcome_loading_indicator'),
-            child: CircularProgressIndicator(color: Color(0xFF4285F4)),
-          ),
-          error: (error, _) => _WelcomeErrorState(
-            isArabic: isArabic,
-            onRetry: () =>
-                ref.read(welcomeScreenProvider.notifier).refresh(),
-          ),
-          data: (config) => _WelcomeContent(
-            config: config,
-            isArabic: isArabic,
-            onRefresh: () =>
-                ref.read(welcomeScreenProvider.notifier).refresh(),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          child: asyncConfig.when(
+            loading: () => const WelcomeScreenSkeleton(
+              key: Key('welcome_loading_indicator'),
+            ),
+            error: (error, _) => _WelcomeErrorState(
+              isArabic: isArabic,
+              onRetry: () =>
+                  ref.read(welcomeScreenProvider.notifier).refresh(),
+            ),
+            data: (config) => _WelcomeContent(
+              config: config,
+              isArabic: isArabic,
+              onRefresh: () =>
+                  ref.read(welcomeScreenProvider.notifier).refresh(),
+            ),
           ),
         ),
       ),
@@ -42,7 +46,7 @@ class WelcomeScreenPage extends ConsumerWidget {
   }
 }
 
-class _WelcomeContent extends StatelessWidget {
+class _WelcomeContent extends StatefulWidget {
   final WelcomeScreenConfig config;
   final bool isArabic;
   final Future<void> Function() onRefresh;
@@ -54,8 +58,33 @@ class _WelcomeContent extends StatelessWidget {
   });
 
   @override
+  State<_WelcomeContent> createState() => _WelcomeContentState();
+}
+
+class _WelcomeContentState extends State<_WelcomeContent> {
+  final Set<String> _precachedUrls = <String>{};
+
+  void _precachePriorityImages(List<WelcomeComponent> components) {
+    if (!mounted) return;
+    // Preload above-the-fold welcome images (header, hero banner, first promo cards)
+    // asynchronously so they render smoothly without blocking initial layout.
+    var count = 0;
+    for (final component in components) {
+      if (count >= 4) break;
+      final url = component.primaryImageUrl?.trim();
+      if (url == null || url.isEmpty || _precachedUrls.contains(url)) continue;
+      _precachedUrls.add(url);
+      count++;
+      final variant = component.type == WelcomeComponentType.heroBanner
+          ? ImageVariantSize.largeDetails
+          : ImageVariantSize.mediumCard;
+      AppNetworkImage.precache(context, url, variantSize: variant);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final active = config.components
+    final active = widget.config.components
         .where(
           (c) =>
               c.isEnabled &&
@@ -64,15 +93,21 @@ class _WelcomeContent extends StatelessWidget {
         )
         .toList();
 
+    if (active.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _precachePriorityImages(active);
+      });
+    }
+
     if (active.isEmpty) {
       return _WelcomeEmptyState(
-        isArabic: isArabic,
-        onRefresh: onRefresh,
+        isArabic: widget.isArabic,
+        onRefresh: widget.onRefresh,
       );
     }
 
     return RefreshIndicator(
-      onRefresh: onRefresh,
+      onRefresh: widget.onRefresh,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
@@ -85,7 +120,7 @@ class _WelcomeContent extends StatelessWidget {
               return WelcomeComponentRegistry.buildComponent(
                 context,
                 active[index],
-                isArabic: isArabic,
+                isArabic: widget.isArabic,
               );
             },
           ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/design_system/loading/deal_one_shimmer.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -481,16 +482,16 @@ class DealOneLoadingList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hPad = context.horizontalScreenPadding;
-    return ListView.separated(
-      padding: EdgeInsets.symmetric(horizontal: hPad, vertical: AppSpacing.md),
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      itemCount: itemCount,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-      itemBuilder: (context, _) => Container(
-        height: itemHeight,
-        decoration: BoxDecoration(
-          color: DealOneTokens.softTileBgOf(context),
+    return DealOneShimmer(
+      child: ListView.separated(
+        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: AppSpacing.md),
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        itemCount: itemCount,
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+        itemBuilder: (context, _) => DealOneShimmerBox(
+          width: double.infinity,
+          height: itemHeight,
           borderRadius: AppRadii.lg,
         ),
       ),

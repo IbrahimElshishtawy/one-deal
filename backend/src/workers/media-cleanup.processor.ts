@@ -81,7 +81,16 @@ export class MediaCleanupProcessor {
 
         try {
           if (this.mediaService) {
-            await this.mediaService.deletePublicObject(media.storageKey);
+            if (
+              typeof this.mediaService.deletePublicObjectAndVariants ===
+              'function'
+            ) {
+              await this.mediaService.deletePublicObjectAndVariants(
+                media.storageKey,
+              );
+            } else {
+              await this.mediaService.deletePublicObject(media.storageKey);
+            }
           }
           await this.prisma.listingMedia.delete({
             where: { id: media.id },

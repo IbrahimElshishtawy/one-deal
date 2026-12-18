@@ -11,6 +11,7 @@ import 'package:market_space/features/auth/presentation/theme/auth_design_tokens
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_background_view.dart';
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_bottom_controls.dart';
 import 'package:market_space/features/auth/presentation/widgets/onboarding/onboarding_slide_data.dart';
+import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Dynamic, backend-managed Deal One Onboarding carousel with real background images,
 /// contrast-safe gradient overlays, local caching, and offline fallback.
@@ -31,13 +32,23 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     _pageController = PageController();
   }
 
-  void _precacheSlideImages(List<RemoteOnboardingSlide> slides) {
-    for (final slide in slides) {
-      final url = slide.imageUrl.trim();
+  void _precacheSlideWindow(
+    List<RemoteOnboardingSlide> slides, {
+    required int currentIndex,
+  }) {
+    if (slides.isEmpty || !mounted) return;
+    // Preload current slide and the next 2 slides using the exact same
+    // AppNetworkImage cache key & decode dimensions (guaranteed cache hit).
+    final endIndex = (currentIndex + 2).clamp(0, slides.length - 1);
+    for (var i = currentIndex.clamp(0, slides.length - 1); i <= endIndex; i++) {
+      final url = slides[i].imageUrl.trim();
       if (url.isEmpty || _precachedUrls.contains(url)) continue;
       _precachedUrls.add(url);
-      // Warm Flutter's image cache asynchronously without blocking the UI thread.
-      precacheImage(NetworkImage(url), context).catchError((_) {});
+      AppNetworkImage.precache(
+        context,
+        url,
+        variantSize: ImageVariantSize.largeDetails,
+      );
     }
   }
 
@@ -104,7 +115,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final remoteSlides = remoteAsync.valueOrNull?.slides ?? const <RemoteOnboardingSlide>[];
     if (remoteSlides.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _precacheSlideImages(remoteSlides);
+        if (mounted) {
+          _precacheSlideWindow(remoteSlides, currentIndex: state.currentPage);
+        }
       });
     }
     final fallbackSlides = OnboardingSlideData.localizedSlides(l10n);
@@ -140,6 +153,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             itemCount: totalPages,
             onPageChanged: (index) {
               ref.read(onboardingControllerProvider.notifier).setPage(index);
+              if (useRemote) {
+                _precacheSlideWindow(remoteSlides, currentIndex: index);
+              }
             },
             itemBuilder: (context, index) {
               return OnboardingBackgroundView(

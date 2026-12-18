@@ -57,7 +57,11 @@ class WelcomeHeroBannerWidget extends StatelessWidget {
               Positioned.fill(
                 child: AppNetworkImage(
                   imageUrl: imageUrl,
+                  variantSize: ImageVariantSize.largeDetails,
                   fit: BoxFit.cover,
+                  backgroundColor: bgColor,
+                  fadeInDuration: const Duration(milliseconds: 260),
+                  gaplessPlayback: true,
                   errorWidget: Container(color: bgColor),
                 ),
               ),
