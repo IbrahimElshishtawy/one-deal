@@ -5,6 +5,7 @@ import {
   ParseUUIDPipe,
   Post,
   Get,
+  Query,
   Body,
   Req,
   HttpCode,
@@ -100,6 +101,20 @@ export class AuthController {
     const userAgent = req.headers['user-agent'];
     const ipAddress = req.ip;
     return this.authService.resendOtp(dto, ipAddress, userAgent, traceId);
+  }
+
+  @Get('otp/status')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 300, { anonymousLimit: 30, bucketKey: 'auth:otp:status' })
+  @ApiOperation({
+    summary:
+      'Get sanitized OTP delivery status (queued, sending, sent_to_provider, delivered, failed, expired)',
+  })
+  async getOtpStatus(
+    @Query('phone') phone: string,
+    @Query('requestId') requestId?: string,
+  ) {
+    return this.authService.getOtpDeliveryStatus(phone, requestId);
   }
 
   @Post('otp/verify')

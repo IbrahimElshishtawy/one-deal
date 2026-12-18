@@ -37,6 +37,7 @@ class ApiEndpoints {
   // Authentication & Sessions
   static const String sendOtp = '/auth/otp/send';
   static const String resendOtp = '/auth/otp/resend';
+  static const String otpStatus = '/auth/otp/status';
   static const String verifyOtp = '/auth/otp/verify';
   static const String login = '/auth/login';
   static const String setPassword = '/auth/password/set';

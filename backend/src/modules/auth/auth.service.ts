@@ -80,6 +80,13 @@ export class AuthService {
   }
 
   /**
+   * Returns sanitized OTP delivery status for Flutter polling without exposing OTP codes.
+   */
+  async getOtpDeliveryStatus(phone: string, requestId?: string) {
+    return this.otpService.getDeliveryStatus(phone, requestId);
+  }
+
+  /**
    * Resends SMS OTP subject to strict cooldown and attempt constraints.
    */
   async resendOtp(

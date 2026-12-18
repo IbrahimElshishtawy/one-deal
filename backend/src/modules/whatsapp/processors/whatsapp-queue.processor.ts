@@ -323,7 +323,11 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
 
   async enqueueMessage(
     data: WhatsAppQueueJobData,
-    options?: { delayMs?: number; immediateFallback?: boolean },
+    options?: {
+      delayMs?: number;
+      immediateFallback?: boolean;
+      awaitInline?: boolean;
+    },
   ): Promise<{ queued: boolean; mode: 'bullmq' | 'inline' }> {
     const priority =
       data.messageType === 'OTP' ? 1 : data.messageType === 'DIRECT' ? 5 : 10;
@@ -352,15 +356,85 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
       return { queued: true, mode: 'bullmq' };
     }
 
-    // Fallback when BullMQ/Redis queue is offline (e.g. local dev without Redis queue or unit tests)
+    // Fallback when BullMQ/Redis queue is offline.
+    // Never block HTTP OTP handlers synchronously in dev/prod; dispatch via
+    // setImmediate unless explicitly awaited (e.g. unit tests).
     if (options?.immediateFallback !== false) {
-      await this.processJob(data, true).catch((err) => {
-        this.logger.warn(
-          `Inline WhatsApp delivery failed for log=${data.messageLogId}: ${err?.message || err}`,
-        );
-      });
+      const shouldAwait =
+        options?.awaitInline === true || process.env.NODE_ENV === 'test';
+      const runInline = () =>
+        this.processJob(data, true).catch((err) => {
+          this.logger.warn(
+            `Inline WhatsApp delivery failed for log=${data.messageLogId}: ${err?.message || err}`,
+          );
+        });
+
+      if (shouldAwait) {
+        await runInline();
+      } else {
+        setImmediate(() => {
+          void runInline();
+        });
+      }
     }
     return { queued: true, mode: 'inline' };
+  }
+
+  /**
+   * Returns live BullMQ queue depth and health counters for Admin Diagnostics.
+   */
+  async getQueueHealth(): Promise<{
+    mode: 'bullmq' | 'inline';
+    waiting: number;
+    active: number;
+    delayed: number;
+    failed: number;
+    completed: number;
+    workerActive: boolean;
+  }> {
+    if (!this.queue) {
+      return {
+        mode: 'inline',
+        waiting: 0,
+        active: 0,
+        delayed: 0,
+        failed: 0,
+        completed: 0,
+        workerActive: Boolean(this.worker),
+      };
+    }
+
+    try {
+      const counts = await this.queue.getJobCounts(
+        'waiting',
+        'active',
+        'delayed',
+        'failed',
+        'completed',
+      );
+      return {
+        mode: 'bullmq',
+        waiting: counts.waiting ?? 0,
+        active: counts.active ?? 0,
+        delayed: counts.delayed ?? 0,
+        failed: counts.failed ?? 0,
+        completed: counts.completed ?? 0,
+        workerActive: Boolean(this.worker),
+      };
+    } catch (err: any) {
+      this.logger.warn(
+        `Failed to fetch BullMQ WhatsApp queue counts: ${err?.message || err}`,
+      );
+      return {
+        mode: 'bullmq',
+        waiting: 0,
+        active: 0,
+        delayed: 0,
+        failed: 0,
+        completed: 0,
+        workerActive: Boolean(this.worker),
+      };
+    }
   }
 
   /**

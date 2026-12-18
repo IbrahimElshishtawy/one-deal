@@ -17,10 +17,11 @@ import 'package:market_space/features/auth/presentation/widgets/bottom_sheets/su
 import 'package:market_space/features/auth/presentation/widgets/bottom_sheets/whatsapp_delivery_failure_sheet.dart';
 import 'package:market_space/features/auth/presentation/widgets/common/auth_error_banner.dart';
 import 'package:market_space/features/auth/presentation/widgets/common/auth_legal_footer.dart';
-import 'package:market_space/features/auth/presentation/widgets/common/auth_logo_header.dart';
 import 'package:market_space/features/auth/presentation/widgets/common/auth_primary_button.dart';
 import 'package:market_space/features/auth/presentation/widgets/common/auth_scaffold_shell.dart';
 import 'package:market_space/features/auth/presentation/widgets/otp/otp_attempts_pill.dart';
+import 'package:market_space/features/auth/presentation/widgets/otp/otp_brand_hero_icon.dart';
+import 'package:market_space/features/auth/presentation/widgets/otp/otp_delivery_status_pill.dart';
 import 'package:market_space/features/auth/presentation/widgets/otp/otp_expired_alert_card.dart';
 import 'package:market_space/features/auth/presentation/widgets/otp/otp_pin_boxes.dart';
 import 'package:market_space/features/auth/presentation/pages/account_blocked/account_blocked_page.dart';
@@ -186,6 +187,16 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
         }
         return;
       }
+      final isTestBinding =
+          WidgetsBinding.instance.runtimeType.toString().toLowerCase().contains(
+            'test',
+          ) ||
+          WidgetsBinding.instance is! WidgetsFlutterBinding;
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      if (!isTestBinding && !reduceMotion) {
+        await Future<void>.delayed(const Duration(milliseconds: 420));
+        if (!context.mounted) return;
+      }
       context.go(
         RouteNames.verificationSuccess,
         extra: VerificationSuccessArgs(
@@ -239,6 +250,16 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
         state.status == OtpStatus.networkError ||
         state.status == OtpStatus.serverError;
 
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final isVerified = state.status == OtpStatus.verified;
+    final deliveryPillStatus = isVerified
+        ? 'verified'
+        : state.isResending
+        ? 'sending'
+        : state.isDeliveryFailed
+        ? 'failed'
+        : null;
+
     final upperContent = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -247,13 +268,44 @@ class _OtpVerificationPageState extends ConsumerState<OtpVerificationPage> {
           onBack: navigateBackToPhoneEntry,
         ),
         const SizedBox(height: AuthDesignTokens.spaceMd),
-        AuthLogoHeader(
-          title: l10n.otpTitle,
-          subtitle: l10n.otpSubtitle(
+        OtpBrandHeroIcon(
+          isVerifying: state.isVerifying,
+          isVerified: isVerified,
+          hasError: state.hasFieldError,
+          size: 104,
+        ),
+        const SizedBox(height: AuthDesignTokens.spaceBase),
+        Text(
+          l10n.otpTitle,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 23,
+            fontWeight: FontWeight.w800,
+            color: AuthDesignTokens.headingOf(context),
+            height: 1.28,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.otpSubtitle(
             OtpCodeValidator.requiredLength,
             state.displayPhone,
           ),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: AuthDesignTokens.bodyOf(context),
+            height: 1.5,
+          ),
         ),
+        if (deliveryPillStatus != null) ...[
+          const SizedBox(height: 10),
+          OtpDeliveryStatusPill(
+            status: deliveryPillStatus,
+            isArabic: isArabic,
+          ),
+        ],
         const SizedBox(height: AuthDesignTokens.spaceSm),
         Center(
           child: InkWell(

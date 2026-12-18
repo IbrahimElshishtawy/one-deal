@@ -503,8 +503,29 @@ export class BaileysWhatsAppProvider
     if (this.reconnectAttempts >= MAX_AUTO_RECONNECT_ATTEMPTS) {
       this.status = 'FAILED';
       this.lastError =
-        'Exceeded maximum automatic reconnect attempts. Reconnect manually from Admin Dashboard.';
+        'Exceeded maximum automatic reconnect attempts. Will retry recovery check in 2 minutes or reconnect manually from Admin Dashboard.';
       void this.persistConnectionState(connectionId);
+
+      // Schedule a gentle low-frequency recovery probe (120s) so transient
+      // network outages >60s self-heal without spinning in a tight reconnect loop.
+      this.clearReconnectTimer();
+      this.reconnectTimer = setTimeout(async () => {
+        this.reconnectTimer = null;
+        if (this.isShuttingDown || this.status === 'CONNECTED') return;
+        try {
+          const hasSession = await this.sessionService.hasStoredSession(
+            connectionId,
+          );
+          if (!hasSession) return;
+          this.reconnectAttempts = 0;
+          await this.startSocket(connectionId);
+        } catch (err: any) {
+          this.logger.warn(
+            `WhatsApp cooldown recovery probe failed: ${err?.message || 'unknown'}`,
+          );
+        }
+      }, 120_000);
+      this.reconnectTimer.unref?.();
       return;
     }
 
@@ -556,10 +577,15 @@ export class BaileysWhatsAppProvider
 
       let version: [number, number, number] | undefined;
       try {
-        const latest = await fetchLatestBaileysVersion();
+        const latest = await Promise.race([
+          fetchLatestBaileysVersion(),
+          new Promise<undefined>((resolve) =>
+            setTimeout(() => resolve(undefined), 5_000),
+          ),
+        ]);
         version = latest?.version;
       } catch {
-        // Fallback to Baileys bundled WA Web version if version fetch fails
+        // Fallback to Baileys bundled WA Web version if version fetch fails or times out
       }
 
       const sock = makeWASocket({

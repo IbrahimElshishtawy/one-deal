@@ -215,6 +215,7 @@ export class MetaCloudWhatsAppProvider implements WhatsAppProvider {
           Authorization: `Bearer ${this.accessToken}`,
           'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(10_000),
         body: JSON.stringify(payload),
       });
 

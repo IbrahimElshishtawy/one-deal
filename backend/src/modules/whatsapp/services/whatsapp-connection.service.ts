@@ -87,6 +87,53 @@ export class WhatsAppConnectionService {
       redisAvailable = false;
     }
 
+    const queueHealth =
+      typeof this.queueProcessor?.getQueueHealth === 'function'
+        ? await this.queueProcessor.getQueueHealth()
+        : {
+            mode: 'inline' as const,
+            waiting: 0,
+            active: 0,
+            delayed: 0,
+            failed: 0,
+            completed: 0,
+            workerActive: false,
+          };
+
+    let recentProviderErrors: Array<{
+      id: string;
+      messageType: string;
+      errorMessage: string | null;
+      attempts: number;
+      createdAt: Date;
+    }> = [];
+    if (
+      typeof (this.prisma as any).whatsAppMessageLog?.findMany === 'function'
+    ) {
+      recentProviderErrors = await (
+        this.prisma as any
+      ).whatsAppMessageLog.findMany({
+        where: { status: 'FAILED' },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        select: {
+          id: true,
+          messageType: true,
+          errorMessage: true,
+          attempts: true,
+          createdAt: true,
+        },
+      });
+    }
+
+    const rootCauseHint = !redisAvailable
+      ? 'redis_unavailable'
+      : status.status !== 'CONNECTED'
+        ? 'whatsapp_connection'
+        : queueHealth.failed > 0 || (queueHealth.waiting > 10 && !queueHealth.workerActive)
+          ? 'queue_processing'
+          : 'healthy';
+
     return {
       providerType: conn.providerType,
       status: status.status,
@@ -102,6 +149,15 @@ export class WhatsAppConnectionService {
       lastError: status.lastError
         ? String(status.lastError).slice(0, 300)
         : null,
+      queue: queueHealth,
+      recentProviderErrors: recentProviderErrors.map((e) => ({
+        id: e.id,
+        messageType: e.messageType,
+        errorMessage: e.errorMessage ? String(e.errorMessage).slice(0, 200) : null,
+        attempts: e.attempts,
+        createdAt: e.createdAt,
+      })),
+      rootCauseHint,
       checkedAt: new Date().toISOString(),
     };
   }

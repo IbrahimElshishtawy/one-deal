@@ -123,6 +123,44 @@ export function WhatsAppManagementPage() {
       ),
   });
 
+  const diagnosticsQuery = useQuery({
+    queryKey: ['admin-whatsapp-diagnostics'],
+    retry: false,
+    queryFn: ({ signal }) =>
+      apiClient.get<{
+        providerType: string;
+        status: string;
+        workerEnabled: boolean;
+        redisAvailable: boolean;
+        leaseOwnerActive: boolean;
+        hasStoredSession: boolean;
+        lastConnectedAt: string | null;
+        lastDisconnectedAt: string | null;
+        lastError: string | null;
+        rootCauseHint?:
+          | 'healthy'
+          | 'whatsapp_connection'
+          | 'queue_processing'
+          | 'redis_unavailable';
+        queue?: {
+          mode: 'bullmq' | 'inline';
+          waiting: number;
+          active: number;
+          delayed: number;
+          failed: number;
+          completed: number;
+          workerActive: boolean;
+        };
+        recentProviderErrors?: Array<{
+          id: string;
+          messageType: string;
+          errorMessage: string | null;
+          attempts: number;
+          createdAt: string;
+        }>;
+      }>('/admin/whatsapp/diagnostics', undefined, { signal }),
+  });
+
   const connectionQuery = useQuery({
     queryKey: ['admin-whatsapp-connection'],
     queryFn: ({ signal }) =>
@@ -708,6 +746,117 @@ export function WhatsAppManagementPage() {
                   ]}
                 />
               </Card>
+
+              {diagnosticsQuery.data && (
+                <Card className="p-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold">
+                      {isAr
+                        ? 'تشخيص الاتصال وصحة طابور الإرسال (BullMQ)'
+                        : 'Operational Diagnostics & Queue Health'}
+                    </h3>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        diagnosticsQuery.data.rootCauseHint === 'healthy'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                      }`}
+                    >
+                      {diagnosticsQuery.data.rootCauseHint === 'healthy'
+                        ? isAr
+                          ? 'سليم'
+                          : 'Healthy'
+                        : diagnosticsQuery.data.rootCauseHint ===
+                            'whatsapp_connection'
+                          ? isAr
+                            ? 'مشكلة اتصال واتساب'
+                            : 'WhatsApp Connection Issue'
+                          : diagnosticsQuery.data.rootCauseHint ===
+                              'redis_unavailable'
+                            ? isAr
+                              ? 'Redis غير متاح'
+                              : 'Redis Unavailable'
+                            : isAr
+                              ? 'مشكلة في طابور المعالجة'
+                              : 'Queue Processing Issue'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
+                    <div className="rounded-lg border p-2.5">
+                      <p className="text-muted-foreground">
+                        {isAr ? 'وضع الطابور' : 'Queue Mode'}
+                      </p>
+                      <p className="mt-1 font-semibold uppercase">
+                        {diagnosticsQuery.data.queue?.mode ?? 'inline'}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border p-2.5">
+                      <p className="text-muted-foreground">
+                        {isAr ? 'قيد الانتظار' : 'Pending'}
+                      </p>
+                      <p className="mt-1 font-semibold">
+                        {diagnosticsQuery.data.queue?.waiting ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border p-2.5">
+                      <p className="text-muted-foreground">
+                        {isAr ? 'جاري المعالجة' : 'Active'}
+                      </p>
+                      <p className="mt-1 font-semibold">
+                        {diagnosticsQuery.data.queue?.active ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border p-2.5">
+                      <p className="text-muted-foreground">
+                        {isAr ? 'مؤجل / إعادة' : 'Delayed / Retry'}
+                      </p>
+                      <p className="mt-1 font-semibold">
+                        {diagnosticsQuery.data.queue?.delayed ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border p-2.5">
+                      <p className="text-muted-foreground">
+                        {isAr ? 'فشل' : 'Failed Jobs'}
+                      </p>
+                      <p className="mt-1 font-semibold text-red-600 dark:text-red-400">
+                        {diagnosticsQuery.data.queue?.failed ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border p-2.5">
+                      <p className="text-muted-foreground">
+                        {isAr ? 'العامل / Redis' : 'Worker / Redis'}
+                      </p>
+                      <p className="mt-1 font-semibold">
+                        {diagnosticsQuery.data.workerEnabled ? 'ON' : 'OFF'} /{' '}
+                        {diagnosticsQuery.data.redisAvailable ? 'OK' : 'DOWN'}
+                      </p>
+                    </div>
+                  </div>
+                  {diagnosticsQuery.data.recentProviderErrors &&
+                    diagnosticsQuery.data.recentProviderErrors.length > 0 && (
+                      <div className="mt-3 space-y-1.5 border-t pt-3">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {isAr
+                            ? 'أحدث أخطاء مزود الإرسال (مخفية البيانات الحساسة)'
+                            : 'Recent Sanitized Provider Errors'}
+                        </p>
+                        {diagnosticsQuery.data.recentProviderErrors.map((err) => (
+                          <div
+                            key={err.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded bg-muted/50 px-2.5 py-1.5 text-xs"
+                          >
+                            <span className="font-mono text-red-600 dark:text-red-400">
+                              [{err.messageType}] {err.errorMessage || 'Failed'}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {isAr ? `محاولات: ${err.attempts}` : `Attempts: ${err.attempts}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                </Card>
+              )}
             </>
           ) : null}
         </div>

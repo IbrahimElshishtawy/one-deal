@@ -25,6 +25,8 @@ import { WhatsAppOtpService } from '../../whatsapp/services/whatsapp-otp.service
 export interface OtpDispatchResult {
   success: boolean;
   message: string;
+  deliveryStatus?: 'queued' | 'sent_to_provider' | 'failed';
+  requestId?: string;
   cooldownSeconds: number;
   otpExpirySeconds?: number;
   deliveryChannel?: 'WHATSAPP' | 'SMS';
@@ -265,6 +267,8 @@ export class OtpService {
       // 8. Deliver OTP via WhatsApp Management System (if enabled & connected) or configured SMS adapter
       let deliveryChannel: 'WHATSAPP' | 'SMS' = 'SMS';
       let providerName = this.smsAdapter.providerName;
+      let deliveryStatus: 'queued' | 'sent_to_provider' | 'failed' = 'queued';
+      let deliveryRequestId: string = createdOtp.id;
       const whatsappAvailable = Boolean(
         waSettings?.otpEnabled && waSettings?.isConnected,
       );
@@ -281,6 +285,10 @@ export class OtpService {
         if (waResult.dispatched) {
           deliveryChannel = 'WHATSAPP';
           providerName = `WHATSAPP_${waResult.providerType}`;
+          deliveryStatus = 'queued';
+          if (waResult.messageLogId) {
+            deliveryRequestId = waResult.messageLogId;
+          }
         } else if (!waSettings.fallbackToSms) {
           await this.securityAudit.logEvent({
             action: 'WHATSAPP_OTP_UNAVAILABLE',
@@ -312,6 +320,7 @@ export class OtpService {
           deliveryChannel = 'WHATSAPP';
         }
         if (!delivery.success) {
+          deliveryStatus = 'failed';
           this.logger.error(
             `Failed to deliver OTP to ${normalizedPhone}: ${delivery.error}`,
           );
@@ -334,6 +343,8 @@ export class OtpService {
               'Failed to deliver verification code. Please try again shortly.',
             );
           }
+        } else {
+          deliveryStatus = 'sent_to_provider';
         }
       }
 
@@ -370,7 +381,12 @@ export class OtpService {
 
       return {
         success: true,
-        message: `OTP verification code dispatched successfully via ${channelLabel}.`,
+        message:
+          deliveryStatus === 'queued'
+            ? `OTP verification request queued for ${channelLabel} delivery.`
+            : `OTP verification code submitted to ${channelLabel} provider.`,
+        deliveryStatus,
+        requestId: deliveryRequestId,
         cooldownSeconds: effectiveCooldownSeconds,
         otpExpirySeconds: effectiveExpirySeconds,
         deliveryChannel,
@@ -577,6 +593,146 @@ export class OtpService {
       if (lockToken && typeof this.redis.releaseLock === 'function') {
         await this.redis.releaseLock(lockKey, lockToken).catch(() => undefined);
       }
+    }
+  }
+
+  /**
+   * Returns sanitized OTP delivery status for the latest request on a phone number
+   * without exposing OTP codes or sensitive provider internals.
+   */
+  async getDeliveryStatus(
+    rawPhone: string,
+    requestId?: string,
+  ): Promise<{
+    deliveryStatus:
+      | 'queued'
+      | 'sending'
+      | 'sent_to_provider'
+      | 'delivered'
+      | 'failed'
+      | 'expired'
+      | 'verified';
+    canRetry: boolean;
+    errorCode: string | null;
+    expiresInSeconds: number;
+  }> {
+    const normalizedPhone = this.phoneNormalization.normalize(rawPhone);
+
+    const latestOtp = await this.prisma.otp.findFirst({
+      where: { phone: normalizedPhone, purpose: 'AUTH' },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!latestOtp) {
+      return {
+        deliveryStatus: 'expired',
+        canRetry: true,
+        errorCode: 'OTP_EXPIRED',
+        expiresInSeconds: 0,
+      };
+    }
+
+    const now = Date.now();
+    const remainingSec = Math.max(
+      0,
+      Math.ceil((latestOtp.expiresAt.getTime() - now) / 1000),
+    );
+
+    if (latestOtp.isConsumed && latestOtp.attempts < 5 && remainingSec > 0) {
+      return {
+        deliveryStatus: 'verified',
+        canRetry: false,
+        errorCode: null,
+        expiresInSeconds: remainingSec,
+      };
+    }
+
+    if (remainingSec <= 0) {
+      return {
+        deliveryStatus: 'expired',
+        canRetry: true,
+        errorCode: 'OTP_EXPIRED',
+        expiresInSeconds: 0,
+      };
+    }
+
+    const logWhere =
+      requestId && requestId.trim().length > 0 && requestId !== latestOtp.id
+        ? { id: requestId.trim(), recipientPhone: normalizedPhone }
+        : { idempotencyKey: `otp:${latestOtp.id}` };
+
+    const msgLog =
+      typeof (this.prisma as any).whatsAppMessageLog?.findFirst === 'function'
+        ? await (this.prisma as any).whatsAppMessageLog.findFirst({
+            where: logWhere,
+            select: {
+              status: true,
+              errorMessage: true,
+            },
+          })
+        : null;
+
+    if (!msgLog) {
+      return {
+        deliveryStatus: 'sent_to_provider',
+        canRetry: false,
+        errorCode: null,
+        expiresInSeconds: remainingSec,
+      };
+    }
+
+    const rawStatus = String(msgLog.status || '').toUpperCase();
+    switch (rawStatus) {
+      case 'QUEUED':
+        return {
+          deliveryStatus: 'queued',
+          canRetry: false,
+          errorCode: null,
+          expiresInSeconds: remainingSec,
+        };
+      case 'PROCESSING':
+        return {
+          deliveryStatus: 'sending',
+          canRetry: false,
+          errorCode: null,
+          expiresInSeconds: remainingSec,
+        };
+      case 'SENT':
+        return {
+          deliveryStatus: 'sent_to_provider',
+          canRetry: false,
+          errorCode: null,
+          expiresInSeconds: remainingSec,
+        };
+      case 'DELIVERED':
+      case 'READ':
+        return {
+          deliveryStatus: 'delivered',
+          canRetry: false,
+          errorCode: null,
+          expiresInSeconds: remainingSec,
+        };
+      case 'FAILED': {
+        const errLower = String(msgLog.errorMessage || '').toLowerCase();
+        const errorCode = errLower.includes('timeout')
+          ? 'PROVIDER_TIMEOUT'
+          : errLower.includes('disconnect') || errLower.includes('not connected')
+            ? 'WHATSAPP_TEMPORARILY_DISCONNECTED'
+            : 'WHATSAPP_DELIVERY_FAILED';
+        return {
+          deliveryStatus: 'failed',
+          canRetry: true,
+          errorCode,
+          expiresInSeconds: remainingSec,
+        };
+      }
+      default:
+        return {
+          deliveryStatus: 'queued',
+          canRetry: false,
+          errorCode: null,
+          expiresInSeconds: remainingSec,
+        };
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -32,17 +34,29 @@ class OtpPinBoxes extends StatefulWidget {
   State<OtpPinBoxes> createState() => _OtpPinBoxesState();
 }
 
-class _OtpPinBoxesState extends State<OtpPinBoxes> {
+class _OtpPinBoxesState extends State<OtpPinBoxes>
+    with SingleTickerProviderStateMixin {
   late final TextEditingController _controller;
+  late final AnimationController _shakeController;
   FocusNode? _ownedFocusNode;
   bool _hasFocus = false;
 
   FocusNode get _effectiveFocusNode => widget.focusNode ?? _ownedFocusNode!;
 
+  bool get _isTestBinding {
+    final name = WidgetsBinding.instance.runtimeType.toString().toLowerCase();
+    return name.contains('test') ||
+        WidgetsBinding.instance is! WidgetsFlutterBinding;
+  }
+
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.code);
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
     if (widget.focusNode == null) {
       _ownedFocusNode = FocusNode();
     }
@@ -52,6 +66,12 @@ class _OtpPinBoxesState extends State<OtpPinBoxes> {
   @override
   void didUpdateWidget(covariant OtpPinBoxes oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!oldWidget.hasError && widget.hasError && !_isTestBinding) {
+      final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      if (!reduceMotion) {
+        _shakeController.forward(from: 0.0);
+      }
+    }
     if (oldWidget.focusNode != widget.focusNode) {
       oldWidget.focusNode?.removeListener(_handleFocusChange);
       _ownedFocusNode?.removeListener(_handleFocusChange);
@@ -72,6 +92,7 @@ class _OtpPinBoxesState extends State<OtpPinBoxes> {
   void dispose() {
     _effectiveFocusNode.removeListener(_handleFocusChange);
     _ownedFocusNode?.dispose();
+    _shakeController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -131,7 +152,7 @@ class _OtpPinBoxesState extends State<OtpPinBoxes> {
                     textDirection: TextDirection.ltr,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     inputFormatters: [
-                      LengthLimitingTextInputFormatter(widget.length),
+                      _OtpPasteSanitizingFormatter(widget.length),
                     ],
                     onChanged: _handleTextChanged,
                     onSubmitted: (_) => widget.onCompleted?.call(),
@@ -148,81 +169,116 @@ class _OtpPinBoxesState extends State<OtpPinBoxes> {
                             .clamp(42.0, 56.0);
                     final boxHeight = (boxWidth * 1.18).clamp(52.0, 64.0);
 
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(widget.length, (index) {
-                        final digit = index < widget.code.length
-                            ? widget.code[index]
-                            : '';
-                        final isActiveCell =
-                            widget.enabled &&
-                            !widget.hasError &&
-                            ((_hasFocus && index == widget.code.length) ||
-                                (widget.code.isEmpty && index == 0) ||
-                                (_hasFocus &&
-                                    widget.code.length == widget.length &&
-                                    index == widget.length - 1));
+                    return AnimatedBuilder(
+                      animation: _shakeController,
+                      builder: (context, child) {
+                        final offset = _shakeController.isAnimating
+                            ? math.sin(_shakeController.value * math.pi * 4) *
+                                  (1.0 - _shakeController.value) *
+                                  8.0
+                            : 0.0;
+                        return Transform.translate(
+                          offset: Offset(offset, 0),
+                          child: child,
+                        );
+                      },
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(widget.length, (index) {
+                          final digit = index < widget.code.length
+                              ? widget.code[index]
+                              : '';
+                          final isActiveCell =
+                              widget.enabled &&
+                              !widget.hasError &&
+                              ((_hasFocus && index == widget.code.length) ||
+                                  (widget.code.isEmpty && index == 0) ||
+                                  (_hasFocus &&
+                                      widget.code.length == widget.length &&
+                                      index == widget.length - 1));
 
-                        const focusAccent = AuthDesignTokens.focusOrange;
-                        final borderColor = widget.hasError
-                            ? AuthDesignTokens.errorRed
-                            : (isActiveCell
-                                  ? focusAccent
-                                  : (digit.isNotEmpty
-                                        ? AuthDesignTokens.headingOf(context)
-                                              .withValues(alpha: 0.35)
-                                        : AuthDesignTokens.borderOf(context)));
+                          const focusAccent = AuthDesignTokens.focusOrange;
+                          final borderColor = widget.hasError
+                              ? AuthDesignTokens.errorRed
+                              : (isActiveCell
+                                    ? focusAccent
+                                    : (digit.isNotEmpty
+                                          ? AuthDesignTokens.headingOf(context)
+                                                .withValues(alpha: 0.35)
+                                          : AuthDesignTokens.borderOf(
+                                              context,
+                                            )));
 
-                        final fillColor = AuthDesignTokens.surfaceOf(context);
+                          final fillColor = AuthDesignTokens.surfaceOf(context);
 
-                        return Padding(
-                          padding: EdgeInsets.only(
-                            right: index == widget.length - 1 ? 0 : spacing,
-                          ),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 140),
-                            width: boxWidth,
-                            height: boxHeight,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: fillColor,
-                              borderRadius: BorderRadius.circular(
-                                AuthDesignTokens.otpBoxRadius,
-                              ),
-                              border: Border.all(
-                                color: borderColor,
-                                width: (widget.hasError || isActiveCell)
-                                    ? 1.8
-                                    : 1.0,
-                              ),
-                              boxShadow: AuthDesignTokens.cardShadowOf(context),
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              right: index == widget.length - 1 ? 0 : spacing,
                             ),
-                            child: digit.isNotEmpty
-                                ? Text(
-                                    digit,
-                                    style: TextStyle(
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w700,
-                                      color: AuthDesignTokens.headingOf(
-                                        context,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              width: boxWidth,
+                              height: boxHeight,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: fillColor,
+                                borderRadius: BorderRadius.circular(
+                                  AuthDesignTokens.otpBoxRadius,
+                                ),
+                                border: Border.all(
+                                  color: borderColor,
+                                  width: (widget.hasError || isActiveCell)
+                                      ? 1.8
+                                      : 1.0,
+                                ),
+                                boxShadow: AuthDesignTokens.cardShadowOf(
+                                  context,
+                                ),
+                              ),
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 130),
+                                transitionBuilder: (child, anim) =>
+                                    ScaleTransition(
+                                      scale: Tween<double>(
+                                        begin: 0.78,
+                                        end: 1.0,
+                                      ).animate(anim),
+                                      child: FadeTransition(
+                                        opacity: anim,
+                                        child: child,
                                       ),
                                     ),
-                                  )
-                                : (isActiveCell
-                                      ? Container(
-                                          width: 2,
-                                          height: 24,
-                                          decoration: BoxDecoration(
-                                            color: focusAccent,
-                                            borderRadius: BorderRadius.circular(
-                                              2,
-                                            ),
+                                child: digit.isNotEmpty
+                                    ? Text(
+                                        digit,
+                                        key: ValueKey('digit_${index}_$digit'),
+                                        style: TextStyle(
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.w700,
+                                          color: AuthDesignTokens.headingOf(
+                                            context,
                                           ),
-                                        )
-                                      : const SizedBox.shrink()),
-                          ),
-                        );
-                      }),
+                                        ),
+                                      )
+                                    : (isActiveCell
+                                          ? Container(
+                                              key: ValueKey('cursor_$index'),
+                                              width: 2,
+                                              height: 24,
+                                              decoration: BoxDecoration(
+                                                color: focusAccent,
+                                                borderRadius:
+                                                    BorderRadius.circular(2),
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(
+                                              key: ValueKey('empty'),
+                                            )),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
                     );
                   },
                 ),
@@ -231,6 +287,30 @@ class _OtpPinBoxesState extends State<OtpPinBoxes> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Normalizes Arabic/Persian numerals and strips spaces/hyphens/text BEFORE
+/// enforcing the 6-digit limit, so pasting `"123 456"` or `"Code: ١٢٣٤٥٦"`
+/// fills all 6 boxes accurately.
+class _OtpPasteSanitizingFormatter extends TextInputFormatter {
+  final int maxLength;
+
+  const _OtpPasteSanitizingFormatter(this.maxLength);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final normalized = OtpCodeValidator.normalizeDigits(newValue.text);
+    final clipped = normalized.length > maxLength
+        ? normalized.substring(0, maxLength)
+        : normalized;
+    return TextEditingValue(
+      text: clipped,
+      selection: TextSelection.collapsed(offset: clipped.length),
     );
   }
 }

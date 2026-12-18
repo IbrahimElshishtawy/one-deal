@@ -231,12 +231,23 @@ class OtpVerificationController
     } catch (error) {
       final feedback = AuthErrorMapper.map(error);
       final mappedStatus = _mapErrorKindToOtpStatus(feedback.kind);
+      final retryAfter = feedback.blockDetails?.retryAfterSeconds;
+      final syncedCooldown =
+          (mappedStatus == OtpStatus.rateLimited &&
+              retryAfter != null &&
+              retryAfter > 0)
+          ? retryAfter
+          : state.cooldownRemainingSeconds;
       state = state.copyWith(
         status: mappedStatus,
         errorKind: feedback.kind,
         blockDetails: feedback.blockDetails,
         errorMessage: feedback.message,
+        cooldownRemainingSeconds: syncedCooldown,
       );
+      if (syncedCooldown > 0 && ref.read(otpAutoTimerEnabledProvider)) {
+        _startTimer();
+      }
       return false;
     }
   }
