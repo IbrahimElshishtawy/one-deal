@@ -236,7 +236,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   _FavoritesFilterChip(
-                    label: isArabic ? 'للبيع' : 'For Sale',
+                    label: isArabic ? 'عقارات للبيع' : 'For Sale',
                     isSelected: _selectedFilter == _FavoritesFilter.forSale,
                     onTap: () => setState(
                       () => _selectedFilter = _FavoritesFilter.forSale,
@@ -244,7 +244,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   _FavoritesFilterChip(
-                    label: isArabic ? 'للإيجار' : 'For Rent',
+                    label: isArabic ? 'عقارات للإيجار' : 'For Rent',
                     isSelected: _selectedFilter == _FavoritesFilter.forRent,
                     onTap: () => setState(
                       () => _selectedFilter = _FavoritesFilter.forRent,

@@ -11,6 +11,7 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
+import 'package:market_space/features/accounts/domain/entities/user_profile_entity.dart';
 import 'package:market_space/features/accounts/presentation/providers/user_profile_providers.dart';
 import 'package:market_space/features/accounts/presentation/widgets/profile_settings_sheet.dart';
 import 'package:market_space/features/auth/presentation/providers/auth_providers.dart';
@@ -134,9 +135,14 @@ class RealEstateDrawer extends ConsumerWidget {
     final isDark = AppColors.isDark(context);
     final capabilities = ref.watch(accountCapabilitiesProvider);
     final session = ref.watch(sessionProvider);
-    final profile = session.isAuthenticated
-        ? ref.watch(userProfileProvider).valueOrNull
-        : null;
+    UserProfileEntity? profile;
+    if (session.isAuthenticated) {
+      try {
+        profile = ref.watch(userProfileProvider).valueOrNull;
+      } catch (_) {
+        profile = null;
+      }
+    }
     final cachedName = session.isAuthenticated
         ? ref.watch(activeUserDisplayNameProvider)?.trim()
         : null;
@@ -177,8 +183,10 @@ class RealEstateDrawer extends ConsumerWidget {
             // ===============================================================
             // GROUP 1 — User Profile
             // ===============================================================
-            Container(
-              key: const Key('real_estate_drawer_group_profile'),
+            KeyedSubtree(
+              key: const Key('drawer_account_header'),
+              child: Container(
+                key: const Key('real_estate_drawer_group_profile'),
               margin: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
                 AppSpacing.sm,
@@ -368,6 +376,7 @@ class RealEstateDrawer extends ConsumerWidget {
                     ),
                 ],
               ),
+              ),
             ),
 
             // ===============================================================
@@ -425,10 +434,13 @@ class RealEstateDrawer extends ConsumerWidget {
             // ===============================================================
             // GROUP 3 — Deal One Navigation
             // ===============================================================
-            _DrawerGroupHeader(
-              key: const Key('real_estate_drawer_group_navigation'),
-              title: isArabic ? 'أقسام ديل وان' : 'Deal One Navigation',
-              icon: Icons.explore_outlined,
+            KeyedSubtree(
+              key: const Key('drawer_category_switcher_section'),
+              child: _DrawerGroupHeader(
+                key: const Key('real_estate_drawer_group_navigation'),
+                title: isArabic ? 'أقسام ديل وان' : 'Deal One Navigation',
+                icon: Icons.explore_outlined,
+              ),
             ),
             _DrawerTile(
               key: const Key('drawer_nav_main_hub'),

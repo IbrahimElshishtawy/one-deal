@@ -156,9 +156,9 @@ void main() {
 
       final expectedBuyerTabs = <String, List<String>>{
         MapCategoryRegistry.realEstateSlug: [
-          'home',
-          'explore',
           'map',
+          'orders',
+          'home',
           'chat',
           'favorites',
         ],
@@ -229,7 +229,7 @@ void main() {
           MapCategoryRegistry.realEstateSlug,
           companyCaps,
         ).items.map((e) => e.id).toList(),
-        ['home', 'explore', 'map', 'chat', 'my_listings'],
+        ['map', 'orders', 'home', 'chat', 'my_listings'],
       );
       expect(
         SectionNavigationRegistry.resolveConfig(
