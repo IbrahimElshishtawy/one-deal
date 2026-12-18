@@ -31,8 +31,8 @@ ComparisonActionResult handleCompareCandidateTap(
           behavior: SnackBarBehavior.floating,
           content: Text(
             isArabic
-                ? 'يمكنك مقارنة ٤ منتجات كحد أقصى في نفس الوقت.'
-                : 'You can compare up to 4 products at a time.',
+                ? 'يمكنك مقارنة ٣ منتجات كحد أقصى في نفس الوقت.'
+                : 'You can compare up to 3 products at a time.',
           ),
           action: SnackBarAction(
             label: isArabic ? 'عرض المقارنة' : 'Compare',
@@ -68,11 +68,11 @@ ComparisonActionResult handleCompareCandidateTap(
           content: Text(
             ready
                 ? (isArabic
-                      ? 'تمت الإضافة للمقارنة (${result.count}/4) — جاهز للمقارنة'
-                      : 'Added to compare (${result.count}/4) — ready')
+                      ? 'تمت الإضافة للمقارنة (${result.count}/$kMaxComparisonItems) — جاهز للمقارنة'
+                      : 'Added to compare (${result.count}/$kMaxComparisonItems) — ready')
                 : (isArabic
-                      ? 'تمت الإضافة للمقارنة (1/4) — اختر منتجاً آخر من نفس الفئة'
-                      : 'Added to compare (1/4) — pick 1 more compatible item'),
+                      ? 'تمت الإضافة للمقارنة (1/$kMaxComparisonItems) — اختر منتجاً آخر من نفس الفئة'
+                      : 'Added to compare (1/$kMaxComparisonItems) — pick 1 more compatible item'),
           ),
           action: ready
               ? SnackBarAction(

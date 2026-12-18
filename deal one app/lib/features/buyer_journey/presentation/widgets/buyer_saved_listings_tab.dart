@@ -9,12 +9,13 @@ import 'package:market_space/features/buyer_journey/presentation/theme/buyer_res
 import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_journey_states.dart';
 import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_listing_sheets.dart';
 import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_saved_listing_card.dart';
+import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_smart_filter_sheet.dart';
 import 'package:market_space/features/comparison/application/providers/product_comparison_provider.dart';
 import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
 import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
 
-/// Buyer Journey Center — Tab 2: Saved Listings with Category Filters,
-/// Search, Sorting, Interest Status Filters, Notes, and Compare toggles.
+/// Buyer Journey Center — Tab 2: Saved Listings with Unified Smart Filter Bottom Sheet,
+/// Search, Removable Active Filter Chips, Notes, and Synchronized Compare toggles.
 class BuyerSavedListingsTab extends ConsumerStatefulWidget {
   const BuyerSavedListingsTab({super.key});
 
@@ -40,12 +41,36 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
     super.dispose();
   }
 
+  Future<void> _openFilterSheet(BuyerJourneyState state) async {
+    final result = await showBuyerSmartFilterSheet(
+      context,
+      initial: BuyerFilterSelection(
+        sort: state.sortOption,
+        categorySlug: state.selectedCategorySlug,
+        availability: state.availabilityFilter,
+        status: state.selectedStatusFilter,
+        savedOnly: state.filterUnclassifiedOnly,
+      ),
+    );
+    if (result == null || !mounted) return;
+    ref
+        .read(buyerJourneyProvider.notifier)
+        .applyFilters(
+          categorySlug: result.categorySlug,
+          availability: result.availability,
+          sort: result.sort,
+          status: result.status,
+          savedOnly: result.savedOnly,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(buyerJourneyProvider);
     final notifier = ref.read(buyerJourneyProvider.notifier);
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final items = state.filteredListings;
+    final activeFilterCount = state.activeFilterCount;
     final activeCollection = state.selectedCollectionId == null
         ? null
         : state.collections
@@ -58,7 +83,7 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
     return Column(
       key: const Key('buyer_saved_listings_tab'),
       children: [
-        // Search + Sort bar
+        // Compact Search + Unified Filter Button Row
         Padding(
           padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 6),
           child: Row(
@@ -117,65 +142,59 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
                 ),
               ),
               const SizedBox(width: 8),
-              PopupMenuButton<BuyerSortOption>(
-                key: const Key('buyer_sort_menu'),
-                tooltip: isArabic ? 'ترتيب النتائج' : 'Sort',
-                color: BuyerJourneyTheme.surface(context),
-                onSelected: notifier.setSortOption,
-                itemBuilder: (_) => BuyerSortOption.values
-                    .map(
-                      (opt) => PopupMenuItem<BuyerSortOption>(
-                        value: opt,
-                        child: Row(
-                          children: [
-                            Icon(
-                              state.sortOption == opt
-                                  ? Icons.radio_button_checked_rounded
-                                  : Icons.radio_button_unchecked_rounded,
-                              size: 16,
-                              color: state.sortOption == opt
-                                  ? BuyerJourneyTheme.accentBlue(context)
-                                  : BuyerJourneyTheme.textMuted(context),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              opt.label(isArabic: isArabic),
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: BuyerJourneyTheme.textPrimary(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                    .toList(growable: false),
+              // Compact Filter Button with Active Filter Dimensions Badge
+              InkWell(
+                key: const Key('buyer_filter_button'),
+                onTap: () => _openFilterSheet(state),
+                borderRadius: BorderRadius.circular(13),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
+                    horizontal: 12,
                     vertical: 10,
                   ),
-                  decoration: BuyerJourneyTheme.cardDecoration(
-                    context,
-                    radius: 13,
+                  decoration: BoxDecoration(
+                    color: activeFilterCount > 0
+                        ? BuyerJourneyTheme.accentBlue(
+                            context,
+                          ).withValues(alpha: 0.16)
+                        : BuyerJourneyTheme.surface(context),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: activeFilterCount > 0
+                          ? BuyerJourneyTheme.accentBlue(context)
+                          : BuyerJourneyTheme.border(context),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.sort_rounded,
+                        Icons.tune_rounded,
                         size: 18,
                         color: BuyerJourneyTheme.accentBlue(context),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        isArabic ? 'ترتيب' : 'Sort',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: BuyerJourneyTheme.textPrimary(context),
+                      if (activeFilterCount > 0) ...[
+                        const SizedBox(width: 5),
+                        Container(
+                          key: const Key('buyer_active_filter_badge'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: BuyerJourneyTheme.accentBlue(context),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '$activeFilterCount',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -184,134 +203,79 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
           ),
         ),
 
-        // Category Filter Chips (All + 6 Canonical Categories)
-        SizedBox(
-          height: 34,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: hPad),
-            children: [
-              _FilterChipPill(
-                label: isArabic ? 'كل الفئات' : 'All Categories',
-                selected: state.selectedCategorySlug == 'all',
-                onTap: () => notifier.setCategoryFilter('all'),
-              ),
-              const SizedBox(width: 8),
-              ...BuyerCategoryCatalog.canonical.map((cat) {
-                return Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: _FilterChipPill(
-                    key: Key('buyer_cat_chip_${cat.slug}'),
-                    icon: cat.icon,
-                    label: cat.label(isArabic: isArabic),
-                    accentColor: cat.accentColor,
-                    selected: state.selectedCategorySlug == cat.slug,
-                    onTap: () => notifier.setCategoryFilter(cat.slug),
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-
-        // Availability Filter Chips (All / Available / Unavailable)
-        SizedBox(
-          height: 31,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: hPad),
-            children: BuyerAvailabilityFilter.values.map((filter) {
-              final accent = switch (filter) {
-                BuyerAvailabilityFilter.all =>
-                  BuyerJourneyTheme.accentBlue(context),
-                BuyerAvailabilityFilter.available => const Color(0xFF22C55E),
-                BuyerAvailabilityFilter.unavailable => const Color(0xFFF59E0B),
-              };
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: _FilterChipPill(
-                  key: Key('buyer_availability_chip_${filter.id}'),
-                  label: filter.label(isArabic: isArabic),
-                  accentColor: accent,
-                  selected: state.availabilityFilter == filter,
-                  onTap: () => notifier.setAvailabilityFilter(filter),
-                ),
-              );
-            }).toList(growable: false),
-          ),
-        ),
-        const SizedBox(height: 6),
-
-        // Interest Status Filter Chips (All + 6 Statuses)
-        SizedBox(
-          height: 31,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: hPad),
-            children: [
-              _FilterChipPill(
-                label: isArabic ? 'كل الحالات' : 'All Statuses',
-                selected: state.selectedStatusFilter == null,
-                onTap: () => notifier.setStatusFilter(null),
-              ),
-              const SizedBox(width: 8),
-              ...BuyerInterestStatus.values.map((status) {
-                return Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: _FilterChipPill(
-                    label: status.label(isArabic: isArabic),
-                    accentColor: status.color,
-                    selected: state.selectedStatusFilter == status,
-                    onTap: () => notifier.setStatusFilter(
-                      state.selectedStatusFilter == status ? null : status,
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
-
-        // Active collection / clear filters banner
-        if (activeCollection != null || state.hasActiveFilters)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
-            child: Row(
+        // Active Filter Chips Row (only shown when at least 1 filter dimension is applied)
+        if (activeFilterCount > 0)
+          SizedBox(
+            key: const Key('buyer_active_filters_row'),
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: hPad),
               children: [
-                Text(
-                  isArabic
-                      ? '${items.length} نتيجة'
-                      : '${items.length} results',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: BuyerJourneyTheme.textMuted(context),
+                if (state.selectedCategorySlug != 'all')
+                  _ActiveFilterRemovableChip(
+                    key: Key('active_chip_cat_${state.selectedCategorySlug}'),
+                    label: BuyerCategoryCatalog.resolve(
+                      state.selectedCategorySlug,
+                    ).label(isArabic: isArabic),
+                    onRemove: () => notifier.setCategoryFilter('all'),
                   ),
-                ),
-                if (activeCollection != null) ...[
-                  const SizedBox(width: 8),
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(
-                      activeCollection.title(isArabic: isArabic),
-                      style: const TextStyle(fontSize: 11.5),
+                if (state.availabilityFilter != BuyerAvailabilityFilter.all)
+                  _ActiveFilterRemovableChip(
+                    key: Key('active_chip_avail_${state.availabilityFilter.id}'),
+                    label: state.availabilityFilter.label(isArabic: isArabic),
+                    onRemove: () => notifier.setAvailabilityFilter(
+                      BuyerAvailabilityFilter.all,
                     ),
-                    onDeleted: () => notifier.setCollectionFilter(null),
                   ),
-                ],
-                const Spacer(),
-                TextButton(
-                  onPressed: () {
-                    _searchController.clear();
-                    notifier.clearFilters();
-                  },
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
+                if (state.filterUnclassifiedOnly)
+                  _ActiveFilterRemovableChip(
+                    key: const Key('active_chip_status_saved'),
+                    label: BuyerInterestStatus.unclassifiedLabel(
+                      isArabic: isArabic,
+                    ),
+                    onRemove: () => notifier.setUnclassifiedFilter(false),
                   ),
-                  child: Text(
-                    isArabic ? 'مسح الفلاتر' : 'Reset Filters',
-                    style: const TextStyle(fontSize: 12),
+                if (state.selectedStatusFilter != null)
+                  _ActiveFilterRemovableChip(
+                    key: Key(
+                      'active_chip_status_${state.selectedStatusFilter!.id}',
+                    ),
+                    label: state.selectedStatusFilter!.label(
+                      isArabic: isArabic,
+                    ),
+                    onRemove: () => notifier.setStatusFilter(null),
+                  ),
+                if (state.sortOption != BuyerSortOption.newestSaved)
+                  _ActiveFilterRemovableChip(
+                    key: Key('active_chip_sort_${state.sortOption.apiValue}'),
+                    label: state.sortOption.label(isArabic: isArabic),
+                    onRemove: () =>
+                        notifier.setSortOption(BuyerSortOption.newestSaved),
+                  ),
+                if (activeCollection != null)
+                  _ActiveFilterRemovableChip(
+                    key: Key('active_chip_col_${activeCollection.id}'),
+                    label: activeCollection.title(isArabic: isArabic),
+                    onRemove: () => notifier.setCollectionFilter(null),
+                  ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 2),
+                  child: TextButton(
+                    key: const Key('buyer_clear_all_filters_btn'),
+                    onPressed: () => notifier.clearFilters(clearSearch: false),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    child: Text(
+                      isArabic ? 'مسح الكل' : 'Clear All',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFEF4444),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -335,17 +299,17 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
                             ? 'ابدأ بحفظ الإعلانات المميزة لمتابعة رحلة الشراء.'
                             : 'Save listings to start tracking your buyer journey.')
                       : (isArabic
-                            ? 'جرب تعديل الفئة أو حالة الاهتمام أو مسح نص البحث.'
-                            : 'Try clearing category, status, or search filters.'),
+                            ? 'جرب تعديل الفلاتر أو مسح نص البحث.'
+                            : 'Try adjusting your filters or clearing search.'),
                   actionLabel: state.activeListings.isEmpty
                       ? (isArabic ? 'تحديث' : 'Refresh')
                       : (isArabic ? 'إعادة ضبط الفلاتر' : 'Reset Filters'),
                   onAction: () {
-                    _searchController.clear();
                     if (state.activeListings.isEmpty) {
                       notifier.refresh();
                     } else {
-                      notifier.clearFilters();
+                      _searchController.clear();
+                      notifier.clearFilters(clearSearch: true);
                     }
                   },
                 )
@@ -361,7 +325,7 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
                           gridM.pageHorizontalPadding,
                           8,
                           gridM.pageHorizontalPadding,
-                          118,
+                          gridM.bottomNavScrollPadding,
                         ),
                         itemCount: items.length,
                         separatorBuilder: (_, _) =>
@@ -374,7 +338,7 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
                         gridM.pageHorizontalPadding,
                         8,
                         gridM.pageHorizontalPadding,
-                        118,
+                        gridM.bottomNavScrollPadding,
                       ),
                       itemCount: items.length,
                       gridDelegate:
@@ -445,62 +409,47 @@ class _BuyerSavedListingsTabState extends ConsumerState<BuyerSavedListingsTab> {
   }
 }
 
-class _FilterChipPill extends StatelessWidget {
+class _ActiveFilterRemovableChip extends StatelessWidget {
   final String label;
-  final IconData? icon;
-  final Color? accentColor;
-  final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback onRemove;
 
-  const _FilterChipPill({
+  const _ActiveFilterRemovableChip({
     super.key,
     required this.label,
-    this.icon,
-    this.accentColor,
-    required this.selected,
-    required this.onTap,
+    required this.onRemove,
   });
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = accentColor ?? BuyerJourneyTheme.accentBlue(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
+    final accent = BuyerJourneyTheme.accentBlue(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6, top: 2, bottom: 2),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 4, 6, 4),
         decoration: BoxDecoration(
-          color: selected
-              ? activeColor.withValues(alpha: 0.18)
-              : BuyerJourneyTheme.surface(context),
+          color: accent.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? activeColor
-                : BuyerJourneyTheme.border(context),
-          ),
+          border: Border.all(color: accent.withValues(alpha: 0.5)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 14,
-                color: selected
-                    ? activeColor
-                    : BuyerJourneyTheme.textMuted(context),
-              ),
-              const SizedBox(width: 5),
-            ],
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected
-                    ? BuyerJourneyTheme.textPrimary(context)
-                    : BuyerJourneyTheme.textSecondary(context),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: BuyerJourneyTheme.textPrimary(context),
+              ),
+            ),
+            const SizedBox(width: 4),
+            InkWell(
+              onTap: onRemove,
+              borderRadius: BorderRadius.circular(999),
+              child: Icon(
+                Icons.close_rounded,
+                size: 14,
+                color: BuyerJourneyTheme.textPrimary(context),
               ),
             ),
           ],

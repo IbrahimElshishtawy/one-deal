@@ -13,6 +13,8 @@ class BuyerResponsiveMetrics {
   final bool isExtraCompact; // <= 340dp (320px phones)
   final bool isCompact; // <= 375dp (360-375px phones)
   final bool isWide; // >= 680dp (tablet / landscape)
+  final double textScale;
+  final double bottomSafePadding;
 
   const BuyerResponsiveMetrics._({
     required this.width,
@@ -21,6 +23,8 @@ class BuyerResponsiveMetrics {
     required this.isExtraCompact,
     required this.isCompact,
     required this.isWide,
+    required this.textScale,
+    required this.bottomSafePadding,
   });
 
   factory BuyerResponsiveMetrics.fromConstraints(
@@ -30,6 +34,8 @@ class BuyerResponsiveMetrics {
     final media = MediaQuery.sizeOf(context);
     final w = constraints.maxWidth.isFinite ? constraints.maxWidth : media.width;
     final h = media.height;
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.6);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return BuyerResponsiveMetrics._(
       width: w,
       height: h,
@@ -37,11 +43,15 @@ class BuyerResponsiveMetrics {
       isExtraCompact: w <= 340,
       isCompact: w <= 375,
       isWide: w >= 680,
+      textScale: scale,
+      bottomSafePadding: bottomInset,
     );
   }
 
   factory BuyerResponsiveMetrics.of(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.6);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return BuyerResponsiveMetrics._(
       width: size.width,
       height: size.height,
@@ -49,6 +59,8 @@ class BuyerResponsiveMetrics {
       isExtraCompact: size.width <= 340,
       isCompact: size.width <= 375,
       isWide: size.width >= 680,
+      textScale: scale,
+      bottomSafePadding: bottomInset,
     );
   }
 
@@ -64,8 +76,15 @@ class BuyerResponsiveMetrics {
   /// Number of columns for KPI summary grid.
   int get kpiColumns => isWide ? 4 : 2;
 
-  /// Compact KPI tile height (keeps dashboard dense without clipping).
-  double get kpiTileHeight => isExtraCompact ? 76 : (isCompact ? 78 : 82);
+  /// Responsive KPI tile height accounting for Arabic typography and text scaling
+  /// so the 4 statistics cards never overflow on bottom across 320dp–1024dp screens.
+  double get kpiTileHeight {
+    final base = isExtraCompact ? 88.0 : (isCompact ? 92.0 : 96.0);
+    return base + (textScale - 1.0) * 34.0;
+  }
+
+  /// Scrollable bottom padding that clears the floating bottom navigation bar + OS safe area.
+  double get bottomNavScrollPadding => 124.0 + bottomSafePadding;
 
   /// Saved listings grid columns (single-column on phones for crisp readability).
   int get savedListingColumns => width >= 760 ? 2 : 1;

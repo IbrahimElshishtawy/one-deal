@@ -74,12 +74,12 @@ ComparisonCandidate _realEstateCandidate(
 
 void main() {
   group('ProductComparisonNotifier — Rules, Compatibility & Limits', () {
-    test('allows 2 to 4 compatible products and enforces max 4 limit', () {
+    test('allows 2 to 3 compatible products and enforces max 3 limit', () {
       final notifier = ProductComparisonNotifier(
         isAuthenticated: () => false,
       );
 
-      for (var i = 1; i <= 4; i++) {
+      for (var i = 1; i <= 3; i++) {
         final res = notifier.toggleCandidate(
           _carCandidate('car-$i', title: 'سيارة $i', price: 800000.0 + i * 50000),
         );
@@ -87,12 +87,12 @@ void main() {
         expect(res.count, i);
       }
 
-      // 5th item must be rejected with limitReached
-      final fifth = notifier.toggleCandidate(
-        _carCandidate('car-5', title: 'سيارة 5', price: 1200000),
+      // 4th item must be rejected with limitReached
+      final fourth = notifier.toggleCandidate(
+        _carCandidate('car-4', title: 'سيارة 4', price: 1200000),
       );
-      expect(fifth.status, ComparisonActionStatus.limitReached);
-      expect(notifier.state.count, 4);
+      expect(fourth.status, ComparisonActionStatus.limitReached);
+      expect(notifier.state.count, 3);
     });
 
     test('prevents duplicate selection via addCandidate and toggles off via toggleCandidate', () {

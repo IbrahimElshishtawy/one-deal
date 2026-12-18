@@ -84,23 +84,40 @@ class BuyerJourneyState {
     this.errorMessage,
   });
 
-  bool get hasActiveFilters =>
-      selectedCategorySlug != 'all' ||
-      availabilityFilter != BuyerAvailabilityFilter.all ||
-      selectedStatusFilter != null ||
-      filterUnclassifiedOnly ||
-      selectedCollectionId != null ||
-      searchQuery.trim().isNotEmpty;
+  /// Counts the number of active filter dimensions (excludes search query).
+  int get activeFilterCount {
+    var count = 0;
+    if (selectedCategorySlug != 'all') count++;
+    if (availabilityFilter != BuyerAvailabilityFilter.all) count++;
+    if (selectedStatusFilter != null || filterUnclassifiedOnly) count++;
+    if (sortOption != BuyerSortOption.newestSaved) count++;
+    if (selectedCollectionId != null) count++;
+    return count;
+  }
 
-  List<BuyerSavedListing> get activeListings =>
-      viewStateMode == BuyerViewStateMode.empty ? const [] : listings;
+  bool get hasActiveFilters => activeFilterCount > 0;
+
+  List<BuyerSavedListing> get activeListings {
+    if (viewStateMode == BuyerViewStateMode.empty) return const [];
+    // Deduplicate by listing ID to prevent double-counting in stats or lists.
+    final seen = <String>{};
+    return listings.where((l) => seen.add(l.id)).toList(growable: false);
+  }
 
   List<BuyerSavedListing> get filteredListings {
     final query = searchQuery.trim().toLowerCase();
     final filtered = activeListings.where((item) {
-      if (selectedCategorySlug != 'all' &&
-          item.categorySlug != selectedCategorySlug) {
-        return false;
+      if (selectedCategorySlug != 'all') {
+        final canonical = BuyerCategoryCatalog.resolveHierarchy(
+          categoryId: item.categoryId,
+          parentCategoryId: item.parentCategoryId,
+          parentSlug: item.parentCategorySlug,
+          slug: item.categorySlug,
+        ).slug;
+        if (canonical != selectedCategorySlug &&
+            item.rawCategorySlug != selectedCategorySlug) {
+          return false;
+        }
       }
       if (availabilityFilter == BuyerAvailabilityFilter.available &&
           !item.isAvailable) {
@@ -134,6 +151,8 @@ class BuyerJourneyState {
     switch (sortOption) {
       case BuyerSortOption.newestSaved:
         filtered.sort((a, b) => b.savedAt.compareTo(a.savedAt));
+      case BuyerSortOption.oldestSaved:
+        filtered.sort((a, b) => a.savedAt.compareTo(b.savedAt));
       case BuyerSortOption.priceLowToHigh:
         filtered.sort((a, b) => a.price.compareTo(b.price));
       case BuyerSortOption.priceHighToLow:
@@ -183,25 +202,33 @@ class BuyerJourneyState {
     int purchased = 0;
     int unclassified = 0;
     int notes = 0;
-    int progressed = 0;
+    double weightedProgressSum = 0.0;
 
     for (final item in items) {
-      counts[item.categorySlug] = (counts[item.categorySlug] ?? 0) + 1;
+      final canonicalSlug = BuyerCategoryCatalog.resolveHierarchy(
+        categoryId: item.categoryId,
+        parentCategoryId: item.parentCategoryId,
+        parentSlug: item.parentCategorySlug,
+        slug: item.categorySlug,
+      ).slug;
+      if (counts.containsKey(canonicalSlug)) {
+        counts[canonicalSlug] = (counts[canonicalSlug] ?? 0) + 1;
+      }
       if (item.privateNote.trim().isNotEmpty) notes++;
+      weightedProgressSum += BuyerInterestStatus.progressWeight(
+        item.interestStatus,
+      );
       switch (item.interestStatus) {
         case null:
           unclassified++;
         case BuyerInterestStatus.contacted:
           contacted++;
-          progressed++;
         case BuyerInterestStatus.shortlisted:
           shortlisted++;
-          progressed++;
         case BuyerInterestStatus.reviewing:
           reviewing++;
         case BuyerInterestStatus.purchased:
           purchased++;
-          progressed++;
         case BuyerInterestStatus.interested:
           interested++;
         case BuyerInterestStatus.notInterested:
@@ -211,7 +238,7 @@ class BuyerJourneyState {
 
     final progress = items.isEmpty
         ? 0.0
-        : (progressed / items.length).clamp(0.0, 1.0);
+        : (weightedProgressSum / items.length).clamp(0.0, 1.0);
 
     return BuyerJourneySummary(
       totalSaved: items.length,
@@ -432,14 +459,33 @@ class BuyerJourneyNotifier extends StateNotifier<BuyerJourneyState> {
     state = state.copyWith(sortOption: sort);
   }
 
-  void clearFilters() {
+  /// Atomically applies filter selections from the Unified Smart Filter Bottom Sheet.
+  void applyFilters({
+    required String categorySlug,
+    required BuyerAvailabilityFilter availability,
+    required BuyerSortOption sort,
+    BuyerInterestStatus? status,
+    bool savedOnly = false,
+  }) {
+    state = state.copyWith(
+      selectedCategorySlug: categorySlug,
+      availabilityFilter: availability,
+      sortOption: sort,
+      selectedStatusFilter: savedOnly ? null : status,
+      clearStatusFilter: savedOnly || status == null,
+      filterUnclassifiedOnly: savedOnly,
+    );
+  }
+
+  void clearFilters({bool clearSearch = false}) {
     state = state.copyWith(
       selectedCategorySlug: 'all',
       availabilityFilter: BuyerAvailabilityFilter.all,
+      sortOption: BuyerSortOption.newestSaved,
       clearStatusFilter: true,
       filterUnclassifiedOnly: false,
       clearCollectionFilter: true,
-      searchQuery: '',
+      searchQuery: clearSearch ? '' : state.searchQuery,
     );
   }
 

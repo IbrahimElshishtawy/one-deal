@@ -49,11 +49,28 @@ class BuyerCategoryCatalog {
     ),
   ];
 
-  static BuyerCategoryMeta resolve(String? slug) {
-    final normalized = (slug ?? '').trim().toLowerCase();
-    for (final meta in canonical) {
-      if (meta.slug == normalized) return meta;
-    }
+  /// Resolves a listing's category hierarchy (`categoryId`, `parentCategoryId`,
+  /// `parentCategorySlug`, `rawCategorySlug`) into one of the 6 canonical
+  /// marketplace category buckets without relying on Arabic display names.
+  static BuyerCategoryMeta resolveHierarchy({
+    String? categoryId,
+    String? parentCategoryId,
+    String? parentSlug,
+    String? slug,
+  }) {
+    // 1. Check explicit parent slug first (preserves parent-child hierarchy)
+    final fromParent = _matchCanonicalSlug(parentSlug);
+    if (fromParent != null) return fromParent;
+
+    // 2. Check leaf slug directly
+    final fromLeaf = _matchCanonicalSlug(slug);
+    if (fromLeaf != null) return fromLeaf;
+
+    // 3. Fallback: match known root category UUIDs when slugs are absent
+    final idBucket = _matchKnownRootId(parentCategoryId) ??
+        _matchKnownRootId(categoryId);
+    if (idBucket != null) return idBucket;
+
     return const BuyerCategoryMeta(
       slug: 'other',
       nameAr: 'أخرى',
@@ -61,6 +78,138 @@ class BuyerCategoryCatalog {
       icon: Icons.category_rounded,
       accentColor: Color(0xFF64748B),
     );
+  }
+
+  static BuyerCategoryMeta resolve(String? slug) {
+    return resolveHierarchy(slug: slug);
+  }
+
+  static BuyerCategoryMeta? _matchKnownRootId(String? id) {
+    final normalized = (id ?? '').trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    const rootIdMap = <String, String>{
+      '3225f217-45d4-45dc-976f-200eadca74cd': 'real-estate',
+      '3f3f8d62-d7b2-4150-8dc2-58203f304ac6': 'real-estate',
+      'f4c6002b-c597-4339-90a9-acc455e91e9c': 'real-estate',
+      '82cdd139-7a29-44b8-9524-985e896e194e': 'cars',
+      '41994b6a-ccd5-45ad-b66f-064468f0ff73': 'cars',
+      'a35059fa-9503-4f29-a642-2b3cc7fe39e7': 'home-appliances',
+      'd35dd0e2-0556-487a-921d-ee9ffffabd41': 'home-appliances',
+      '50386477-0f74-4625-b758-ad396ab919ac': 'home-appliances',
+      '480bd751-0548-4c56-9ae1-b9fa803ac9ec': 'home-appliances',
+      '3d5d4ea6-8061-4c73-87a3-08c32a8fc10b': 'services',
+      '678d78df-e633-4511-b9f5-aea222d58006': 'building-materials',
+      'd6714d74-3cf5-4016-9ae4-6bb06d07bcfd': 'fashion',
+    };
+    final targetSlug = rootIdMap[normalized];
+    if (targetSlug == null) return null;
+    return canonical.firstWhere((c) => c.slug == targetSlug);
+  }
+
+  static BuyerCategoryMeta? _matchCanonicalSlug(String? rawSlug) {
+    final s = (rawSlug ?? '').trim().toLowerCase();
+    if (s.isEmpty) return null;
+
+    for (final meta in canonical) {
+      if (meta.slug == s) return meta;
+    }
+
+    if (_containsAny(s, const [
+      'real-estate',
+      'real_estate',
+      'properties',
+      'property',
+      'apartment',
+      'villa',
+      'chalet',
+      'duplex',
+      'commercial-unit',
+      'land',
+      'office',
+    ])) {
+      return canonical.firstWhere((c) => c.slug == 'real-estate');
+    }
+
+    if (_containsAny(s, const [
+      'car',
+      'vehicle',
+      'auto',
+      'motor',
+      'spare-part',
+    ])) {
+      return canonical.firstWhere((c) => c.slug == 'cars');
+    }
+
+    if (_containsAny(s, const [
+      'building',
+      'construction',
+      'electrical-suppl',
+      'steel',
+      'rebar',
+      'cement',
+      'ceramic',
+      'marble',
+      'cable',
+      'wire',
+      'paint',
+      'plumbing',
+    ])) {
+      return canonical.firstWhere((c) => c.slug == 'building-materials');
+    }
+
+    if (_containsAny(s, const [
+      'home-appliance',
+      'electronics',
+      'appliance',
+      'furniture',
+      'decor',
+      'mobile',
+      'phone',
+      'laptop',
+      'tv',
+      'cooker',
+      'oven',
+      'washing',
+      'washer',
+      'fridge',
+      'refrigerator',
+      'air-condition',
+      'kitchen',
+    ])) {
+      return canonical.firstWhere((c) => c.slug == 'home-appliances');
+    }
+
+    if (_containsAny(s, const [
+      'service',
+      'maintenance',
+      'engineering',
+      'repair',
+      'contracting',
+      'cleaning',
+    ])) {
+      return canonical.firstWhere((c) => c.slug == 'services');
+    }
+
+    if (_containsAny(s, const [
+      'fashion',
+      'clothing',
+      'apparel',
+      'shoes',
+      'watch',
+      'accessor',
+      'bag',
+    ])) {
+      return canonical.firstWhere((c) => c.slug == 'fashion');
+    }
+
+    return null;
+  }
+
+  static bool _containsAny(String source, List<String> needles) {
+    for (final n in needles) {
+      if (source.contains(n)) return true;
+    }
+    return false;
   }
 }
 
@@ -91,8 +240,18 @@ class BuyerJourneyMapper {
   static BuyerSavedListing favoriteItemFromJson(Map<String, dynamic> json) {
     final listing = (json['listing'] as Map<String, dynamic>?) ?? json;
     final category = listing['category'] as Map<String, dynamic>?;
-    final slug = (category?['slug'] as String?) ?? 'other';
-    final catMeta = BuyerCategoryCatalog.resolve(slug);
+    final parentCategory = category?['parent'] as Map<String, dynamic>?;
+    final categoryId = (category?['id'] ?? listing['categoryId'] ?? '').toString();
+    final parentCategoryId =
+        (parentCategory?['id'] ?? category?['parentId'])?.toString();
+    final rawSlug = (category?['slug'] as String?) ?? 'other';
+    final parentSlug = parentCategory?['slug'] as String?;
+    final catMeta = BuyerCategoryCatalog.resolveHierarchy(
+      categoryId: categoryId,
+      parentCategoryId: parentCategoryId,
+      parentSlug: parentSlug,
+      slug: rawSlug,
+    );
 
     final media = listing['media'];
     String? primaryImage = listing['primaryImageUrl'] as String?;
@@ -122,7 +281,11 @@ class BuyerJourneyMapper {
       favoriteId: (json['favoriteId'] ?? '').toString(),
       title: (listing['title'] ?? '').toString(),
       subtitle: (listing['description'] ?? '').toString(),
-      categorySlug: slug,
+      categoryId: categoryId,
+      parentCategoryId: parentCategoryId,
+      categorySlug: catMeta.slug,
+      rawCategorySlug: rawSlug,
+      parentCategorySlug: parentSlug,
       categoryNameAr: (category?['nameAr'] as String?) ?? catMeta.nameAr,
       categoryNameEn: (category?['nameEn'] as String?) ?? catMeta.nameEn,
       price: _toDouble(listing['price']),
@@ -162,8 +325,18 @@ class BuyerJourneyMapper {
 
   static BuyerSavedListing comparedItemFromJson(Map<String, dynamic> json) {
     final category = json['category'] as Map<String, dynamic>?;
-    final slug = (category?['slug'] as String?) ?? 'other';
-    final catMeta = BuyerCategoryCatalog.resolve(slug);
+    final parentCategory = category?['parent'] as Map<String, dynamic>?;
+    final categoryId = (category?['id'] ?? json['categoryId'] ?? '').toString();
+    final parentCategoryId =
+        (parentCategory?['id'] ?? category?['parentId'])?.toString();
+    final rawSlug = (category?['slug'] as String?) ?? 'other';
+    final parentSlug = parentCategory?['slug'] as String?;
+    final catMeta = BuyerCategoryCatalog.resolveHierarchy(
+      categoryId: categoryId,
+      parentCategoryId: parentCategoryId,
+      parentSlug: parentSlug,
+      slug: rawSlug,
+    );
     final listingKind = (json['listingKind'] as String?) ?? 'sale';
     final createdAt =
         DateTime.tryParse((json['createdAt'] ?? '').toString()) ?? DateTime.now();
@@ -171,7 +344,11 @@ class BuyerJourneyMapper {
     return BuyerSavedListing(
       id: (json['id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
-      categorySlug: slug,
+      categoryId: categoryId,
+      parentCategoryId: parentCategoryId,
+      categorySlug: catMeta.slug,
+      rawCategorySlug: rawSlug,
+      parentCategorySlug: parentSlug,
       categoryNameAr: (category?['nameAr'] as String?) ?? catMeta.nameAr,
       categoryNameEn: (category?['nameEn'] as String?) ?? catMeta.nameEn,
       price: _toDouble(json['price']),

@@ -7,7 +7,7 @@ import 'package:market_space/features/buyer_journey/domain/repositories/buyer_jo
 import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
 
 const int kMinComparisonItems = 2;
-const int kMaxComparisonItems = 4;
+const int kMaxComparisonItems = 3;
 
 enum ComparisonActionStatus {
   added,

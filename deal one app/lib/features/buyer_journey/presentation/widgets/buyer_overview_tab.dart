@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/buyer_journey/application/providers/buyer_journey_provider.dart';
 import 'package:market_space/features/buyer_journey/data/dto/buyer_journey_dtos.dart';
 import 'package:market_space/features/buyer_journey/domain/entities/buyer_interest_status.dart';
@@ -7,6 +9,7 @@ import 'package:market_space/features/buyer_journey/domain/entities/buyer_journe
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_journey_theme.dart';
 import 'package:market_space/features/buyer_journey/presentation/theme/buyer_responsive_metrics.dart';
 import 'package:market_space/features/buyer_journey/presentation/widgets/buyer_journey_states.dart';
+import 'package:market_space/features/comparison/application/providers/product_comparison_provider.dart';
 import 'package:market_space/features/listings/presentation/widgets/deal_one_listing_card.dart'
     show formatEgpPrice;
 
@@ -23,8 +26,17 @@ class BuyerOverviewTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(buyerJourneyProvider);
     final notifier = ref.read(buyerJourneyProvider.notifier);
+    final compCount = ref.watch(
+      productComparisonProvider.select((s) => s.count),
+    );
+    final effectiveComparedCount = compCount > 0
+        ? compCount
+        : state.summary.comparedCount;
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final summary = state.summary;
+    final activeCategoriesCount = summary.categoryCounts.values
+        .where((c) => c > 0)
+        .length;
 
     if (summary.totalSaved == 0) {
       return BuyerEmptyStateView(
@@ -51,18 +63,24 @@ class BuyerOverviewTab extends ConsumerWidget {
           _OverviewKpi(
             label: isArabic ? 'إجمالي المحفوظات' : 'Total Saved',
             value: '${summary.totalSaved}',
-            subtitle: isArabic ? '٦ فئات' : '6 categories',
+            subtitle: isArabic
+                ? '$activeCategoriesCount فئات نشطة'
+                : '$activeCategoriesCount active categories',
             icon: Icons.bookmark_rounded,
             accent: const Color(0xFF3B82F6),
-            onTap: () => notifier.setSection(BuyerJourneySection.saved),
+            onTap: () {
+              notifier.clearFilters();
+              notifier.setSection(BuyerJourneySection.saved);
+            },
           ),
           _OverviewKpi(
             label: isArabic ? 'مهتم بها' : 'Interested',
-            value: '${summary.interestedCount + summary.shortlistedCount}',
-            subtitle: isArabic ? 'مهتم + مختصرة' : 'Active interest',
+            value: '${summary.interestedCount}',
+            subtitle: isArabic ? 'حالة مهتم' : 'Marked interested',
             icon: Icons.star_rounded,
             accent: const Color(0xFF8B5CF6),
             onTap: () {
+              notifier.clearFilters();
               notifier.setStatusFilter(BuyerInterestStatus.interested);
               notifier.setSection(BuyerJourneySection.saved);
             },
@@ -74,13 +92,14 @@ class BuyerOverviewTab extends ConsumerWidget {
             icon: Icons.chat_bubble_rounded,
             accent: const Color(0xFF06B6D4),
             onTap: () {
+              notifier.clearFilters();
               notifier.setStatusFilter(BuyerInterestStatus.contacted);
               notifier.setSection(BuyerJourneySection.saved);
             },
           ),
           _OverviewKpi(
             label: isArabic ? 'قيد المقارنة' : 'Compare',
-            value: '${summary.comparedCount}/3',
+            value: '$effectiveComparedCount/$kMaxComparisonItems',
             subtitle: isArabic ? 'مقارنة سريعة' : 'Side-by-side',
             icon: Icons.compare_arrows_rounded,
             accent: BuyerJourneyTheme.copperWarm,
@@ -90,7 +109,12 @@ class BuyerOverviewTab extends ConsumerWidget {
 
         return ListView(
           key: const Key('buyer_overview_tab'),
-          padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 118),
+          padding: EdgeInsets.fromLTRB(
+            hPad,
+            8,
+            hPad,
+            m.bottomNavScrollPadding,
+          ),
           children: [
             // 1. Compact Adaptive Summary KPI Grid
             GridView.builder(
@@ -175,13 +199,13 @@ class BuyerOverviewTab extends ConsumerWidget {
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: BuyerInterestStatus.values.map((status) {
-                      final count = state.activeListings
-                          .where((l) => l.interestStatus == status)
-                          .length;
-                      return InkWell(
+                    children: [
+                      // Default stage: Saved (unclassified / null in DB)
+                      InkWell(
+                        key: const Key('overview_status_chip_saved'),
                         onTap: () {
-                          notifier.setStatusFilter(status);
+                          notifier.clearFilters();
+                          notifier.setUnclassifiedFilter(true);
                           notifier.setSection(BuyerJourneySection.saved);
                         },
                         borderRadius: BorderRadius.circular(8),
@@ -191,10 +215,10 @@ class BuyerOverviewTab extends ConsumerWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: status.color.withValues(alpha: 0.12),
+                            color: const Color(0xFF64748B).withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: status.color.withValues(alpha: 0.28),
+                              color: const Color(0xFF64748B).withValues(alpha: 0.3),
                             ),
                           ),
                           child: Row(
@@ -203,14 +227,14 @@ class BuyerOverviewTab extends ConsumerWidget {
                               Container(
                                 width: 6,
                                 height: 6,
-                                decoration: BoxDecoration(
-                                  color: status.color,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF64748B),
                                   shape: BoxShape.circle,
                                 ),
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                '${status.label(isArabic: isArabic)} ($count)',
+                                '${BuyerInterestStatus.unclassifiedLabel(isArabic: isArabic)} (${summary.unclassifiedCount})',
                                 style: TextStyle(
                                   fontSize: m.chipFontSize,
                                   fontWeight: FontWeight.w600,
@@ -220,8 +244,59 @@ class BuyerOverviewTab extends ConsumerWidget {
                             ],
                           ),
                         ),
-                      );
-                    }).toList(growable: false),
+                      ),
+                      ...BuyerInterestStatus.values.map((status) {
+                        final count = state.activeListings
+                            .where((l) => l.interestStatus == status)
+                            .length;
+                        return InkWell(
+                          key: Key('overview_status_chip_${status.id}'),
+                          onTap: () {
+                            notifier.clearFilters();
+                            notifier.setStatusFilter(status);
+                            notifier.setSection(BuyerJourneySection.saved);
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: status.color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: status.color.withValues(alpha: 0.28),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: status.color,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${status.label(isArabic: isArabic)} ($count)',
+                                  style: TextStyle(
+                                    fontSize: m.chipFontSize,
+                                    fontWeight: FontWeight.w600,
+                                    color: BuyerJourneyTheme.textPrimary(
+                                      context,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
                   ),
                 ],
               ),
@@ -368,7 +443,14 @@ class BuyerOverviewTab extends ConsumerWidget {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 7),
                 child: InkWell(
-                  onTap: () => notifier.setSection(BuyerJourneySection.saved),
+                  onTap: () {
+                    final router = GoRouter.maybeOf(context);
+                    if (router != null) {
+                      router.push(RouteNames.listingDetailFor(item.id));
+                    } else {
+                      notifier.setSection(BuyerJourneySection.saved);
+                    }
+                  },
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -636,30 +718,34 @@ class _CompactKpiTile extends StatelessWidget {
                 ),
               ],
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  kpi.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: metrics.isExtraCompact ? 11.5 : 12,
-                    fontWeight: FontWeight.w700,
-                    color: BuyerJourneyTheme.textPrimary(context),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    kpi.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: metrics.isExtraCompact ? 11.5 : 12,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                      color: BuyerJourneyTheme.textPrimary(context),
+                    ),
                   ),
-                ),
-                Text(
-                  kpi.subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: BuyerJourneyTheme.textMuted(context),
+                  Text(
+                    kpi.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 1.2,
+                      color: BuyerJourneyTheme.textMuted(context),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

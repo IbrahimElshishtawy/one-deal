@@ -90,5 +90,31 @@ enum BuyerInterestStatus {
   }
 
   static String unclassifiedLabel({required bool isArabic}) =>
-      isArabic ? 'غير مصنف' : 'Unclassified';
+      isArabic ? 'محفوظ' : 'Saved';
+
+  /// Weighted stage progress contribution (0.0 .. 1.0) for transparent
+  /// Buyer Journey progress calculation.
+  /// - Saved (`null`) / Not Interested: 0.0
+  /// - Interested: 0.25
+  /// - Reviewing: 0.45
+  /// - Contacted: 0.70
+  /// - Shortlisted: 0.85
+  /// - Purchased: 1.0
+  static double progressWeight(BuyerInterestStatus? status) {
+    switch (status) {
+      case null:
+      case BuyerInterestStatus.notInterested:
+        return 0.0;
+      case BuyerInterestStatus.interested:
+        return 0.25;
+      case BuyerInterestStatus.reviewing:
+        return 0.45;
+      case BuyerInterestStatus.contacted:
+        return 0.70;
+      case BuyerInterestStatus.shortlisted:
+        return 0.85;
+      case BuyerInterestStatus.purchased:
+        return 1.0;
+    }
+  }
 }

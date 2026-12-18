@@ -239,7 +239,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('buyer_saved_listings_tab')), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('buyer_cat_chip_cars')));
+        await tester.tap(find.byKey(const Key('buyer_filter_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('sheet_cat_cars')));
+        await tester.tap(find.byKey(const Key('buyer_filter_apply_btn')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('buyer_saved_card_bj-103')), findsOneWidget);
         expect(find.byKey(const Key('buyer_saved_card_bj-101')), findsNothing);

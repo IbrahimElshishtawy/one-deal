@@ -20,9 +20,10 @@ enum BuyerJourneySection {
 
 /// Sorting options for Saved Listings.
 enum BuyerSortOption {
-  newestSaved('newest', 'الأحدث حفظاً', 'Newest Saved'),
-  priceLowToHigh('price_asc', 'السعر: الأقل أولاً', 'Price: Low to High'),
-  priceHighToLow('price_desc', 'السعر: الأعلى أولاً', 'Price: High to Low'),
+  newestSaved('newest', 'الأحدث إضافة', 'Recently Added'),
+  oldestSaved('oldest', 'الأقدم إضافة', 'Oldest Added'),
+  priceLowToHigh('price_asc', 'السعر: من الأقل للأعلى', 'Price: Low to High'),
+  priceHighToLow('price_desc', 'السعر: من الأعلى للأقل', 'Price: High to Low'),
   statusPriority('status_priority', 'أولوية رحلة الشراء', 'Journey Priority'),
   recentlyUpdated('recently_updated', 'آخر تحديث', 'Recently Updated');
 
@@ -83,7 +84,11 @@ class BuyerSavedListing {
   final String favoriteId;
   final String title;
   final String subtitle;
-  final String categorySlug;
+  final String categoryId;
+  final String? parentCategoryId;
+  final String categorySlug; // Canonical root bucket slug for statistics & filtering
+  final String rawCategorySlug; // Original leaf category slug from API
+  final String? parentCategorySlug;
   final String categoryNameAr;
   final String categoryNameEn;
   final double price;
@@ -114,7 +119,11 @@ class BuyerSavedListing {
     this.favoriteId = '',
     required this.title,
     this.subtitle = '',
+    this.categoryId = '',
+    this.parentCategoryId,
     required this.categorySlug,
+    this.rawCategorySlug = '',
+    this.parentCategorySlug,
     required this.categoryNameAr,
     required this.categoryNameEn,
     required this.price,
@@ -189,7 +198,11 @@ class BuyerSavedListing {
       favoriteId: favoriteId,
       title: title,
       subtitle: subtitle,
+      categoryId: categoryId,
+      parentCategoryId: parentCategoryId,
       categorySlug: categorySlug,
+      rawCategorySlug: rawCategorySlug,
+      parentCategorySlug: parentCategorySlug,
       categoryNameAr: categoryNameAr,
       categoryNameEn: categoryNameEn,
       price: price,

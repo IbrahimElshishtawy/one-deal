@@ -195,6 +195,14 @@ export class FavoritesService {
                   nameAr: true,
                   nameEn: true,
                   parentId: true,
+                  parent: {
+                    select: {
+                      id: true,
+                      slug: true,
+                      nameAr: true,
+                      nameEn: true,
+                    },
+                  },
                 },
               },
               area: {
