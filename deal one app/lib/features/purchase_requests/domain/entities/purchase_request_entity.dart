@@ -77,9 +77,14 @@ class PurchaseRequestEntity {
   final String? sellerNotes;
   final String? rejectionReason;
   final String? listingTitle;
+  final String? listingImageUrl;
+  final String? listingCategorySlug;
+  final String? listingParentCategorySlug;
+  final String? listingKind;
   final String? buyerName;
   final String? sellerAccountName;
   final DateTime createdAt;
+  final DateTime? updatedAt;
   final DateTime? confirmedAt;
   final DateTime? completedAt;
   final DateTime? rejectedAt;
@@ -101,8 +106,13 @@ class PurchaseRequestEntity {
     this.sellerNotes,
     this.rejectionReason,
     this.listingTitle,
+    this.listingImageUrl,
+    this.listingCategorySlug,
+    this.listingParentCategorySlug,
+    this.listingKind,
     this.buyerName,
     this.sellerAccountName,
+    this.updatedAt,
     this.confirmedAt,
     this.completedAt,
     this.rejectedAt,
@@ -130,6 +140,21 @@ class PurchaseRequestEntity {
       return DateTime.tryParse(value.toString());
     }
 
+    final listingCategory = listing?['category'] is Map
+        ? Map<String, dynamic>.from(listing!['category'] as Map)
+        : null;
+    final listingParent = listingCategory?['parent'] is Map
+        ? Map<String, dynamic>.from(listingCategory!['parent'] as Map)
+        : null;
+    final rawMedia = listing?['media'] as List?;
+    String? primaryImg = listing?['primaryImageUrl']?.toString();
+    if ((primaryImg == null || primaryImg.isEmpty) &&
+        rawMedia != null &&
+        rawMedia.isNotEmpty &&
+        rawMedia.first is Map) {
+      primaryImg = (rawMedia.first as Map)['publicUrl']?.toString();
+    }
+
     return PurchaseRequestEntity(
       id: json['id']?.toString() ?? '',
       reference: json['reference']?.toString() ?? '',
@@ -145,9 +170,20 @@ class PurchaseRequestEntity {
       sellerNotes: json['sellerNotes']?.toString(),
       rejectionReason: json['rejectionReason']?.toString(),
       listingTitle: listing?['title']?.toString(),
+      listingImageUrl: primaryImg,
+      listingCategorySlug:
+          json['categorySlug']?.toString() ??
+          listing?['categorySlug']?.toString() ??
+          listingCategory?['slug']?.toString(),
+      listingParentCategorySlug:
+          json['parentCategorySlug']?.toString() ??
+          listingParent?['slug']?.toString(),
+      listingKind:
+          json['listingKind']?.toString() ?? listing?['listingKind']?.toString(),
       buyerName: buyer?['fullName']?.toString(),
       sellerAccountName: sellerAccount?['displayName']?.toString(),
       createdAt: parseDate(json['createdAt']) ?? DateTime.now(),
+      updatedAt: parseDate(json['updatedAt']),
       confirmedAt: parseDate(json['confirmedAt']),
       completedAt: parseDate(json['completedAt']),
       rejectedAt: parseDate(json['rejectedAt']),

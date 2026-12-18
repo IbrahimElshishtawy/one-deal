@@ -3,7 +3,19 @@ class RouteNames {
   static const String welcome = '/welcome';
   static const String welcomeName = 'welcome';
   static const String realEstate = '/real-estate';
+  static const String realEstateFavorites = '/real-estate/favorites';
+  static const String realEstateOrders = '/real-estate/orders';
   static const String realEstateDetail = '/real-estate/detail';
+  static const String scopedSectionFavorites = '/sections/:categorySlug/favorites';
+  static const String scopedSectionOrders = '/sections/:categorySlug/orders';
+  static String scopedFavoritesFor(String sectionSlug) =>
+      sectionSlug == 'real-estate'
+          ? realEstateFavorites
+          : '/sections/$sectionSlug/favorites';
+  static String scopedOrdersFor(String sectionSlug) =>
+      sectionSlug == 'real-estate'
+          ? realEstateOrders
+          : '/sections/$sectionSlug/orders';
   static const String homeServices = '/home-services';
   static const String homeAppliances = '/home-appliances';
   static const String applianceCategoryListing = '/home-appliances/category';
@@ -231,6 +243,10 @@ class RouteNames {
 
   static const String rootName = 'root';
   static const String realEstateName = 'real_estate';
+  static const String realEstateFavoritesName = 'real_estate_favorites';
+  static const String realEstateOrdersName = 'real_estate_orders';
+  static const String scopedSectionFavoritesName = 'scoped_section_favorites';
+  static const String scopedSectionOrdersName = 'scoped_section_orders';
   static const String realEstateDetailName = 'real_estate_detail';
   static const String homeServicesName = 'home_services';
   static const String homeAppliancesName = 'home_appliances';

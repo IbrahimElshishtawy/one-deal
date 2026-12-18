@@ -11,10 +11,28 @@ class FavoritesRepositoryImpl implements FavoritesRepository {
   FavoritesRepositoryImpl({required this.apiClient});
 
   @override
-  Future<List<FavoriteItem>> getMyFavorites() async {
+  Future<List<FavoriteItem>> getMyFavorites() => getScopedFavorites();
+
+  /// Fetches favorites optionally scoped by [categorySlug] with pagination & search.
+  Future<List<FavoriteItem>> getScopedFavorites({
+    String? categorySlug,
+    int page = 1,
+    int limit = 100,
+    String? search,
+  }) async {
+    final query = <String, dynamic>{
+      'page': page,
+      'limit': limit,
+      'includeUnavailable': true,
+      if (categorySlug != null &&
+          categorySlug.trim().isNotEmpty &&
+          categorySlug.trim().toLowerCase() != 'all')
+        'categorySlug': categorySlug.trim(),
+      if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+    };
     final response = await apiClient.get(
       ApiEndpoints.favorites,
-      queryParameters: const {'limit': 100, 'includeUnavailable': true},
+      queryParameters: query,
     );
     final data = response.data;
 

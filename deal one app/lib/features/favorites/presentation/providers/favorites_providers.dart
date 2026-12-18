@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:market_space/core/navigation/domain/category_scope.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/favorites/data/repositories/favorites_repository_impl.dart';
 import 'package:market_space/features/favorites/domain/entities/favorite_entity.dart';
@@ -257,4 +258,201 @@ final favoriteIdsProvider = Provider<Set<String>>((ref) {
   } catch (_) {
     return const <String>{};
   }
+});
+
+/// State for Category-Scoped (or Global) paginated Favorites.
+class ScopedFavoritesState {
+  final CategoryScope scope;
+  final List<FavoriteItem> items;
+  final bool isLoading;
+  final bool isLoadingMore;
+  final bool hasMore;
+  final int currentPage;
+  final String searchQuery;
+  final Object? error;
+
+  const ScopedFavoritesState({
+    required this.scope,
+    this.items = const [],
+    this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMore = false,
+    this.currentPage = 1,
+    this.searchQuery = '',
+    this.error,
+  });
+
+  ScopedFavoritesState copyWith({
+    List<FavoriteItem>? items,
+    bool? isLoading,
+    bool? isLoadingMore,
+    bool? hasMore,
+    int? currentPage,
+    String? searchQuery,
+    Object? error,
+    bool clearError = false,
+  }) {
+    return ScopedFavoritesState(
+      scope: scope,
+      items: items ?? this.items,
+      isLoading: isLoading ?? this.isLoading,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      currentPage: currentPage ?? this.currentPage,
+      searchQuery: searchQuery ?? this.searchQuery,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
+}
+
+/// Manages Category-Scoped Favorites backed by `GET /favorites?categorySlug=...`
+/// while staying strictly synchronized with the global [favoritesProvider]
+/// single source of truth.
+class ScopedFavoritesNotifier extends StateNotifier<ScopedFavoritesState> {
+  static const int _pageSize = 20;
+
+  final Ref _ref;
+  final FavoritesRepository _repository;
+  final CategoryScope scope;
+
+  ScopedFavoritesNotifier(
+    this._ref,
+    this._repository,
+    this.scope, {
+    required bool autoLoad,
+  }) : super(ScopedFavoritesState(scope: scope, isLoading: autoLoad)) {
+    // Sync external add/remove mutations from the global single source of truth.
+    _ref.listen<AsyncValue<List<FavoriteItem>>>(favoritesProvider, (prev, next) {
+      final globalItems = next.valueOrNull;
+      if (globalItems == null || !mounted) return;
+      final globalIds = globalItems.map((e) => e.listing.id).toSet();
+      final filteredExisting = state.items
+          .where((item) => globalIds.contains(item.listing.id))
+          .toList();
+
+      // If a matching scoped item was newly added globally (e.g. from Details),
+      // include it without duplicating or re-fetching unnecessarily.
+      final existingIds = filteredExisting.map((e) => e.listing.id).toSet();
+      final newlyAdded = globalItems.where(
+        (item) =>
+            !existingIds.contains(item.listing.id) &&
+            scope.matchesCategorySlug(item.listing.categorySlug),
+      );
+
+      final merged = [...newlyAdded, ...filteredExisting];
+      if (merged.length != state.items.length) {
+        state = state.copyWith(items: merged);
+      }
+    });
+
+    if (autoLoad) {
+      loadInitial();
+    }
+  }
+
+  List<FavoriteItem> _filterAndDedupe(List<FavoriteItem> raw) {
+    final seen = <String>{};
+    return raw
+        .where(
+          (item) =>
+              scope.matchesCategorySlug(item.listing.categorySlug) &&
+              seen.add(item.listing.id),
+        )
+        .toList(growable: false);
+  }
+
+  Future<void> loadInitial({bool silent = false}) async {
+    if (!silent) {
+      state = state.copyWith(isLoading: true, clearError: true);
+    }
+    try {
+      final repo = _repository;
+      final fetched = repo is FavoritesRepositoryImpl
+          ? await repo.getScopedFavorites(
+              categorySlug: scope.categorySlug,
+              page: 1,
+              limit: _pageSize,
+              search: state.searchQuery,
+            )
+          : await repo.getMyFavorites();
+      if (!mounted) return;
+      final scoped = _filterAndDedupe(fetched);
+      state = state.copyWith(
+        items: scoped,
+        isLoading: false,
+        currentPage: 1,
+        hasMore: fetched.length >= _pageSize,
+        clearError: true,
+      );
+    } catch (err) {
+      if (!mounted) return;
+      state = state.copyWith(isLoading: false, error: err);
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (state.isLoading || state.isLoadingMore || !state.hasMore) return;
+    state = state.copyWith(isLoadingMore: true);
+    final nextPage = state.currentPage + 1;
+    try {
+      final repo = _repository;
+      final fetched = repo is FavoritesRepositoryImpl
+          ? await repo.getScopedFavorites(
+              categorySlug: scope.categorySlug,
+              page: nextPage,
+              limit: _pageSize,
+              search: state.searchQuery,
+            )
+          : const <FavoriteItem>[];
+      if (!mounted) return;
+      final merged = _filterAndDedupe([...state.items, ...fetched]);
+      state = state.copyWith(
+        items: merged,
+        isLoadingMore: false,
+        currentPage: nextPage,
+        hasMore: fetched.length >= _pageSize,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      state = state.copyWith(isLoadingMore: false);
+    }
+  }
+
+  Future<void> setSearchQuery(String query) async {
+    final normalized = query.trim();
+    if (normalized == state.searchQuery) return;
+    state = state.copyWith(searchQuery: normalized);
+    await loadInitial();
+  }
+
+  /// Removes a listing via the single-source-of-truth [favoritesProvider]
+  /// so both scoped and global favorites stay 100% consistent.
+  Future<FavoriteMutationResult> removeFavorite(String listingId) async {
+    final previous = state.items;
+    state = state.copyWith(
+      items: previous.where((e) => e.listing.id != listingId).toList(),
+    );
+    final result = await _ref
+        .read(favoritesProvider.notifier)
+        .toggleFavoriteWithResult(listingId);
+    if (!result.succeeded && mounted) {
+      state = state.copyWith(items: previous);
+    }
+    return result;
+  }
+}
+
+/// Isolated per-category Favorites provider (zero cache mixing across sections).
+final scopedFavoritesProvider = StateNotifierProvider.family<
+    ScopedFavoritesNotifier, ScopedFavoritesState, CategoryScope>((ref, scope) {
+  final repository = ref.watch(favoritesRepositoryProvider);
+  final sessionKey = ref.watch(
+    sessionProvider.select((s) => (s.isAuthenticated, s.userId)),
+  );
+  return ScopedFavoritesNotifier(
+    ref,
+    repository,
+    scope,
+    autoLoad: sessionKey.$1,
+  );
 });

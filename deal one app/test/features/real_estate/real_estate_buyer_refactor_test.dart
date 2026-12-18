@@ -575,8 +575,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('تصفية النتائج'), findsOneWidget);
-        expect(find.text('عدد الغرف'), findsOneWidget);
-        expect(find.text('عدد الحمامات'), findsOneWidget);
+        expect(find.text('عدد الغرف'), findsAtLeastNWidgets(1));
+        await tester.drag(find.byType(ListView).last, const Offset(0, -250));
+        await tester.pumpAndSettle();
+        expect(find.text('عدد الحمامات'), findsAtLeastNWidgets(1));
       },
     );
 

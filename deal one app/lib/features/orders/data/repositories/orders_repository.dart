@@ -86,8 +86,16 @@ class OrdersRepository {
     return CheckoutResult.fromJson(_unwrapObject(response.data));
   }
 
-  Future<List<OrderEntity>> getMyOrders() async {
-    final response = await apiClient.get('/orders/my');
+  Future<List<OrderEntity>> getMyOrders() => getScopedOrders();
+
+  Future<List<OrderEntity>> getScopedOrders({String? categorySlug}) async {
+    final response = await apiClient.get(
+      '/orders/my',
+      queryParameters: {
+        if (categorySlug != null && categorySlug.trim().isNotEmpty)
+          'categorySlug': categorySlug.trim(),
+      },
+    );
     return _unwrapList(response.data)
         .whereType<Map>()
         .map((e) => OrderEntity.fromJson(Map<String, dynamic>.from(e)))

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/navigation/config/section_navigation_config.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
+import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/accounts/presentation/providers/accounts_providers.dart';
 import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
@@ -66,11 +67,27 @@ final accountCapabilitiesProvider = Provider<AccountCapabilities>((ref) {
   );
 });
 
+/// Active UI mode for approved Real Estate sellers (`buyer` vs `seller`).
+enum RealEstateUserMode { buyer, seller }
+
+/// Optional user-selected mode override inside the Real Estate section.
+/// Null = default (seller when approved, buyer otherwise).
+final realEstateModeOverrideProvider =
+    StateProvider<RealEstateUserMode?>((ref) => null);
+
 /// Resolves the dynamic, role-aware [SectionNavigationConfig] for a category slug.
 final sectionNavigationConfigProvider =
     Provider.family<SectionNavigationConfig, String>((ref, sectionId) {
   final capabilities = ref.watch(accountCapabilitiesProvider);
-  return SectionNavigationRegistry.resolveConfig(sectionId, capabilities);
+  final normalized = MapCategoryRegistry.normalizeSlug(sectionId);
+  final reModeOverride = normalized == MapCategoryRegistry.realEstateSlug
+      ? ref.watch(realEstateModeOverrideProvider)
+      : null;
+  return SectionNavigationRegistry.resolveConfig(
+    sectionId,
+    capabilities,
+    forceBuyerMode: reModeOverride == RealEstateUserMode.buyer,
+  );
 });
 
 /// Total unread chat messages count across active conversations for badge display.

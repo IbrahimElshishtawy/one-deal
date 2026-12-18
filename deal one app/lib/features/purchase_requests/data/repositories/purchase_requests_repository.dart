@@ -46,8 +46,16 @@ class PurchaseRequestsRepository {
     return PurchaseRequestEntity.fromJson(_unwrapObject(response.data));
   }
 
-  Future<List<PurchaseRequestEntity>> getMyRequests() async {
-    final response = await apiClient.get(ApiEndpoints.myPurchaseRequests);
+  Future<List<PurchaseRequestEntity>> getMyRequests({
+    String? categorySlug,
+  }) async {
+    final response = await apiClient.get(
+      ApiEndpoints.myPurchaseRequests,
+      queryParameters: {
+        if (categorySlug != null && categorySlug.trim().isNotEmpty)
+          'categorySlug': categorySlug.trim(),
+      },
+    );
     return _unwrapList(response.data)
         .whereType<Map>()
         .map(

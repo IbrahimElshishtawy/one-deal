@@ -57,8 +57,11 @@ import 'package:market_space/features/live_viewings/presentation/screens/my_view
 import 'package:market_space/features/live_viewings/presentation/screens/viewing_details_page.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
+import 'package:market_space/core/navigation/domain/category_scope.dart';
+import 'package:market_space/features/favorites/presentation/screens/favorites_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/my_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
+import 'package:market_space/features/real_estate/presentation/pages/real_estate_orders_page.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_edit_listing_page.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_listing_detail_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/business_profile_page.dart';
@@ -518,6 +521,70 @@ class AppRouter {
                 style: CinematicTransitionStyle.verticalLift,
                 child: const NotificationsPage(),
               ),
+        ),
+        GoRoute(
+          path: RouteNames.realEstateFavorites,
+          name: RouteNames.realEstateFavoritesName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const FavoritesScreen(
+                  key: ValueKey<String>('real_estate_scoped_favorites'),
+                  scope: CategoryScope.realEstate,
+                  showSectionBottomNav: true,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.realEstateOrders,
+          name: RouteNames.realEstateOrdersName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const RealEstateOrdersPage(
+                  key: ValueKey<String>('real_estate_scoped_orders'),
+                  scope: CategoryScope.realEstate,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.scopedSectionFavorites,
+          name: RouteNames.scopedSectionFavoritesName,
+          pageBuilder: (context, state) {
+            final slug = state.pathParameters['categorySlug'];
+            final scope = CategoryScope.fromSlug(slug);
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: FavoritesScreen(
+                key: ValueKey<String>('scoped_favorites_${scope.categorySlug}'),
+                scope: scope,
+                showSectionBottomNav: scope.isScoped,
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.scopedSectionOrders,
+          name: RouteNames.scopedSectionOrdersName,
+          pageBuilder: (context, state) {
+            final slug = state.pathParameters['categorySlug'];
+            final scope = CategoryScope.fromSlug(slug);
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: RealEstateOrdersPage(
+                key: ValueKey<String>('scoped_orders_${scope.categorySlug}'),
+                scope: scope,
+              ),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.realEstateMap,

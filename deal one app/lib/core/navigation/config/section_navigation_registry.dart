@@ -19,6 +19,7 @@ class SectionNavigationRegistry {
   static const String exploreTabId = 'explore';
   static const String categoriesTabId = 'categories';
   static const String mapTabId = 'map';
+  static const String ordersTabId = 'orders';
   static const String chatTabId = 'chat';
   static const String myBookingsTabId = 'my_bookings';
   static const String priceRequestsTabId = 'price_requests';
@@ -81,7 +82,7 @@ class SectionNavigationRegistry {
       labelEn: 'Favorites',
       activeIcon: Icons.favorite_rounded,
       inactiveIcon: Icons.favorite_border_rounded,
-      destination: RouteNames.favorites,
+      destination: RouteNames.scopedFavoritesFor(sectionId),
       requiredCapability: NavigationCapability.none,
       visibilityRule: NavigationVisibilityRule.buyerOnly,
       categoryContext: sectionId,
@@ -92,14 +93,18 @@ class SectionNavigationRegistry {
   /// verified backend [capabilities].
   static SectionNavigationConfig resolveConfig(
     String sectionId,
-    AccountCapabilities capabilities,
-  ) {
+    AccountCapabilities capabilities, {
+    bool forceBuyerMode = false,
+  }) {
     final normalized = MapCategoryRegistry.normalizeSlug(sectionId);
     if (sectionId == 'deal_one') return defaultConfig;
 
     switch (normalized) {
       case MapCategoryRegistry.realEstateSlug:
-        return _buildRealEstateConfig(capabilities);
+        return _buildRealEstateConfig(
+          capabilities,
+          forceBuyerMode: forceBuyerMode,
+        );
       case MapCategoryRegistry.servicesSlug:
         return _buildServicesConfig(capabilities);
       case MapCategoryRegistry.buildingMaterialsSlug:
@@ -115,28 +120,21 @@ class SectionNavigationRegistry {
     }
   }
 
-  /// A. Real Estate & Lands:
-  /// 1. Home | 2. Explore | 3. Map | 4. Chat | 5. My Listings (activated) / Favorites (buyer)
-  /// Reels is explicitly removed from bottom navigation.
+  /// A. Real Estate & Lands (RTL 5-slot order):
+  /// 1. Map (الخريطة) | 2. Orders (الطلبات) | 3. Home (الرئيسية — center) |
+  /// 4. Chat (المحادثات) | 5. Favorites (المفضلة) / My Listings (إعلاناتي)
   static SectionNavigationConfig _buildRealEstateConfig(
-    AccountCapabilities capabilities,
-  ) {
+    AccountCapabilities capabilities, {
+    bool forceBuyerMode = false,
+  }) {
     const slug = MapCategoryRegistry.realEstateSlug;
     final isActivated = capabilities.canManageRealEstateListings;
+    final showSellerSlot = isActivated && !forceBuyerMode;
 
     return SectionNavigationConfig(
       sectionId: slug,
       sectionName: 'العقارات والأراضي',
       items: [
-        const NavigationItemConfig(
-          id: exploreTabId,
-          label: 'استكشف',
-          labelEn: 'Explore',
-          activeIcon: Icons.explore_rounded,
-          inactiveIcon: Icons.explore_outlined,
-          destination: RouteNames.search,
-          categoryContext: slug,
-        ),
         NavigationItemConfig(
           id: mapTabId,
           label: 'الخريطة',
@@ -144,6 +142,15 @@ class SectionNavigationRegistry {
           activeIcon: Icons.map_rounded,
           inactiveIcon: Icons.map_outlined,
           destination: RouteNames.categoryMapFor(slug),
+          categoryContext: slug,
+        ),
+        const NavigationItemConfig(
+          id: ordersTabId,
+          label: 'الطلبات',
+          labelEn: 'Orders',
+          activeIcon: Icons.receipt_long_rounded,
+          inactiveIcon: Icons.receipt_long_outlined,
+          destination: RouteNames.realEstateOrders,
           categoryContext: slug,
         ),
         const NavigationItemConfig(
@@ -165,7 +172,7 @@ class SectionNavigationRegistry {
           badgeKey: 'chat_unread',
           categoryContext: slug,
         ),
-        if (isActivated)
+        if (showSellerSlot)
           NavigationItemConfig(
             id: myListingsTabId,
             label: 'إعلاناتي',
@@ -181,7 +188,7 @@ class SectionNavigationRegistry {
         else
           _favoritesItem(slug),
       ],
-      floatingAction: isActivated
+      floatingAction: showSellerSlot
           ? FloatingActionConfig(
               id: 'create_real_estate_listing',
               label: 'أضف عقارك',
