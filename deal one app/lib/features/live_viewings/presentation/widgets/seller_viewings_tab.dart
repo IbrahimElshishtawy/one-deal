@@ -107,7 +107,9 @@ class _SellerViewingsTabState extends ConsumerState<SellerViewingsTab> {
   void _showAttendeesSheet(PropertyViewingEntity viewing, bool isArabic) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: DealOneTokens.cardSurfaceOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

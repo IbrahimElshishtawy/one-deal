@@ -168,6 +168,11 @@ class RouteNames {
   }
   static const String realEstateGallery = '/real-estate/gallery/:id';
   static const String realEstateReels = '/real-estate/reels';
+  static const String realEstateExplore = '/real-estate/explore';
+  static String realEstateExploreFor({String? tab}) =>
+      tab != null && tab.isNotEmpty
+      ? '$realEstateExplore?tab=${Uri.encodeComponent(tab)}'
+      : realEstateExplore;
   static const String search = '/search';
   static const String listingDetail = '/listings/:id';
   static String listingDetailFor(String id) => '/listings/$id';
@@ -311,6 +316,7 @@ class RouteNames {
   static const String createListingName = 'create_listing';
   static const String realEstateGalleryName = 'real_estate_gallery';
   static const String realEstateReelsName = 'real_estate_reels';
+  static const String realEstateExploreName = 'real_estate_explore';
   static const String globalNotificationsName = 'global_notifications';
   static const String notFoundName = 'not_found';
 

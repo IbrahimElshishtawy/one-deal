@@ -18,8 +18,6 @@ import 'package:market_space/features/auth/presentation/providers/auth_providers
 import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
-import 'package:market_space/features/search/data/dto/search_dto.dart';
-import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
 /// Dedicated 4-group Navigation Drawer for **Real Estate & Lands** (`real-estate`).
@@ -388,6 +386,14 @@ class RealEstateDrawer extends ConsumerWidget {
               icon: Icons.home_work_outlined,
             ),
             _DrawerTile(
+              key: const Key('drawer_tool_explore'),
+              icon: Icons.explore_outlined,
+              label: isArabic
+                  ? 'استكشف العقارات (جولات • مشاريع • لقطة)'
+                  : 'Explore (Reels • Projects • Deals)',
+              onTap: () => _navigate(context, RouteNames.realEstateExplore),
+            ),
+            _DrawerTile(
               key: const Key('drawer_tool_live_viewings'),
               icon: Icons.live_tv_rounded,
               label: isArabic ? 'المعاينات الحية' : 'Live Viewings',
@@ -399,17 +405,10 @@ class RealEstateDrawer extends ConsumerWidget {
               label: isArabic
                   ? 'الشركات والمطورون العقاريون'
                   : 'Real Estate Companies & Developers',
-              onTap: () {
-                _closeDrawer(context);
-                ref.read(searchQueryProvider.notifier).state = '';
-                ref.read(searchActiveQueryDtoProvider.notifier).state =
-                    const SearchQueryDto(categorySlug: slug);
-                if (onRouteSelected != null) {
-                  onRouteSelected!(RouteNames.search);
-                } else {
-                  context.push(RouteNames.search);
-                }
-              },
+              onTap: () => _navigate(
+                context,
+                RouteNames.realEstateExploreFor(tab: 'projects'),
+              ),
             ),
             if (isApprovedSeller && activeMode == RealEstateUserMode.seller) ...[
               _DrawerTile(

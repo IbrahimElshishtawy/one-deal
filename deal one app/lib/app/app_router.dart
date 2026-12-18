@@ -41,8 +41,10 @@ import 'package:market_space/features/business_center/presentation/pages/busines
 import 'package:market_space/features/business_center/presentation/pages/business_center_page.dart';
 import 'package:market_space/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
+import 'package:market_space/features/real_estate/domain/models/real_estate_explore_models.dart';
 import 'package:market_space/features/real_estate/presentation/pages/photo_gallery_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_details_page.dart';
+import 'package:market_space/features/real_estate/presentation/pages/real_estate_explore_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_home_page.dart';
 import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
 import 'package:market_space/features/real_estate/presentation/pages/active_previews_page.dart';
@@ -937,6 +939,25 @@ class AppRouter {
               child: RealEstateReelsPage(
                 initialIndex: initialIdx,
                 initialItems: extra is List<ReelItemEntity> ? extra : null,
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.realEstateExplore,
+          name: RouteNames.realEstateExploreName,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            final initialTab = RealEstateExploreTab.fromQuery(
+              state.uri.queryParameters['tab'],
+            );
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: RealEstateExplorePage(
+                initialTab: initialTab,
+                initialReels: extra is List<ReelItemEntity> ? extra : null,
               ),
             );
           },

@@ -162,6 +162,17 @@ class RealEstateHeader extends ConsumerWidget {
 
           const SizedBox(width: 8),
 
+          // Explore Discovery Center shortcut (Reels / Projects / Hot Deals)
+          _HeaderIconButton(
+            key: const Key('real_estate_explore_button'),
+            icon: Icons.explore_outlined,
+            tooltip: isArabic ? 'استكشف العقارات' : 'Explore Real Estate',
+            size: buttonSize,
+            onTap: () => context.push(RouteNames.realEstateExplore),
+          ),
+
+          const SizedBox(width: 6),
+
           // Notifications button
           _HeaderIconButton(
             key: const Key('header_notifications_button'),

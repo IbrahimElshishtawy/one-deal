@@ -18,7 +18,9 @@ class PurchaseRequestSheet extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context, {required ListingItem listing}) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => PurchaseRequestSheet(listing: listing),
     );

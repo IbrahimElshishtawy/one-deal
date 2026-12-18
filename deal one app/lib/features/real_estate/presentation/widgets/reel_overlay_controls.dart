@@ -6,10 +6,11 @@ import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
 
-/// Full-screen Reels overlay UI matching `Real Estate Reels Viewer.png`:
-/// Top story progress bars + "معاينة حية" badge + mute/close controls,
-/// Vertical action rail (Favorite, Share, Chat, Map),
-/// Bottom seller + title + location + amber price pill + Call & Full Details CTA row.
+/// Full-screen Reels overlay UI for Real Estate video tours:
+/// - Top segmented progress bar + optional close/mute/play controls.
+/// - Bottom-start (right in RTL): operation badge, price, area, region, title, seller.
+/// - End vertical action rail (left in RTL): Quick Details, Book Inspection, Chat, Favorite, Share.
+/// - Bottom CTA row: Full Property Details + Call Seller.
 class ReelOverlayControls extends StatelessWidget {
   final ReelItemEntity item;
   final int totalSegments;
@@ -18,6 +19,8 @@ class ReelOverlayControls extends StatelessWidget {
   final bool isPlaying;
   final bool isMuted;
   final bool isFavorite;
+  final bool showCloseButton;
+  final double extraTopPadding;
   final VoidCallback onClose;
   final VoidCallback onToggleMute;
   final VoidCallback onTogglePlay;
@@ -27,6 +30,8 @@ class ReelOverlayControls extends StatelessWidget {
   final VoidCallback onOpenMap;
   final VoidCallback onCallSeller;
   final VoidCallback onOpenDetails;
+  final VoidCallback? onQuickDetails;
+  final VoidCallback? onBookInspection;
 
   const ReelOverlayControls({
     super.key,
@@ -37,6 +42,8 @@ class ReelOverlayControls extends StatelessWidget {
     required this.isPlaying,
     required this.isMuted,
     required this.isFavorite,
+    this.showCloseButton = true,
+    this.extraTopPadding = 0,
     required this.onClose,
     required this.onToggleMute,
     required this.onTogglePlay,
@@ -46,6 +53,8 @@ class ReelOverlayControls extends StatelessWidget {
     required this.onOpenMap,
     required this.onCallSeller,
     required this.onOpenDetails,
+    this.onQuickDetails,
+    this.onBookInspection,
   });
 
   @override
@@ -53,15 +62,27 @@ class ReelOverlayControls extends StatelessWidget {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final rooms = item.attributes['rooms'];
     final baths = item.attributes['baths'];
-    final finishing = item.attributes['finishing']?.toString();
+    final areaSqm = item.areaSqm;
+    final finishing = item.attributes['finishing']?.toString().trim();
+    final isRent = item.isRent;
+    final opLabel = isRent == null
+        ? null
+        : (isRent
+              ? (isArabic ? 'للإيجار' : 'For Rent')
+              : (isArabic ? 'للبيع' : 'For Sale'));
+    final isCompactH = MediaQuery.sizeOf(context).height < 640;
+    final railGap = isCompactH ? 6.0 : AppSpacing.sm + 2;
+    final railButtonSize = isCompactH ? 38.0 : 44.0;
     final segmentCount = totalSegments.clamp(1, 6);
     final activeSegment = activeIndex % segmentCount;
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
+        padding: EdgeInsets.fromLTRB(
+          isCompactH ? AppSpacing.md : AppSpacing.lg,
+          (isCompactH ? 4.0 : AppSpacing.sm) + extraTopPadding,
+          isCompactH ? AppSpacing.md : AppSpacing.lg,
+          isCompactH ? 6.0 : AppSpacing.sm,
         ),
         child: Column(
           children: [
@@ -95,45 +116,59 @@ class ReelOverlayControls extends StatelessWidget {
                 );
               }),
             ),
-            const SizedBox(height: AppSpacing.md),
+            SizedBox(height: isCompactH ? 6 : AppSpacing.md),
 
-            // 2. Top Controls Row: Close, Live Preview Pill, Mute
+            // 2. Top Controls Row: Close (optional when embedded), Live Preview Pill, Mute/Play
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _ReelCircleIcon(icon: Icons.close_rounded, onTap: onClose),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: DealOneTokens.navy.withValues(alpha: 0.78),
-                    borderRadius: AppRadii.full,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: DealOneTokens.amberWarm,
-                          shape: BoxShape.circle,
-                        ),
+                if (showCloseButton) ...[
+                  _ReelCircleIcon(icon: Icons.close_rounded, onTap: onClose),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: Align(
+                    alignment: showCloseButton
+                        ? Alignment.center
+                        : AlignmentDirectional.centerStart,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompactH ? 10 : 14,
+                        vertical: isCompactH ? 5 : 7,
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isArabic ? 'معاينة حية • HD' : 'Live Preview • HD',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      decoration: BoxDecoration(
+                        color: DealOneTokens.navy.withValues(alpha: 0.78),
+                        borderRadius: AppRadii.full,
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: DealOneTokens.amberWarm,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              isArabic ? 'جولة فيديو • HD' : 'Video Tour • HD',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: isCompactH ? 11 : 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 6),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -143,7 +178,7 @@ class ReelOverlayControls extends StatelessWidget {
                           : Icons.volume_up_rounded,
                       onTap: onToggleMute,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     _ReelCircleIcon(
                       icon: isPlaying
                           ? Icons.pause_rounded
@@ -157,7 +192,7 @@ class ReelOverlayControls extends StatelessWidget {
 
             const Spacer(),
 
-            // 3. Middle-Bottom Row: Property Info (Start) + Vertical Action Rail (End)
+            // 3. Bottom-Start Property Info (Right in RTL) + End Action Rail (Left in RTL)
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -172,7 +207,7 @@ class ReelOverlayControls extends StatelessWidget {
                           DealOneAvatar(
                             imageUrl: item.sellerAvatarUrl,
                             fallbackText: item.sellerName,
-                            size: 40,
+                            size: 38,
                             isVerified: true,
                           ),
                           const SizedBox(width: AppSpacing.sm),
@@ -186,25 +221,90 @@ class ReelOverlayControls extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 14.5,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                                Text(
-                                  item.locationDisplay,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                    fontSize: 11.5,
+                                if (item.locationDisplay.isNotEmpty)
+                                  Text(
+                                    item.locationDisplay,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.8),
+                                      fontSize: 11.5,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.sm),
+
+                      // Operation Badge + Area Pill
+                      if (opLabel != null || areaSqm != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              if (opLabel != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isRent == true
+                                        ? const Color(0xFF0EA5E9)
+                                        : DealOneTokens.navy.withValues(
+                                            alpha: 0.9,
+                                          ),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.28,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    opLabel,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              if (areaSqm != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.5),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isArabic ? '$areaSqm م²' : '$areaSqm m²',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
 
                       // Property Title
                       Text(
@@ -213,7 +313,7 @@ class ReelOverlayControls extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 19,
+                          fontSize: 18,
                           fontWeight: FontWeight.w900,
                           height: 1.25,
                         ),
@@ -236,8 +336,8 @@ class ReelOverlayControls extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                  fontSize: 13,
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  fontSize: 12.5,
                                 ),
                               ),
                             ),
@@ -245,11 +345,11 @@ class ReelOverlayControls extends StatelessWidget {
                         ),
                       const SizedBox(height: AppSpacing.sm),
 
-                      // Amber Price Pill matching PNG
+                      // Amber Price Pill
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
+                          horizontal: 13,
+                          vertical: 7,
                         ),
                         decoration: const BoxDecoration(
                           color: DealOneTokens.amber,
@@ -263,7 +363,7 @@ class ReelOverlayControls extends StatelessWidget {
                           ),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 17,
+                            fontSize: 16.5,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -272,18 +372,18 @@ class ReelOverlayControls extends StatelessWidget {
                       // Compact Specs Pill
                       if (rooms != null ||
                           baths != null ||
-                          finishing != null) ...[
+                          (finishing != null && finishing.isNotEmpty)) ...[
                         const SizedBox(height: AppSpacing.sm),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
-                            vertical: 6,
+                            vertical: 5,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.45),
                             borderRadius: AppRadii.full,
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.35),
+                              color: Colors.white.withValues(alpha: 0.32),
                             ),
                           ),
                           child: Wrap(
@@ -294,7 +394,7 @@ class ReelOverlayControls extends StatelessWidget {
                                   isArabic ? '$rooms غرف' : '$rooms Beds',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -303,7 +403,7 @@ class ReelOverlayControls extends StatelessWidget {
                                   isArabic ? '• $baths حمام' : '• $baths Baths',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -312,7 +412,7 @@ class ReelOverlayControls extends StatelessWidget {
                                   '• $finishing',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -325,44 +425,64 @@ class ReelOverlayControls extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.md),
 
-                // Vertical Action Rail
+                // Vertical Action Rail (Left in RTL): Details, Inspection, Chat, Favorite, Share
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _ReelRailAction(
+                      key: const Key('reel_action_quick_details'),
+                      icon: Icons.info_outline_rounded,
+                      label: isArabic ? 'التفاصيل' : 'Details',
+                      buttonSize: railButtonSize,
+                      onTap: onQuickDetails ?? onOpenDetails,
+                    ),
+                    SizedBox(height: railGap),
+                    if (onBookInspection != null) ...[
+                      _ReelRailAction(
+                        key: const Key('reel_action_book_inspection'),
+                        icon: Icons.calendar_month_outlined,
+                        label: isArabic ? 'معاينة' : 'Tour',
+                        buttonSize: railButtonSize,
+                        onTap: onBookInspection!,
+                      ),
+                      SizedBox(height: railGap),
+                    ],
+                    _ReelRailAction(
+                      key: const Key('reel_action_chat'),
+                      icon: Icons.chat_bubble_outline_rounded,
+                      label: isArabic ? 'محادثة' : 'Chat',
+                      buttonSize: railButtonSize,
+                      onTap: onOpenChat,
+                    ),
+                    SizedBox(height: railGap),
+                    _ReelRailAction(
+                      key: const Key('reel_action_favorite'),
                       icon: isFavorite
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
                       iconColor: isFavorite
                           ? DealOneTokens.dangerRed
                           : Colors.white,
-                      label: '${item.favoritesCount}',
+                      label: item.favoritesCount > 0
+                          ? '${item.favoritesCount}'
+                          : (isArabic ? 'مفضلة' : 'Save'),
+                      buttonSize: railButtonSize,
                       onTap: onToggleFavorite,
                     ),
-                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(height: railGap),
                     _ReelRailAction(
+                      key: const Key('reel_action_share'),
                       icon: Icons.share_outlined,
                       label: isArabic ? 'مشاركة' : 'Share',
+                      buttonSize: railButtonSize,
                       onTap: onShare,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _ReelRailAction(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      label: isArabic ? 'محادثة' : 'Chat',
-                      onTap: onOpenChat,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _ReelRailAction(
-                      icon: Icons.map_outlined,
-                      label: isArabic ? 'الخريطة' : 'Map',
-                      onTap: onOpenMap,
                     ),
                   ],
                 ),
               ],
             ),
 
-            const SizedBox(height: AppSpacing.lg),
+            SizedBox(height: isCompactH ? 8 : AppSpacing.md),
 
             // 4. Bottom CTA Row (Full Details + Amber Call Button)
             Row(
@@ -374,7 +494,7 @@ class ReelOverlayControls extends StatelessWidget {
                       backgroundColor: DealOneTokens.navy,
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      minimumSize: const Size(0, 50),
+                      minimumSize: Size(0, isCompactH ? 42 : 48),
                       shape: const RoundedRectangleBorder(
                         borderRadius: AppRadii.md,
                       ),
@@ -387,8 +507,8 @@ class ReelOverlayControls extends StatelessWidget {
                           : 'View Full Property Details',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
+                      style: TextStyle(
+                        fontSize: isCompactH ? 12.5 : 13.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -401,13 +521,13 @@ class ReelOverlayControls extends StatelessWidget {
                   child: InkWell(
                     onTap: onCallSeller,
                     borderRadius: AppRadii.md,
-                    child: const SizedBox(
-                      width: 50,
-                      height: 50,
-                      child: Icon(
+                    child: SizedBox(
+                      width: isCompactH ? 42 : 48,
+                      height: isCompactH ? 42 : 48,
+                      child: const Icon(
                         Icons.phone_in_talk_rounded,
                         color: Colors.white,
-                        size: 22,
+                        size: 21,
                       ),
                     ),
                   ),
@@ -448,12 +568,15 @@ class _ReelRailAction extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final String label;
+  final double buttonSize;
   final VoidCallback onTap;
 
   const _ReelRailAction({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.buttonSize = 44,
     this.iconColor = Colors.white,
   });
 
@@ -465,21 +588,21 @@ class _ReelRailAction extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: buttonSize,
+            height: buttonSize,
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.42),
+              color: Colors.black.withValues(alpha: 0.44),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
             ),
-            child: Icon(icon, size: 22, color: iconColor),
+            child: Icon(icon, size: buttonSize * 0.48, color: iconColor),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             label,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11.5,
+              fontSize: 10.5,
               fontWeight: FontWeight.w700,
             ),
           ),

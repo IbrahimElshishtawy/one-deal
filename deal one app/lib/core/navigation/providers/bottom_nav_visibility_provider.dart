@@ -10,18 +10,18 @@ class BottomNavVisibilityController extends StateNotifier<Set<String>> {
   BottomNavVisibilityController() : super(const <String>{});
 
   void hideForScope(String scopeId) {
-    if (state.contains(scopeId)) return;
+    if (!mounted || state.contains(scopeId)) return;
     state = {...state, scopeId};
   }
 
   void showForScope(String scopeId) {
-    if (!state.contains(scopeId)) return;
+    if (!mounted || !state.contains(scopeId)) return;
     final next = Set<String>.from(state)..remove(scopeId);
     state = next;
   }
 
   void clearAll() {
-    if (state.isEmpty) return;
+    if (!mounted || state.isEmpty) return;
     state = const <String>{};
   }
 }
