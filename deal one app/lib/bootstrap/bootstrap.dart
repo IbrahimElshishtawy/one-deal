@@ -13,6 +13,7 @@ import 'package:market_space/core/config/config_validator.dart';
 import 'package:market_space/core/localization/locale_controller.dart';
 import 'package:market_space/core/logging/app_logger.dart';
 import 'package:market_space/core/media/deal_one_image_cache_manager.dart';
+import 'package:market_space/core/media/image_variant_url_builder.dart';
 import 'package:market_space/core/network/api_client.dart';
 import 'package:market_space/core/network/network_info.dart';
 import 'package:market_space/core/platform/platform_info.dart';
@@ -26,6 +27,7 @@ import 'package:market_space/bootstrap/bootstrap_observer.dart';
 
 Future<AppDependencies> initializeDependencies(AppConfig config) async {
   ConfigValidator.validate(config);
+  ImageVariantUrlBuilder.configureBaseOrigin(config.apiBaseUrl);
 
   final logger = AppLoggerImpl(isLoggingEnabled: config.enableLogging);
   final crashRecovery = CrashCacheRecoveryService(logger: logger);

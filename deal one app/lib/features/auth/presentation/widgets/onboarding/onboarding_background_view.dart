@@ -41,6 +41,7 @@ class OnboardingBackgroundView extends StatelessWidget {
             imageUrl: slide.imageUrl,
             variantSize: ImageVariantSize.largeDetails,
             fit: slide.resolvedBoxFit,
+            alignment: slide.resolvedAlignment,
             fadeInDuration: const Duration(milliseconds: 280),
             gaplessPlayback: true,
             backgroundColor: AuthDesignTokens.onboardingScrimDark,

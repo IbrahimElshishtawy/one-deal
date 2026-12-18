@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
+import 'package:market_space/core/media/image_variant_url_builder.dart';
 
 class RetryInterceptor extends Interceptor {
   final Dio dio;
@@ -84,6 +85,7 @@ class RetryInterceptor extends Interceptor {
         requestOptions.extra['emulator_host_fallback_tried'] = true;
         requestOptions.baseUrl = fallbackBase;
         dio.options.baseUrl = fallbackBase;
+        ImageVariantUrlBuilder.configureBaseOrigin(fallbackBase);
         try {
           final response = await dio.fetch(requestOptions);
           return handler.resolve(response);

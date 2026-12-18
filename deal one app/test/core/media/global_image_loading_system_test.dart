@@ -72,6 +72,27 @@ void main() {
       );
     });
 
+    test('resolves relative /uploads CMS paths and rewrites localhost for emulator', () {
+      ImageVariantUrlBuilder.configureBaseOrigin('http://10.0.2.2:3000/api/v1');
+      expect(
+        ImageVariantUrlBuilder.resolveUrl('/uploads/cms/welcome/2026-12/hero.jpg'),
+        'http://10.0.2.2:3000/uploads/cms/welcome/2026-12/hero.jpg',
+      );
+      expect(
+        ImageVariantUrlBuilder.resolveUrl(
+          'http://localhost:3000/uploads/cms/onboarding/2026-12/slide1.png',
+        ),
+        'http://10.0.2.2:3000/uploads/cms/onboarding/2026-12/slide1.png',
+      );
+      ImageVariantUrlBuilder.configureBaseOrigin(
+        'https://one-deal-cjjt-production.up.railway.app/api/v1',
+      );
+      expect(
+        ImageVariantUrlBuilder.resolveUrl('/uploads/cms/welcome/2026-12/hero.jpg'),
+        'https://one-deal-cjjt-production.up.railway.app/uploads/cms/welcome/2026-12/hero.jpg',
+      );
+    });
+
     test('computes memory-safe decode widths bounded by variant tier', () {
       final thumbW = ImageVariantUrlBuilder.computeMemCacheWidth(
         logicalWidth: 48,

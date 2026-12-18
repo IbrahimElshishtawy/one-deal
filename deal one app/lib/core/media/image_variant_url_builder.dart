@@ -32,11 +32,63 @@ enum ImageVariantSize {
 class ImageVariantUrlBuilder {
   const ImageVariantUrlBuilder._();
 
+  static String _baseOrigin = '';
+
+  /// Configures the active backend origin (e.g. `https://api.example.com` or
+  /// `http://10.0.2.2:3000`) from [apiBaseUrl] so relative `/uploads/...` CMS
+  /// image paths (Welcome, Onboarding, Banners, Shortcuts) resolve cleanly.
+  static void configureBaseOrigin(String apiBaseUrl) {
+    final uri = Uri.tryParse(apiBaseUrl.trim());
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return;
+    final portPart = uri.hasPort ? ':${uri.port}' : '';
+    _baseOrigin = '${uri.scheme}://${uri.host}$portPart';
+  }
+
+  /// Returns the currently configured backend media origin (empty if unset).
+  static String get baseOrigin => _baseOrigin;
+
+  /// Normalizes relative `/uploads/...` paths and rewrites loopback hosts
+  /// (`localhost` / `127.0.0.1`) to the active [_baseOrigin] when running on
+  /// Android emulators (`10.0.2.2`) or LAN devices.
+  static String normalizeMediaUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return '';
+
+    if (trimmed.startsWith('/')) {
+      if (_baseOrigin.isNotEmpty) {
+        return '$_baseOrigin$trimmed';
+      }
+      return trimmed;
+    }
+
+    if (_baseOrigin.isNotEmpty) {
+      final parsed = Uri.tryParse(trimmed);
+      final originUri = Uri.tryParse(_baseOrigin);
+      if (parsed != null &&
+          originUri != null &&
+          (parsed.host == 'localhost' || parsed.host == '127.0.0.1') &&
+          originUri.host.isNotEmpty &&
+          parsed.host != originUri.host &&
+          parsed.path.startsWith('/uploads/')) {
+        return parsed
+            .replace(
+              scheme: originUri.scheme,
+              host: originUri.host,
+              port: originUri.hasPort ? originUri.port : parsed.port,
+            )
+            .toString();
+      }
+    }
+
+    return trimmed;
+  }
+
   /// Resolves the best URL for the requested [variantSize] and logical [width].
   ///
+  /// - Normalizes relative `/uploads/...` CMS paths against [_baseOrigin].
   /// - For Unsplash URLs, appends/optimizes `auto=format&fit=crop&w=<target>&q=<q>`.
   /// - For Deal One managed URLs, returns [preferredVariantUrl] when supplied,
-  ///   otherwise returns the trimmed original URL safely without guessing missing files.
+  ///   otherwise returns the normalized original URL safely.
   static String resolveUrl(
     String rawUrl, {
     double? width,
@@ -45,10 +97,10 @@ class ImageVariantUrlBuilder {
   }) {
     final preferred = preferredVariantUrl?.trim();
     if (preferred != null && preferred.isNotEmpty) {
-      return preferred;
+      return normalizeMediaUrl(preferred);
     }
 
-    final trimmed = rawUrl.trim();
+    final trimmed = normalizeMediaUrl(rawUrl);
     if (trimmed.isEmpty) return '';
 
     if (trimmed.contains('images.unsplash.com') && !trimmed.contains('w=')) {
