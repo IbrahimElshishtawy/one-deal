@@ -3,7 +3,11 @@ import 'package:market_space/core/network/api_endpoints.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
 
 abstract class ReelsRepository {
-  Future<ReelsFeedPageResult> getVideoFeed({String? cursor, int limit = 10});
+  Future<ReelsFeedPageResult> getVideoFeed({
+    String? cursor,
+    int limit = 10,
+    String? categorySlug,
+  });
 }
 
 class ReelsRepositoryImpl implements ReelsRepository {
@@ -15,12 +19,15 @@ class ReelsRepositoryImpl implements ReelsRepository {
   Future<ReelsFeedPageResult> getVideoFeed({
     String? cursor,
     int limit = 10,
+    String? categorySlug,
   }) async {
     final response = await apiClient.get(
       ApiEndpoints.videoFeed,
       queryParameters: {
         'limit': limit,
         if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
       },
     );
 
@@ -34,7 +41,8 @@ class ReelsRepositoryImpl implements ReelsRepository {
     final rawItems = map['items'] is List ? map['items'] as List : const [];
     final items = rawItems
         .whereType<Map>()
-        .map((e) => _parseReel(Map<String, dynamic>.from(e)))
+        .map((e) => parseReel(Map<String, dynamic>.from(e)))
+        .where((e) => e.listingId.isNotEmpty)
         .toList();
 
     return ReelsFeedPageResult(
@@ -43,7 +51,7 @@ class ReelsRepositoryImpl implements ReelsRepository {
     );
   }
 
-  ReelItemEntity _parseReel(Map<String, dynamic> json) {
+  static ReelItemEntity parseReel(Map<String, dynamic> json) {
     final seller = json['seller'] is Map
         ? Map<String, dynamic>.from(json['seller'] as Map)
         : const <String, dynamic>{};
@@ -51,6 +59,10 @@ class ReelsRepositoryImpl implements ReelsRepository {
     final price = rawPrice is num
         ? rawPrice.toDouble()
         : (double.tryParse(rawPrice?.toString() ?? '') ?? 0.0);
+    String? optString(String key) {
+      final v = json[key]?.toString().trim();
+      return v == null || v.isEmpty ? null : v;
+    }
 
     return ReelItemEntity(
       listingId: json['listingId']?.toString() ?? json['id']?.toString() ?? '',
@@ -59,11 +71,16 @@ class ReelsRepositoryImpl implements ReelsRepository {
       currency: json['currency']?.toString() ?? 'EGP',
       cityName: json['cityName']?.toString() ?? '',
       governorateName: json['governorateName']?.toString() ?? '',
-      videoHlsUrl: json['videoHlsUrl']?.toString(),
-      videoStreamUid: json['videoStreamUid']?.toString(),
-      posterImageUrl: json['posterImageUrl']?.toString() ??
-          json['imageUrl']?.toString(),
-      sellerName: seller['fullName']?.toString() ??
+      areaName: json['areaName']?.toString() ?? '',
+      listingKind: optString('listingKind'),
+      categorySlug: optString('categorySlug'),
+      categoryNameAr: optString('categoryNameAr'),
+      categoryNameEn: optString('categoryNameEn'),
+      videoHlsUrl: optString('videoHlsUrl'),
+      videoStreamUid: optString('videoStreamUid'),
+      posterImageUrl: optString('posterImageUrl') ?? optString('imageUrl'),
+      sellerName:
+          seller['fullName']?.toString() ??
           json['sellerName']?.toString() ??
           'Deal One',
       sellerAvatarUrl: seller['avatarUrl']?.toString(),

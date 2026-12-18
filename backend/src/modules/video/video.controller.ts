@@ -65,7 +65,9 @@ export class VideoController {
   async getVideoFeed(
     @Query('cursor') cursor?: string,
     @Query('limit') limit = 10,
+    @Query('categorySlug') categorySlug?: string,
   ) {
-    return this.videoService.getVideoFeed(cursor, Number(limit));
+    const parsedLimit = Math.min(Math.max(Number(limit) || 10, 1), 30);
+    return this.videoService.getVideoFeed(cursor, parsedLimit, categorySlug);
   }
 }

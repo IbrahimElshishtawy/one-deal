@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'package:market_space/features/listings/data/dto/listing_dto.dart';
@@ -180,7 +182,8 @@ class SectionHomeRepository {
       }
     }
     if (extraAttrs.isNotEmpty) {
-      params['attributes'] = extraAttrs;
+      // Backend FilterListingsDto expects a JSON-encoded attributes string.
+      params['attributes'] = jsonEncode(extraAttrs);
     }
 
     final response = await apiClient.get(

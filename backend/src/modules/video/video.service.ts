@@ -295,7 +295,7 @@ export class VideoService {
   /**
    * Retrieves the vertical swipe video feed consisting only of published listings with READY videos.
    */
-  async getVideoFeed(cursor?: string, limit = 10) {
+  async getVideoFeed(cursor?: string, limit = 10, categorySlug?: string) {
     const where: any = {
       publicationStatus: 'published',
       media: {
@@ -305,6 +305,15 @@ export class VideoService {
         },
       },
     };
+
+    // Optional section scoping (e.g. `real-estate`): matches the category
+    // itself or any of its direct children. Additive & backward compatible.
+    const scopedSlug = categorySlug?.trim();
+    if (scopedSlug) {
+      where.category = {
+        OR: [{ slug: scopedSlug }, { parent: { slug: scopedSlug } }],
+      };
+    }
 
     if (cursor) {
       where.refreshedAt = { lt: new Date(cursor) };
@@ -318,6 +327,9 @@ export class VideoService {
         media: {
           where: { mediaType: 'video' },
           take: 1,
+        },
+        category: {
+          select: { slug: true, nameAr: true, nameEn: true },
         },
         area: {
           include: {
@@ -347,8 +359,15 @@ export class VideoService {
         listingId: item.id,
         title: item.title,
         price: Number(item.price),
+        currency: item.currency,
+        listingKind: item.listingKind,
+        categorySlug: item.category?.slug ?? null,
+        categoryNameAr: item.category?.nameAr ?? null,
+        categoryNameEn: item.category?.nameEn ?? null,
+        areaName: item.area.nameAr,
         cityName: item.area.city.nameAr,
         governorateName: item.area.city.governorate.nameAr,
+        attributes: (item.attributes as Record<string, unknown>) ?? {},
         videoHlsUrl: item.media[0]?.publicUrl ?? null,
         videoStreamUid: item.media[0]?.storageKey ?? null,
         seller: item.account.owner,

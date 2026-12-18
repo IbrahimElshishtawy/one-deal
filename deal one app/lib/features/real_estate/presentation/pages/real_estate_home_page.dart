@@ -78,7 +78,6 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
       initialMatchCount: initialCount,
       initialGovernorate: ref.read(selectedGovernorateProvider),
       initialCity: ref.read(selectedCityProvider),
-      initialArea: ref.read(selectedAreaProvider),
     );
     if (result != null && mounted) {
       final prevGovId = ref.read(selectedGovernorateProvider)?.id;
@@ -90,7 +89,7 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
       if (prevCityId != result.city?.id) {
         ref.read(selectedCityProvider.notifier).state = result.city;
       }
-      ref.read(selectedAreaProvider.notifier).state = result.area;
+      ref.read(selectedAreaProvider.notifier).state = null;
 
       await ref
           .read(

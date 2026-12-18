@@ -18,13 +18,11 @@ class RealEstateAdvancedSearchResult {
   final SectionFilterState filters;
   final GovernorateEntity? governorate;
   final CityEntity? city;
-  final AreaEntity? area;
 
   const RealEstateAdvancedSearchResult({
     required this.filters,
     this.governorate,
     this.city,
-    this.area,
   });
 }
 
@@ -38,7 +36,6 @@ Future<RealEstateAdvancedSearchResult?> showRealEstateAdvancedSearchSheet({
   required int initialMatchCount,
   GovernorateEntity? initialGovernorate,
   CityEntity? initialCity,
-  AreaEntity? initialArea,
 }) {
   return showModalBottomSheet<RealEstateAdvancedSearchResult>(
     context: context,
@@ -52,7 +49,6 @@ Future<RealEstateAdvancedSearchResult?> showRealEstateAdvancedSearchSheet({
       initialMatchCount: initialMatchCount,
       initialGovernorate: initialGovernorate,
       initialCity: initialCity,
-      initialArea: initialArea,
     ),
   );
 }
@@ -63,7 +59,6 @@ class RealEstateAdvancedSearchSheet extends ConsumerStatefulWidget {
   final int initialMatchCount;
   final GovernorateEntity? initialGovernorate;
   final CityEntity? initialCity;
-  final AreaEntity? initialArea;
 
   const RealEstateAdvancedSearchSheet({
     super.key,
@@ -72,7 +67,6 @@ class RealEstateAdvancedSearchSheet extends ConsumerStatefulWidget {
     required this.initialMatchCount,
     this.initialGovernorate,
     this.initialCity,
-    this.initialArea,
   });
 
   @override
@@ -87,8 +81,6 @@ class _RealEstateAdvancedSearchSheetState
 
   late final TextEditingController _minPriceCtrl;
   late final TextEditingController _maxPriceCtrl;
-  late final TextEditingController _minAreaCtrl;
-  late final TextEditingController _maxAreaCtrl;
 
   String? _listingKind;
   String? _propertyTypeId; // apartments | villas | lands | shops | admin
@@ -102,7 +94,6 @@ class _RealEstateAdvancedSearchSheetState
 
   GovernorateEntity? _selectedGov;
   CityEntity? _selectedCity;
-  AreaEntity? _selectedArea;
 
   Timer? _debounce;
   CancelToken? _countCancelToken;
@@ -126,19 +117,7 @@ class _RealEstateAdvancedSearchSheetState
     return null;
   }
 
-  String? get _areaValidationError {
-    final minVal = double.tryParse(_minAreaCtrl.text.trim());
-    final maxVal = double.tryParse(_maxAreaCtrl.text.trim());
-    if (minVal != null && maxVal != null && minVal > maxVal) {
-      return Directionality.of(context) == TextDirection.rtl
-          ? 'الحد الأدنى للمساحة يجب أن يكون أقل من أو يساوي الحد الأقصى'
-          : 'Minimum area must be less than or equal to maximum area';
-    }
-    return null;
-  }
-
-  bool get _hasValidationError =>
-      _priceValidationError != null || _areaValidationError != null;
+  bool get _hasValidationError => _priceValidationError != null;
 
   @override
   void initState() {
@@ -164,16 +143,9 @@ class _RealEstateAdvancedSearchSheetState
     _maxPriceCtrl = TextEditingController(
       text: f.maxPrice != null ? f.maxPrice!.toStringAsFixed(0) : '',
     );
-    _minAreaCtrl = TextEditingController(
-      text: _dynamicValues['min_area_sqm']?.toString() ?? '',
-    );
-    _maxAreaCtrl = TextEditingController(
-      text: _dynamicValues['max_area_sqm']?.toString() ?? '',
-    );
 
     _selectedGov = widget.initialGovernorate;
     _selectedCity = widget.initialCity;
-    _selectedArea = widget.initialArea;
     _matchCount = widget.initialMatchCount;
   }
 
@@ -183,8 +155,6 @@ class _RealEstateAdvancedSearchSheetState
     _countCancelToken?.cancel('Sheet disposed');
     _minPriceCtrl.dispose();
     _maxPriceCtrl.dispose();
-    _minAreaCtrl.dispose();
-    _maxAreaCtrl.dispose();
     super.dispose();
   }
 
@@ -276,24 +246,13 @@ class _RealEstateAdvancedSearchSheetState
       dyn.remove('payment_method');
     }
 
-    final minArea = double.tryParse(_minAreaCtrl.text.trim());
-    final maxArea = double.tryParse(_maxAreaCtrl.text.trim());
-    if (minArea != null) {
-      dyn['min_area_sqm'] = minArea.toInt();
-    } else {
-      dyn.remove('min_area_sqm');
-    }
-    if (maxArea != null) {
-      dyn['max_area_sqm'] = maxArea.toInt();
-    } else {
-      dyn.remove('max_area_sqm');
-    }
-
-    if (_selectedArea != null) {
-      dyn['area_id'] = _selectedArea!.id;
-    } else {
-      dyn.remove('area_id');
-    }
+    // Area range / district are not supported by backend `FilterListingsDto`
+    // (exact-match attributes only), so they are never sent to avoid
+    // silently returning zero results.
+    dyn
+      ..remove('min_area_sqm')
+      ..remove('max_area_sqm')
+      ..remove('area_id');
 
     return SectionFilterState(
       subcategorySlug: _resolveSubcategorySlug(),
@@ -363,11 +322,8 @@ class _RealEstateAdvancedSearchSheetState
       _dynamicValues = {};
       _minPriceCtrl.clear();
       _maxPriceCtrl.clear();
-      _minAreaCtrl.clear();
-      _maxAreaCtrl.clear();
       _selectedGov = null;
       _selectedCity = null;
-      _selectedArea = null;
     });
     _scheduleCountRefresh();
   }
@@ -379,30 +335,29 @@ class _RealEstateAdvancedSearchSheetState
         filters: _buildDraftFilterState(),
         governorate: _selectedGov,
         city: _selectedCity,
-        area: _selectedArea,
       ),
     );
   }
 
   RangeValues _currentPriceRangeValues() {
     final maxLimit = _sliderMax;
-    final parsedMin = (double.tryParse(_minPriceCtrl.text.trim()) ?? 0.0)
-        .clamp(0.0, maxLimit);
+    final parsedMin = (double.tryParse(_minPriceCtrl.text.trim()) ?? 0.0).clamp(
+      0.0,
+      maxLimit,
+    );
     final parsedMax = (double.tryParse(_maxPriceCtrl.text.trim()) ?? maxLimit)
         .clamp(parsedMin, maxLimit);
     return RangeValues(parsedMin, parsedMax);
   }
 
-  List<String> _finishingOptions(bool isArabic) {
+  List<String> _finishingOptions() {
     final field = widget.filterConfig.fields
         .where((f) => f.key == 'finishing')
         .firstOrNull;
     if (field != null && field.options.isNotEmpty) {
       return field.options;
     }
-    return isArabic
-        ? const ['بدون تشطيب', 'نصف تشطيب', 'لوكس', 'سوبر لوكس', 'ألترا سوبر لوكس']
-        : const ['Unfinished', 'Semi-Finished', 'Lux', 'Super Lux', 'Ultra Super Lux'];
+    return const [];
   }
 
   List<String> _paymentMethodOptions() {
@@ -440,16 +395,14 @@ class _RealEstateAdvancedSearchSheetState
     final borderColor = isDark
         ? AppColors.darkBorder
         : Colors.black.withValues(alpha: 0.08);
-    final textPrimary =
-        isDark ? AppColors.darkTextPrimary : DealOneDesignColors.navy;
+    final textPrimary = isDark
+        ? AppColors.darkTextPrimary
+        : DealOneDesignColors.navy;
     final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
     final govsAsync = ref.watch(governoratesProvider);
-    final areasAsync = _selectedCity != null
-        ? ref.watch(cityAreasFamily(_selectedCity!.id))
-        : null;
-
     final priceRange = _currentPriceRangeValues();
     final paymentOptions = _paymentMethodOptions();
+    final finishingOptions = _finishingOptions();
     final amenityFields = _amenityBooleanFields();
 
     final ctaText = _isCounting
@@ -501,7 +454,9 @@ class _RealEstateAdvancedSearchSheetState
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          isArabic ? 'البحث المتقدم للعقارات' : 'Advanced Property Search',
+                          isArabic
+                              ? 'البحث المتقدم للعقارات'
+                              : 'Advanced Property Search',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -536,7 +491,9 @@ class _RealEstateAdvancedSearchSheetState
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                     children: [
                       // 1. Operation Type
-                      _SectionTitle(isArabic ? 'نوع العملية' : 'Operation Type'),
+                      _SectionTitle(
+                        isArabic ? 'نوع العملية' : 'Operation Type',
+                      ),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -591,8 +548,7 @@ class _RealEstateAdvancedSearchSheetState
                               selected: _propertyTypeId == entry.$1,
                               onTap: () {
                                 setState(() {
-                                  _propertyTypeId =
-                                      _propertyTypeId == entry.$1
+                                  _propertyTypeId = _propertyTypeId == entry.$1
                                       ? null
                                       : entry.$1;
                                 });
@@ -603,7 +559,7 @@ class _RealEstateAdvancedSearchSheetState
                       ),
                       const SizedBox(height: 18),
 
-                      // 3. Location (Governorate -> City -> Area)
+                      // 3. Location (Governorate -> City)
                       if (widget.filterConfig.supportsLocation) ...[
                         _SectionTitle(isArabic ? 'الموقع' : 'Location'),
                         govsAsync.when(
@@ -619,7 +575,8 @@ class _RealEstateAdvancedSearchSheetState
                               children: [
                                 DropdownButtonFormField<int?>(
                                   key: const Key('adv_governorate_dropdown'),
-                                  initialValue: govs.any((g) => g.id == _selectedGov?.id)
+                                  initialValue:
+                                      govs.any((g) => g.id == _selectedGov?.id)
                                       ? _selectedGov?.id
                                       : null,
                                   isExpanded: true,
@@ -631,13 +588,17 @@ class _RealEstateAdvancedSearchSheetState
                                     DropdownMenuItem<int?>(
                                       value: null,
                                       child: Text(
-                                        isArabic ? 'كل المحافظات' : 'All Governorates',
+                                        isArabic
+                                            ? 'كل المحافظات'
+                                            : 'All Governorates',
                                       ),
                                     ),
                                     ...govs.map(
                                       (g) => DropdownMenuItem<int?>(
                                         value: g.id,
-                                        child: Text(isArabic ? g.nameAr : g.nameEn),
+                                        child: Text(
+                                          isArabic ? g.nameAr : g.nameEn,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -645,9 +606,10 @@ class _RealEstateAdvancedSearchSheetState
                                     setState(() {
                                       _selectedGov = id == null
                                           ? null
-                                          : govs.where((g) => g.id == id).firstOrNull;
+                                          : govs
+                                                .where((g) => g.id == id)
+                                                .firstOrNull;
                                       _selectedCity = null;
-                                      _selectedArea = null;
                                     });
                                     _scheduleCountRefresh();
                                   },
@@ -657,7 +619,8 @@ class _RealEstateAdvancedSearchSheetState
                                   const SizedBox(height: 10),
                                   DropdownButtonFormField<int?>(
                                     key: const Key('adv_city_dropdown'),
-                                    initialValue: _selectedGov!.cities.any(
+                                    initialValue:
+                                        _selectedGov!.cities.any(
                                           (c) => c.id == _selectedCity?.id,
                                         )
                                         ? _selectedCity?.id
@@ -677,7 +640,9 @@ class _RealEstateAdvancedSearchSheetState
                                       ..._selectedGov!.cities.map(
                                         (c) => DropdownMenuItem<int?>(
                                           value: c.id,
-                                          child: Text(isArabic ? c.nameAr : c.nameEn),
+                                          child: Text(
+                                            isArabic ? c.nameAr : c.nameEn,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -688,67 +653,11 @@ class _RealEstateAdvancedSearchSheetState
                                             : _selectedGov!.cities
                                                   .where((c) => c.id == id)
                                                   .firstOrNull;
-                                        _selectedArea = null;
                                       });
                                       _scheduleCountRefresh();
                                     },
                                   ),
                                 ],
-                                if (areasAsync != null)
-                                  areasAsync.when(
-                                    loading: () => const Padding(
-                                      padding: EdgeInsets.only(top: 8),
-                                      child: LinearProgressIndicator(minHeight: 2),
-                                    ),
-                                    error: (_, _) => const SizedBox.shrink(),
-                                    data: (areas) {
-                                      if (areas.isEmpty) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 10),
-                                        child: DropdownButtonFormField<String?>(
-                                          key: const Key('adv_area_dropdown'),
-                                          initialValue: areas.any(
-                                                (a) => a.id == _selectedArea?.id,
-                                              )
-                                              ? _selectedArea?.id
-                                              : null,
-                                          isExpanded: true,
-                                          decoration: _inputDecoration(
-                                            context,
-                                            isArabic ? 'المنطقة' : 'District / Area',
-                                          ),
-                                          items: [
-                                            DropdownMenuItem<String?>(
-                                              value: null,
-                                              child: Text(
-                                                isArabic ? 'كل المناطق' : 'All Areas',
-                                              ),
-                                            ),
-                                            ...areas.map(
-                                              (a) => DropdownMenuItem<String?>(
-                                                value: a.id,
-                                                child: Text(
-                                                  isArabic ? a.nameAr : a.nameEn,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                          onChanged: (id) {
-                                            setState(() {
-                                              _selectedArea = id == null
-                                                  ? null
-                                                  : areas
-                                                        .where((a) => a.id == id)
-                                                        .firstOrNull;
-                                            });
-                                            _scheduleCountRefresh();
-                                          },
-                                        ),
-                                      );
-                                    },
-                                  ),
                               ],
                             );
                           },
@@ -832,59 +741,7 @@ class _RealEstateAdvancedSearchSheetState
                         const SizedBox(height: 18),
                       ],
 
-                      // 5. Area (m²)
-                      _SectionTitle(isArabic ? 'المساحة (م²)' : 'Area (m²)'),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              key: const Key('adv_min_area_field'),
-                              controller: _minAreaCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: _inputDecoration(
-                                context,
-                                isArabic ? 'الحد الأدنى' : 'Min m²',
-                              ),
-                              onChanged: (_) {
-                                setState(() {});
-                                _scheduleCountRefresh();
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              key: const Key('adv_max_area_field'),
-                              controller: _maxAreaCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: _inputDecoration(
-                                context,
-                                isArabic ? 'الحد الأقصى' : 'Max m²',
-                              ),
-                              onChanged: (_) {
-                                setState(() {});
-                                _scheduleCountRefresh();
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (_areaValidationError != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            _areaValidationError!,
-                            key: const Key('adv_area_validation_error'),
-                            style: const TextStyle(
-                              color: Color(0xFFEF4444),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 18),
-
-                      // 6. Conditional Property Specs (Hidden for Lands)
+                      // 5. Conditional Property Specs (Hidden for Lands)
                       if (!_isLandSelected) ...[
                         _SectionTitle(
                           isArabic ? 'عدد الغرف' : 'Bedrooms',
@@ -900,7 +757,9 @@ class _RealEstateAdvancedSearchSheetState
                                 label: n == 5 ? '5+' : '$n',
                                 selected: _rooms == n,
                                 onTap: () {
-                                  setState(() => _rooms = _rooms == n ? null : n);
+                                  setState(
+                                    () => _rooms = _rooms == n ? null : n,
+                                  );
                                   _scheduleCountRefresh();
                                 },
                               ),
@@ -922,7 +781,9 @@ class _RealEstateAdvancedSearchSheetState
                                 label: n == 4 ? '4+' : '$n',
                                 selected: _baths == n,
                                 onTap: () {
-                                  setState(() => _baths = _baths == n ? null : n);
+                                  setState(
+                                    () => _baths = _baths == n ? null : n,
+                                  );
                                   _scheduleCountRefresh();
                                 },
                               ),
@@ -930,32 +791,38 @@ class _RealEstateAdvancedSearchSheetState
                         ),
                         const SizedBox(height: 16),
 
-                        _SectionTitle(
-                          isArabic ? 'مستوى التشطيب' : 'Finishing Level',
-                          key: const Key('adv_finishing_section'),
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _finishingOptions(isArabic).map((opt) {
-                            return _FilterPill(
-                              label: opt,
-                              selected: _finishing == opt,
-                              onTap: () {
-                                setState(
-                                  () => _finishing = _finishing == opt ? null : opt,
-                                );
-                                _scheduleCountRefresh();
-                              },
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: 16),
+                        if (finishingOptions.isNotEmpty) ...[
+                          _SectionTitle(
+                            isArabic ? 'مستوى التشطيب' : 'Finishing Level',
+                            key: const Key('adv_finishing_section'),
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: finishingOptions.map((opt) {
+                              return _FilterPill(
+                                label: opt,
+                                selected: _finishing == opt,
+                                onTap: () {
+                                  setState(
+                                    () => _finishing = _finishing == opt
+                                        ? null
+                                        : opt,
+                                  );
+                                  _scheduleCountRefresh();
+                                },
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                       ],
 
                       // Payment Method (only when supported in filterConfig)
                       if (paymentOptions.isNotEmpty) ...[
-                        _SectionTitle(isArabic ? 'طريقة الدفع' : 'Payment Method'),
+                        _SectionTitle(
+                          isArabic ? 'طريقة الدفع' : 'Payment Method',
+                        ),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -965,8 +832,9 @@ class _RealEstateAdvancedSearchSheetState
                               selected: _paymentMethod == opt,
                               onTap: () {
                                 setState(
-                                  () => _paymentMethod =
-                                      _paymentMethod == opt ? null : opt,
+                                  () => _paymentMethod = _paymentMethod == opt
+                                      ? null
+                                      : opt,
                                 );
                                 _scheduleCountRefresh();
                               },
@@ -978,7 +846,9 @@ class _RealEstateAdvancedSearchSheetState
 
                       // 7. Amenities (only supported fields)
                       if (!_isLandSelected || amenityFields.isNotEmpty) ...[
-                        _SectionTitle(isArabic ? 'الكماليات والمرافق' : 'Amenities'),
+                        _SectionTitle(
+                          isArabic ? 'الكماليات والمرافق' : 'Amenities',
+                        ),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,

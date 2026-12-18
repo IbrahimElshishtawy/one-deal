@@ -8,6 +8,9 @@ final reelsRepositoryProvider = Provider<ReelsRepository>((ref) {
   return ReelsRepositoryImpl(apiClient: apiClient);
 });
 
+/// Section scope used for the Real Estate Reels feed.
+const String realEstateReelsCategorySlug = 'real-estate';
+
 class ReelsFeedState {
   final List<ReelItemEntity> items;
   final String? nextCursor;
@@ -28,6 +31,7 @@ class ReelsFeedState {
   ReelsFeedState copyWith({
     List<ReelItemEntity>? items,
     String? nextCursor,
+    bool clearCursor = false,
     bool? hasMore,
     bool? isLoading,
     bool? isLoadingMore,
@@ -36,7 +40,7 @@ class ReelsFeedState {
   }) {
     return ReelsFeedState(
       items: items ?? this.items,
-      nextCursor: nextCursor ?? this.nextCursor,
+      nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
       hasMore: hasMore ?? this.hasMore,
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
@@ -55,17 +59,20 @@ class ReelsFeedController extends StateNotifier<ReelsFeedState> {
   Future<void> loadInitial() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final result = await _ref.read(reelsRepositoryProvider).getVideoFeed(
-            limit: 10,
-          );
+      final result = await _ref
+          .read(reelsRepositoryProvider)
+          .getVideoFeed(limit: 10, categorySlug: realEstateReelsCategorySlug);
+      if (!mounted) return;
       state = state.copyWith(
         items: result.items,
         nextCursor: result.nextCursor,
+        clearCursor: result.nextCursor == null,
         hasMore: result.hasMore,
         isLoading: false,
         clearError: true,
       );
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(isLoading: false, error: e);
     }
   }
@@ -76,17 +83,27 @@ class ReelsFeedController extends StateNotifier<ReelsFeedState> {
     }
     state = state.copyWith(isLoadingMore: true);
     try {
-      final result = await _ref.read(reelsRepositoryProvider).getVideoFeed(
+      final result = await _ref
+          .read(reelsRepositoryProvider)
+          .getVideoFeed(
             cursor: state.nextCursor,
             limit: 10,
+            categorySlug: realEstateReelsCategorySlug,
           );
+      if (!mounted) return;
+      final existing = state.items.map((e) => e.listingId).toSet();
       state = state.copyWith(
-        items: [...state.items, ...result.items],
+        items: [
+          ...state.items,
+          ...result.items.where((e) => !existing.contains(e.listingId)),
+        ],
         nextCursor: result.nextCursor,
+        clearCursor: result.nextCursor == null,
         hasMore: result.hasMore,
         isLoadingMore: false,
       );
     } catch (_) {
+      if (!mounted) return;
       state = state.copyWith(isLoadingMore: false);
     }
   }
