@@ -121,9 +121,9 @@ void main() {
       expect(list.first.listing.sellerPhone, isNull);
     });
 
-    test('toggleFavorite sends request to favorite endpoint and parses boolean state', () async {
+    test('toggleFavorite sends request to listing favorite toggle endpoint and parses boolean state', () async {
       final mockClient = MockFavoritesApiClient({
-        ApiEndpoints.favoriteItem('listing-456'): {
+        ApiEndpoints.listingFavoriteToggle('listing-456'): {
           'success': true,
           'isFavorite': true,
           'favoriteId': 'fav-new',
@@ -135,7 +135,7 @@ void main() {
 
       expect(result.success, isTrue);
       expect(result.isFavorite, isTrue);
-      expect(mockClient.requestedPaths, contains(ApiEndpoints.favoriteItem('listing-456')));
+      expect(mockClient.requestedPaths, contains(ApiEndpoints.listingFavoriteToggle('listing-456')));
     });
 
     test('removeFavorite calls DELETE on favorite item endpoint', () async {

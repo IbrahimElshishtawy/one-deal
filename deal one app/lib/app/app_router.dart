@@ -10,6 +10,7 @@ import 'package:market_space/features/accounts/presentation/screens/profile_scre
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/activity_hub/presentation/pages/activity_hub_page.dart';
 import 'package:market_space/features/buyer_journey/presentation/pages/buyer_journey_center_page.dart';
+import 'package:market_space/features/comparison/presentation/screens/product_comparison_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/category_landing_page.dart';
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
@@ -1324,6 +1325,17 @@ class AppRouter {
                 state: state,
                 style: CinematicTransitionStyle.glide,
                 child: const BusinessUpgradePage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.compare,
+          name: RouteNames.compareName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const ProductComparisonScreen(),
               ),
         ),
       ],
