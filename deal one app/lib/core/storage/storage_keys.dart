@@ -8,6 +8,8 @@ class StorageKeys {
   static const String cachedUpdatePolicy = 'app_update_cached_policy';
   static const String updateSnoozeVersion = 'app_update_snooze_version';
   static const String updateSnoozeTimestamp = 'app_update_snooze_timestamp';
+  static const String realEstateViewMode = 'real_estate_view_mode';
+  static const String realEstatePromoDismissed = 'real_estate_promo_dismissed';
 
   static const String accessToken = 'secure_access_token';
   static const String refreshToken = 'secure_refresh_token';
