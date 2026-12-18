@@ -11,6 +11,6 @@ export class CompareListingsDto {
   @IsArray()
   @ArrayMinSize(2)
   @ArrayMaxSize(8)
-  @IsUUID('4', { each: true })
+  @IsUUID('all', { each: true })
   listingIds!: string[];
 }

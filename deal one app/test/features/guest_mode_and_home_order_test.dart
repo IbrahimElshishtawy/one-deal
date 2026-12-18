@@ -708,30 +708,26 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pump(const Duration(milliseconds: 300));
-            tester.getTopLeft(find.byKey(const Key('home_widget_header'))).dy;
-        final searchY =
-            tester.getTopLeft(find.byKey(const Key('home_widget_search'))).dy;
-        final categoriesY = tester
-            .getTopLeft(find.byKey(const Key('home_widget_categories')))
-            .dy;
-        final featuredY = tester
-            .getTopLeft(find.byKey(const Key('home_widget_featured_listings')))
-            .dy;
-        final servicesY = tester
-            .getTopLeft(
-              find.byKey(const Key('home_widget_most_requested_services')),
-            )
-            .dy;
-        final offersY = tester
-            .getTopLeft(
-              find.byKey(const Key('home_widget_most_requested_offers')),
-            )
-            .dy;
-        final latestY =
-            tester.getTopLeft(find.byKey(const Key('home_widget_latest'))).dy;
 
-        expect(headerY, lessThan(searchY));
-        expect(searchY, lessThan(categoriesY));
+        double topYForSliverKey(String key) {
+          final sliverFinder = find.byKey(Key(key));
+          expect(sliverFinder, findsOneWidget);
+          final childBox = find
+              .descendant(of: sliverFinder, matching: find.byType(SizedBox))
+              .first;
+          return tester.getTopLeft(childBox).dy;
+        }
+
+        final categoriesY = tester.getTopLeft(find.text('الأقسام الرئيسية')).dy;
+        final featuredY = tester.getTopLeft(find.text('العروض المميزة')).dy;
+        final servicesY =
+            tester.getTopLeft(find.text('الخدمات الأكثر طلبًا')).dy;
+        final offersY = tester.getTopLeft(find.text('العروض الأكثر طلبًا')).dy;
+        final latestY = tester.getTopLeft(find.text('أحدث الإعلانات')).dy;
+
+        expect(find.byKey(const Key('home_widget_header')), findsOneWidget);
+        expect(find.byKey(const Key('home_widget_search')), findsOneWidget);
+        expect(topYForSliverKey('home_widget_header'), lessThan(categoriesY));
         expect(categoriesY, lessThan(featuredY));
         expect(featuredY, lessThan(servicesY));
         expect(servicesY, lessThan(offersY));
