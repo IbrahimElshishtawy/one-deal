@@ -16,9 +16,9 @@ ComparisonActionResult handleCompareCandidateTap(
 ) {
   HapticFeedback.selectionClick();
   final isArabic = Directionality.of(context) == TextDirection.rtl;
-  final result = ref
-      .read(productComparisonProvider.notifier)
-      .toggleCandidate(candidate);
+  final router = GoRouter.maybeOf(context);
+  final notifier = ref.read(productComparisonProvider.notifier);
+  final result = notifier.toggleCandidate(candidate);
 
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return result;
@@ -36,7 +36,7 @@ ComparisonActionResult handleCompareCandidateTap(
           ),
           action: SnackBarAction(
             label: isArabic ? 'عرض المقارنة' : 'Compare',
-            onPressed: () => GoRouter.maybeOf(context)?.push(RouteNames.compare),
+            onPressed: () => router?.push(RouteNames.compare),
           ),
         ),
       );
@@ -54,8 +54,7 @@ ComparisonActionResult handleCompareCandidateTap(
           ),
           action: SnackBarAction(
             label: isArabic ? 'مسح القائمة' : 'Clear',
-            onPressed: () =>
-                ref.read(productComparisonProvider.notifier).clear(),
+            onPressed: () => notifier.clear(),
           ),
         ),
       );
@@ -77,8 +76,7 @@ ComparisonActionResult handleCompareCandidateTap(
           action: ready
               ? SnackBarAction(
                   label: isArabic ? 'قارن الآن' : 'Compare Now',
-                  onPressed: () =>
-                      GoRouter.maybeOf(context)?.push(RouteNames.compare),
+                  onPressed: () => router?.push(RouteNames.compare),
                 )
               : null,
         ),

@@ -225,8 +225,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     children: [
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 240),
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
                         child: Column(
-                          key: ValueKey('onboarding_copy_$safeIndex'),
+                          key: ValueKey(
+                            'onboarding_copy_${useRemote ? 'r' : 'f'}_${activeRemote?.id ?? safeIndex}_${title.hashCode}',
+                          ),
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
