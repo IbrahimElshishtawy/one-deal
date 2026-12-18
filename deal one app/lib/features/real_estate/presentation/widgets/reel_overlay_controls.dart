@@ -190,12 +190,17 @@ class ReelOverlayControls extends StatelessWidget {
               ],
             ),
 
-            const Spacer(),
+            const SizedBox(height: 6),
 
             // 3. Bottom-Start Property Info (Right in RTL) + End Action Rail (Left in RTL)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,6 +485,9 @@ class ReelOverlayControls extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
+                ),
+              ),
             ),
 
             SizedBox(height: isCompactH ? 8 : AppSpacing.md),

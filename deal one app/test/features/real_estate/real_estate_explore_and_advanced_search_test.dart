@@ -14,6 +14,7 @@ import 'package:market_space/core/storage/preferences_service.dart';
 import 'package:market_space/features/favorites/data/repositories/favorites_repository_impl.dart';
 import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
+import 'package:market_space/features/locations/domain/entities/location_entity.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/real_estate/data/repositories/reels_repository.dart';
 import 'package:market_space/features/real_estate/domain/entities/reel_item_entity.dart';
@@ -682,6 +683,14 @@ void main() {
               ),
               favoriteIdsProvider.overrideWith((ref) => const <String>{}),
               governoratesProvider.overrideWith((ref) async => const []),
+              selectedGovernorateProvider.overrideWith(
+                (ref) => const GovernorateEntity(
+                  id: 1,
+                  slug: 'cairo',
+                  nameAr: 'القاهرة',
+                  nameEn: 'Cairo',
+                ),
+              ),
             ],
             child: MaterialApp(
               theme: ThemeData.dark(useMaterial3: true),
