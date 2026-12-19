@@ -459,8 +459,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Location permission must NOT be requested automatically on mount
-        expect(locationService.callCount, equals(0));
+        // Location permission is requested automatically on mount (OS dialog)
+        // so the nearest listings show first; denial never blocks the map.
+        expect(locationService.callCount, equals(1));
         expect(find.text('خريطة الأجهزة والديكور'), findsOneWidget);
         expect(
           find.byKey(const Key('category_map_search_input')),
@@ -483,7 +484,7 @@ void main() {
         // Confirm rationale -> location service invoked, denied gracefully without blocking
         await tester.tap(find.text('متابعة'));
         await tester.pumpAndSettle();
-        expect(locationService.callCount, equals(1));
+        expect(locationService.callCount, equals(2));
         expect(
           find.byKey(const Key('map_location_denied_banner')),
           findsOneWidget,
@@ -522,10 +523,18 @@ void main() {
     ) async {
       final repo = FakeCategoryMapRepository(datasetByCategory: const {})
         ..errorToThrow = Exception('Network unreachable');
+      final locationService = FakeLocationService(
+        const MapLocationRequestResult(
+          status: MapLocationPermissionStatus.denied,
+        ),
+      );
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [categoryMapRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            categoryMapRepositoryProvider.overrideWithValue(repo),
+            mapLocationServiceProvider.overrideWithValue(locationService),
+          ],
           child: const MaterialApp(
             home: Directionality(
               textDirection: TextDirection.rtl,
