@@ -25,6 +25,7 @@ import { SendOtpDto } from './dto/send-otp.dto';
 import { ResendOtpDto } from './dto/resend-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { LoginPasswordDto } from './dto/login-password.dto';
+import { GoogleAuthDto } from './dto/google-auth.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { SetPasswordDto } from './dto/set-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -156,6 +157,31 @@ export class AuthController {
       userAgent,
       ipAddress,
       requestId || traceId,
+    );
+  }
+
+  @Post('google')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 900, {
+    anonymousLimit: 20,
+    bucketKey: 'auth:google',
+    limitEnvKey: 'RATE_LIMIT_LOGIN_MAX',
+    windowEnvKey: 'RATE_LIMIT_LOGIN_WINDOW_SEC',
+  })
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Authenticate or register via Google ID Token' })
+  @ApiResponse({ status: 200, description: 'Google authentication successful' })
+  @ApiResponse({ status: 401, description: 'Invalid or unverified Google token' })
+  async loginWithGoogle(
+    @Body() dto: GoogleAuthDto,
+    @Req() req: FastifyRequest,
+    @Headers('x-trace-id') traceId?: string,
+  ) {
+    return this.authService.verifyGoogleIdTokenAndAuthenticate(
+      dto,
+      req.headers['user-agent'],
+      req.ip,
+      traceId,
     );
   }
 

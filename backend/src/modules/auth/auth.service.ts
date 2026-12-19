@@ -1,3 +1,4 @@
+import { OAuth2Client } from 'google-auth-library';
 import {
   Injectable,
   UnauthorizedException,
@@ -9,39 +10,63 @@ import {
   Optional,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
+import { OAuth2Client } from 'google-auth-library';
 import { Prisma } from '@prisma/client';
+import { OAuth2Client } from 'google-auth-library';
 import { ConfigService } from '@nestjs/config';
+import { OAuth2Client } from 'google-auth-library';
 import { PrismaService } from '../../core/database/prisma.service';
+import { OAuth2Client } from 'google-auth-library';
 import { PhoneNormalizationService } from '../../core/identity/phone-normalization.service';
+import { OAuth2Client } from 'google-auth-library';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
+import { OAuth2Client } from 'google-auth-library';
 import { OtpService } from './services/otp.service';
+import { OAuth2Client } from 'google-auth-library';
 import { SessionService } from './services/session.service';
+import { OAuth2Client } from 'google-auth-library';
 import { AuthPasswordService } from './services/auth-password.service';
+import { OAuth2Client } from 'google-auth-library';
 import { SendOtpDto } from './dto/send-otp.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { ResendOtpDto } from './dto/resend-otp.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { LoginPasswordDto } from './dto/login-password.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { SetPasswordDto } from './dto/set-password.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { EmailService } from '../email/email.service';
+import { OAuth2Client } from 'google-auth-library';
 import { normalizeEmailLocale } from '../email/templates/email-layout.template';
+import { OAuth2Client } from 'google-auth-library';
 import { AuthPolicyService } from '../auth-policy/auth-policy.service';
+import { OAuth2Client } from 'google-auth-library';
 import {
   buildAuthUserPayload,
   resolveApprovedSellerAccount,
 } from './helpers/auth-user-response.helper';
+import { OAuth2Client } from 'google-auth-library';
 import {
   validateAndNormalizeEmail,
   validateAndNormalizeFullName,
   validateLegalConsent,
 } from './helpers/auth-validators.helper';
+import { OAuth2Client } from 'google-auth-library';
 import {
   SendEmailOtpDto,
   VerifyEmailOtpDto,
 } from './dto/email-verification.dto';
+import { OAuth2Client } from 'google-auth-library';
 import { SocialAuthDto } from './dto/social-auth.dto';
 
 @Injectable()
@@ -890,6 +915,65 @@ export class AuthService {
       }
       throw err;
     }
+  }
+
+  async verifyGoogleIdTokenAndAuthenticate(
+    dto: { idToken: string } & SocialAuthDto,
+    userAgent?: string,
+    ipAddress?: string,
+    correlationId?: string,
+  ) {
+    const allowedClientIds = [
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_ANDROID_CLIENT_ID,
+      process.env.GOOGLE_IOS_CLIENT_ID,
+    ].filter((v): v is string => Boolean(v && v.trim().length > 0));
+
+    if (allowedClientIds.length === 0) {
+      throw new UnauthorizedException({
+        error: 'GOOGLE_AUTH_NOT_CONFIGURED',
+        message: 'Google authentication is not configured on the server.',
+        messageAr: 'تسجيل الدخول عبر جوجل غير مُعدّ على الخادم.',
+      });
+    }
+
+    const client = new OAuth2Client(allowedClientIds[0]);
+    let payload: any;
+    try {
+      const ticket = await client.verifyIdToken({
+        idToken: dto.idToken,
+        audience: allowedClientIds,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      throw new UnauthorizedException({
+        error: 'INVALID_GOOGLE_TOKEN',
+        message: 'Invalid or expired Google ID token.',
+        messageAr: 'رمز مصادقة جوجل غير صالح أو منتهي الصلاحية.',
+      });
+    }
+
+    if (!payload || !payload.sub || payload.email_verified !== true) {
+      throw new UnauthorizedException({
+        error: 'GOOGLE_EMAIL_NOT_VERIFIED',
+        message: 'Google account email must be verified.',
+        messageAr: 'يجب أن يكون البريد الإلكتروني لحساب جوجل موثقًا.',
+      });
+    }
+
+    return this.authenticateWithSocialClaims(
+      'google',
+      {
+        subject: String(payload.sub),
+        email: payload.email ?? null,
+        emailVerified: payload.email_verified === true,
+        name: payload.name ?? null,
+      },
+      dto,
+      userAgent,
+      ipAddress,
+      correlationId,
+    );
   }
 
   /**

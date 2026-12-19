@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/features/auth/data/services/google_sign_in_helper.dart';
+import 'package:market_space/features/auth/domain/entities/auth_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -228,8 +230,25 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           ),
           const SizedBox(height: AuthDesignTokens.spaceBase),
           AuthSocialSection(
-            onProviderSelected: (provider) {
-              UnavailableProviderDialog.show(context, provider: provider);
+            onProviderSelected: (provider) async {
+              if (provider == SocialAuthProviderType.google) {
+                try {
+                  final idToken = await GoogleSignInHelper.signInAndGetIdToken();
+                  if (!context.mounted || idToken == null) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('تم التحقق من حساب جوجل بنجاح'),
+                    ),
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(e.toString())),
+                  );
+                }
+              } else {
+                UnavailableProviderDialog.show(context, provider: provider);
+              }
             },
           ),
         ],
