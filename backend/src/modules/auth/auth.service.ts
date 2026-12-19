@@ -10,63 +10,39 @@ import {
   Optional,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { OAuth2Client } from 'google-auth-library';
 import { Prisma } from '@prisma/client';
-import { OAuth2Client } from 'google-auth-library';
 import { ConfigService } from '@nestjs/config';
-import { OAuth2Client } from 'google-auth-library';
 import { PrismaService } from '../../core/database/prisma.service';
-import { OAuth2Client } from 'google-auth-library';
 import { PhoneNormalizationService } from '../../core/identity/phone-normalization.service';
-import { OAuth2Client } from 'google-auth-library';
 import { SecurityAuditService } from '../../core/security/security-audit.service';
-import { OAuth2Client } from 'google-auth-library';
 import { OtpService } from './services/otp.service';
-import { OAuth2Client } from 'google-auth-library';
 import { SessionService } from './services/session.service';
-import { OAuth2Client } from 'google-auth-library';
 import { AuthPasswordService } from './services/auth-password.service';
-import { OAuth2Client } from 'google-auth-library';
 import { SendOtpDto } from './dto/send-otp.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { ResendOtpDto } from './dto/resend-otp.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { LoginPasswordDto } from './dto/login-password.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { SetPasswordDto } from './dto/set-password.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { ResetPasswordDto } from './dto/reset-password.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { EmailService } from '../email/email.service';
-import { OAuth2Client } from 'google-auth-library';
 import { normalizeEmailLocale } from '../email/templates/email-layout.template';
-import { OAuth2Client } from 'google-auth-library';
 import { AuthPolicyService } from '../auth-policy/auth-policy.service';
-import { OAuth2Client } from 'google-auth-library';
 import {
   buildAuthUserPayload,
   resolveApprovedSellerAccount,
 } from './helpers/auth-user-response.helper';
-import { OAuth2Client } from 'google-auth-library';
 import {
   validateAndNormalizeEmail,
   validateAndNormalizeFullName,
   validateLegalConsent,
 } from './helpers/auth-validators.helper';
-import { OAuth2Client } from 'google-auth-library';
 import {
   SendEmailOtpDto,
   VerifyEmailOtpDto,
 } from './dto/email-verification.dto';
-import { OAuth2Client } from 'google-auth-library';
 import { SocialAuthDto } from './dto/social-auth.dto';
 
 @Injectable()
