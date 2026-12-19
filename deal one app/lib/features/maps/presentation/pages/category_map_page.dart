@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
@@ -24,7 +24,6 @@ import 'package:market_space/features/maps/domain/entities/map_place_entity.dart
 import 'package:market_space/features/maps/presentation/providers/category_map_provider.dart';
 import 'package:market_space/features/maps/presentation/widgets/map_current_location_button.dart';
 import 'package:market_space/features/maps/presentation/widgets/map_filters.dart';
-import 'package:market_space/features/maps/presentation/widgets/map_markers.dart';
 import 'package:market_space/features/maps/presentation/widgets/map_place_preview.dart';
 import 'package:market_space/features/maps/presentation/widgets/map_search_bar.dart';
 
@@ -47,7 +46,10 @@ class CategoryMapPage extends ConsumerStatefulWidget {
 }
 
 class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
-  final MapController _mapController = MapController();
+  static const String _darkMapStyle =
+      '[{"elementType":"geometry","stylers":[{"color":"#1d2c4d"}]},{"elementType":"labels.text.fill","stylers":[{"color":"#8ec3b9"}]},{"elementType":"labels.text.stroke","stylers":[{"color":"#1a3646"}]},{"featureType":"road","elementType":"geometry","stylers":[{"color":"#304a7d"}]},{"featureType":"water","elementType":"geometry","stylers":[{"color":"#0e1626"}]}]';
+
+  gmaps.GoogleMapController? _googleMapController;
   late final TextEditingController _searchController;
 
   String get _normalizedSlug =>
@@ -97,7 +99,12 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
 
   void _safeMove(LatLng target, double zoom) {
     try {
-      _mapController.move(target, zoom);
+      _googleMapController?.animateCamera(
+        gmaps.CameraUpdate.newLatLngZoom(
+          gmaps.LatLng(target.latitude, target.longitude),
+          zoom,
+        ),
+      );
     } catch (_) {
       // MapController may not be attached yet during initial frame or tests.
     }
@@ -399,24 +406,6 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
     );
     final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
 
-    final clusters = state.visibleClusters;
-    final markers = DealOneMapMarkers.buildMarkers(
-      context: context,
-      clusters: clusters,
-      defaultConfig: state.config,
-      selectedPlaceId: state.selectedPlace?.id,
-      isArabic: isArabic,
-      userLocation: state.userLocation.coordinates,
-      onPlaceTap: (place) {
-        // Select marker cleanly without reloading the map!
-        notifier.selectPlace(place);
-        if (place.point != null) {
-          _safeMove(place.point!, state.cameraZoom);
-        }
-      },
-      onClusterTap: (cluster) => _onClusterTap(cluster, state),
-    );
-
     final bottomPreviewOffset = widget.showBottomNavigation ? 96.0 : 16.0;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -440,44 +429,67 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
               onRetry: () => notifier.fetchPlaces(resetPage: true),
             )
           else
-            FlutterMap(
-              key: Key('category_flutter_map_$_normalizedSlug'),
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: state.cameraCenter,
-                initialZoom: state.cameraZoom,
-                onTap: (_, _) {
-                  if (state.selectedPlace != null) {
-                    notifier.selectPlace(null);
-                  }
-                },
-                onPositionChanged: (camera, hasGesture) {
-                  if (!hasGesture) return;
-                  final bounds = camera.visibleBounds;
-                  notifier.onCameraChanged(
-                    center: camera.center,
-                    zoom: camera.zoom,
-                    bounds: MapBoundingBox(
-                      south: bounds.south,
-                      west: bounds.west,
-                      north: bounds.north,
-                      east: bounds.east,
-                    ),
-                  );
-                },
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: state.useAlternateTileStyle
-                      ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-                      : (isDark
-                            ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-                            : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'),
-                  subdomains: const ['a', 'b', 'c'],
-                  userAgentPackageName: 'com.dealone.marketspace',
+            gmaps.GoogleMap(
+              key: Key('category_google_map_$_normalizedSlug'),
+              initialCameraPosition: gmaps.CameraPosition(
+                target: gmaps.LatLng(
+                  state.cameraCenter.latitude,
+                  state.cameraCenter.longitude,
                 ),
-                MarkerLayer(markers: markers),
-              ],
+                zoom: state.cameraZoom,
+              ),
+              style: isDark ? _darkMapStyle : null,
+              mapType: state.useAlternateTileStyle
+                  ? gmaps.MapType.hybrid
+                  : gmaps.MapType.normal,
+              myLocationEnabled: false,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
+              onMapCreated: (controller) => _googleMapController = controller,
+              onTap: (_) {
+                if (state.selectedPlace != null) {
+                  notifier.selectPlace(null);
+                }
+              },
+              onCameraIdle: () async {
+                final controller = _googleMapController;
+                if (controller == null) return;
+                final region = await controller.getVisibleRegion();
+                final zoom = await controller.getZoomLevel();
+                final centerLat =
+                    (region.northeast.latitude + region.southwest.latitude) / 2;
+                final centerLng =
+                    (region.northeast.longitude + region.southwest.longitude) /
+                    2;
+                notifier.onCameraChanged(
+                  center: LatLng(centerLat, centerLng),
+                  zoom: zoom,
+                  bounds: MapBoundingBox(
+                    south: region.southwest.latitude,
+                    west: region.southwest.longitude,
+                    north: region.northeast.latitude,
+                    east: region.northeast.longitude,
+                  ),
+                );
+              },
+              markers: {
+                for (final place in state.places)
+                  if (place.latitude != null && place.longitude != null)
+                    gmaps.Marker(
+                      markerId: gmaps.MarkerId(place.id),
+                      position: gmaps.LatLng(place.latitude!, place.longitude!),
+                      icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+                        state.selectedPlace?.id == place.id
+                            ? gmaps.BitmapDescriptor.hueAzure
+                            : gmaps.BitmapDescriptor.hueOrange,
+                      ),
+                      infoWindow: gmaps.InfoWindow(
+                        title: place.title,
+                        snippet: place.address,
+                      ),
+                      onTap: () => notifier.selectPlace(place),
+                    ),
+              },
             ),
 
           // 1b. Subtle top gradient scrim so status bar & header stay crisp over map tiles

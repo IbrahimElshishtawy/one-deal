@@ -16,3 +16,6 @@
   - Removed `+`/`-` zoom buttons from `MapFloatingControls`.
   - Added 500m approximate location `Circle` and horizontal `PageView` property browsing.
   - Created `REAL_ESTATE_MAP_UX_REFINEMENT_REPORT.md`.
+- **CARTO → Google Maps Migration (`deal one app/`)**:
+  - Migrated `CategoryMapPage` from `FlutterMap` + CARTO tiles to `GoogleMap` with Dark/Light styling.
+  - Created `REAL_ESTATE_GOOGLE_MAPS_MIGRATION_REPORT.md`.
