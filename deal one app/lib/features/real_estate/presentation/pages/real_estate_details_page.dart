@@ -20,7 +20,12 @@ import 'package:market_space/features/listings/domain/entities/listing_entity.da
 import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
 import 'package:market_space/features/real_estate/presentation/pages/photo_gallery_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
+import 'package:market_space/features/real_estate/data/repositories/real_estate_workflow_repository.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_description_card.dart';
+import 'package:market_space/features/real_estate/presentation/widgets/real_estate_financial_summary_card.dart';
+import 'package:market_space/features/real_estate/presentation/widgets/real_estate_offer_sheet.dart';
+import 'package:market_space/features/real_estate/presentation/widgets/real_estate_project_inquiry_sheet.dart';
+import 'package:market_space/features/real_estate/presentation/widgets/real_estate_rental_request_sheet.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_details_hero.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_location_preview.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_specs_grid.dart';
@@ -238,6 +243,264 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
+
+              // Dynamic Secondary Real Estate Workflow Action (Rent / Project / Sale)
+              if (isRent) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('real_estate_rental_request_button'),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: DealOneTokens.cardSurfaceOf(context),
+                      foregroundColor: DealOneTokens.navy,
+                      side: BorderSide(color: DealOneTokens.navy),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 11,
+                      ),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadii.md,
+                      ),
+                    ),
+                    onPressed: () {
+                      if (!ref.read(sessionProvider).isAuthenticated) {
+                        context.push(RouteNames.login);
+                        return;
+                      }
+                      RealEstateRentalRequestSheet.show(
+                        context,
+                        onSubmit: (payload) async {
+                          try {
+                            final result = await ref
+                                .read(realEstateWorkflowRepositoryProvider)
+                                .createRentalRequest(
+                                  listingId: item.id,
+                                  moveInDate: payload.moveInDate,
+                                  leaseDurationMonths:
+                                      payload.leaseDurationMonths,
+                                  rentalAmount: item.price,
+                                  notes: payload.notes,
+                                  idempotencyKey:
+                                      'rnt-${item.id}-${DateTime.now().millisecondsSinceEpoch}',
+                                );
+                            if (!context.mounted) return true;
+                            final refCode = result['reference']?.toString();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تم إرسال طلب الإيجار${refCode != null ? ' ($refCode)' : ''}'
+                                      : 'Rental request submitted${refCode != null ? ' ($refCode)' : ''}',
+                                ),
+                              ),
+                            );
+                            return true;
+                          } on AppException catch (e) {
+                            if (!context.mounted) return false;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(e.message)),
+                            );
+                            return false;
+                          } catch (_) {
+                            if (!context.mounted) return false;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تعذر إرسال طلب الإيجار حالياً'
+                                      : 'Could not submit rental request',
+                                ),
+                              ),
+                            );
+                            return false;
+                          }
+                        },
+                      );
+                    },
+                    icon: const Icon(Icons.key_outlined, size: 17),
+                    label: Text(
+                      isArabic ? 'طلب إيجار' : 'Rental Request',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ] else if (item.categorySlug.toLowerCase().contains('project')) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('real_estate_payment_plan_button'),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: DealOneTokens.cardSurfaceOf(context),
+                      foregroundColor: DealOneTokens.navy,
+                      side: BorderSide(color: DealOneTokens.navy),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 11,
+                      ),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadii.md,
+                      ),
+                    ),
+                    onPressed: () {
+                      if (!ref.read(sessionProvider).isAuthenticated) {
+                        context.push(RouteNames.login);
+                        return;
+                      }
+                      RealEstateProjectInquirySheet.show(
+                        context,
+                        onSubmit: (payload) async {
+                          try {
+                            final result = await ref
+                                .read(realEstateWorkflowRepositoryProvider)
+                                .createProjectInquiry(
+                                  listingId: item.id,
+                                  inquiryType: 'PAYMENT_PLAN_INQUIRY',
+                                  preferredPlan: payload.preferredPlan,
+                                  notes: payload.notes,
+                                  idempotencyKey:
+                                      'prj-${item.id}-${DateTime.now().millisecondsSinceEpoch}',
+                                );
+                            if (!context.mounted) return true;
+                            final refCode = result['reference']?.toString();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تم إرسال طلب خطة السداد${refCode != null ? ' ($refCode)' : ''}'
+                                      : 'Payment plan inquiry sent${refCode != null ? ' ($refCode)' : ''}',
+                                ),
+                              ),
+                            );
+                            return true;
+                          } on AppException catch (e) {
+                            if (!context.mounted) return false;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(e.message)),
+                            );
+                            return false;
+                          } catch (_) {
+                            if (!context.mounted) return false;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تعذر إرسال الطلب حالياً'
+                                      : 'Could not send inquiry right now',
+                                ),
+                              ),
+                            );
+                            return false;
+                          }
+                        },
+                      );
+                    },
+                    icon: const Icon(Icons.request_quote_outlined, size: 17),
+                    label: Text(
+                      isArabic ? 'طلب خطة سداد' : 'Request Payment Plan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ] else ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('real_estate_submit_offer_button'),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: DealOneTokens.cardSurfaceOf(context),
+                      foregroundColor: DealOneTokens.navy,
+                      side: BorderSide(color: DealOneTokens.navy),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 11,
+                      ),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadii.md,
+                      ),
+                    ),
+                    onPressed: () {
+                      final allowed = ref.read(sessionProvider).isAuthenticated;
+                      if (!allowed) {
+                        context.push(RouteNames.login);
+                        return;
+                      }
+                      RealEstateOfferSheet.show(
+                        context,
+                        currency: item.currency,
+                        initialPrice: item.price,
+                        onSubmit: (payload) async {
+                          try {
+                            final result = await ref
+                                .read(realEstateWorkflowRepositoryProvider)
+                                .submitOffer(
+                                  listingId: item.id,
+                                  proposedPrice: payload.proposedPrice,
+                                  paymentMethod: payload.paymentMethod,
+                                  currency: item.currency,
+                                  notes: payload.notes,
+                                  idempotencyKey:
+                                      '${item.id}-${DateTime.now().millisecondsSinceEpoch}',
+                                );
+                            if (!context.mounted) return true;
+                            final refCode = result['reference']?.toString();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تم إرسال عرض السعر${refCode != null ? ' ($refCode)' : ''}'
+                                      : 'Offer submitted${refCode != null ? ' ($refCode)' : ''}',
+                                ),
+                              ),
+                            );
+                            return true;
+                          } on AppException catch (e) {
+                            if (!context.mounted) return false;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(e.message)),
+                            );
+                            return false;
+                          } catch (_) {
+                            if (!context.mounted) return false;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تعذر إرسال العرض حالياً'
+                                      : 'Could not submit offer right now',
+                                ),
+                              ),
+                            );
+                            return false;
+                          }
+                        },
+                      );
+                    },
+                    icon: const Icon(Icons.local_offer_outlined, size: 17),
+                    label: Text(
+                      isArabic ? 'تقديم عرض سعر' : 'Submit Price Offer',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
 
               // Dual Action Row: Primary "طلب معاينة" + Outlined "تحدث مع المعلن"
               Row(
@@ -512,6 +775,15 @@ class _RealEstateDetailsBody extends ConsumerWidget {
 
                       // Key Specifications Grid
                       RealEstateSpecsGrid(attributes: item.attributes),
+                      const SizedBox(height: AppSpacing.xl),
+
+                      // Financial Summary Card (real attributes only)
+                      RealEstateFinancialSummaryCard(
+                        price: item.price,
+                        currency: item.currency,
+                        attributes: item.attributes,
+                        isRent: isRent,
+                      ),
                       const SizedBox(height: AppSpacing.xl),
 
                       // Detailed Description Card
