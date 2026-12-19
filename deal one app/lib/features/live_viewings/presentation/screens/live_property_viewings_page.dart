@@ -12,7 +12,6 @@ import 'package:market_space/features/live_viewings/presentation/widgets/viewing
 import 'package:market_space/features/live_viewings/presentation/widgets/viewing_empty_state_widget.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/viewing_error_widget.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/viewing_filter_widget.dart';
-import 'package:market_space/features/live_viewings/presentation/widgets/viewing_header_widget.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/viewing_loading_widget.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/viewing_search_widget.dart';
 
@@ -130,7 +129,15 @@ class _LivePropertyViewingsPageState
           ),
         ),
         actions: [
-          if (session.isAuthenticated)
+          if (session.isAuthenticated) ...[
+            IconButton(
+              tooltip: isArabic ? 'إضافة معاينة' : 'Add Viewing',
+              onPressed: () => _handleAddViewing(isArabic),
+              icon: Icon(
+                Icons.add_circle_outline_rounded,
+                color: DealOneTokens.textPrimaryOf(context),
+              ),
+            ),
             IconButton(
               tooltip: isArabic ? 'حجوزاتي' : 'My Bookings',
               onPressed: () => context.push(RouteNames.myLiveViewingBookings),
@@ -139,6 +146,7 @@ class _LivePropertyViewingsPageState
                 color: DealOneTokens.textPrimaryOf(context),
               ),
             ),
+          ],
         ],
       ),
       body: RefreshIndicator(
@@ -148,16 +156,6 @@ class _LivePropertyViewingsPageState
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(
-              child: ViewingHeaderWidget(
-                isArabic: isArabic,
-                totalCount: state.pagination.total,
-                isAuthenticated: session.isAuthenticated,
-                onAddViewingTap: () => _handleAddViewing(isArabic),
-                onMyBookingsTap: () =>
-                    context.push(RouteNames.myLiveViewingBookings),
-              ),
-            ),
             SliverToBoxAdapter(
               child: ViewingSearchWidget(
                 controller: _searchController,

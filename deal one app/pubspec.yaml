@@ -60,6 +60,7 @@ dependencies:
   cupertino_ui: any
   cached_network_image: ^4.1.2
   flutter_cache_manager: ^3.6.0
+  google_maps_flutter: ^2.20.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

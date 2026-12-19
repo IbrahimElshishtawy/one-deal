@@ -21,6 +21,7 @@ import 'package:market_space/features/listings/presentation/providers/listings_p
 import 'package:market_space/features/real_estate/presentation/pages/photo_gallery_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
 import 'package:market_space/features/real_estate/data/repositories/real_estate_workflow_repository.dart';
+import 'package:market_space/features/real_estate/domain/mappers/real_estate_listing_classifier.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_description_card.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_financial_summary_card.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_offer_sheet.dart';
@@ -252,8 +253,10 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                     key: const Key('real_estate_rental_request_button'),
                     style: OutlinedButton.styleFrom(
                       backgroundColor: DealOneTokens.cardSurfaceOf(context),
-                      foregroundColor: DealOneTokens.navy,
-                      side: BorderSide(color: DealOneTokens.navy),
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 11,
@@ -330,15 +333,18 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-              ] else if (item.categorySlug.toLowerCase().contains('project')) ...[
+              ] else if (RealEstateListingClassifier.classifyListing(item) ==
+                  RealEstateScenario.project) ...[
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     key: const Key('real_estate_payment_plan_button'),
                     style: OutlinedButton.styleFrom(
                       backgroundColor: DealOneTokens.cardSurfaceOf(context),
-                      foregroundColor: DealOneTokens.navy,
-                      side: BorderSide(color: DealOneTokens.navy),
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 11,
@@ -420,8 +426,10 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                     key: const Key('real_estate_submit_offer_button'),
                     style: OutlinedButton.styleFrom(
                       backgroundColor: DealOneTokens.cardSurfaceOf(context),
-                      foregroundColor: DealOneTokens.navy,
-                      side: BorderSide(color: DealOneTokens.navy),
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 11,

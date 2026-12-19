@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import {
   Injectable,
   NotFoundException,
@@ -33,6 +34,7 @@ import { normalizeArabicText } from '../search/arabic-normalizer';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { FilterListingsDto } from './dto/filter-listings.dto';
+import { MapListingsQueryDto } from './dto/map-listings-query.dto';
 import { ListingsCacheService } from './services/listings-cache.service';
 import {
   assertCanPublish,
@@ -1631,6 +1633,161 @@ export class ListingsService {
         this.redis.del(`seller:ads:stats:${uid}`).catch(() => undefined),
       ),
     );
+  }
+
+  async getMapListings(query: MapListingsQueryDto) {
+    const {
+      minLat,
+      maxLat,
+      minLng,
+      maxLng,
+      zoom = 12,
+      listingKind,
+      categorySlug,
+      minPrice,
+      maxPrice,
+      q,
+      page = 1,
+      limit = 100,
+    } = query;
+
+    if (minLat > maxLat || minLng > maxLng) {
+      throw new BadRequestException(
+        'Invalid bounding box: minLat/minLng must be <= maxLat/maxLng',
+      );
+    }
+
+    const ver = (await this.redis?.get?.('listings:feed:ver').catch(() => null)) || '1';
+    const cacheKey = `listings:map:v${ver}:${minLat.toFixed(3)}:${maxLat.toFixed(3)}:${minLng.toFixed(3)}:${maxLng.toFixed(3)}:z${Math.round(zoom)}:${listingKind ?? ''}:${categorySlug ?? ''}:${minPrice ?? ''}:${maxPrice ?? ''}:${q ?? ''}:p${page}:l${limit}`;
+    const cached = await this.redis?.get?.(cacheKey).catch(() => null);
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch {
+        // ignore cache parse error
+      }
+    }
+
+    const conditions: Prisma.Sql[] = [
+      Prisma.sql`l.status = 'ACTIVE'`,
+      Prisma.sql`l.moderation_status = 'APPROVED'`,
+      Prisma.sql`l.display_location && ST_MakeEnvelope(${minLng}, ${minLat}, ${maxLng}, ${maxLat}, 4326)`,
+    ];
+
+    if (listingKind) {
+      conditions.push(Prisma.sql`l.listing_kind = ${listingKind}`);
+    }
+    if (categorySlug) {
+      conditions.push(
+        Prisma.sql`EXISTS (SELECT 1 FROM categories c WHERE c.id = l.category_id AND c.slug = ${categorySlug})`,
+      );
+    }
+    if (minPrice !== undefined) {
+      conditions.push(Prisma.sql`l.price >= ${minPrice}`);
+    }
+    if (maxPrice !== undefined) {
+      conditions.push(Prisma.sql`l.price <= ${maxPrice}`);
+    }
+    if (q && q.trim().length > 0) {
+      const pattern = `%${q.trim()}%`;
+      conditions.push(
+        Prisma.sql`(l.title ILIKE ${pattern} OR l.title_ar ILIKE ${pattern} OR l.address_text ILIKE ${pattern})`,
+      );
+    }
+
+    const whereSql = Prisma.join(conditions, ' AND ');
+    const offset = (page - 1) * limit;
+
+    let items: any[] = [];
+    const clustered = zoom < 14;
+
+    if (clustered) {
+      // Grid size scales inversely with zoom level
+      const gridSize = Math.max(0.002, 0.5 / Math.pow(2, Math.max(1, zoom - 6)));
+      const rows = await this.prisma.$queryRaw<any[]>`
+        SELECT
+          COUNT(*)::int AS count,
+          AVG(ST_Y(l.display_location))::float AS latitude,
+          AVG(ST_X(l.display_location))::float AS longitude,
+          MIN(l.price)::float AS "minPrice",
+          MAX(l.price)::float AS "maxPrice",
+          CASE WHEN COUNT(*) = 1 THEN MAX(l.id::text) ELSE NULL END AS id,
+          CASE WHEN COUNT(*) = 1 THEN MAX(COALESCE(l.title_ar, l.title)) ELSE NULL END AS title,
+          CASE WHEN COUNT(*) = 1 THEN MAX(l.price)::float ELSE NULL END AS price,
+          CASE WHEN COUNT(*) = 1 THEN MAX(l.currency) ELSE NULL END AS currency,
+          CASE WHEN COUNT(*) = 1 THEN MAX(l.listing_kind) ELSE NULL END AS "listingKind",
+          CASE WHEN COUNT(*) = 1 THEN MAX(l.address_text) ELSE NULL END AS address
+        FROM listings l
+        WHERE ${whereSql}
+        GROUP BY ST_SnapToGrid(l.display_location, ${gridSize})
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      items = rows.map((r) => ({
+        isCluster: r.count > 1,
+        count: r.count,
+        latitude: r.latitude,
+        longitude: r.longitude,
+        minPrice: r.minPrice,
+        maxPrice: r.maxPrice,
+        ...(r.count === 1
+          ? {
+              id: r.id,
+              title: r.title,
+              price: r.price,
+              currency: r.currency,
+              listingKind: r.listingKind,
+              address: r.address,
+            }
+          : {}),
+      }));
+    } else {
+      const rows = await this.prisma.$queryRaw<any[]>`
+        SELECT
+          l.id::text AS id,
+          COALESCE(l.title_ar, l.title) AS title,
+          l.price::float AS price,
+          l.currency AS currency,
+          l.listing_kind AS "listingKind",
+          ST_Y(l.display_location)::float AS latitude,
+          ST_X(l.display_location)::float AS longitude,
+          l.address_text AS address,
+          (SELECT m.storage_key FROM listing_media m WHERE m.listing_id = l.id ORDER BY m.sort_order ASC LIMIT 1) AS "thumbnailKey"
+        FROM listings l
+        WHERE ${whereSql}
+        ORDER BY l.created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      items = rows.map((r) => ({
+        isCluster: false,
+        count: 1,
+        id: r.id,
+        title: r.title,
+        price: r.price,
+        currency: r.currency,
+        listingKind: r.listingKind,
+        latitude: r.latitude,
+        longitude: r.longitude,
+        address: r.address,
+        thumbnailUrl: r.thumbnailKey ?? null,
+      }));
+    }
+
+    const result = {
+      data: items,
+      meta: {
+        page,
+        limit,
+        zoom,
+        clustered,
+        count: items.length,
+      },
+    };
+
+    await this.redis
+      ?.set?.(cacheKey, JSON.stringify(result), 60)
+      .catch(() => undefined);
+
+    return result;
   }
 
   private async invalidateFeedCache(listingId?: string): Promise<void> {

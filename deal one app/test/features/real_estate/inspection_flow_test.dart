@@ -104,6 +104,53 @@ void main() {
       expect(find.text('هوية موثقة'), findsOneWidget);
       expect(find.text('عرض المعاينات النشطة'), findsOneWidget);
       expect(find.text('العودة إلى الرئيسية'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('copy_booking_code_btn')));
+      await tester.pump();
+      expect(find.text('تم نسخ رقم الطلب: DL-1095'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'InspectionRequestSuccessPage handles long booking code on narrow screen without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final booking = BookingEntity(
+        id: 'booking-uuid-very-long',
+        listingId: 'listing-1',
+        title: 'شقة مودرن بفيو مفتوح',
+        providerName: 'أ. أحمد سليمان',
+        category: BookingCategory.realEstate,
+        type: BookingType.propertyViewing,
+        bookingDate: DateTime(2026, 12, 10),
+        bookingTime: '16:30',
+        address: 'طنطا، شارع النادي',
+        status: BookingStatus.pending,
+        rawStatus: 'pending',
+        referenceCode: 'DL-2026-12-19-VERY-LONG-BOOKING-CODE-999999',
+        price: 14000,
+        currency: 'EGP',
+        listingKind: 'rent',
+        isProviderVerified: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: InspectionRequestSuccessPage(
+              args: InspectionSuccessArgs(booking: booking),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     },
   );
 

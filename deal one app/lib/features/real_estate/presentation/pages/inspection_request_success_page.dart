@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
@@ -234,18 +235,65 @@ class InspectionRequestSuccessPage extends StatelessWidget {
                         children: [
                           // Code & Pending Badge
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                isArabic
-                                    ? 'رقم الطلب: $code'
-                                    : 'Request #$code',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                  color: DealOneTokens.textPrimaryOf(context),
+                              Expanded(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        isArabic
+                                            ? 'رقم الطلب: $code'
+                                            : 'Request #$code',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: DealOneTokens.textPrimaryOf(
+                                            context,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      key: const Key('copy_booking_code_btn'),
+                                      borderRadius: BorderRadius.circular(6),
+                                      onTap: () {
+                                        Clipboard.setData(
+                                          ClipboardData(text: code),
+                                        );
+                                        ScaffoldMessenger.of(context)
+                                          ..hideCurrentSnackBar()
+                                          ..showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                isArabic
+                                                    ? 'تم نسخ رقم الطلب: $code'
+                                                    : 'Request code copied: $code',
+                                              ),
+                                              duration: const Duration(
+                                                seconds: 2,
+                                              ),
+                                            ),
+                                          );
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.copy_rounded,
+                                          size: 16,
+                                          color: DealOneTokens.textSecondaryOf(
+                                            context,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,

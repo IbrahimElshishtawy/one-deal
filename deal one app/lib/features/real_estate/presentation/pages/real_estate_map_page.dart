@@ -1,8 +1,10 @@
+import 'dart:async';
+
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
@@ -31,18 +33,33 @@ class RealEstateMapPage extends ConsumerStatefulWidget {
 
 class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
   static const LatLng _defaultEgyptCenter = LatLng(30.7865, 31.0004); // Tanta
-  final MapController _mapController = MapController();
+  static const String _darkMapStyle =
+      '[{"elementType":"geometry","stylers":[{"color":"#1d2c4d"}]},{"elementType":"labels.text.fill","stylers":[{"color":"#8ec3b9"}]},{"elementType":"labels.text.stroke","stylers":[{"color":"#1a3646"}]},{"featureType":"road","elementType":"geometry","stylers":[{"color":"#304a7d"}]},{"featureType":"water","elementType":"geometry","stylers":[{"color":"#0e1626"}]}]';
+
+  GoogleMapController? _mapController;
+  PageController? _pageController;
+  Timer? _boundsDebounce;
+  LatLngBounds? _lastQueriedBounds;
 
   ListingItem? _selectedProperty;
   String _activeFilter = 'all';
   double _currentZoom = 13.5;
   bool _locationPermissionDenied = false;
+  bool _gpsWarningDismissed = false;
   bool _useAlternateTileStyle = false;
 
   @override
   void initState() {
     super.initState();
     _selectedProperty = widget.focusedProperty;
+  }
+
+  @override
+  void dispose() {
+    _boundsDebounce?.cancel();
+    _pageController?.dispose();
+    _mapController?.dispose();
+    super.dispose();
   }
 
   LatLng? _coordinatesOf(ListingItem item) {
@@ -52,23 +69,70 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
     return null;
   }
 
-  void _zoomBy(double delta) {
-    final next = (_currentZoom + delta).clamp(5.0, 18.0);
-    setState(() => _currentZoom = next);
-    _mapController.move(_mapController.camera.center, next);
+  void _selectPropertyAt(int index, List<ListingItem> items) {
+    if (index < 0 || index >= items.length) return;
+    final item = items[index];
+    setState(() => _selectedProperty = item);
+    final pt = _coordinatesOf(item);
+    if (pt != null) {
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(pt, _currentZoom),
+      );
+    }
   }
 
-  void _handleLocationPermissionTap() {
-    setState(() => _locationPermissionDenied = true);
+  void _onCameraIdle() {
+    _boundsDebounce?.cancel();
+    _boundsDebounce = Timer(const Duration(milliseconds: 400), () async {
+      final controller = _mapController;
+      if (controller == null || !mounted) return;
+      final bounds = await controller.getVisibleRegion();
+      if (_lastQueriedBounds != null &&
+          (_lastQueriedBounds!.northeast.latitude - bounds.northeast.latitude)
+                  .abs() <
+              0.0005 &&
+          (_lastQueriedBounds!.southwest.latitude - bounds.southwest.latitude)
+                  .abs() <
+              0.0005 &&
+          (_lastQueriedBounds!.northeast.longitude - bounds.northeast.longitude)
+                  .abs() <
+              0.0005 &&
+          (_lastQueriedBounds!.southwest.longitude - bounds.southwest.longitude)
+                  .abs() <
+              0.0005) {
+        return;
+      }
+      _lastQueriedBounds = bounds;
+    });
+  }
+
+  Future<void> _handleLocationPermissionTap() async {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isArabic
-              ? 'يرجى تفعيل صلاحية الموقع من إعدادات الجهاز لتحديد موقعك الحالي.'
-              : 'Enable location permission in device settings to center on your location.',
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      if (!mounted) return;
+      setState(() => _locationPermissionDenied = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'يرجى تفعيل صلاحية الموقع من إعدادات الجهاز لتحديد موقعك الحالي.'
+                : 'Enable location permission in device settings to center on your location.',
+          ),
         ),
-      ),
+      );
+      return;
+    }
+
+    final pos = await Geolocator.getCurrentPosition();
+    if (!mounted) return;
+    setState(() => _locationPermissionDenied = false);
+    await _mapController?.animateCamera(
+      CameraUpdate.newLatLngZoom(LatLng(pos.latitude, pos.longitude), 14.5),
     );
   }
 
@@ -154,99 +218,84 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
                   .loadInitial(forceRefresh: true),
             )
           else
-            FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: initialCenter,
-                initialZoom: _currentZoom,
-                onTap: (_, _) {
-                  if (_selectedProperty != null) {
-                    setState(() => _selectedProperty = null);
-                  }
-                },
+            GoogleMap(
+              initialCameraPosition: CameraPosition(
+                target: initialCenter,
+                zoom: _currentZoom,
               ),
-              children: [
-                TileLayer(
-                  urlTemplate: _useAlternateTileStyle
-                      ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-                      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  subdomains: const ['a', 'b', 'c'],
-                  userAgentPackageName: 'com.dealone.marketspace',
-                ),
-                MarkerLayer(
-                  markers: mappedItems.map((item) {
-                    final point = _coordinatesOf(item)!;
-                    final isSelected = selected?.id == item.id;
-                    return Marker(
-                      point: point,
-                      width: isSelected ? 185 : 54,
-                      height: isSelected ? 98 : 54,
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() => _selectedProperty = item);
-                          _mapController.move(point, _currentZoom);
-                        },
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (isSelected)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                margin: const EdgeInsets.only(bottom: 4),
-                                decoration: BoxDecoration(
-                                  color: DealOneTokens.navy,
-                                  borderRadius: AppRadii.full,
-                                  boxShadow: DealOneTokens.cardShadow(context),
-                                ),
-                                child: Text(
-                                  formatDealOnePrice(
-                                    item.price,
-                                    currency: item.currency,
-                                    isArabic: isArabic,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: DealOneTokens.amberWarm,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            Container(
-                              width: isSelected ? 46 : 38,
-                              height: isSelected ? 46 : 38,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? DealOneTokens.navy
-                                    : Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isSelected
-                                      ? DealOneTokens.amber
-                                      : DealOneTokens.navy,
-                                  width: 2.5,
-                                ),
-                                boxShadow: DealOneTokens.cardShadow(context),
-                              ),
-                              child: Icon(
-                                Icons.apartment_rounded,
-                                size: isSelected ? 22 : 18,
-                                color: isSelected
-                                    ? Colors.white
-                                    : DealOneTokens.navy,
-                              ),
-                            ),
-                          ],
+              style: Theme.of(context).brightness == Brightness.dark
+                  ? _darkMapStyle
+                  : null,
+              mapType: _useAlternateTileStyle ? MapType.hybrid : MapType.normal,
+              myLocationEnabled: !_locationPermissionDenied,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
+              onMapCreated: (controller) => _mapController = controller,
+              onCameraMove: (pos) => _currentZoom = pos.zoom,
+              onCameraIdle: _onCameraIdle,
+              onTap: (_) {
+                if (_selectedProperty != null) {
+                  setState(() => _selectedProperty = null);
+                }
+              },
+              circles:
+                  (widget.focusedProperty != null &&
+                      _coordinatesOf(widget.focusedProperty!) == null)
+                  ? {
+                      Circle(
+                        circleId: const CircleId('approx_area'),
+                        center: initialCenter,
+                        radius: 500,
+                        fillColor: DealOneTokens.navy.withValues(
+                          alpha: Theme.of(context).brightness == Brightness.dark
+                              ? 0.22
+                              : 0.14,
                         ),
+                        strokeColor:
+                            Theme.of(context).brightness == Brightness.dark
+                            ? Colors.amber.shade200
+                            : DealOneTokens.navy,
+                        strokeWidth: 2,
                       ),
+                    }
+                  : const <Circle>{},
+              markers: mappedItems.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final item = entry.value;
+                final point = _coordinatesOf(item)!;
+                final isSelected = selected?.id == item.id;
+                return Marker(
+                  markerId: MarkerId(item.id),
+                  position: point,
+                  icon: BitmapDescriptor.defaultMarkerWithHue(
+                    isSelected
+                        ? BitmapDescriptor.hueAzure
+                        : BitmapDescriptor.hueOrange,
+                  ),
+                  infoWindow: InfoWindow(
+                    title: item.title,
+                    snippet: formatDealOnePrice(
+                      item.price,
+                      currency: item.currency,
+                      isArabic: isArabic,
+                      unitSuffix: item.listingKind == 'rent'
+                          ? (isArabic ? 'شهرياً' : 'mo')
+                          : null,
+                    ),
+                  ),
+                  onTap: () {
+                    setState(() => _selectedProperty = item);
+                    _pageController?.animateToPage(
+                      idx,
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
                     );
-                  }).toList(),
-                ),
-              ],
+                    _mapController?.animateCamera(
+                      CameraUpdate.newLatLngZoom(point, _currentZoom),
+                    );
+                  },
+                );
+              }).toSet(),
             ),
 
           // 2. Floating Top Header Card + Filter Chips
@@ -429,7 +478,7 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
                     ),
                   ],
 
-                  if (_locationPermissionDenied) ...[
+                  if (_locationPermissionDenied && !_gpsWarningDismissed) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -437,18 +486,49 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: DealOneTokens.dangerSoftBg,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF451A03)
+                            : DealOneTokens.dangerSoftBg,
                         borderRadius: AppRadii.md,
                       ),
-                      child: Text(
-                        isArabic
-                            ? 'صلاحية الموقع غير مفعلة — يمكنك تصفح الخريطة يدوياً.'
-                            : 'Location permission denied — you can still pan and explore manually.',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: DealOneTokens.dangerRed,
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isArabic
+                                  ? 'صلاحية الموقع غير مفعلة — يمكنك تصفح الخريطة يدوياً.'
+                                  : 'Location permission denied — you can still pan and explore manually.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.amber.shade100
+                                    : DealOneTokens.dangerRed,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            key: const Key('dismiss_gps_warning_btn'),
+                            onTap: () =>
+                                setState(() => _gpsWarningDismissed = true),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.amber.shade100
+                                    : DealOneTokens.dangerRed,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -463,42 +543,41 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
             top: MediaQuery.sizeOf(context).height * 0.28,
             child: MapFloatingControls(
               onMyLocationTap: _handleLocationPermissionTap,
-              onRecenterTap: () => _mapController.move(initialCenter, 13.5),
-              onZoomIn: () => _zoomBy(1.0),
-              onZoomOut: () => _zoomBy(-1.0),
+              onRecenterTap: () => _mapController?.animateCamera(
+                CameraUpdate.newLatLngZoom(initialCenter, 13.5),
+              ),
             ),
           ),
 
-          // 4. Animated Bottom Property Preview Sheet
-          if (selected != null)
+          // 4. Animated Bottom Property Preview Sheet (Horizontal PageView)
+          if (selected != null && mappedItems.isNotEmpty)
             Positioned(
               left: hPad,
               right: hPad,
               bottom: AppSpacing.md,
               child: SafeArea(
                 top: false,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  transitionBuilder: (child, anim) => SlideTransition(
-                    position:
-                        Tween<Offset>(
-                          begin: const Offset(0, 0.25),
-                          end: Offset.zero,
-                        ).animate(
-                          CurvedAnimation(
-                            parent: anim,
-                            curve: Curves.easeOutCubic,
-                          ),
-                        ),
-                    child: FadeTransition(opacity: anim, child: child),
-                  ),
-                  child: MapPropertyPreviewCard(
-                    key: ValueKey(selected.id),
-                    property: selected,
-                    onOpenDetails: () =>
-                        context.push('/listings/${selected.id}'),
-                    onContactSeller: () => _startChatWithSeller(selected),
-                    onClose: () => setState(() => _selectedProperty = null),
+                child: SizedBox(
+                  height: 196,
+                  child: PageView.builder(
+                    controller: _pageController ??= PageController(
+                      initialPage: mappedItems
+                          .indexWhere((e) => e.id == selected.id)
+                          .clamp(0, mappedItems.length - 1),
+                    ),
+                    itemCount: mappedItems.length,
+                    onPageChanged: (idx) => _selectPropertyAt(idx, mappedItems),
+                    itemBuilder: (context, idx) {
+                      final item = mappedItems[idx];
+                      return MapPropertyPreviewCard(
+                        key: ValueKey(item.id),
+                        property: item,
+                        onOpenDetails: () =>
+                            context.push('/listings/${item.id}'),
+                        onContactSeller: () => _startChatWithSeller(item),
+                        onClose: () => setState(() => _selectedProperty = null),
+                      );
+                    },
                   ),
                 ),
               ),

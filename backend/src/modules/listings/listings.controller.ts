@@ -28,6 +28,7 @@ import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
 import { FilterListingsDto } from './dto/filter-listings.dto';
+import { MapListingsQueryDto } from './dto/map-listings-query.dto';
 import { BatchPriceRefreshDto } from './dto/batch-price-refresh.dto';
 import { UpdateListingStatusDto } from './dto/update-listing-status.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -55,6 +56,16 @@ export class ListingsController {
   @ApiResponse({ status: 200, description: 'Filtered search results returned' })
   async searchListings(@Query() query: SearchQueryDto) {
     return this.searchService.searchListings(query);
+  }
+
+  @Get('map')
+  @ApiOperation({
+    summary:
+      'Spatial bounding-box property discovery with zoom-aware PostGIS clustering',
+  })
+  @ApiResponse({ status: 200, description: 'Map markers/clusters returned' })
+  async getMapListings(@Query() query: MapListingsQueryDto) {
+    return this.listingsService.getMapListings(query);
   }
 
   @Get()
