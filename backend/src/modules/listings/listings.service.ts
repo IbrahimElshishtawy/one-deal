@@ -1669,8 +1669,8 @@ export class ListingsService {
     }
 
     const conditions: Prisma.Sql[] = [
-      Prisma.sql`l.status = 'ACTIVE'`,
-      Prisma.sql`l.moderation_status = 'APPROVED'`,
+      Prisma.sql`l.publication_status = 'published'`,
+      Prisma.sql`l.moderation_status = 'approved'`,
       Prisma.sql`l.display_location && ST_MakeEnvelope(${minLng}, ${minLat}, ${maxLng}, ${maxLat}, 4326)`,
     ];
 
