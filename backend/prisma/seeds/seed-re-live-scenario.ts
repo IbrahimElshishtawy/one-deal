@@ -135,8 +135,16 @@ async function main() {
     createdListings.push({ id: listing.id, title: listing.title });
   }
 
-  // Favorites (idempotent)
-  for (const item of createdListings.slice(0, 2)) {
+  // All seller listings (for Phase 2 rich interactions)
+  const allSellerListings = await prisma.listing.findMany({
+    where: { accountId: sellerAccount.id },
+    select: { id: true, title: true, listingKind: true },
+    orderBy: { createdAt: 'desc' },
+    take: 12,
+  });
+
+  // 1. Favorites: up to 10 (idempotent)
+  for (const item of allSellerListings.slice(0, 10)) {
     await prisma.favorite.upsert({
       where: { uq_user_favorite: { userId: buyer.id, listingId: item.id } },
       update: {},
@@ -144,58 +152,98 @@ async function main() {
     });
   }
 
-  // View events (idempotent per buyer+listing+day)
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  // 2. View events: 30 spread across listings and dates (idempotent)
   const viewerHash = `buyer-${buyer.id.slice(0, 12)}`;
-  for (const item of createdListings) {
-    await prisma.listingViewEvent.upsert({
-      where: {
-        uq_listing_view_daily_viewer: {
+  let viewsCreated = 0;
+  for (let dayOffset = 0; dayOffset < 5; dayOffset++) {
+    const viewDay = new Date();
+    viewDay.setUTCHours(0, 0, 0, 0);
+    viewDay.setUTCDate(viewDay.getUTCDate() - dayOffset);
+    for (const item of allSellerListings.slice(0, 6)) {
+      await prisma.listingViewEvent.upsert({
+        where: {
+          uq_listing_view_daily_viewer: {
+            listingId: item.id,
+            viewerHash,
+            viewDay,
+          },
+        },
+        update: {},
+        create: {
           listingId: item.id,
           viewerHash,
-          viewDay: today,
+          viewDay,
         },
-      },
-      update: {},
-      create: {
-        listingId: item.id,
-        viewerHash,
-        viewDay: today,
-      },
-    });
+      });
+      viewsCreated++;
+    }
   }
 
-  // Conversation + messages (idempotent)
-  const targetListing = createdListings[0];
-  let conv = await prisma.conversation.findFirst({
-    where: {
-      listingId: targetListing.id,
-      buyerUserId: buyer.id,
-      sellerAccountId: sellerAccount.id,
-    },
-  });
-  if (!conv) {
-    conv = await prisma.conversation.create({
-      data: {
+  // 3. Conversations & messages across top 3 listings (idempotent)
+  const convIds: string[] = [];
+  for (let idx = 0; idx < Math.min(3, allSellerListings.length); idx++) {
+    const targetListing = allSellerListings[idx];
+    let conv = await prisma.conversation.findFirst({
+      where: {
         listingId: targetListing.id,
         buyerUserId: buyer.id,
         sellerAccountId: sellerAccount.id,
       },
     });
-    await prisma.message.createMany({
-      data: [
-        {
-          conversationId: conv.id,
-          senderUserId: buyer.id,
-          body: 'السلام عليكم، هل الشقة متاحة للمعاينة هذا الأسبوع؟',
+    if (!conv) {
+      conv = await prisma.conversation.create({
+        data: {
+          listingId: targetListing.id,
+          buyerUserId: buyer.id,
+          sellerAccountId: sellerAccount.id,
         },
-        {
-          conversationId: conv.id,
-          senderUserId: seller.id,
-          body: 'وعليكم السلام، نعم متاحة يوم الخميس الساعة 4 عصراً.',
-        },
-      ],
+      });
+      await prisma.message.createMany({
+        data: [
+          {
+            conversationId: conv.id,
+            senderUserId: buyer.id,
+            body: `السلام عليكم، أستفسر عن ${targetListing.title}، هل متاح للمعاينة؟`,
+          },
+          {
+            conversationId: conv.id,
+            senderUserId: seller.id,
+            body: 'وعليكم السلام، نعم متاح، ما الموعد المناسب لحضرتك؟',
+          },
+        ],
+      });
+    }
+    convIds.push(conv.id);
+  }
+
+  // 4. Viewing bookings with different statuses (idempotent by reference)
+  const bookingSpecs = [
+    { ref: 'DL-TEST-2001', daysAhead: 2, time: '14:00', status: 'pending' },
+    { ref: 'DL-TEST-2002', daysAhead: 3, time: '16:30', status: 'confirmed' },
+    { ref: 'DL-TEST-2003', daysAhead: -1, time: '12:00', status: 'completed' },
+  ];
+  for (let i = 0; i < bookingSpecs.length; i++) {
+    const spec = bookingSpecs[i];
+    const listing = allSellerListings[i % allSellerListings.length];
+    const scheduled = new Date();
+    scheduled.setUTCDate(scheduled.getUTCDate() + spec.daysAhead);
+    scheduled.setUTCHours(12, 0, 0, 0);
+    await prisma.booking.upsert({
+      where: { reference: spec.ref },
+      update: {},
+      create: {
+        reference: spec.ref,
+        userId: buyer.id,
+        listingId: listing.id,
+        providerAccountId: sellerAccount.id,
+        categoryId: reCategory.id,
+        bookingType: 'property_viewing',
+        scheduledDate: scheduled,
+        scheduledTime: spec.time,
+        scheduledAt: scheduled,
+        location: listing.title,
+        status: spec.status,
+      },
     });
   }
 
@@ -209,7 +257,14 @@ async function main() {
         totalSellerListings: await prisma.listing.count({
           where: { accountId: sellerAccount.id },
         }),
-        conversationId: conv.id,
+        favoritesCount: await prisma.favorite.count({
+          where: { userId: buyer.id, listing: { accountId: sellerAccount.id } },
+        }),
+        viewsUpserted: viewsCreated,
+        conversations: convIds.length,
+        bookingsCount: await prisma.booking.count({
+          where: { userId: buyer.id, providerAccountId: sellerAccount.id },
+        }),
       },
       null,
       2,
