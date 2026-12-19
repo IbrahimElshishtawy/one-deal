@@ -59,9 +59,8 @@ class PurchaseRequestsRepository {
     return _unwrapList(response.data)
         .whereType<Map>()
         .map(
-          (item) => PurchaseRequestEntity.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
+          (item) =>
+              PurchaseRequestEntity.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList();
   }
@@ -73,16 +72,15 @@ class PurchaseRequestsRepository {
     final response = await apiClient.get(
       ApiEndpoints.sellerPurchaseRequests,
       queryParameters: {
-        if (page != null) 'page': page,
-        if (limit != null) 'limit': limit,
+        'page': ?page,
+        'limit': ?limit,
       },
     );
     return _unwrapList(response.data)
         .whereType<Map>()
         .map(
-          (item) => PurchaseRequestEntity.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
+          (item) =>
+              PurchaseRequestEntity.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList();
   }

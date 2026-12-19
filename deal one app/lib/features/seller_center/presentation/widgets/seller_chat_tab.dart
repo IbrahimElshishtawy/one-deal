@@ -100,7 +100,8 @@ class _SellerChatTabState extends ConsumerState<SellerChatTab> {
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    itemCount: inboxState.items.length +
+                    itemCount:
+                        inboxState.items.length +
                         (inboxState.hasMore ||
                                 inboxState.isLoadingMore ||
                                 inboxState.error != null
@@ -136,7 +137,8 @@ class _SellerChatTabState extends ConsumerState<SellerChatTab> {
                       return Container(
                         decoration: DealOneTokens.cardDecoration(context),
                         child: ListTile(
-                          onTap: () => context.push('/conversations/${conv.id}'),
+                          onTap: () =>
+                              context.push('/conversations/${conv.id}'),
                           leading: CircleAvatar(
                             backgroundColor: DealOneTokens.navy,
                             child: Text(
@@ -171,9 +173,7 @@ class _SellerChatTabState extends ConsumerState<SellerChatTab> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: DealOneTokens.textSecondaryOf(
-                                    context,
-                                  ),
+                                  color: DealOneTokens.textSecondaryOf(context),
                                 ),
                               ),
                             ],
