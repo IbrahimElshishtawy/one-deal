@@ -48,17 +48,138 @@ final sellerInteractionsProvider =
 
 final sellerInboxUnreadOnlyProvider = StateProvider<bool>((ref) => false);
 final sellerInboxSearchProvider = StateProvider<String>((ref) => '');
+final sellerInboxSearchDraftProvider = StateProvider<String>((ref) => '');
 
-final sellerInboxConversationsProvider =
-    FutureProvider.autoDispose<List<SellerInboxConversationEntity>>((ref) async {
-  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
-  final unreadOnly = ref.watch(sellerInboxUnreadOnlyProvider);
-  final search = ref.watch(sellerInboxSearchProvider);
-  return ref.watch(sellerCenterRepositoryProvider).getSellerConversations(
+class SellerInboxState {
+  final List<SellerInboxConversationEntity> items;
+  final bool isLoadingInitial;
+  final bool isLoadingMore;
+  final bool hasMore;
+  final Object? error;
+
+  const SellerInboxState({
+    this.items = const [],
+    this.isLoadingInitial = true,
+    this.isLoadingMore = false,
+    this.hasMore = true,
+    this.error,
+  });
+
+  SellerInboxState copyWith({
+    List<SellerInboxConversationEntity>? items,
+    bool? isLoadingInitial,
+    bool? isLoadingMore,
+    bool? hasMore,
+    Object? error,
+    bool clearError = false,
+  }) {
+    return SellerInboxState(
+      items: items ?? this.items,
+      isLoadingInitial: isLoadingInitial ?? this.isLoadingInitial,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
+}
+
+class SellerInboxController extends StateNotifier<SellerInboxState> {
+  static const int _pageSize = 20;
+
+  final SellerCenterRepository repository;
+  final bool unreadOnly;
+  final String search;
+  int _page = 1;
+  int _loadEpoch = 0;
+
+  SellerInboxController({
+    required this.repository,
+    required this.unreadOnly,
+    required this.search,
+  }) : super(const SellerInboxState());
+
+  Future<void> loadInitial({bool isRefresh = false}) async {
+    final epoch = ++_loadEpoch;
+    state = state.copyWith(
+      isLoadingInitial: !isRefresh && state.items.isEmpty,
+      isLoadingMore: false,
+      clearError: true,
+    );
+    try {
+      final items = await repository.getSellerConversations(
         unreadOnly: unreadOnly,
         search: search,
+        page: 1,
+        limit: _pageSize,
       );
-});
+      if (!mounted || epoch != _loadEpoch) return;
+      _page = 1;
+      state = state.copyWith(
+        items: items,
+        isLoadingInitial: false,
+        isLoadingMore: false,
+        hasMore: items.length == _pageSize,
+        clearError: true,
+      );
+    } catch (error) {
+      if (!mounted || epoch != _loadEpoch) return;
+      state = state.copyWith(
+        isLoadingInitial: false,
+        isLoadingMore: false,
+        error: error,
+      );
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (state.isLoadingInitial || state.isLoadingMore || !state.hasMore) {
+      return;
+    }
+
+    final epoch = _loadEpoch;
+    final nextPage = _page + 1;
+    state = state.copyWith(isLoadingMore: true, clearError: true);
+    try {
+      final items = await repository.getSellerConversations(
+        unreadOnly: unreadOnly,
+        search: search,
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted || epoch != _loadEpoch) return;
+      final existingIds = state.items.map((item) => item.id).toSet();
+      state = state.copyWith(
+        items: [
+          ...state.items,
+          ...items.where((item) => !existingIds.contains(item.id)),
+        ],
+        isLoadingMore: false,
+        hasMore: items.length == _pageSize,
+        clearError: true,
+      );
+      _page = nextPage;
+    } catch (error) {
+      if (!mounted || epoch != _loadEpoch) return;
+      state = state.copyWith(isLoadingMore: false, error: error);
+    }
+  }
+}
+
+final sellerInboxConversationsProvider =
+    StateNotifierProvider.autoDispose<SellerInboxController, SellerInboxState>(
+  (ref) {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+    final unreadOnly = ref.watch(sellerInboxUnreadOnlyProvider);
+    final search = ref.watch(sellerInboxSearchProvider);
+    final controller = SellerInboxController(
+      repository: ref.watch(sellerCenterRepositoryProvider),
+      unreadOnly: unreadOnly,
+      search: search,
+    );
+    controller.loadInitial();
+    return controller;
+  },
+);
 
 final sellerDealsStatusFilterProvider =
     StateProvider<SellerDealStatus?>((ref) => null);

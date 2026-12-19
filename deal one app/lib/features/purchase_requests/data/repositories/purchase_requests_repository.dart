@@ -66,8 +66,17 @@ class PurchaseRequestsRepository {
         .toList();
   }
 
-  Future<List<PurchaseRequestEntity>> getSellerRequests() async {
-    final response = await apiClient.get(ApiEndpoints.sellerPurchaseRequests);
+  Future<List<PurchaseRequestEntity>> getSellerRequests({
+    int? page,
+    int? limit,
+  }) async {
+    final response = await apiClient.get(
+      ApiEndpoints.sellerPurchaseRequests,
+      queryParameters: {
+        if (page != null) 'page': page,
+        if (limit != null) 'limit': limit,
+      },
+    );
     return _unwrapList(response.data)
         .whereType<Map>()
         .map(

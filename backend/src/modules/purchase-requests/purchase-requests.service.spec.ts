@@ -66,6 +66,22 @@ describe('PurchaseRequestsService', () => {
     expect(prismaMock.$queryRaw).not.toHaveBeenCalled();
   });
 
+  it('paginates seller requests without changing the unpaged query shape', async () => {
+    prismaMock.account.findMany.mockResolvedValue([{ id: 'acc-1' }]);
+
+    await service.listSellerRequests('seller-1', { page: 3, limit: 10 });
+
+    expect(prismaMock.purchaseRequest.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { sellerAccountId: { in: ['acc-1'] } },
+        orderBy: { createdAt: 'desc' },
+        skip: 20,
+        take: 10,
+      }),
+    );
+    expect(prismaMock.account.findMany).toHaveBeenCalledTimes(1);
+  });
+
   it('throws ConflictException when atomic inventory decrement returns 0 rows', async () => {
     prismaMock.listing.findUnique.mockResolvedValue({
       id: 'listing-1',

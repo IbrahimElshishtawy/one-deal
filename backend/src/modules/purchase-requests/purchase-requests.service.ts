@@ -12,6 +12,7 @@ import {
   CancelPurchaseRequestDto,
   CreatePurchaseRequestDto,
   RespondPurchaseRequestDto,
+  SellerPurchaseRequestsQueryDto,
 } from './dto/purchase-requests.dto';
 
 @Injectable()
@@ -279,7 +280,10 @@ export class PurchaseRequestsService {
     });
   }
 
-  async listSellerRequests(userId: string) {
+  async listSellerRequests(
+    userId: string,
+    query: SellerPurchaseRequestsQueryDto = {},
+  ) {
     const accounts = await this.prisma.account.findMany({
       where: {
         deletedAt: null,
@@ -296,6 +300,13 @@ export class PurchaseRequestsService {
     });
     const accountIds = accounts.map((a) => a.id);
     if (accountIds.length === 0) return [];
+
+    const pagination = query.limit
+      ? {
+          skip: ((query.page ?? 1) - 1) * query.limit,
+          take: query.limit,
+        }
+      : {};
 
     return this.prisma.purchaseRequest.findMany({
       where: { sellerAccountId: { in: accountIds } },
@@ -315,6 +326,7 @@ export class PurchaseRequestsService {
         },
       },
       orderBy: { createdAt: 'desc' },
+      ...pagination,
     });
   }
 

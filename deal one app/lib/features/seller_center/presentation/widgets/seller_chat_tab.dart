@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,14 +10,28 @@ import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
-class SellerChatTab extends ConsumerWidget {
+class SellerChatTab extends ConsumerStatefulWidget {
   const SellerChatTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SellerChatTab> createState() => _SellerChatTabState();
+}
+
+class _SellerChatTabState extends ConsumerState<SellerChatTab> {
+  Timer? _searchDebounce;
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final unreadOnly = ref.watch(sellerInboxUnreadOnlyProvider);
-    final inboxAsync = ref.watch(sellerInboxConversationsProvider);
+    final inboxState = ref.watch(sellerInboxConversationsProvider);
+    final controller = ref.read(sellerInboxConversationsProvider.notifier);
 
     return Column(
       children: [
@@ -38,8 +54,19 @@ class SellerChatTab extends ConsumerWidget {
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: AppRadii.md),
                   ),
-                  onChanged: (v) =>
-                      ref.read(sellerInboxSearchProvider.notifier).state = v,
+                  onChanged: (value) {
+                    ref.read(sellerInboxSearchDraftProvider.notifier).state =
+                        value;
+                    _searchDebounce?.cancel();
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 300),
+                      () {
+                        if (!mounted) return;
+                        ref.read(sellerInboxSearchProvider.notifier).state =
+                            value;
+                      },
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -55,94 +82,120 @@ class SellerChatTab extends ConsumerWidget {
         Expanded(
           child: RefreshIndicator(
             color: DealOneTokens.navy,
-            onRefresh: () async =>
-                ref.invalidate(sellerInboxConversationsProvider),
-            child: inboxAsync.when(
-              loading: () => const Center(child: DealOneDotLoader(dotSize: 9)),
-              error: (err, _) => DealOneErrorStateView(
-                error: err,
-                onRetry: () => ref.invalidate(sellerInboxConversationsProvider),
-              ),
-              data: (conversations) {
-                if (conversations.isEmpty) {
-                  return DealOneEmptyStateView(
+            onRefresh: () => controller.loadInitial(isRefresh: true),
+            child: inboxState.isLoadingInitial && inboxState.items.isEmpty
+                ? const Center(child: DealOneDotLoader(dotSize: 9))
+                : inboxState.error != null && inboxState.items.isEmpty
+                ? DealOneErrorStateView(
+                    error: inboxState.error!,
+                    onRetry: controller.loadInitial,
+                  )
+                : inboxState.items.isEmpty
+                ? DealOneEmptyStateView(
                     icon: Icons.forum_outlined,
                     title: isArabic ? 'لا توجد محادثات' : 'No Conversations',
                     description: isArabic
                         ? 'عندما يتواصل معك العملاء بخصوص إعلاناتك ستظهر محادثاتهم هنا.'
                         : 'Customer messages regarding your ads will appear here.',
-                  );
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  itemCount: conversations.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppSpacing.sm),
-                  itemBuilder: (context, index) {
-                    final conv = conversations[index];
-                    return Container(
-                      decoration: DealOneTokens.cardDecoration(context),
-                      child: ListTile(
-                        onTap: () => context.push('/conversations/${conv.id}'),
-                        leading: CircleAvatar(
-                          backgroundColor: DealOneTokens.navy,
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    itemCount: inboxState.items.length +
+                        (inboxState.hasMore ||
+                                inboxState.isLoadingMore ||
+                                inboxState.error != null
+                            ? 1
+                            : 0),
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppSpacing.sm),
+                    itemBuilder: (context, index) {
+                      if (index == inboxState.items.length) {
+                        if (inboxState.isLoadingMore) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(AppSpacing.md),
+                              child: CircularProgressIndicator.adaptive(),
+                            ),
+                          );
+                        }
+                        return TextButton(
+                          onPressed: controller.loadMore,
                           child: Text(
-                            conv.customerName.isNotEmpty
-                                ? conv.customerName[0].toUpperCase()
-                                : 'C',
-                            style: const TextStyle(color: Colors.white),
+                            isArabic
+                                ? (inboxState.error != null
+                                      ? 'إعادة المحاولة'
+                                      : 'عرض المزيد من المحادثات')
+                                : (inboxState.error != null
+                                      ? 'Retry'
+                                      : 'Load more conversations'),
                           ),
-                        ),
-                        title: Text(
-                          conv.customerName,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: DealOneTokens.textPrimaryOf(context),
+                        );
+                      }
+
+                      final conv = inboxState.items[index];
+                      return Container(
+                        decoration: DealOneTokens.cardDecoration(context),
+                        child: ListTile(
+                          onTap: () => context.push('/conversations/${conv.id}'),
+                          leading: CircleAvatar(
+                            backgroundColor: DealOneTokens.navy,
+                            child: Text(
+                              conv.customerName.isNotEmpty
+                                  ? conv.customerName[0].toUpperCase()
+                                  : 'C',
+                              style: const TextStyle(color: Colors.white),
+                            ),
                           ),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              conv.listingTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: Color(0xFFD97706),
-                                fontWeight: FontWeight.w700,
-                              ),
+                          title: Text(
+                            conv.customerName,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: DealOneTokens.textPrimaryOf(context),
                             ),
-                            Text(
-                              conv.lastMessageText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: DealOneTokens.textSecondaryOf(context),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                conv.listingTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFFD97706),
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        trailing: conv.unreadCount > 0
-                            ? CircleAvatar(
-                                radius: 12,
-                                backgroundColor: const Color(0xFFD97706),
-                                child: Text(
-                                  '${conv.unreadCount}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
+                              Text(
+                                conv.lastMessageText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: DealOneTokens.textSecondaryOf(
+                                    context,
                                   ),
                                 ),
-                              )
-                            : const Icon(Icons.chevron_right_rounded),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                              ),
+                            ],
+                          ),
+                          trailing: conv.unreadCount > 0
+                              ? CircleAvatar(
+                                  radius: 12,
+                                  backgroundColor: const Color(0xFFD97706),
+                                  child: Text(
+                                    '${conv.unreadCount}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                )
+                              : const Icon(Icons.chevron_right_rounded),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ),
       ],

@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -24,6 +25,7 @@ import {
   CancelPurchaseRequestDto,
   CreatePurchaseRequestDto,
   RespondPurchaseRequestDto,
+  SellerPurchaseRequestsQueryDto,
 } from './dto/purchase-requests.dto';
 import { PurchaseRequestsService } from './purchase-requests.service';
 
@@ -59,8 +61,11 @@ export class PurchaseRequestsController {
   @UseGuards(SellerAuthorizationGuard)
   @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   @ApiOperation({ summary: 'List purchase requests received by seller account' })
-  async listSellerRequests(@CurrentUser() user: AuthenticatedUser) {
-    return this.service.listSellerRequests(user.id);
+  async listSellerRequests(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: SellerPurchaseRequestsQueryDto,
+  ) {
+    return this.service.listSellerRequests(user.id, query);
   }
 
   @Get(':id')
