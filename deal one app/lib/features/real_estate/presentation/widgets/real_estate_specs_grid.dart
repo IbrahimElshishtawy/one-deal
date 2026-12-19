@@ -3,6 +3,7 @@ import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/real_estate/domain/mappers/real_estate_attribute_mapper.dart';
 
 class _SpecCardData {
   final IconData icon;
@@ -24,16 +25,14 @@ class RealEstateSpecsGrid extends StatelessWidget {
 
   List<_SpecCardData> _buildSpecs(bool isArabic) {
     final result = <_SpecCardData>[];
-    for (final entry in attributes.entries) {
-      if (entry.value == null || entry.value.toString().trim().isEmpty) {
-        continue;
-      }
+    final sanitized = RealEstateAttributeMapper.sanitizeForDisplay(attributes);
+    for (final entry in sanitized.entries) {
       final key = entry.key.toLowerCase();
-      final valStr = entry.value is bool
-          ? (entry.value == true
-                ? (isArabic ? 'متوفر' : 'Yes')
-                : (isArabic ? 'غير متوفر' : 'No'))
-          : entry.value.toString();
+      final valStr = RealEstateAttributeMapper.formatValue(
+        entry.value,
+        isArabic: isArabic,
+      );
+      if (valStr.isEmpty) continue;
 
       final meta = switch (key) {
         'rooms' => (

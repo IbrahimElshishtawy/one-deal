@@ -21,6 +21,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { LocationsModule } from './modules/locations/locations.module';
 import { FavoritesModule } from './modules/favorites/favorites.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
+import { RealEstateWorkflowModule } from './modules/real-estate-workflows/real-estate-workflow.module';
 import { ViewingsModule } from './modules/viewings/viewings.module';
 import { RfqModule } from './modules/rfq/rfq.module';
 import { CartModule } from './modules/cart/cart.module';
@@ -82,6 +83,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     LocationsModule,
     FavoritesModule,
     BookingsModule,
+    RealEstateWorkflowModule,
     ViewingsModule,
     RfqModule,
     CartModule,

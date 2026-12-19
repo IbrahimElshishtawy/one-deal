@@ -1302,6 +1302,11 @@ model Booking {
   confirmedAt        DateTime? @map("confirmed_at") @db.Timestamptz
   completedAt        DateTime? @map("completed_at") @db.Timestamptz
   cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz
+  viewingType        String?   @map("viewing_type") @db.VarChar(20)
+  suggestedDate      DateTime? @map("suggested_date") @db.Date
+  suggestedTime      String?   @map("suggested_time") @db.VarChar(10)
+  rescheduleReason   String?   @map("reschedule_reason") @db.Text
+  workflowSessionId  String?   @map("workflow_session_id") @db.Uuid
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -3406,4 +3411,146 @@ model OrderPaymentReview {
   @@index([paymentId, createdAt], name: "idx_order_payment_reviews_payment_created")
   @@index([orderId, createdAt], name: "idx_order_payment_reviews_order_created")
   @@map("order_payment_reviews")
+}
+
+// ============================================================
+// Real Estate Unified Workflow Domain (Additive, Production-Ready)
+// ============================================================
+
+enum RealEstateWorkflowType {
+  VIEWING
+  NEGOTIATION
+  RENTAL
+  PAYMENT_PLAN_INQUIRY
+  UNIT_RESERVATION
+}
+
+enum RealEstatePaymentMethod {
+  CASH
+  INSTALLMENT
+}
+
+enum RealEstateOfferStatus {
+  PENDING
+  COUNTER_OFFERED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+model RealEstateWorkflowSession {
+  id                String                 @id @default(uuid()) @db.Uuid
+  reference         String                 @unique @db.VarChar(36)
+  listingId         String                 @map("listing_id") @db.Uuid
+  initiatorUserId   String                 @map("initiator_user_id") @db.Uuid
+  ownerAccountId    String                 @map("owner_account_id") @db.Uuid
+  workflowType      RealEstateWorkflowType @map("workflow_type")
+  currentStatus     String                 @map("current_status") @db.VarChar(40)
+  idempotencyKey    String?                @map("idempotency_key") @db.VarChar(120)
+  bookingId         String?                @map("booking_id") @db.Uuid
+  viewingBookingId  String?                @map("viewing_booking_id") @db.Uuid
+  purchaseRequestId String?                @map("purchase_request_id") @db.Uuid
+  sellerDealId      String?                @map("seller_deal_id") @db.Uuid
+  cancellationReason String?               @map("cancellation_reason") @db.Text
+  metadata          Json?                  @db.JsonB
+  version           Int                    @default(1)
+  expiresAt         DateTime?              @map("expires_at") @db.Timestamptz
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  transitions    RealEstateWorkflowTransition[]
+  offers         RealEstateOffer[]
+  rentalRequest  RealEstateRentalRequest?
+  projectInquiry RealEstateProjectInquiry?
+
+  @@unique([initiatorUserId, workflowType, idempotencyKey], name: "uq_re_workflow_initiator_type_idempotency")
+  @@index([listingId, workflowType, currentStatus], name: "idx_re_workflow_listing_type_status")
+  @@index([initiatorUserId, updatedAt(sort: Desc)], name: "idx_re_workflow_initiator_updated")
+  @@index([ownerAccountId, currentStatus, updatedAt(sort: Desc)], name: "idx_re_workflow_owner_status_updated")
+  @@index([currentStatus, expiresAt], name: "idx_re_workflow_status_expires")
+  @@map("real_estate_workflow_sessions")
+}
+
+model RealEstateWorkflowTransition {
+  id            String   @id @default(uuid()) @db.Uuid
+  workflowId    String   @map("workflow_id") @db.Uuid
+  previousState String?  @map("previous_state") @db.VarChar(40)
+  newState      String   @map("new_state") @db.VarChar(40)
+  actorId       String   @map("actor_id") @db.Uuid
+  actorRole     String   @map("actor_role") @db.VarChar(30)
+  reason        String?  @db.Text
+  correlationId String?  @map("correlation_id") @db.VarChar(120)
+  requestId     String?  @map("request_id") @db.VarChar(120)
+  metadata      Json?    @db.JsonB
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  workflow RealEstateWorkflowSession @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId, createdAt(sort: Asc)], name: "idx_re_workflow_transitions_workflow_created")
+  @@index([actorId, createdAt(sort: Desc)], name: "idx_re_workflow_transitions_actor_created")
+  @@map("real_estate_workflow_transitions")
+}
+
+model RealEstateOffer {
+  id              String                  @id @default(uuid()) @db.Uuid
+  workflowId      String                  @map("workflow_id") @db.Uuid
+  parentOfferId   String?                 @map("parent_offer_id") @db.Uuid
+  offeredByUserId String                  @map("offered_by_user_id") @db.Uuid
+  offeredByRole   String                  @map("offered_by_role") @db.VarChar(20)
+  proposedPrice   Decimal                 @map("proposed_price") @db.Decimal(14, 2)
+  currency        String                  @default("EGP") @db.VarChar(3)
+  paymentMethod   RealEstatePaymentMethod @default(CASH) @map("payment_method")
+  notes           String?                 @db.Text
+  status          RealEstateOfferStatus   @default(PENDING)
+  expiresAt       DateTime?               @map("expires_at") @db.Timestamptz
+  respondedAt     DateTime?               @map("responded_at") @db.Timestamptz
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz
+
+  workflow RealEstateWorkflowSession @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId, createdAt(sort: Desc)], name: "idx_re_offers_workflow_created")
+  @@index([status, expiresAt], name: "idx_re_offers_status_expires")
+  @@map("real_estate_offers")
+}
+
+model RealEstateRentalRequest {
+  id                  String    @id @default(uuid()) @db.Uuid
+  workflowId          String    @unique @map("workflow_id") @db.Uuid
+  moveInDate          DateTime  @map("move_in_date") @db.Date
+  leaseDurationMonths Int       @map("lease_duration_months")
+  rentalAmount        Decimal?  @map("rental_amount") @db.Decimal(14, 2)
+  securityDeposit     Decimal?  @map("security_deposit") @db.Decimal(14, 2)
+  currency            String    @default("EGP") @db.VarChar(3)
+  paymentTerms        String?   @map("payment_terms") @db.Text
+  notes               String?   @db.Text
+  status              String    @default("PENDING") @db.VarChar(40)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  workflow RealEstateWorkflowSession @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([status, moveInDate], name: "idx_re_rental_requests_status_move_in")
+  @@map("real_estate_rental_requests")
+}
+
+model RealEstateProjectInquiry {
+  id                String    @id @default(uuid()) @db.Uuid
+  workflowId        String    @unique @map("workflow_id") @db.Uuid
+  inquiryType       String    @map("inquiry_type") @db.VarChar(40) // PAYMENT_PLAN_INQUIRY, VIEWING_REQUEST, UNIT_RESERVATION
+  projectId         String?   @map("project_id") @db.Uuid
+  unitCode          String?   @map("unit_code") @db.VarChar(60)
+  preferredPlan     String?   @map("preferred_plan") @db.Text
+  notes             String?   @db.Text
+  developerResponse String?   @map("developer_response") @db.Text
+  status            String    @default("PENDING") @db.VarChar(40)
+  reservedAt        DateTime? @map("reserved_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  workflow RealEstateWorkflowSession @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([inquiryType, status], name: "idx_re_project_inquiries_type_status")
+  @@index([projectId, unitCode], name: "idx_re_project_inquiries_project_unit")
+  @@map("real_estate_project_inquiries")
 }

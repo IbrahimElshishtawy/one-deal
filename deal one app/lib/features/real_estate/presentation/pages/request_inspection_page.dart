@@ -103,6 +103,7 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
   late DateTime _selectedDate;
   late List<DateTime> _quickDays;
   String _selectedTime24h = '16:30';
+  String _viewingType = 'ON_SITE'; // ON_SITE | LIVE_VIDEO
   String? _customTime24h;
   bool _submitting = false;
 
@@ -328,6 +329,47 @@ class _RequestInspectionPageState extends ConsumerState<RequestInspectionPage> {
                             isArabic: isArabic,
                           ),
                           const SizedBox(height: AppSpacing.xl),
+
+                          // 1.5 Viewing Type Toggle (On-Site vs Live Video)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ChoiceChip(
+                                  selected: _viewingType == 'ON_SITE',
+                                  onSelected: (_) =>
+                                      setState(() => _viewingType = 'ON_SITE'),
+                                  avatar: const Icon(
+                                    Icons.location_on_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    isArabic ? 'معاينة في الموقع' : 'On-Site',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: ChoiceChip(
+                                  selected: _viewingType == 'LIVE_VIDEO',
+                                  onSelected: (_) => setState(
+                                    () => _viewingType = 'LIVE_VIDEO',
+                                  ),
+                                  avatar: const Icon(
+                                    Icons.videocam_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    isArabic ? 'معاينة فيديو Live' : 'Live Video',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
 
                           // 2. Choose Suitable Day Section
                           Row(
@@ -852,14 +894,18 @@ class _PropertySummaryCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                           ],
-                          Text(
-                            args.sellerRoleLabel != null
-                                ? '${args.sellerName} • ${args.sellerRoleLabel}'
-                                : args.sellerName,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: DealOneTokens.textPrimaryOf(context),
+                          Flexible(
+                            child: Text(
+                              args.sellerRoleLabel != null
+                                  ? '${args.sellerName} • ${args.sellerRoleLabel}'
+                                  : args.sellerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: DealOneTokens.textPrimaryOf(context),
+                              ),
                             ),
                           ),
                         ],
