@@ -30,8 +30,15 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        val localProperties = java.util.Properties()
+        val localPropertiesFile = rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            localPropertiesFile.inputStream().use { localProperties.load(it) }
+        }
         manifestPlaceholders["GOOGLE_MAPS_ANDROID_API_KEY"] =
-            System.getenv("GOOGLE_MAPS_ANDROID_API_KEY") ?: ""
+            localProperties.getProperty("GOOGLE_MAPS_ANDROID_API_KEY")
+                ?: System.getenv("GOOGLE_MAPS_ANDROID_API_KEY")
+                ?: ""
     }
 
     signingConfigs {
