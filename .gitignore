@@ -97,3 +97,4 @@ linux/flutter/ephemeral
 /.config/flutter/tool_state
 /.local/
 /snap/
+client_secret_*.json
