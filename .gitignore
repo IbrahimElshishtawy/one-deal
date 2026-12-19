@@ -98,3 +98,4 @@ linux/flutter/ephemeral
 /.local/
 /snap/
 client_secret_*.json
+client_secret_*.json
