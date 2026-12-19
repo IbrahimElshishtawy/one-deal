@@ -204,6 +204,14 @@ class RouteNames {
   static const String sellerVerificationUpgrade =
       '/seller-verification/upgrade';
   static const String sellerCenter = '/seller-center';
+  static String sellerCenterTabFor({
+    required String sectionSlug,
+    required int tab,
+  }) =>
+      Uri(
+        path: sellerCenter,
+        queryParameters: {'section': sectionSlug, 'tab': '$tab'},
+      ).toString();
   static String sellerListingDetailFor(String id) =>
       '/seller-center/my-listings/$id';
   static String sellerListingEditFor(String id, {bool resubmit = false}) =>

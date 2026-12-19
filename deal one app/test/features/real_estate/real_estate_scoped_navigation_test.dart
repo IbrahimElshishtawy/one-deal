@@ -417,7 +417,7 @@ void main() {
         );
         expect(
           sellerNav.items.map((e) => e.id).toList(),
-          ['map', 'orders', 'home', 'chat', 'my_listings'],
+          ['home', 'my_listings', 'add_listing', 'orders', 'chat'],
         );
 
         // Switching approved seller to Buyer mode switches slot 5 to Scoped Favorites

@@ -17,6 +17,7 @@ describe('SellerCenterService — Full-Stack My Ads Management', () => {
       },
       listing: {
         findMany: jest.fn(),
+        groupBy: jest.fn(),
         findFirst: jest.fn(),
         count: jest.fn(),
         create: jest.fn(),
@@ -57,16 +58,63 @@ describe('SellerCenterService — Full-Stack My Ads Management', () => {
   });
 
   it('computes real server-side status stats in a single query', async () => {
-    prisma.listing.findMany.mockResolvedValue([
-      { moderationStatus: 'approved', publicationStatus: 'published' },
-      { moderationStatus: 'approved', publicationStatus: 'published' },
-      { moderationStatus: 'pending', publicationStatus: 'unpublished' },
-      { moderationStatus: 'draft', publicationStatus: 'unpublished' },
-      { moderationStatus: 'rejected', publicationStatus: 'unpublished' },
-      { moderationStatus: 'changes_required', publicationStatus: 'unpublished' },
-      { moderationStatus: 'approved', publicationStatus: 'archived' },
-      { moderationStatus: 'approved', publicationStatus: 'expired' },
-      { moderationStatus: 'approved', publicationStatus: 'hidden' },
+    prisma.listing.groupBy.mockResolvedValue([
+      {
+        moderationStatus: 'approved',
+        publicationStatus: 'published',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 2 },
+      },
+      {
+        moderationStatus: 'pending',
+        publicationStatus: 'unpublished',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 1 },
+      },
+      {
+        moderationStatus: 'draft',
+        publicationStatus: 'unpublished',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 1 },
+      },
+      {
+        moderationStatus: 'rejected',
+        publicationStatus: 'unpublished',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 1 },
+      },
+      {
+        moderationStatus: 'changes_required',
+        publicationStatus: 'unpublished',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 1 },
+      },
+      {
+        moderationStatus: 'approved',
+        publicationStatus: 'archived',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 1 },
+      },
+      {
+        moderationStatus: 'approved',
+        publicationStatus: 'expired',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 1 },
+      },
+      {
+        moderationStatus: 'approved',
+        publicationStatus: 'hidden',
+        availabilityStatus: 'available',
+        isAdminSuspended: false,
+        _count: { _all: 1 },
+      },
     ]);
 
     const stats = await service.getSellerListingsStats('user-1');
@@ -84,6 +132,17 @@ describe('SellerCenterService — Full-Stack My Ads Management', () => {
       sold: 0,
       adminSuspended: 0,
     });
+    expect(prisma.listing.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: expect.arrayContaining([
+          'moderationStatus',
+          'publicationStatus',
+          'availabilityStatus',
+          'isAdminSuspended',
+        ]),
+        _count: { _all: true },
+      }),
+    );
   });
 
   it('isolates per-listing analytics by seller ownership (404 for another seller)', async () => {

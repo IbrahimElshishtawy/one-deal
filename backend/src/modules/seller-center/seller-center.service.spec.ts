@@ -18,6 +18,58 @@ describe('SellerCenterService (Security, CRM & Analytics)', () => {
     );
   });
 
+  it('uses database aggregates and limits dashboard listing details to five', async () => {
+    const listingFindMany = jest.fn().mockResolvedValue([
+      {
+        id: 'listing-a',
+        title: 'Apartment',
+        price: 2500000,
+        currency: 'EGP',
+        publicationStatus: 'published',
+        availabilityStatus: 'available',
+        viewsCount: 900,
+        contactRevealsCount: 15,
+        media: [],
+        _count: { favorites: 4, conversations: 3 },
+      },
+    ]);
+    const mockPrisma: any = {
+      account: {
+        findMany: jest.fn().mockResolvedValue([{ id: sellerAAccountId }]),
+      },
+      listing: {
+        count: jest
+          .fn()
+          .mockResolvedValueOnce(125)
+          .mockResolvedValueOnce(48),
+        aggregate: jest.fn().mockResolvedValue({
+          _sum: { viewsCount: 12000, contactRevealsCount: 180 },
+        }),
+        findMany: listingFindMany,
+      },
+      favorite: { count: jest.fn().mockResolvedValue(60) },
+      conversation: { findMany: jest.fn().mockResolvedValue([]) },
+      booking: { count: jest.fn().mockResolvedValue(2) },
+      sellerDeal: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const svc = new SellerCenterService(mockPrisma);
+
+    const dashboard = await svc.getDashboard(sellerAUserId);
+
+    expect(dashboard.summary).toEqual(
+      expect.objectContaining({
+        totalAds: 125,
+        activeAds: 48,
+        totalViews: 12000,
+        totalContacts: 180,
+      }),
+    );
+    expect(dashboard.topListings).toHaveLength(1);
+    expect(listingFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 5 }),
+    );
+  });
+
   it('blocks creating a CRM deal on another seller listing (object-level isolation)', async () => {
     const mockPrisma: any = {
       account: {

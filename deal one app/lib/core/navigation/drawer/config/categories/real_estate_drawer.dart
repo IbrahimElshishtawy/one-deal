@@ -326,9 +326,14 @@ class RealEstateDrawer extends ConsumerWidget {
                               key: const Key('real_estate_mode_buyer'),
                               label: isArabic ? 'كمشتري' : 'As Buyer',
                               selected: activeMode == RealEstateUserMode.buyer,
-                              onTap: () => ref
-                                  .read(realEstateModeOverrideProvider.notifier)
-                                  .state = RealEstateUserMode.buyer,
+                              onTap: () {
+                                ref
+                                    .read(
+                                      realEstateModeOverrideProvider.notifier,
+                                    )
+                                    .state = RealEstateUserMode.buyer;
+                                _navigate(context, RouteNames.realEstate);
+                              },
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -337,9 +342,20 @@ class RealEstateDrawer extends ConsumerWidget {
                               key: const Key('real_estate_mode_seller'),
                               label: isArabic ? 'كبائع' : 'As Seller',
                               selected: activeMode == RealEstateUserMode.seller,
-                              onTap: () => ref
-                                  .read(realEstateModeOverrideProvider.notifier)
-                                  .state = RealEstateUserMode.seller,
+                              onTap: () {
+                                ref
+                                    .read(
+                                      realEstateModeOverrideProvider.notifier,
+                                    )
+                                    .state = RealEstateUserMode.seller;
+                                _navigate(
+                                  context,
+                                  RouteNames.sellerCenterTabFor(
+                                    sectionSlug: slug,
+                                    tab: 0,
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],

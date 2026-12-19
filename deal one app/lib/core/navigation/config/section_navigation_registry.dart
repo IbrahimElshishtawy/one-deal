@@ -27,6 +27,7 @@ class SectionNavigationRegistry {
   static const String maintenanceTabId = 'maintenance';
   static const String favoritesTabId = 'favorites';
   static const String myListingsTabId = 'my_listings';
+  static const String addListingTabId = 'add_listing';
   static const String myServicesTabId = 'my_services';
   static const String myProductsTabId = 'my_products';
 
@@ -121,8 +122,8 @@ class SectionNavigationRegistry {
   }
 
   /// A. Real Estate & Lands (RTL 5-slot order):
-  /// 1. Map (الخريطة) | 2. Orders (الطلبات) | 3. Home (الرئيسية — center) |
-  /// 4. Chat (المحادثات) | 5. Favorites (المفضلة) / My Listings (إعلاناتي)
+  /// - Buyer mode: 1. Map | 2. Orders | 3. Home (center) | 4. Chat | 5. Favorites
+  /// - Seller mode: 1. الرئيسية (Dashboard) | 2. عقاراتي (My Listings) | 3. إضافة (+) (center) | 4. الطلبات (Orders) | 5. المحادثات (Chat)
   static SectionNavigationConfig _buildRealEstateConfig(
     AccountCapabilities capabilities, {
     bool forceBuyerMode = false,
@@ -130,6 +131,88 @@ class SectionNavigationRegistry {
     const slug = MapCategoryRegistry.realEstateSlug;
     final isActivated = capabilities.canManageRealEstateListings;
     final showSellerSlot = isActivated && !forceBuyerMode;
+
+    if (showSellerSlot) {
+      return SectionNavigationConfig(
+        sectionId: slug,
+        sectionName: 'العقارات والأراضي',
+        items: [
+          NavigationItemConfig(
+            id: homeTabId,
+            label: 'الرئيسية',
+            labelEn: 'Dashboard',
+            activeIcon: Icons.dashboard_rounded,
+            inactiveIcon: Icons.dashboard_outlined,
+            destination: RouteNames.sellerCenterTabFor(
+              sectionSlug: slug,
+              tab: 0,
+            ),
+            requiredCapability: NavigationCapability.manageRealEstateListings,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: myListingsTabId,
+            label: 'عقاراتي',
+            labelEn: 'My Properties',
+            activeIcon: Icons.apartment_rounded,
+            inactiveIcon: Icons.apartment_outlined,
+            destination: RouteNames.sellerCenterTabFor(
+              sectionSlug: slug,
+              tab: 1,
+            ),
+            requiredCapability: NavigationCapability.manageRealEstateListings,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: addListingTabId,
+            label: 'إضافة',
+            labelEn: 'Add',
+            activeIcon: Icons.add_circle_rounded,
+            inactiveIcon: Icons.add_circle_outline_rounded,
+            destination: RouteNames.createListingFor(slug),
+            requiredCapability: NavigationCapability.manageRealEstateListings,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: ordersTabId,
+            label: 'الطلبات',
+            labelEn: 'Orders',
+            activeIcon: Icons.event_note_rounded,
+            inactiveIcon: Icons.event_note_outlined,
+            destination: RouteNames.sellerCenterTabFor(
+              sectionSlug: slug,
+              tab: 6,
+            ),
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: chatTabId,
+            label: 'المحادثات',
+            labelEn: 'Chat',
+            activeIcon: Icons.chat_bubble_rounded,
+            inactiveIcon: Icons.chat_bubble_outline_rounded,
+            destination: RouteNames.sellerCenterTabFor(
+              sectionSlug: slug,
+              tab: 4,
+            ),
+            badgeKey: 'chat_unread',
+            categoryContext: slug,
+          ),
+        ],
+        floatingAction: FloatingActionConfig(
+          id: 'create_real_estate_listing',
+          label: 'أضف عقارك',
+          icon: Icons.add,
+          onPressedRoute: RouteNames.createListingFor(slug),
+        ),
+      );
+    }
 
     return SectionNavigationConfig(
       sectionId: slug,
@@ -172,30 +255,9 @@ class SectionNavigationRegistry {
           badgeKey: 'chat_unread',
           categoryContext: slug,
         ),
-        if (showSellerSlot)
-          NavigationItemConfig(
-            id: myListingsTabId,
-            label: 'إعلاناتي',
-            labelEn: 'My Listings',
-            activeIcon: Icons.real_estate_agent_rounded,
-            inactiveIcon: Icons.real_estate_agent_outlined,
-            destination: RouteNames.sellerManagementFor(slug, 'listings'),
-            requiredCapability: NavigationCapability.manageRealEstateListings,
-            visibilityRule: NavigationVisibilityRule.sellerOnly,
-            categoryContext: slug,
-            requiresPermission: true,
-          )
-        else
-          _favoritesItem(slug),
+        _favoritesItem(slug),
       ],
-      floatingAction: showSellerSlot
-          ? FloatingActionConfig(
-              id: 'create_real_estate_listing',
-              label: 'أضف عقارك',
-              icon: Icons.add,
-              onPressedRoute: RouteNames.createListingFor(slug),
-            )
-          : null,
+      floatingAction: null,
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
@@ -27,11 +28,13 @@ import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 class SellerCenterPage extends ConsumerStatefulWidget {
   final int initialTabIndex;
   final MyAdsStatusFilter? initialAdsFilter;
+  final String? sectionSlug;
 
   const SellerCenterPage({
     super.key,
     this.initialTabIndex = 0,
     this.initialAdsFilter,
+    this.sectionSlug,
   });
 
   @override
@@ -132,6 +135,20 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
               ),
             ),
             actions: [
+              if (widget.sectionSlug == 'real-estate')
+                IconButton(
+                  key: const Key('seller_center_buyer_mode_button'),
+                  tooltip: isArabic
+                      ? 'التبديل لوضع المشتري'
+                      : 'Switch to Buyer Mode',
+                  icon: const Icon(Icons.person_search_outlined),
+                  onPressed: () {
+                    ref
+                        .read(realEstateModeOverrideProvider.notifier)
+                        .state = RealEstateUserMode.buyer;
+                    context.go(RouteNames.realEstate);
+                  },
+                ),
               IconButton(
                 key: const Key('seller_center_memberships_button'),
                 tooltip: isArabic ? 'عضوياتي بالأقسام' : 'Section Memberships',

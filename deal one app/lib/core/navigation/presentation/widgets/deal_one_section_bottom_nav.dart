@@ -60,6 +60,11 @@ class DealOneSectionBottomNav extends ConsumerWidget {
       return;
     }
 
+    if (item.id == SectionNavigationRegistry.addListingTabId) {
+      context.push(item.destination);
+      return;
+    }
+
     if (item.id == SectionNavigationRegistry.chatTabId &&
         item.destination == RouteNames.conversations) {
       final ctxSection = item.categoryContext ?? sectionId;

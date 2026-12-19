@@ -366,6 +366,20 @@ class _DealOneNavigationShellState
     context.push(selected.route);
   }
 
+  String _activeSectionTabId(Uri uri) {
+    if (uri.path != RouteNames.sellerCenter) {
+      return SectionNavigationRegistry.chatTabId;
+    }
+
+    return switch (int.tryParse(uri.queryParameters['tab'] ?? '')) {
+      0 => SectionNavigationRegistry.homeTabId,
+      1 => SectionNavigationRegistry.myListingsTabId,
+      6 => SectionNavigationRegistry.ordersTabId,
+      4 => SectionNavigationRegistry.chatTabId,
+      _ => SectionNavigationRegistry.homeTabId,
+    };
+  }
+
   int _resolveSellerActiveIndex(BuildContext context, int shellBranchIndex) {
     if (shellBranchIndex == 4) return 0; // Listings
     if (shellBranchIndex == DealOneNavTab.orders.index) return 1; // Orders
@@ -445,7 +459,7 @@ class _DealOneNavigationShellState
               : hasSectionContext
               ? DealOneSectionBottomNav(
                   sectionId: sectionSlug.trim(),
-                  activeTabId: SectionNavigationRegistry.chatTabId,
+                  activeTabId: _activeSectionTabId(routerStateUri),
                   allowInsideShell: true,
                 )
               : DealOneBottomNavigation(

@@ -85,15 +85,37 @@ export class SellerCenterService {
   async getDashboard(userId: string) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
 
+    const listingWhere = {
+      accountId: { in: accountIds },
+      deletedAt: null,
+    };
     const [
+      totalAds,
+      activeAds,
+      listingTotals,
       listings,
       favoritesCount,
       conversations,
       pendingBookingsCount,
       deals,
     ] = await Promise.all([
+      this.prisma.listing.count({ where: listingWhere }),
+      this.prisma.listing.count({
+        where: {
+          ...listingWhere,
+          publicationStatus: 'published',
+          availabilityStatus: 'available',
+        },
+      }),
+      this.prisma.listing.aggregate({
+        where: listingWhere,
+        _sum: {
+          viewsCount: true,
+          contactRevealsCount: true,
+        },
+      }),
       this.prisma.listing.findMany({
-        where: { accountId: { in: accountIds }, deletedAt: null },
+        where: listingWhere,
         select: {
           id: true,
           title: true,
@@ -115,6 +137,7 @@ export class SellerCenterService {
           },
         },
         orderBy: { viewsCount: 'desc' },
+        take: 5,
       }),
       this.prisma.favorite.count({
         where: { listing: { accountId: { in: accountIds }, deletedAt: null } },
@@ -148,20 +171,8 @@ export class SellerCenterService {
       }),
     ]);
 
-    const totalAds = listings.length;
-    const activeAds = listings.filter(
-      (l) =>
-        l.publicationStatus === 'published' &&
-        l.availabilityStatus === 'available',
-    ).length;
-    const totalViews = listings.reduce(
-      (sum, l) => sum + (l.viewsCount || 0),
-      0,
-    );
-    const totalContacts = listings.reduce(
-      (sum, l) => sum + (l.contactRevealsCount || 0),
-      0,
-    );
+    const totalViews = listingTotals._sum.viewsCount ?? 0;
+    const totalContacts = listingTotals._sum.contactRevealsCount ?? 0;
     const unreadConversationsCount = conversations.filter(
       (c) => c.messages.length > 0,
     ).length;
@@ -169,7 +180,7 @@ export class SellerCenterService {
       (d) => d.status === SellerDealStatus.COMPLETED,
     ).length;
 
-    const topListings = listings.slice(0, 5).map((l) => ({
+    const topListings = listings.map((l) => ({
       id: l.id,
       title: l.title,
       price: Number(l.price),
@@ -665,17 +676,18 @@ export class SellerCenterService {
       } catch {}
     }
 
-    const rows = await this.prisma.listing.findMany({
+    const rows = await this.prisma.listing.groupBy({
       where: {
         accountId: { in: accountIds },
         deletedAt: null,
       },
-      select: {
-        moderationStatus: true,
-        publicationStatus: true,
-        availabilityStatus: true,
-        isAdminSuspended: true,
-      },
+      by: [
+        'moderationStatus',
+        'publicationStatus',
+        'availabilityStatus',
+        'isAdminSuspended',
+      ],
+      _count: { _all: true },
     });
 
     let published = 0;
@@ -689,45 +701,46 @@ export class SellerCenterService {
     let sold = 0;
     let adminSuspended = 0;
 
-    for (const r of rows as any[]) {
+    for (const r of rows) {
+      const count = r._count._all;
       const mod = (r.moderationStatus || '').toLowerCase();
       const pub = (r.publicationStatus || '').toLowerCase();
       const avail = (r.availabilityStatus || '').toLowerCase();
       const suspended = Boolean(r.isAdminSuspended);
 
       if (suspended) {
-        adminSuspended++;
+        adminSuspended += count;
       }
 
       if (
         pub !== 'archived' &&
         (avail === AvailabilityStatus.SOLD || avail === AvailabilityStatus.RENTED)
       ) {
-        sold++;
+        sold += count;
       }
 
       if (pub === 'archived') {
-        archived++;
+        archived += count;
       } else if (pub === 'expired') {
-        expired++;
+        expired += count;
       } else if (mod === 'draft') {
-        draft++;
+        draft += count;
       } else if (mod === 'pending') {
-        pending++;
+        pending += count;
       } else if (mod === 'rejected') {
-        rejected++;
+        rejected += count;
       } else if (mod === 'changes_required') {
-        changesRequired++;
-        rejected++;
+        changesRequired += count;
+        rejected += count;
       } else if (mod === 'approved' && pub === 'hidden' && !suspended) {
-        paused++;
+        paused += count;
       } else if (mod === 'approved' && pub === 'published' && !suspended) {
-        published++;
+        published += count;
       }
     }
 
     const stats = {
-      all: rows.length,
+      all: rows.reduce((sum, row) => sum + row._count._all, 0),
       published,
       pending,
       draft,

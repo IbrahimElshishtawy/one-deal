@@ -278,6 +278,7 @@ class AppRouter {
                         int.tryParse(state.uri.queryParameters['tab'] ?? '') ??
                         0;
                     final filterParam = state.uri.queryParameters['filter'];
+                    final sectionSlug = state.uri.queryParameters['section'];
                     MyAdsStatusFilter? initialAdsFilter;
                     if (filterParam != null) {
                       for (final f in MyAdsStatusFilter.values) {
@@ -295,6 +296,7 @@ class AppRouter {
                       child: SellerCenterPage(
                         initialTabIndex: tab,
                         initialAdsFilter: initialAdsFilter,
+                        sectionSlug: sectionSlug,
                       ),
                     );
                   },

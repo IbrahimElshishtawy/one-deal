@@ -7,6 +7,7 @@ import 'package:market_space/core/navigation/config/section_navigation_registry.
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/security/session_state.dart';
 import 'package:market_space/features/accounts/domain/entities/account_entity.dart';
 import 'package:market_space/features/accounts/presentation/providers/accounts_providers.dart';
@@ -229,7 +230,33 @@ void main() {
           MapCategoryRegistry.realEstateSlug,
           companyCaps,
         ).items.map((e) => e.id).toList(),
-        ['map', 'orders', 'home', 'chat', 'my_listings'],
+        ['home', 'my_listings', 'add_listing', 'orders', 'chat'],
+      );
+      final realEstateSellerNav = SectionNavigationRegistry.resolveConfig(
+        MapCategoryRegistry.realEstateSlug,
+        companyCaps,
+      );
+      expect(
+        realEstateSellerNav.items.map((item) => item.destination).toList(),
+        [
+          RouteNames.sellerCenterTabFor(
+            sectionSlug: MapCategoryRegistry.realEstateSlug,
+            tab: 0,
+          ),
+          RouteNames.sellerCenterTabFor(
+            sectionSlug: MapCategoryRegistry.realEstateSlug,
+            tab: 1,
+          ),
+          RouteNames.createListingFor(MapCategoryRegistry.realEstateSlug),
+          RouteNames.sellerCenterTabFor(
+            sectionSlug: MapCategoryRegistry.realEstateSlug,
+            tab: 6,
+          ),
+          RouteNames.sellerCenterTabFor(
+            sectionSlug: MapCategoryRegistry.realEstateSlug,
+            tab: 4,
+          ),
+        ],
       );
       expect(
         SectionNavigationRegistry.resolveConfig(
