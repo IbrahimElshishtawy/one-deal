@@ -42,6 +42,36 @@ describe('SellerCenterService (Security, CRM & Analytics)', () => {
           .fn()
           .mockResolvedValueOnce(125)
           .mockResolvedValueOnce(48),
+        groupBy: jest.fn().mockResolvedValue([
+          {
+            moderationStatus: 'pending',
+            publicationStatus: 'unpublished',
+            availabilityStatus: 'available',
+            isAdminSuspended: false,
+            _count: { _all: 8 },
+          },
+          {
+            moderationStatus: 'rejected',
+            publicationStatus: 'unpublished',
+            availabilityStatus: 'available',
+            isAdminSuspended: false,
+            _count: { _all: 3 },
+          },
+          {
+            moderationStatus: 'approved',
+            publicationStatus: 'published',
+            availabilityStatus: 'sold',
+            isAdminSuspended: false,
+            _count: { _all: 6 },
+          },
+          {
+            moderationStatus: 'draft',
+            publicationStatus: 'unpublished',
+            availabilityStatus: 'available',
+            isAdminSuspended: false,
+            _count: { _all: 4 },
+          },
+        ]),
         aggregate: jest.fn().mockResolvedValue({
           _sum: { viewsCount: 12000, contactRevealsCount: 180 },
         }),
@@ -60,6 +90,10 @@ describe('SellerCenterService (Security, CRM & Analytics)', () => {
       expect.objectContaining({
         totalAds: 125,
         activeAds: 48,
+        pendingAds: 8,
+        rejectedAds: 3,
+        soldOrRentedAds: 6,
+        draftAds: 4,
         totalViews: 12000,
         totalContacts: 180,
       }),

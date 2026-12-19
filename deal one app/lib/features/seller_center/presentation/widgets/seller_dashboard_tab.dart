@@ -117,6 +117,50 @@ class SellerDashboardTab extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
+              _SectionHeader(
+                title: isArabic ? 'حالات العقارات' : 'Property Status',
+                actionLabel: isArabic ? 'إدارة العقارات' : 'Manage Properties',
+                onAction: () => onJumpToTab(1),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              GridView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: AppSpacing.sm,
+                  crossAxisSpacing: AppSpacing.sm,
+                  mainAxisExtent: 108,
+                ),
+                children: [
+                  _KpiCard(
+                    title: isArabic ? 'قيد المراجعة' : 'Under Review',
+                    value: '${s.pendingAds}',
+                    icon: Icons.hourglass_top_rounded,
+                    highlight: s.pendingAds > 0,
+                    onTap: () => onJumpToTab(1),
+                  ),
+                  _KpiCard(
+                    title: isArabic ? 'مرفوضة' : 'Rejected',
+                    value: '${s.rejectedAds}',
+                    icon: Icons.report_gmailerrorred_outlined,
+                    onTap: () => onJumpToTab(1),
+                  ),
+                  _KpiCard(
+                    title: isArabic ? 'مباعة أو مؤجرة' : 'Sold or Rented',
+                    value: '${s.soldOrRentedAds}',
+                    icon: Icons.key_rounded,
+                    onTap: () => onJumpToTab(1),
+                  ),
+                  _KpiCard(
+                    title: isArabic ? 'مسودات' : 'Drafts',
+                    value: '${s.draftAds}',
+                    icon: Icons.edit_note_rounded,
+                    onTap: () => onJumpToTab(1),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
 
               // Top Listings Performance
               _SectionHeader(

@@ -93,6 +93,7 @@ export class SellerCenterService {
       totalAds,
       activeAds,
       listingTotals,
+      listingStatusCounts,
       listings,
       favoritesCount,
       conversations,
@@ -114,6 +115,7 @@ export class SellerCenterService {
           contactRevealsCount: true,
         },
       }),
+      this._getSellerListingsStatusStats(accountIds),
       this.prisma.listing.findMany({
         where: listingWhere,
         select: {
@@ -230,6 +232,10 @@ export class SellerCenterService {
       summary: {
         totalAds,
         activeAds,
+        pendingAds: listingStatusCounts.pending,
+        rejectedAds: listingStatusCounts.rejected,
+        soldOrRentedAds: listingStatusCounts.sold,
+        draftAds: listingStatusCounts.draft,
         totalViews,
         totalFavorites: favoritesCount,
         totalContacts,
@@ -676,6 +682,18 @@ export class SellerCenterService {
       } catch {}
     }
 
+    const stats = await this._getSellerListingsStatusStats(accountIds);
+
+    if (this.redis?.set) {
+      await this.redis
+        .set(cacheKey, JSON.stringify(stats), 20)
+        .catch(() => undefined);
+    }
+
+    return stats;
+  }
+
+  private async _getSellerListingsStatusStats(accountIds: string[]) {
     const rows = await this.prisma.listing.groupBy({
       where: {
         accountId: { in: accountIds },
@@ -739,7 +757,7 @@ export class SellerCenterService {
       }
     }
 
-    const stats = {
+    return {
       all: rows.reduce((sum, row) => sum + row._count._all, 0),
       published,
       pending,
@@ -752,14 +770,6 @@ export class SellerCenterService {
       sold,
       adminSuspended,
     };
-
-    if (this.redis?.set) {
-      await this.redis
-        .set(cacheKey, JSON.stringify(stats), 20)
-        .catch(() => undefined);
-    }
-
-    return stats;
   }
 
   /**

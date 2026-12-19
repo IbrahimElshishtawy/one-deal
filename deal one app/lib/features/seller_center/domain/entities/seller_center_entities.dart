@@ -26,6 +26,10 @@ enum SellerDealStatus {
 class SellerDashboardSummaryEntity {
   final int totalAds;
   final int activeAds;
+  final int pendingAds;
+  final int rejectedAds;
+  final int soldOrRentedAds;
+  final int draftAds;
   final int totalViews;
   final int totalFavorites;
   final int totalContacts;
@@ -38,6 +42,10 @@ class SellerDashboardSummaryEntity {
   const SellerDashboardSummaryEntity({
     required this.totalAds,
     required this.activeAds,
+    this.pendingAds = 0,
+    this.rejectedAds = 0,
+    this.soldOrRentedAds = 0,
+    this.draftAds = 0,
     required this.totalViews,
     required this.totalFavorites,
     required this.totalContacts,
@@ -53,6 +61,10 @@ class SellerDashboardSummaryEntity {
     return SellerDashboardSummaryEntity(
       totalAds: n('totalAds'),
       activeAds: n('activeAds'),
+      pendingAds: n('pendingAds'),
+      rejectedAds: n('rejectedAds'),
+      soldOrRentedAds: n('soldOrRentedAds'),
+      draftAds: n('draftAds'),
       totalViews: n('totalViews'),
       totalFavorites: n('totalFavorites'),
       totalContacts: n('totalContacts'),

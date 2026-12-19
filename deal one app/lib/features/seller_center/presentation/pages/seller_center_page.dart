@@ -53,6 +53,7 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
       initialIndex: widget.initialTabIndex.clamp(0, 8),
       vsync: this,
     );
+    _tabController.addListener(_syncSectionNavigation);
   }
 
   @override
@@ -67,8 +68,31 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
 
   @override
   void dispose() {
+    _tabController.removeListener(_syncSectionNavigation);
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _syncSectionNavigation() {
+    if (!mounted ||
+        widget.sectionSlug != 'real-estate' ||
+        _tabController.indexIsChanging) {
+      return;
+    }
+
+    final tab = _tabController.index;
+    if (tab != 0 && tab != 1 && tab != 4 && tab != 6) return;
+
+    final uri = GoRouter.maybeOf(context)?.routerDelegate.currentConfiguration.uri;
+    if (uri == null ||
+        uri.path != RouteNames.sellerCenter ||
+        uri.queryParameters['tab'] == '$tab') {
+      return;
+    }
+
+    context.go(
+      RouteNames.sellerCenterTabFor(sectionSlug: 'real-estate', tab: tab),
+    );
   }
 
   @override
