@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 import 'package:market_space/features/seller_center/domain/repositories/seller_center_repository.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
+import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/seller_verification/application/providers/seller_verification_providers.dart';
 import 'package:market_space/features/seller_verification/domain/entities/seller_verification_entities.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
@@ -17,6 +20,10 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
         summary: SellerDashboardSummaryEntity(
           totalAds: 4,
           activeAds: 3,
+          pendingAds: 17,
+          rejectedAds: 18,
+          soldOrRentedAds: 19,
+          draftAds: 20,
           totalViews: 420,
           totalFavorites: 18,
           totalContacts: 9,
@@ -311,9 +318,70 @@ void main() {
         expect(find.text('المحادثات'), findsOneWidget);
         expect(find.text('سجل المبيعات'), findsAtLeastNWidgets(1));
         expect(find.text('التحليلات'), findsOneWidget);
+        expect(find.text('حالات العقارات'), findsOneWidget);
+        expect(find.text('قيد المراجعة'), findsOneWidget);
+        expect(find.text('مباعة أو مؤجرة'), findsOneWidget);
+        expect(find.text('17'), findsOneWidget);
+        expect(find.text('19'), findsOneWidget);
         expect(find.text('420'), findsOneWidget);
         expect(find.text('3 / 4'), findsOneWidget);
       },
     );
+
+    testWidgets('switches to buyer mode without leaving the signed-in flow', (
+      tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          sellerVerificationBadgeProvider.overrideWith(
+            (ref) async => _snapshot(
+              VerificationStatus.approved,
+              canAccessDashboard: true,
+            ),
+          ),
+          sellerCenterRepositoryProvider.overrideWithValue(
+            _FakeSellerCenterRepo(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: RouteNames.sellerCenterTabFor(
+          sectionSlug: 'real-estate',
+          tab: 0,
+        ),
+        routes: [
+          GoRoute(
+            path: RouteNames.sellerCenter,
+            builder: (context, state) => SellerCenterPage(
+              sectionSlug: state.uri.queryParameters['section'],
+            ),
+          ),
+          GoRoute(
+            path: RouteNames.realEstate,
+            builder: (context, state) => const Text('Buyer home'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('seller_center_buyer_mode_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buyer home'), findsOneWidget);
+      expect(
+        container.read(realEstateModeOverrideProvider),
+        RealEstateUserMode.buyer,
+      );
+    });
   });
 }

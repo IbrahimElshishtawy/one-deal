@@ -419,6 +419,28 @@ void main() {
           sellerNav.items.map((e) => e.id).toList(),
           ['home', 'my_listings', 'add_listing', 'orders', 'chat'],
         );
+        expect(
+          sellerNav.items.map((e) => e.destination).toList(),
+          [
+            RouteNames.sellerCenterTabFor(
+              sectionSlug: MapCategoryRegistry.realEstateSlug,
+              tab: 0,
+            ),
+            RouteNames.sellerCenterTabFor(
+              sectionSlug: MapCategoryRegistry.realEstateSlug,
+              tab: 1,
+            ),
+            RouteNames.createListingFor(MapCategoryRegistry.realEstateSlug),
+            RouteNames.sellerCenterTabFor(
+              sectionSlug: MapCategoryRegistry.realEstateSlug,
+              tab: 6,
+            ),
+            RouteNames.sellerCenterTabFor(
+              sectionSlug: MapCategoryRegistry.realEstateSlug,
+              tab: 4,
+            ),
+          ],
+        );
 
         // Switching approved seller to Buyer mode switches slot 5 to Scoped Favorites
         final forcedBuyerNav = SectionNavigationRegistry.resolveConfig(
