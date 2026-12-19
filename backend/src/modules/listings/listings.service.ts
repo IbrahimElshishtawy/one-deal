@@ -1691,7 +1691,7 @@ export class ListingsService {
     if (q && q.trim().length > 0) {
       const pattern = `%${q.trim()}%`;
       conditions.push(
-        Prisma.sql`(l.title ILIKE ${pattern} OR l.title_ar ILIKE ${pattern} OR l.address_text ILIKE ${pattern})`,
+        Prisma.sql`(l.title ILIKE ${pattern} OR l.address_text ILIKE ${pattern})`,
       );
     }
 
@@ -1712,7 +1712,7 @@ export class ListingsService {
           MIN(l.price)::float AS "minPrice",
           MAX(l.price)::float AS "maxPrice",
           CASE WHEN COUNT(*) = 1 THEN MAX(l.id::text) ELSE NULL END AS id,
-          CASE WHEN COUNT(*) = 1 THEN MAX(COALESCE(l.title_ar, l.title)) ELSE NULL END AS title,
+          CASE WHEN COUNT(*) = 1 THEN MAX(l.title) ELSE NULL END AS title,
           CASE WHEN COUNT(*) = 1 THEN MAX(l.price)::float ELSE NULL END AS price,
           CASE WHEN COUNT(*) = 1 THEN MAX(l.currency) ELSE NULL END AS currency,
           CASE WHEN COUNT(*) = 1 THEN MAX(l.listing_kind) ELSE NULL END AS "listingKind",
@@ -1744,7 +1744,7 @@ export class ListingsService {
       const rows = await this.prisma.$queryRaw<any[]>`
         SELECT
           l.id::text AS id,
-          COALESCE(l.title_ar, l.title) AS title,
+          l.title AS title,
           l.price::float AS price,
           l.currency AS currency,
           l.listing_kind AS "listingKind",

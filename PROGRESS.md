@@ -26,3 +26,6 @@
   - Fixed duplicated `GOOGLE_MAPS_IOS_API_KEY` entries in `ios/Runner/Info.plist`.
   - Local dev DB: backfilled `latitude`/`longitude` from `display_location` (1,034 rows).
   - `flutter analyze lib/features/maps lib/features/real_estate`: 0 issues; `flutter test test/features/maps/`: 9/9 passed.
+- **Nearby Map Audit & Backend SQL Fix**:
+  - Fixed `l.title_ar` → `l.title` in `ListingsService.getMapListings` (verified real PostGIS query: 100 rows in 56 ms).
+  - Created `REAL_ESTATE_NEARBY_MAP_PERFORMANCE_REPORT.md`.
