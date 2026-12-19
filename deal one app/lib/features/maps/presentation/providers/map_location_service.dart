@@ -1,5 +1,5 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:market_space/features/maps/domain/entities/location_permission_state.dart';
 
@@ -25,60 +25,66 @@ abstract class MapLocationService {
   Future<MapLocationRequestResult> requestCurrentLocation();
 }
 
-/// Default platform-safe implementation.
-/// Attempts an optional platform method channel (`com.dealone.marketspace/location`)
-/// if registered on the host platform, and gracefully degrades to `unavailable`
-/// without crashing or fabricating mock GPS coordinates.
+/// Default implementation backed by `geolocator` (already a project dependency).
+/// Requests the OS permission only when called, returns a fast last-known fix
+/// when available, and never fabricates coordinates.
 class PlatformMapLocationService implements MapLocationService {
-  static const MethodChannel _channel = MethodChannel(
-    'com.dealone.marketspace/location',
+  const PlatformMapLocationService();
+
+  static const _denied = MapLocationRequestResult(
+    status: MapLocationPermissionStatus.denied,
+    messageAr: 'تم رفض صلاحية الموقع. يمكنك تصفح الخريطة والبحث يدوياً.',
+    messageEn:
+        'Location permission denied. You can still browse and search manually.',
   );
 
-  const PlatformMapLocationService();
+  static const _unavailable = MapLocationRequestResult(
+    status: MapLocationPermissionStatus.unavailable,
+    messageAr: 'خدمة الموقع (GPS) مغلقة على الجهاز — فعّلها لعرض الأقرب إليك.',
+    messageEn: 'Location services are off — enable GPS to see nearby results.',
+  );
 
   @override
   Future<MapLocationRequestResult> requestCurrentLocation() async {
     try {
-      final result = await _channel.invokeMapMethod<String, dynamic>(
-        'getCurrentLocation',
-      );
-      if (result == null) {
-        return const MapLocationRequestResult(
-          status: MapLocationPermissionStatus.denied,
-          messageAr: 'تم رفض صلاحية الموقع. يمكنك تصفح الخريطة والبحث يدوياً.',
-          messageEn:
-              'Location permission denied. You can still browse and search manually.',
-        );
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return _unavailable;
       }
-      final granted = result['granted'] == true;
-      final lat = (result['latitude'] as num?)?.toDouble();
-      final lng = (result['longitude'] as num?)?.toDouble();
-      if (granted && lat != null && lng != null) {
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever ||
+          permission == LocationPermission.unableToDetermine) {
+        return _denied;
+      }
+
+      // Fast path: cached fix lets the map center instantly.
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) {
         return MapLocationRequestResult(
           status: MapLocationPermissionStatus.granted,
-          coordinates: LatLng(lat, lng),
+          coordinates: LatLng(lastKnown.latitude, lastKnown.longitude),
         );
       }
-      return const MapLocationRequestResult(
-        status: MapLocationPermissionStatus.denied,
-        messageAr: 'تم رفض صلاحية الموقع. يمكنك تصفح الخريطة والبحث يدوياً.',
-        messageEn:
-            'Location permission denied. You can still browse and search manually.',
+
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 8),
+        ),
       );
-    } on MissingPluginException {
-      return const MapLocationRequestResult(
-        status: MapLocationPermissionStatus.unavailable,
-        messageAr:
-            'خدمة تحديد الموقع غير مفعلة على هذا الجهاز حالياً — يمكنك تصفح الخريطة والبحث يدوياً.',
-        messageEn:
-            'Location service is unavailable on this device — you can browse and search manually.',
+      return MapLocationRequestResult(
+        status: MapLocationPermissionStatus.granted,
+        coordinates: LatLng(pos.latitude, pos.longitude),
       );
-    } on PlatformException {
+    } catch (_) {
       return const MapLocationRequestResult(
         status: MapLocationPermissionStatus.denied,
         messageAr: 'تعذر الوصول إلى موقعك الحالي. يمكنك استخدام البحث اليدوي.',
-        messageEn:
-            'Could not access your current location. You can continue with manual search.',
+        messageEn: 'Could not access your current location. You can continue with manual search.',
       );
     }
   }

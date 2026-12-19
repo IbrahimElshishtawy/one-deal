@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
-import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -19,7 +18,6 @@ import 'package:market_space/features/listings/domain/entities/listing_entity.da
 import 'package:market_space/features/maps/data/models/map_place_mapper.dart';
 import 'package:market_space/features/maps/domain/entities/map_bounds.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
-import 'package:market_space/features/maps/domain/entities/map_cluster.dart';
 import 'package:market_space/features/maps/domain/entities/map_place_entity.dart';
 import 'package:market_space/features/maps/presentation/providers/category_map_provider.dart';
 import 'package:market_space/features/maps/presentation/widgets/map_current_location_button.dart';
@@ -68,10 +66,35 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
       final focusedPlace = widget.focusedListing != null
           ? MapPlaceMapper.fromListingEntity(widget.focusedListing!)
           : null;
-      ref
-          .read(categoryMapControllerProvider(_normalizedSlug).notifier)
-          .ensureInitialized(focusedPlace: focusedPlace);
+      final notifier = ref.read(
+        categoryMapControllerProvider(_normalizedSlug).notifier,
+      );
+      // Load markers immediately (map is already visible, never blocked).
+      notifier.ensureInitialized(focusedPlace: focusedPlace).then((_) {
+        if (!mounted || focusedPlace != null) return;
+        final s = ref.read(categoryMapControllerProvider(_normalizedSlug));
+        if (!s.userLocation.hasLocation) {
+          _safeMove(s.cameraCenter, s.cameraZoom);
+        }
+      });
+      // In parallel, ask for location (OS dialog) to show nearest first.
+      if (focusedPlace == null) _autoLocate();
     });
+  }
+
+  Future<void> _autoLocate() async {
+    final current = ref.read(categoryMapControllerProvider(_normalizedSlug));
+    if (current.userLocation.hasLocation) {
+      _safeMove(current.userLocation.coordinates!, 12.5);
+      return;
+    }
+    final result = await ref
+        .read(categoryMapControllerProvider(_normalizedSlug).notifier)
+        .requestCurrentLocation(consentedToNearbySearch: true);
+    if (!mounted) return;
+    if (result.coordinates != null) {
+      _safeMove(result.coordinates!, 12.5);
+    }
   }
 
   @override
@@ -117,18 +140,6 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
         .read(categoryMapControllerProvider(_normalizedSlug).notifier)
         .onCameraChanged(
           center: state.cameraCenter,
-          zoom: nextZoom,
-          bounds: state.visibleBounds,
-        );
-  }
-
-  void _onClusterTap(MapMarkerCluster cluster, CategoryMapState state) {
-    final nextZoom = (state.cameraZoom + 2.0).clamp(5.0, 18.0);
-    _safeMove(cluster.center, nextZoom);
-    ref
-        .read(categoryMapControllerProvider(_normalizedSlug).notifier)
-        .onCameraChanged(
-          center: cluster.center,
           zoom: nextZoom,
           bounds: state.visibleBounds,
         );
@@ -420,77 +431,69 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
           : null,
       body: Stack(
         children: [
-          // 1. Interactive FlutterMap Layer
-          if (state.isLoading && !state.hasInitialized && state.places.isEmpty)
-            const Center(child: CircularProgressIndicator.adaptive())
-          else if (state.error != null && state.places.isEmpty)
-            DealOneErrorStateView(
-              error: state.error!,
-              onRetry: () => notifier.fetchPlaces(resetPage: true),
-            )
-          else
-            gmaps.GoogleMap(
-              key: Key('category_google_map_$_normalizedSlug'),
-              initialCameraPosition: gmaps.CameraPosition(
-                target: gmaps.LatLng(
-                  state.cameraCenter.latitude,
-                  state.cameraCenter.longitude,
-                ),
-                zoom: state.cameraZoom,
+          // 1. Interactive GoogleMap Layer (rendered immediately, never blocked;
+          // errors are surfaced by the inline banner below with retry).
+          gmaps.GoogleMap(
+            key: Key('category_google_map_$_normalizedSlug'),
+            initialCameraPosition: gmaps.CameraPosition(
+              target: gmaps.LatLng(
+                state.cameraCenter.latitude,
+                state.cameraCenter.longitude,
               ),
-              style: isDark ? _darkMapStyle : null,
-              mapType: state.useAlternateTileStyle
-                  ? gmaps.MapType.hybrid
-                  : gmaps.MapType.normal,
-              myLocationEnabled: false,
-              myLocationButtonEnabled: false,
-              zoomControlsEnabled: false,
-              onMapCreated: (controller) => _googleMapController = controller,
-              onTap: (_) {
-                if (state.selectedPlace != null) {
-                  notifier.selectPlace(null);
-                }
-              },
-              onCameraIdle: () async {
-                final controller = _googleMapController;
-                if (controller == null) return;
-                final region = await controller.getVisibleRegion();
-                final zoom = await controller.getZoomLevel();
-                final centerLat =
-                    (region.northeast.latitude + region.southwest.latitude) / 2;
-                final centerLng =
-                    (region.northeast.longitude + region.southwest.longitude) /
-                    2;
-                notifier.onCameraChanged(
-                  center: LatLng(centerLat, centerLng),
-                  zoom: zoom,
-                  bounds: MapBoundingBox(
-                    south: region.southwest.latitude,
-                    west: region.southwest.longitude,
-                    north: region.northeast.latitude,
-                    east: region.northeast.longitude,
-                  ),
-                );
-              },
-              markers: {
-                for (final place in state.places)
-                  if (place.latitude != null && place.longitude != null)
-                    gmaps.Marker(
-                      markerId: gmaps.MarkerId(place.id),
-                      position: gmaps.LatLng(place.latitude!, place.longitude!),
-                      icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
-                        state.selectedPlace?.id == place.id
-                            ? gmaps.BitmapDescriptor.hueAzure
-                            : gmaps.BitmapDescriptor.hueOrange,
-                      ),
-                      infoWindow: gmaps.InfoWindow(
-                        title: place.title,
-                        snippet: place.address,
-                      ),
-                      onTap: () => notifier.selectPlace(place),
-                    ),
-              },
+              zoom: state.cameraZoom,
             ),
+            style: isDark ? _darkMapStyle : null,
+            mapType: state.useAlternateTileStyle
+                ? gmaps.MapType.hybrid
+                : gmaps.MapType.normal,
+            myLocationEnabled: state.userLocation.hasLocation,
+            myLocationButtonEnabled: false,
+            zoomControlsEnabled: false,
+            onMapCreated: (controller) => _googleMapController = controller,
+            onTap: (_) {
+              if (state.selectedPlace != null) {
+                notifier.selectPlace(null);
+              }
+            },
+            onCameraIdle: () async {
+              final controller = _googleMapController;
+              if (controller == null) return;
+              final region = await controller.getVisibleRegion();
+              final zoom = await controller.getZoomLevel();
+              final centerLat =
+                  (region.northeast.latitude + region.southwest.latitude) / 2;
+              final centerLng =
+                  (region.northeast.longitude + region.southwest.longitude) / 2;
+              notifier.onCameraChanged(
+                center: LatLng(centerLat, centerLng),
+                zoom: zoom,
+                bounds: MapBoundingBox(
+                  south: region.southwest.latitude,
+                  west: region.southwest.longitude,
+                  north: region.northeast.latitude,
+                  east: region.northeast.longitude,
+                ),
+              );
+            },
+            markers: {
+              for (final place in state.places)
+                if (place.latitude != null && place.longitude != null)
+                  gmaps.Marker(
+                    markerId: gmaps.MarkerId(place.id),
+                    position: gmaps.LatLng(place.latitude!, place.longitude!),
+                    icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+                      state.selectedPlace?.id == place.id
+                          ? gmaps.BitmapDescriptor.hueAzure
+                          : gmaps.BitmapDescriptor.hueOrange,
+                    ),
+                    infoWindow: gmaps.InfoWindow(
+                      title: place.title,
+                      snippet: place.address,
+                    ),
+                    onTap: () => notifier.selectPlace(place),
+                  ),
+            },
+          ),
 
           // 1b. Subtle top gradient scrim so status bar & header stay crisp over map tiles
           Positioned(
@@ -515,6 +518,23 @@ class _CategoryMapPageState extends ConsumerState<CategoryMapPage> {
               ),
             ),
           ),
+
+          // 1a. Slim non-blocking progress bar while markers load.
+          // Only mounted while loading so no animation ticks when idle.
+          if (state.isLoading || state.isLoadingMore)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: LinearProgressIndicator(
+                  key: const Key('map_loading_bar'),
+                  minHeight: 3,
+                  backgroundColor: Colors.transparent,
+                  color: state.config.accentColor,
+                ),
+              ),
+            ),
 
           // 2. Floating Top Context Header + Search Bar + Filters + Status Banners
           SafeArea(

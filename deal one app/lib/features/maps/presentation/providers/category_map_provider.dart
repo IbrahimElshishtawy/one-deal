@@ -20,7 +20,9 @@ const double kDefaultMapZoom = 11.5;
 
 final categoryMapRemoteDataSourceProvider =
     Provider<CategoryMapRemoteDataSource>((ref) {
-      return CategoryMapRemoteDataSource(apiClient: ref.watch(apiClientProvider));
+      return CategoryMapRemoteDataSource(
+        apiClient: ref.watch(apiClientProvider),
+      );
     });
 
 final categoryMapRepositoryProvider = Provider<CategoryMapRepository>((ref) {
@@ -103,15 +105,17 @@ class CategoryMapState {
   /// Places strictly isolated to the current category (unless user opted into
   /// [searchAllCategories]) and matching client-side verified filter.
   List<MapPlaceEntity> get filteredPlaces {
-    return places.where((place) {
-      if (verifiedOnly && !place.isVerified) {
-        return false;
-      }
-      if (!searchAllCategories && !belongsToActiveCategory(place)) {
-        return false;
-      }
-      return true;
-    }).toList(growable: false);
+    return places
+        .where((place) {
+          if (verifiedOnly && !place.isVerified) {
+            return false;
+          }
+          if (!searchAllCategories && !belongsToActiveCategory(place)) {
+            return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
   }
 
   /// Places that have real valid GPS coordinates from the backend.
@@ -140,7 +144,10 @@ class CategoryMapState {
 
   /// Verifies a place does not belong to one of the OTHER 5 top-level categories.
   bool belongsToActiveCategory(MapPlaceEntity place) {
-    final rawSlug = place.categorySlug.trim().toLowerCase().replaceAll('_', '-');
+    final rawSlug = place.categorySlug.trim().toLowerCase().replaceAll(
+      '_',
+      '-',
+    );
     if (rawSlug.isEmpty) return true;
     if (rawSlug == categorySlug) return true;
 
@@ -362,9 +369,7 @@ class CategoryMapController extends StateNotifier<CategoryMapState> {
   }
 
   void toggleTileStyle() {
-    state = state.copyWith(
-      useAlternateTileStyle: !state.useAlternateTileStyle,
-    );
+    state = state.copyWith(useAlternateTileStyle: !state.useAlternateTileStyle);
   }
 
   /// Tracks camera movement without triggering an API call on every small pan.
@@ -500,7 +505,10 @@ class CategoryMapController extends StateNotifier<CategoryMapState> {
       if (!mounted || seq != _requestSequence) return;
 
       final combined = resetPage
-          ? _mergeSelectedIfNeeded(result.items, state.selectedPlace)
+          ? (useUserLocation
+                // Nearest first, but keep everything already loaded on the map.
+                ? _dedupePlaces([...result.items, ...state.places])
+                : _mergeSelectedIfNeeded(result.items, state.selectedPlace))
           : _dedupePlaces([...state.places, ...result.items]);
 
       LatLng nextCenter = state.cameraCenter;
@@ -509,7 +517,9 @@ class CategoryMapController extends StateNotifier<CategoryMapState> {
           state.selectedPlace == null &&
           !useVisibleBounds &&
           !useUserLocation) {
-        final firstWithCoords = combined.where((p) => p.hasCoordinates).firstOrNull;
+        final firstWithCoords = combined
+            .where((p) => p.hasCoordinates)
+            .firstOrNull;
         if (firstWithCoords != null) {
           nextCenter = firstWithCoords.point!;
         }
@@ -559,7 +569,8 @@ class CategoryMapController extends StateNotifier<CategoryMapState> {
     if (selected == null) return fetched;
     final alreadyPresent = fetched.any((p) => p.id == selected.id);
     if (alreadyPresent) return fetched;
-    if (!state.searchAllCategories && !state.belongsToActiveCategory(selected)) {
+    if (!state.searchAllCategories &&
+        !state.belongsToActiveCategory(selected)) {
       return fetched;
     }
     return [selected, ...fetched];
@@ -580,15 +591,16 @@ class CategoryMapController extends StateNotifier<CategoryMapState> {
 /// Family provider keyed by canonical section slug (`real-estate`, `services`,
 /// `building-materials`, `home-appliances`, `cars`, `fashion`).
 /// Kept alive so each category preserves its map state across navigation switches.
-final categoryMapControllerProvider = StateNotifierProvider.family<
-  CategoryMapController,
-  CategoryMapState,
-  String
->((ref, rawSlug) {
-  final normalized = MapCategoryRegistry.normalizeSlug(rawSlug);
-  return CategoryMapController(
-    categorySlug: normalized,
-    repository: ref.watch(categoryMapRepositoryProvider),
-    locationService: ref.watch(mapLocationServiceProvider),
-  );
-});
+final categoryMapControllerProvider =
+    StateNotifierProvider.family<
+      CategoryMapController,
+      CategoryMapState,
+      String
+    >((ref, rawSlug) {
+      final normalized = MapCategoryRegistry.normalizeSlug(rawSlug);
+      return CategoryMapController(
+        categorySlug: normalized,
+        repository: ref.watch(categoryMapRepositoryProvider),
+        locationService: ref.watch(mapLocationServiceProvider),
+      );
+    });
