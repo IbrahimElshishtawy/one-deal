@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -1628,8 +1629,37 @@ export class SellerCenterService {
     return this.formatDeal(created);
   }
 
+  private static readonly ALLOWED_DEAL_TRANSITIONS: Record<
+    SellerDealStatus,
+    readonly SellerDealStatus[]
+  > = {
+    [SellerDealStatus.NEW_INQUIRY]: [
+      SellerDealStatus.CONTACTED,
+      SellerDealStatus.NEGOTIATING,
+      SellerDealStatus.AGREED,
+      SellerDealStatus.CANCELLED,
+    ],
+    [SellerDealStatus.CONTACTED]: [
+      SellerDealStatus.NEGOTIATING,
+      SellerDealStatus.AGREED,
+      SellerDealStatus.CANCELLED,
+    ],
+    [SellerDealStatus.NEGOTIATING]: [
+      SellerDealStatus.AGREED,
+      SellerDealStatus.COMPLETED,
+      SellerDealStatus.CANCELLED,
+    ],
+    [SellerDealStatus.AGREED]: [
+      SellerDealStatus.COMPLETED,
+      SellerDealStatus.CANCELLED,
+    ],
+    [SellerDealStatus.COMPLETED]: [],
+    [SellerDealStatus.CANCELLED]: [],
+  };
+
   /**
-   * Updates a seller CRM deal record after strict object-level ownership check.
+   * Updates a seller CRM deal record after strict object-level ownership check,
+   * state-machine validation, and optimistic status concurrency guard.
    */
   async updateDeal(userId: string, dealId: string, dto: UpdateSellerDealDto) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
@@ -1647,14 +1677,34 @@ export class SellerCenterService {
       );
     }
 
-    const nextStatus = dto.status ?? (existing.status as SellerDealStatus);
+    const currentStatus = existing.status as SellerDealStatus;
+    const nextStatus = dto.status ?? currentStatus;
+
+    if (dto.status) {
+      if (
+        currentStatus === SellerDealStatus.COMPLETED &&
+        nextStatus === SellerDealStatus.COMPLETED
+      ) {
+        throw new BadRequestException('Sales record is already completed');
+      }
+      if (nextStatus !== currentStatus) {
+        const allowed =
+          SellerCenterService.ALLOWED_DEAL_TRANSITIONS[currentStatus] ?? [];
+        if (!allowed.includes(nextStatus)) {
+          throw new BadRequestException(
+            `Illegal sales record status transition from ${currentStatus} to ${nextStatus}`,
+          );
+        }
+      }
+    }
+
     const completedAt =
       nextStatus === SellerDealStatus.COMPLETED
         ? (existing.completedAt ?? new Date())
-        : null;
+        : existing.completedAt;
 
-    const updated = await this.prisma.sellerDeal.update({
-      where: { id: dealId },
+    const result = await this.prisma.sellerDeal.updateMany({
+      where: { id: dealId, status: existing.status },
       data: {
         ...(dto.status ? { status: dto.status, completedAt } : {}),
         ...(dto.agreedPrice !== undefined
@@ -1668,6 +1718,16 @@ export class SellerCenterService {
           : {}),
         ...(dto.notes !== undefined ? { notes: dto.notes.trim() || null } : {}),
       },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException(
+        'Sales record was modified concurrently; please refresh and retry',
+      );
+    }
+
+    const updated = await this.prisma.sellerDeal.findUniqueOrThrow({
+      where: { id: dealId },
       include: {
         listing: {
           select: {
@@ -1701,9 +1761,9 @@ export class SellerCenterService {
   }
 
   /**
-   * Deletes a seller CRM deal record after strict object-level ownership check.
+   * Soft-cancels a seller CRM deal record (prevents hard-deleting commercial records).
    */
-  async deleteDeal(userId: string, dealId: string) {
+  async deleteDeal(userId: string, dealId: string, reason?: string) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
     const existing = await this.prisma.sellerDeal.findUnique({
       where: { id: dealId },
@@ -1719,8 +1779,60 @@ export class SellerCenterService {
       );
     }
 
-    await this.prisma.sellerDeal.delete({ where: { id: dealId } });
-    return { deleted: true, id: dealId };
+    if (existing.status === SellerDealStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Completed sales records cannot be deleted or cancelled',
+      );
+    }
+
+    if (existing.status === SellerDealStatus.CANCELLED) {
+      return {
+        deleted: true,
+        cancelled: true,
+        id: dealId,
+        status: SellerDealStatus.CANCELLED,
+      };
+    }
+
+    const cancelReason =
+      reason?.trim() || 'Cancelled by seller via Seller Center';
+    const cancelNote = existing.notes
+      ? `${existing.notes}\n[CANCELLED by ${userId}]: ${cancelReason}`
+      : `[CANCELLED by ${userId}]: ${cancelReason}`;
+
+    const result = await this.prisma.sellerDeal.updateMany({
+      where: { id: dealId, status: existing.status },
+      data: {
+        status: SellerDealStatus.CANCELLED,
+        notes: cancelNote,
+      },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException(
+        'Sales record was modified concurrently; please refresh and retry',
+      );
+    }
+
+    await this.securityAudit?.logEvent({
+      action: 'SELLER_CRM_DEAL_CANCELLED',
+      actorType: 'user',
+      actorId: userId,
+      targetEntity: 'SellerDeal',
+      targetId: dealId,
+      metadata: {
+        previousStatus: existing.status,
+        newStatus: SellerDealStatus.CANCELLED,
+        reason: cancelReason,
+      },
+    });
+
+    return {
+      deleted: true,
+      cancelled: true,
+      id: dealId,
+      status: SellerDealStatus.CANCELLED,
+    };
   }
 
   /**

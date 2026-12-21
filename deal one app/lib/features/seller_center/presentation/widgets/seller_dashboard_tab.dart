@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -35,7 +36,12 @@ class SellerDashboardTab extends ConsumerWidget {
           final s = data.summary;
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              DealOneBottomNavTokens.safeScrollBottomPadding(context),
+            ),
             children: [
               // Quick Actions
               Row(
@@ -99,7 +105,7 @@ class SellerDashboardTab extends ConsumerWidget {
                     title: isArabic ? 'إجمالي المشاهدات' : 'Total Views',
                     value: '${s.totalViews}',
                     icon: Icons.visibility_outlined,
-                    onTap: () => onJumpToTab(6),
+                    onTap: () => onJumpToTab(8),
                   ),
                   _KpiCard(
                     title: isArabic ? 'استفسارات معلقة' : 'Pending Inquiries',

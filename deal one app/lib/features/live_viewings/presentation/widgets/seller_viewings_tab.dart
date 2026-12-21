@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/activity_hub/application/providers/bookings_provider.dart';
+import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
 import 'package:market_space/features/live_viewings/application/providers/live_viewings_providers.dart';
 import 'package:market_space/features/live_viewings/domain/models/property_viewing_models.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/viewing_date_time_widget.dart';
@@ -21,12 +24,45 @@ class SellerViewingsTab extends ConsumerStatefulWidget {
 }
 
 class _SellerViewingsTabState extends ConsumerState<SellerViewingsTab> {
+  int _segmentIndex = 0; // 0 = Live Open-House Viewings, 1 = Individual Bookings
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(sellerViewingsControllerProvider.notifier).load();
+      ref.read(sellerBookingsProvider.notifier).loadBookings();
     });
+  }
+
+  Future<void> _updateIndividualBookingStatus(
+    BookingEntity booking,
+    String nextStatus,
+    bool isArabic,
+  ) async {
+    try {
+      await ref
+          .read(sellerBookingsProvider.notifier)
+          .updateBookingStatus(booking.id, nextStatus);
+      if (!mounted) return;
+      final label = switch (nextStatus) {
+        'confirmed' => isArabic ? 'تم قبول طلب المعاينة' : 'Booking accepted',
+        'rejected' => isArabic ? 'تم رفض طلب المعاينة' : 'Booking rejected',
+        'completed' => isArabic ? 'تم إتمام المعاينة' : 'Booking completed',
+        _ => isArabic ? 'تم تحديث الحالة' : 'Status updated',
+      };
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(label)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: DealOneTokens.dangerRed,
+          content: Text(ErrorPresenter.present(e, isArabic: isArabic).message),
+        ),
+      );
+    }
   }
 
   Future<void> _cancelViewing(
@@ -276,12 +312,56 @@ class _SellerViewingsTabState extends ConsumerState<SellerViewingsTab> {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final state = ref.watch(sellerViewingsControllerProvider);
     final ctrl = ref.read(sellerViewingsControllerProvider.notifier);
+    final bookingsState = ref.watch(sellerBookingsProvider);
+    final bookingsCtrl = ref.read(sellerBookingsProvider.notifier);
+    final bottomPad = DealOneBottomNavTokens.safeScrollBottomPadding(context);
+
+    if (_segmentIndex == 1) {
+      return RefreshIndicator(
+        onRefresh: () => bookingsCtrl.loadBookings(refresh: true),
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
+          children: [
+            _buildSegmentBar(isArabic),
+            const SizedBox(height: 16),
+            bookingsState.items.when(
+              loading: () => const ViewingLoadingWidget(),
+              error: (err, _) => ViewingErrorWidget(
+                message: ErrorPresenter.present(err, isArabic: isArabic).message,
+                isArabic: isArabic,
+                onRetry: () => bookingsCtrl.loadBookings(refresh: true),
+              ),
+              data: (bookings) {
+                if (bookings.isEmpty) {
+                  return ViewingEmptyStateWidget(
+                    isArabic: isArabic,
+                    title: isArabic
+                        ? 'لا توجد طلبات معاينة فردية'
+                        : 'No individual booking requests',
+                    subtitle: isArabic
+                        ? 'ستظهر هنا طلبات المعاينة الفردية الواردة من المشترين'
+                        : 'Individual viewing requests from buyers will appear here',
+                  );
+                }
+                return Column(
+                  children: bookings
+                      .map((b) => _buildIndividualBookingCard(b, isArabic))
+                      .toList(),
+                );
+              },
+            ),
+          ],
+        ),
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: () => ctrl.load(refresh: true),
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
         children: [
+          _buildSegmentBar(isArabic),
+          const SizedBox(height: 14),
           // Header + Create CTA
           Row(
             children: [
@@ -464,6 +544,173 @@ class _SellerViewingsTabState extends ConsumerState<SellerViewingsTab> {
                 ),
               );
             }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegmentBar(bool isArabic) {
+    return SegmentedButton<int>(
+      segments: [
+        ButtonSegment<int>(
+          value: 0,
+          icon: const Icon(Icons.event_available_outlined, size: 16),
+          label: Text(isArabic ? 'معاينات حية' : 'Live Viewings'),
+        ),
+        ButtonSegment<int>(
+          value: 1,
+          icon: const Icon(Icons.calendar_month_outlined, size: 16),
+          label: Text(isArabic ? 'طلبات فردية' : 'Individual Requests'),
+        ),
+      ],
+      selected: {_segmentIndex},
+      onSelectionChanged: (selection) {
+        setState(() => _segmentIndex = selection.first);
+      },
+    );
+  }
+
+  Widget _buildIndividualBookingCard(BookingEntity b, bool isArabic) {
+    final isPending = b.status == BookingStatus.pending;
+    final isConfirmed = b.status == BookingStatus.confirmed;
+    final statusLabel = switch (b.status) {
+      BookingStatus.pending => isArabic ? 'قيد الانتظار' : 'Pending',
+      BookingStatus.confirmed => isArabic ? 'مقبول' : 'Confirmed',
+      BookingStatus.completed => isArabic ? 'مكتمل' : 'Completed',
+      BookingStatus.cancelled => isArabic ? 'ملغى' : 'Cancelled',
+      BookingStatus.rejected => isArabic ? 'مرفوض' : 'Rejected',
+      BookingStatus.unknown => b.rawStatus,
+    };
+    final statusColor = switch (b.status) {
+      BookingStatus.pending => const Color(0xFFF59E0B),
+      BookingStatus.confirmed => DealOneTokens.successGreen,
+      BookingStatus.completed => DealOneTokens.navy,
+      BookingStatus.cancelled || BookingStatus.rejected =>
+        DealOneTokens.dangerRed,
+      BookingStatus.unknown => DealOneTokens.textSecondaryOf(context),
+    };
+
+    final dateText = b.bookingDate != null
+        ? '${b.bookingDate!.year}-${b.bookingDate!.month.toString().padLeft(2, '0')}-${b.bookingDate!.day.toString().padLeft(2, '0')}'
+        : '';
+    final scheduleLabel = [
+      if (dateText.isNotEmpty) dateText,
+      if (b.bookingTime != null && b.bookingTime!.isNotEmpty) b.bookingTime!,
+    ].join(' • ');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: DealOneTokens.cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  b.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: DealOneTokens.textPrimaryOf(context),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (scheduleLabel.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              scheduleLabel,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: DealOneTokens.textSecondaryOf(context),
+              ),
+            ),
+          ],
+          if (b.notes != null && b.notes!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              b.notes!,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: DealOneTokens.textPrimaryOf(context),
+              ),
+            ),
+          ],
+          if (isPending || isConfirmed) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (isPending) ...[
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => _updateIndividualBookingStatus(
+                        b,
+                        'confirmed',
+                        isArabic,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: DealOneTokens.successGreen,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text(isArabic ? 'قبول' : 'Accept'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _updateIndividualBookingStatus(
+                        b,
+                        'rejected',
+                        isArabic,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: DealOneTokens.dangerRed,
+                        side: const BorderSide(color: DealOneTokens.dangerRed),
+                      ),
+                      child: Text(isArabic ? 'رفض' : 'Reject'),
+                    ),
+                  ),
+                ],
+                if (isConfirmed)
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => _updateIndividualBookingStatus(
+                        b,
+                        'completed',
+                        isArabic,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: DealOneTokens.navy,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text(isArabic ? 'إتمام المعاينة' : 'Complete'),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

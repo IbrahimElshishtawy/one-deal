@@ -134,6 +134,23 @@ class BookingsNotifier extends StateNotifier<BookingsState> {
       return false;
     }
   }
+
+  Future<bool> updateBookingStatus(
+    String bookingId,
+    String status,
+  ) async {
+    if (state.isMutating) return false;
+    state = state.copyWith(isMutating: true, clearMutationError: true);
+    try {
+      await _repository.updateBookingStatus(bookingId, status);
+      await loadBookings(refresh: true);
+      state = state.copyWith(isMutating: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isMutating: false, mutationError: e);
+      rethrow;
+    }
+  }
 }
 
 final bookingsProvider = StateNotifierProvider<BookingsNotifier, BookingsState>(

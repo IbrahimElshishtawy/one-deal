@@ -7,4 +7,5 @@ abstract class BookingsRepository {
   Future<List<BookingEntity>> getBookings();
   Future<BookingEntity> createBooking(CreateBookingPayload payload);
   Future<void> cancelBooking(String bookingId);
+  Future<BookingEntity> updateBookingStatus(String bookingId, String status);
 }

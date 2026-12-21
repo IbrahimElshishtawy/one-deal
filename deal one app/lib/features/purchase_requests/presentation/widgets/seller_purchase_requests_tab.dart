@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:market_space/core/errors/error_presenter.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/purchase_requests/application/providers/purchase_requests_providers.dart';
@@ -215,7 +216,12 @@ class SellerPurchaseRequestsTab extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => notifier.loadInitial(isRefresh: true),
       child: ListView.separated(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          DealOneBottomNavTokens.safeScrollBottomPadding(context),
+        ),
         itemCount: state.items.length + (showLoadMore ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
         itemBuilder: (context, index) {

@@ -159,20 +159,23 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
               ),
             ),
             actions: [
-              if (widget.sectionSlug == 'real-estate')
-                IconButton(
-                  key: const Key('seller_center_buyer_mode_button'),
-                  tooltip: isArabic
-                      ? 'التبديل لوضع المشتري'
-                      : 'Switch to Buyer Mode',
-                  icon: const Icon(Icons.person_search_outlined),
-                  onPressed: () {
+              IconButton(
+                key: const Key('seller_center_buyer_mode_button'),
+                tooltip: isArabic
+                    ? 'التبديل لوضع المشتري'
+                    : 'Switch to Buyer Mode',
+                icon: const Icon(Icons.person_search_outlined),
+                onPressed: () {
+                  if (widget.sectionSlug == 'real-estate') {
                     ref
                         .read(realEstateModeOverrideProvider.notifier)
                         .state = RealEstateUserMode.buyer;
                     context.go(RouteNames.realEstate);
-                  },
-                ),
+                  } else {
+                    context.go(RouteNames.root);
+                  }
+                },
+              ),
               IconButton(
                 key: const Key('seller_center_memberships_button'),
                 tooltip: isArabic ? 'عضوياتي بالأقسام' : 'Section Memberships',

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountsModule } from '../accounts/accounts.module';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { AdminOrdersController } from './admin-orders.controller';
 import { OrdersController } from './orders.controller';
@@ -10,7 +11,7 @@ import { OrderPaymentsService } from './services/order-payments.service';
 import { PaymentGatewayWebhookService } from './services/payment-gateway-webhook.service';
 
 @Module({
-  imports: [AdminAuthModule],
+  imports: [AdminAuthModule, AccountsModule],
   controllers: [
     OrdersController,
     AdminOrdersController,

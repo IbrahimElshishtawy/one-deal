@@ -8,7 +8,10 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { SellerCapability } from '../../core/enums/domain.enums';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequireSellerCapability } from '../accounts/decorators/require-seller-capability.decorator';
+import { SellerAuthorizationGuard } from '../accounts/guards/seller-authorization.guard';
 import { OrdersService } from './orders.service';
 import { ShippingQuoteService } from './shipping-quote.service';
 import {
@@ -46,6 +49,8 @@ export class OrdersController {
   }
 
   @Get('seller/incoming')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   listSellerIncomingOrders(@Req() req: any) {
     return this.ordersService.listSellerIncomingOrders(req.user.userId);
   }
@@ -78,6 +83,8 @@ export class OrdersController {
   }
 
   @Post(':id/seller/transition')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   transitionBySeller(
     @Req() req: any,
     @Param('id', ParseUUIDPipe) id: string,
@@ -87,6 +94,8 @@ export class OrdersController {
   }
 
   @Post(':id/seller/payment/review')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   reviewTransferBySeller(
     @Req() req: any,
     @Param('id', ParseUUIDPipe) id: string,
@@ -100,6 +109,8 @@ export class OrdersController {
   }
 
   @Post(':id/shipment/events')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   addShipmentEvent(
     @Req() req: any,
     @Param('id', ParseUUIDPipe) id: string,
@@ -113,6 +124,8 @@ export class OrdersController {
   }
 
   @Post(':id/cancellations/:requestId/seller/decision')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
   decideCancellationBySeller(
     @Req() req: any,
     @Param('id', ParseUUIDPipe) id: string,
