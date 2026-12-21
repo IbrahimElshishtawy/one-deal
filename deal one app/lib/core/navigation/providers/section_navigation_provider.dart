@@ -75,6 +75,11 @@ enum RealEstateUserMode { buyer, seller }
 final realEstateModeOverrideProvider =
     StateProvider<RealEstateUserMode?>((ref) => null);
 
+/// Optional user-selected mode override inside the Electronics & Home Decor section.
+/// Null = default (seller when approved, buyer otherwise).
+final appliancesModeOverrideProvider =
+    StateProvider<RealEstateUserMode?>((ref) => null);
+
 /// Resolves the dynamic, role-aware [SectionNavigationConfig] for a category slug.
 final sectionNavigationConfigProvider =
     Provider.family<SectionNavigationConfig, String>((ref, sectionId) {
@@ -82,7 +87,9 @@ final sectionNavigationConfigProvider =
   final normalized = MapCategoryRegistry.normalizeSlug(sectionId);
   final reModeOverride = normalized == MapCategoryRegistry.realEstateSlug
       ? ref.watch(realEstateModeOverrideProvider)
-      : null;
+      : (normalized == 'home-appliances'
+            ? ref.watch(appliancesModeOverrideProvider)
+            : null);
   return SectionNavigationRegistry.resolveConfig(
     sectionId,
     capabilities,

@@ -13,6 +13,7 @@ import 'package:market_space/core/home/widgets/suppliers_strip_section.dart';
 import 'package:market_space/core/marketplace/section_home_controller.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/appliances_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
+import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -22,6 +23,7 @@ import 'package:market_space/features/appliances_decor/presentation/widgets/appl
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
+import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
 import 'package:market_space/features/seller_verification/application/providers/seller_verification_providers.dart';
 import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
 
@@ -111,6 +113,12 @@ class _AppliancesDecorHomePageState
         sellerBadge != null &&
         sellerBadge.sellerStatus == VerificationStatus.approved &&
         sellerBadge.capabilities.canAccessSellerDashboard;
+    final modeOverride = ref.watch(appliancesModeOverrideProvider);
+    if (canOpenSellerCenter && modeOverride != RealEstateUserMode.buyer) {
+      return const SellerCenterPage(
+        sectionSlug: AppliancesDecorHomePage.sectionSlug,
+      );
+    }
     final remoteConfig =
         ref.watch(electronicsDecorConfigProvider).valueOrNull ??
         ElectronicsDecorRemoteConfig.fallback;
@@ -144,12 +152,11 @@ class _AppliancesDecorHomePageState
                     child: InkWell(
                       key: const Key('appliances_open_seller_center_button'),
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => context.push(
-                        RouteNames.sellerCenterTabFor(
-                          sectionSlug: AppliancesDecorHomePage.sectionSlug,
-                          tab: 0,
-                        ),
-                      ),
+                      onTap: () {
+                        ref
+                            .read(appliancesModeOverrideProvider.notifier)
+                            .state = RealEstateUserMode.seller;
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,

@@ -206,6 +206,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                         .state = RealEstateUserMode.buyer;
                     context.go(RouteNames.realEstate);
                   } else if (widget.sectionSlug == 'home-appliances') {
+                    ref
+                        .read(appliancesModeOverrideProvider.notifier)
+                        .state = RealEstateUserMode.buyer;
                     context.go(RouteNames.homeAppliances);
                   } else {
                     context.go(RouteNames.root);
