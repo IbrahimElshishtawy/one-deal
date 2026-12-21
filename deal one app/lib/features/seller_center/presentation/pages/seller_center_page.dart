@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_curved_nav_bar.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -194,6 +195,7 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
 
         return Scaffold(
           backgroundColor: DealOneTokens.pageBgOf(context),
+          extendBody: true,
           appBar: AppBar(
             backgroundColor: DealOneTokens.cardSurfaceOf(context),
             foregroundColor: DealOneTokens.textPrimaryOf(context),
@@ -261,11 +263,13 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
           ),
           bottomNavigationBar: DealOneNavigationShellScope.isInsideShell(context)
               ? null
-              : NavigationBar(
-                  selectedIndex: _navIndex,
-                  onDestinationSelected: (idx) {
+              : DealOneCurvedNavBar(
+                  barKey: const Key('seller_center_bottom_nav'),
+                  activeIndex: _navIndex,
+                  onItemTap: (idx) {
                     if (idx == 2) {
-                      final target = activeSectionSlug != null &&
+                      final target =
+                          activeSectionSlug != null &&
                               activeSectionSlug.isNotEmpty
                           ? '${RouteNames.createListing}?categorySlug=$activeSectionSlug'
                           : RouteNames.createListing;
@@ -274,85 +278,45 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                     }
                     setState(() => _navIndex = idx);
                   },
-                  destinations: [
-                    NavigationDestination(
-                      icon: const Icon(Icons.dashboard_outlined),
-                      selectedIcon: const Icon(Icons.dashboard),
+                  items: [
+                    DealOneCurvedNavItem(
+                      id: 'home',
                       label: isArabic ? 'الرئيسية' : 'Home',
+                      icon: Icons.dashboard_outlined,
+                      activeIcon: Icons.dashboard,
                     ),
-                    NavigationDestination(
-                      icon: Badge(
-                        isLabelVisible: hasOutOfStockAlert,
-                        child: Icon(
-                          isCommerceSection
-                              ? Icons.inventory_2_outlined
-                              : Icons.home_work_outlined,
-                        ),
-                      ),
-                      selectedIcon: Badge(
-                        isLabelVisible: hasOutOfStockAlert,
-                        child: Icon(
-                          isCommerceSection
-                              ? Icons.inventory_2
-                              : Icons.home_work,
-                        ),
-                      ),
+                    DealOneCurvedNavItem(
+                      id: 'products',
                       label: isCommerceSection
                           ? (isArabic ? 'منتجاتي' : 'Products')
                           : (isArabic ? 'عقاراتي' : 'Properties'),
+                      icon: isCommerceSection
+                          ? Icons.inventory_2_outlined
+                          : Icons.home_work_outlined,
+                      activeIcon: isCommerceSection
+                          ? Icons.inventory_2
+                          : Icons.home_work,
+                      badgeCount: hasOutOfStockAlert ? 1 : 0,
                     ),
-                    NavigationDestination(
-                      icon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.add_rounded,
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          size: 20,
-                        ),
-                      ),
-                      selectedIcon: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.add_rounded,
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          size: 20,
-                        ),
-                      ),
+                    DealOneCurvedNavItem(
+                      id: 'add',
                       label: isArabic ? 'إضافة' : 'Add',
+                      icon: Icons.add_rounded,
+                      activeIcon: Icons.add_rounded,
                     ),
-                    NavigationDestination(
-                      icon: Badge(
-                        isLabelVisible: pendingOrdersBadge > 0,
-                        label: Text('$pendingOrdersBadge'),
-                        child: const Icon(Icons.assignment_outlined),
-                      ),
-                      selectedIcon: Badge(
-                        isLabelVisible: pendingOrdersBadge > 0,
-                        label: Text('$pendingOrdersBadge'),
-                        child: const Icon(Icons.assignment),
-                      ),
+                    DealOneCurvedNavItem(
+                      id: 'orders',
                       label: isArabic ? 'الطلبات' : 'Requests',
+                      icon: Icons.assignment_outlined,
+                      activeIcon: Icons.assignment,
+                      badgeCount: pendingOrdersBadge,
                     ),
-                    NavigationDestination(
-                      icon: Badge(
-                        isLabelVisible: unreadChatBadge > 0,
-                        label: Text('$unreadChatBadge'),
-                        child: const Icon(Icons.chat_bubble_outline),
-                      ),
-                      selectedIcon: Badge(
-                        isLabelVisible: unreadChatBadge > 0,
-                        label: Text('$unreadChatBadge'),
-                        child: const Icon(Icons.chat_bubble),
-                      ),
+                    DealOneCurvedNavItem(
+                      id: 'chat',
                       label: isArabic ? 'المحادثات' : 'Chat',
+                      icon: Icons.chat_bubble_outline,
+                      activeIcon: Icons.chat_bubble,
+                      badgeCount: unreadChatBadge,
                     ),
                   ],
                 ),
