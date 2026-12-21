@@ -1,28 +1,151 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/loading/loading.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/features/orders/application/providers/orders_providers.dart';
 import 'package:market_space/features/orders/domain/entities/order_entity.dart';
 
 class SellerOrdersScreen extends ConsumerStatefulWidget {
-  const SellerOrdersScreen({super.key});
+  final String? categorySlug;
+  final bool embedded;
+
+  const SellerOrdersScreen({
+    super.key,
+    this.categorySlug,
+    this.embedded = false,
+  });
 
   @override
   ConsumerState<SellerOrdersScreen> createState() => _SellerOrdersScreenState();
 }
 
 class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
+  String _selectedFilter = 'ALL';
+
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(sellerOrdersNotifierProvider.notifier).load());
+    Future.microtask(
+      () => ref
+          .read(sellerOrdersNotifierProvider.notifier)
+          .load(categorySlug: widget.categorySlug),
+    );
+  }
+
+  List<OrderEntity> _applyFilter(List<OrderEntity> orders) {
+    return switch (_selectedFilter) {
+      'NEW' => orders.where((o) => o.status == 'PENDING_SELLER').toList(),
+      'CONFIRMED' => orders.where((o) => o.status == 'CONFIRMED').toList(),
+      'PREPARING' => orders
+          .where(
+            (o) =>
+                o.status == 'PROCESSING' || o.status == 'READY_FOR_SHIPMENT',
+          )
+          .toList(),
+      'SHIPPED' => orders.where((o) => o.status == 'SHIPPED').toList(),
+      'COMPLETED' => orders
+          .where((o) => o.status == 'DELIVERED' || o.status == 'COMPLETED')
+          .toList(),
+      'CANCELLED' => orders
+          .where((o) => o.status == 'CANCELLED' || o.status == 'REJECTED')
+          .toList(),
+      'RETURNS' => orders.where((o) => o.status == 'DISPUTED').toList(),
+      _ => orders,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final ordersAsync = ref.watch(sellerOrdersNotifierProvider);
     final theme = Theme.of(context);
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final isAr = Directionality.of(context) == TextDirection.rtl;
+
+    final filters = <(String, String, String)>[
+      ('ALL', 'الكل', 'All'),
+      ('NEW', 'جديد', 'New'),
+      ('CONFIRMED', 'قيد التأكيد', 'Confirmed'),
+      ('PREPARING', 'قيد التجهيز', 'Preparing'),
+      ('SHIPPED', 'في الشحن', 'Shipped'),
+      ('COMPLETED', 'مكتمل', 'Completed'),
+      ('CANCELLED', 'ملغي', 'Cancelled'),
+      ('RETURNS', 'مرتجعات', 'Returns'),
+    ];
+
+    final content = Column(
+      children: [
+        SizedBox(
+          height: 48,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            itemCount: filters.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final (key, labelAr, labelEn) = filters[index];
+              final selected = _selectedFilter == key;
+              return ChoiceChip(
+                label: Text(isAr ? labelAr : labelEn),
+                selected: selected,
+                onSelected: (_) => setState(() => _selectedFilter = key),
+              );
+            },
+          ),
+        ),
+        Expanded(
+          child: ordersAsync.when(
+            loading: () => const OrdersSkeleton(),
+            error: (_, _) => Center(
+              child: FilledButton.icon(
+                onPressed: () => ref
+                    .read(sellerOrdersNotifierProvider.notifier)
+                    .load(categorySlug: widget.categorySlug),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
+              ),
+            ),
+            data: (orders) {
+              final filtered = _applyFilter(orders);
+              if (filtered.isEmpty) {
+                return Center(
+                  child: Text(
+                    isAr
+                        ? 'لا توجد طلبات مطابقة حالياً.'
+                        : 'No matching incoming orders.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+
+              return RefreshIndicator(
+                onRefresh: () => ref
+                    .read(sellerOrdersNotifierProvider.notifier)
+                    .load(categorySlug: widget.categorySlug),
+                child: ListView.separated(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    12,
+                    16,
+                    DealOneBottomNavTokens.safeScrollBottomPadding(context),
+                  ),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) => _SellerOrderCard(
+                    order: filtered[index],
+                    isAr: isAr,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+
+    if (widget.embedded) {
+      return content;
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -31,43 +154,7 @@ class _SellerOrdersScreenState extends ConsumerState<SellerOrdersScreen> {
         elevation: 0,
         scrolledUnderElevation: 1,
       ),
-      body: ordersAsync.when(
-        loading: () => const OrdersSkeleton(),
-        error: (_, _) => Center(
-          child: FilledButton.icon(
-            onPressed: () =>
-                ref.read(sellerOrdersNotifierProvider.notifier).load(),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
-          ),
-        ),
-        data: (orders) {
-          if (orders.isEmpty) {
-            return Center(
-              child: Text(
-                isAr ? 'لا توجد طلبات واردة حالياً.' : 'No incoming orders yet.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () =>
-                ref.read(sellerOrdersNotifierProvider.notifier).load(),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: orders.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => _SellerOrderCard(
-                order: orders[index],
-                isAr: isAr,
-              ),
-            ),
-          );
-        },
-      ),
+      body: content,
     );
   }
 }
@@ -154,6 +241,37 @@ class _SellerOrderCard extends ConsumerWidget {
                     ),
                   ),
                   child: Text(isAr ? 'بدء التجهيز' : 'Start Processing'),
+                ),
+              if (order.status == 'PROCESSING')
+                FilledButton(
+                  onPressed: () =>
+                      notifier.transition(order.id, 'READY_FOR_SHIPMENT'),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(isAr ? 'جاهز للشحن' : 'Ready to Ship'),
+                ),
+              if (order.status == 'READY_FOR_SHIPMENT')
+                FilledButton(
+                  onPressed: () => notifier.transition(order.id, 'SHIPPED'),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(isAr ? 'تم الشحن' : 'Mark Shipped'),
+                ),
+              if (order.status == 'SHIPPED')
+                FilledButton(
+                  onPressed: () => notifier.transition(order.id, 'DELIVERED'),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(isAr ? 'إكمال الطلب' : 'Mark Delivered'),
                 ),
               if (order.paymentStatus == 'AWAITING_VERIFICATION') ...[
                 FilledButton.tonal(

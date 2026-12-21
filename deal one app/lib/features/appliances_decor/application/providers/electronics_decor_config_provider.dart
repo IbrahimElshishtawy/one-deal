@@ -252,12 +252,17 @@ final electronicsDecorConfigProvider =
 
 class SellerCommerceDashboardData {
   final double salesTodayEgp;
+  final double salesYesterdayEgp;
+  final int? salesChangePercent;
   final int ordersTodayCount;
   final double totalSalesEgp;
   final int totalOrdersCount;
   final int newOrdersCount;
+  final int pendingConfirmationCount;
   final int inProgressOrdersCount;
   final int returnRequestsCount;
+  final int unreadMessagesCount;
+  final bool hasOutOfStockProducts;
   final int activeProducts;
   final int draftProducts;
   final int pendingReviewProducts;
@@ -270,12 +275,17 @@ class SellerCommerceDashboardData {
 
   const SellerCommerceDashboardData({
     required this.salesTodayEgp,
+    this.salesYesterdayEgp = 0,
+    this.salesChangePercent,
     required this.ordersTodayCount,
     required this.totalSalesEgp,
     required this.totalOrdersCount,
     required this.newOrdersCount,
+    this.pendingConfirmationCount = 0,
     required this.inProgressOrdersCount,
     required this.returnRequestsCount,
+    this.unreadMessagesCount = 0,
+    this.hasOutOfStockProducts = false,
     required this.activeProducts,
     required this.draftProducts,
     required this.pendingReviewProducts,
@@ -289,22 +299,36 @@ class SellerCommerceDashboardData {
 
   factory SellerCommerceDashboardData.fromJson(Map<String, dynamic> json) {
     final products = (json['products'] as Map<String, dynamic>?) ?? const {};
+    final badges = (json['badges'] as Map<String, dynamic>?) ?? const {};
+    final outOfStock = (products['outOfStock'] as num?)?.toInt() ?? 0;
     return SellerCommerceDashboardData(
       salesTodayEgp: (json['salesTodayEgp'] as num?)?.toDouble() ?? 0,
+      salesYesterdayEgp: (json['salesYesterdayEgp'] as num?)?.toDouble() ?? 0,
+      salesChangePercent: (json['salesChangePercent'] as num?)?.toInt(),
       ordersTodayCount: (json['ordersTodayCount'] as num?)?.toInt() ?? 0,
       totalSalesEgp: (json['totalSalesEgp'] as num?)?.toDouble() ?? 0,
       totalOrdersCount: (json['totalOrdersCount'] as num?)?.toInt() ?? 0,
       newOrdersCount: (json['newOrdersCount'] as num?)?.toInt() ?? 0,
+      pendingConfirmationCount:
+          (badges['newOrdersNeedingConfirmation'] as num?)?.toInt() ??
+          (json['pendingConfirmationCount'] as num?)?.toInt() ??
+          0,
       inProgressOrdersCount:
           (json['inProgressOrdersCount'] as num?)?.toInt() ?? 0,
       returnRequestsCount: (json['returnRequestsCount'] as num?)?.toInt() ?? 0,
+      unreadMessagesCount:
+          (badges['unreadMessages'] as num?)?.toInt() ??
+          (json['unreadMessagesCount'] as num?)?.toInt() ??
+          0,
+      hasOutOfStockProducts:
+          (badges['hasOutOfStockProducts'] as bool?) ?? (outOfStock > 0),
       activeProducts: (products['active'] as num?)?.toInt() ?? 0,
       draftProducts: (products['draft'] as num?)?.toInt() ?? 0,
       pendingReviewProducts: (products['pendingReview'] as num?)?.toInt() ?? 0,
       rejectedProducts: (products['rejected'] as num?)?.toInt() ?? 0,
       suspendedProducts: (products['suspended'] as num?)?.toInt() ?? 0,
       lowStockProducts: (products['lowStock'] as num?)?.toInt() ?? 0,
-      outOfStockProducts: (products['outOfStock'] as num?)?.toInt() ?? 0,
+      outOfStockProducts: outOfStock,
       topProducts: (json['topProducts'] as List<dynamic>?)
               ?.whereType<Map<String, dynamic>>()
               .toList() ??
@@ -322,6 +346,7 @@ final sellerCommerceDashboardProvider =
       final apiClient = ref.read(apiClientProvider);
       final response = await apiClient.get<dynamic>(
         '/seller-center/commerce/dashboard',
+        queryParameters: const {'categorySlug': 'home-appliances'},
       );
       final raw = response.data;
       final payload = raw is Map<String, dynamic>

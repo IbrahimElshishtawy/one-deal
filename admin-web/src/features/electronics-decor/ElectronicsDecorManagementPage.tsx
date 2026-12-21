@@ -169,10 +169,28 @@ export function ElectronicsDecorManagementPage() {
             Seller Verification
           </Link>
           <Link
+            to="/seller-department-permissions"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            Seller Permissions
+          </Link>
+          <Link
             to="/listings"
             className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
           >
             Product Moderation
+          </Link>
+          <Link
+            to="/orders"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            Orders
+          </Link>
+          <Link
+            to="/audit-logs"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            Audit Logs
           </Link>
           <PermissionGate permission="settings.update">
             <button

@@ -38,17 +38,87 @@ export class ElectronicsDecorSellerService {
     return account.id;
   }
 
-  async getCommerceDashboard(userId: string) {
+  private static readonly DEFAULT_SECTION_SLUG = 'home-appliances';
+
+  private buildCategoryWhere(sectionSlug: string) {
+    return {
+      category: {
+        OR: [
+          { slug: sectionSlug },
+          { parent: { slug: sectionSlug } },
+          { parent: { parent: { slug: sectionSlug } } },
+        ],
+      },
+    };
+  }
+
+  private async ensureDepartmentPermission(
+    accountId: string,
+    sectionSlug: string,
+  ): Promise<void> {
+    const permissionDelegate = (this.prisma as any).sellerCategoryPermission;
+    if (!permissionDelegate?.findFirst) {
+      return;
+    }
+    const approved = await permissionDelegate.findFirst({
+      where: {
+        accountId,
+        categorySlug: sectionSlug,
+        status: 'APPROVED',
+      },
+      select: { id: true },
+    });
+    if (!approved) {
+      throw new ForbiddenException({
+        code: 'DEPARTMENT_SELLER_ACCESS_DENIED',
+        message: `You do not have approved seller access for department '${sectionSlug}'.`,
+        departmentSlug: sectionSlug,
+      });
+    }
+  }
+
+  async getCommerceDashboard(
+    userId: string,
+    sectionSlug = ElectronicsDecorSellerService.DEFAULT_SECTION_SLUG,
+  ) {
     const accountId = await this.resolveSellerAccountId(userId);
+    const normalizedSlug = sectionSlug?.trim() || ElectronicsDecorSellerService.DEFAULT_SECTION_SLUG;
+    await this.ensureDepartmentPermission(accountId, normalizedSlug);
+
     const config = await this.configService.getConfig();
     const lowStockThreshold = config.commercialSettings.lowStockThreshold;
+    const categoryWhere = this.buildCategoryWhere(normalizedSlug);
+
+    const deptListings = await this.prisma.listing.findMany({
+      where: {
+        accountId,
+        deletedAt: null,
+        ...categoryWhere,
+      },
+      select: { id: true },
+    });
+    const deptListingIds = deptListings.map((l) => l.id);
+    const orderCategoryWhere: Prisma.OrderWhereInput =
+      deptListingIds.length > 0
+        ? {
+            items: {
+              some: {
+                listingId: { in: deptListingIds },
+              },
+            },
+          }
+        : { id: { in: [] } };
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
+    const startOfYesterday = new Date(startOfToday);
+    startOfYesterday.setDate(startOfYesterday.getDate() - 1);
 
     const [
       todayOrdersAgg,
+      yesterdayOrdersAgg,
       totalOrdersAgg,
+      pendingConfirmationCount,
       newOrdersCount,
       inProgressOrdersCount,
       returnRequestsCount,
@@ -59,12 +129,14 @@ export class ElectronicsDecorSellerService {
       suspendedProductsCount,
       lowStockProductsCount,
       outOfStockProductsCount,
+      unreadMessagesCount,
       topProducts,
       recentLowStockItems,
     ] = await Promise.all([
       this.prisma.order.aggregate({
         where: {
           sellerAccountId: accountId,
+          ...orderCategoryWhere,
           createdAt: { gte: startOfToday },
           status: { notIn: ['CANCELLED', 'REJECTED'] },
         },
@@ -74,6 +146,17 @@ export class ElectronicsDecorSellerService {
       this.prisma.order.aggregate({
         where: {
           sellerAccountId: accountId,
+          ...orderCategoryWhere,
+          createdAt: { gte: startOfYesterday, lt: startOfToday },
+          status: { notIn: ['CANCELLED', 'REJECTED'] },
+        },
+        _sum: { totalAmount: true },
+        _count: { id: true },
+      }),
+      this.prisma.order.aggregate({
+        where: {
+          sellerAccountId: accountId,
+          ...orderCategoryWhere,
           status: { notIn: ['CANCELLED', 'REJECTED'] },
         },
         _sum: { totalAmount: true },
@@ -82,18 +165,28 @@ export class ElectronicsDecorSellerService {
       this.prisma.order.count({
         where: {
           sellerAccountId: accountId,
+          ...orderCategoryWhere,
+          status: 'PENDING_SELLER',
+        },
+      }),
+      this.prisma.order.count({
+        where: {
+          sellerAccountId: accountId,
+          ...orderCategoryWhere,
           status: { in: ['PENDING_SELLER', 'CONFIRMED'] },
         },
       }),
       this.prisma.order.count({
         where: {
           sellerAccountId: accountId,
+          ...orderCategoryWhere,
           status: { in: ['PROCESSING', 'READY_FOR_SHIPMENT', 'SHIPPED'] },
         },
       }),
       this.prisma.order.count({
         where: {
           sellerAccountId: accountId,
+          ...orderCategoryWhere,
           status: 'DISPUTED',
         },
       }),
@@ -101,6 +194,7 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           moderationStatus: 'approved',
           publicationStatus: 'published',
           isAdminSuspended: false,
@@ -110,6 +204,7 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           moderationStatus: 'draft',
         },
       }),
@@ -117,6 +212,7 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           moderationStatus: 'pending',
         },
       }),
@@ -124,6 +220,7 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           moderationStatus: 'rejected',
         },
       }),
@@ -131,6 +228,7 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           isAdminSuspended: true,
         },
       }),
@@ -138,6 +236,7 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           availableQuantity: { gt: 0, lte: lowStockThreshold },
         },
       }),
@@ -145,16 +244,30 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           OR: [
             { availableQuantity: { lte: 0 } },
             { availabilityStatus: 'out_of_stock' },
           ],
         },
       }),
+      this.prisma.message?.count
+        ? this.prisma.message.count({
+            where: {
+              senderUserId: { not: userId },
+              readAt: null,
+              conversation: {
+                sellerAccountId: accountId,
+                listing: categoryWhere,
+              },
+            },
+          })
+        : Promise.resolve(0),
       this.prisma.listing.findMany({
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
         },
         orderBy: [{ viewsCount: 'desc' }, { updatedAt: 'desc' }],
         take: 5,
@@ -174,6 +287,7 @@ export class ElectronicsDecorSellerService {
         where: {
           accountId,
           deletedAt: null,
+          ...categoryWhere,
           availableQuantity: { lte: lowStockThreshold },
         },
         orderBy: { availableQuantity: 'asc' },
@@ -186,6 +300,15 @@ export class ElectronicsDecorSellerService {
         },
       }),
     ]);
+
+    const salesTodayEgp = Number(todayOrdersAgg._sum.totalAmount ?? 0);
+    const salesYesterdayEgp = Number(yesterdayOrdersAgg._sum.totalAmount ?? 0);
+    const salesChangePercent =
+      salesYesterdayEgp > 0
+        ? Math.round(
+            ((salesTodayEgp - salesYesterdayEgp) / salesYesterdayEgp) * 100,
+          )
+        : null;
 
     const recentAlerts = [
       ...(newOrdersCount > 0
@@ -215,14 +338,24 @@ export class ElectronicsDecorSellerService {
 
     return {
       accountId,
+      categorySlug: normalizedSlug,
       lowStockThreshold,
-      salesTodayEgp: Number(todayOrdersAgg._sum.totalAmount ?? 0),
+      salesTodayEgp,
+      salesYesterdayEgp,
+      salesChangePercent,
       ordersTodayCount: todayOrdersAgg._count.id,
       totalSalesEgp: Number(totalOrdersAgg._sum.totalAmount ?? 0),
       totalOrdersCount: totalOrdersAgg._count.id,
       newOrdersCount,
+      pendingConfirmationCount,
       inProgressOrdersCount,
       returnRequestsCount,
+      unreadMessagesCount,
+      badges: {
+        newOrdersNeedingConfirmation: pendingConfirmationCount,
+        unreadMessages: unreadMessagesCount,
+        hasOutOfStockProducts: outOfStockProductsCount > 0,
+      },
       products: {
         active: activeProductsCount,
         draft: draftProductsCount,
@@ -247,6 +380,10 @@ export class ElectronicsDecorSellerService {
     dto: UpdateProductPricingStockDto,
   ) {
     const accountId = await this.resolveSellerAccountId(userId);
+    await this.ensureDepartmentPermission(
+      accountId,
+      ElectronicsDecorSellerService.DEFAULT_SECTION_SLUG,
+    );
     const config = await this.configService.getConfig();
 
     const listing = await this.prisma.listing.findUnique({
@@ -259,6 +396,17 @@ export class ElectronicsDecorSellerService {
         availabilityStatus: true,
         attributes: true,
         deletedAt: true,
+        category: {
+          select: {
+            slug: true,
+            parent: {
+              select: {
+                slug: true,
+                parent: { select: { slug: true } },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -269,6 +417,20 @@ export class ElectronicsDecorSellerService {
     if (listing.accountId !== accountId) {
       throw new ForbiddenException(
         'You do not have permission to modify another store product',
+      );
+    }
+
+    const categorySlugs = [
+      listing.category?.slug,
+      listing.category?.parent?.slug,
+      listing.category?.parent?.parent?.slug,
+    ].filter(Boolean);
+    if (
+      categorySlugs.length > 0 &&
+      !categorySlugs.includes(ElectronicsDecorSellerService.DEFAULT_SECTION_SLUG)
+    ) {
+      throw new ForbiddenException(
+        'Product does not belong to the Home Appliances & Decor department',
       );
     }
 

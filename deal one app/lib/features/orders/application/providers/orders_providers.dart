@@ -52,13 +52,19 @@ final buyerOrdersNotifierProvider =
 
 class SellerOrdersNotifier extends StateNotifier<AsyncValue<List<OrderEntity>>> {
   final OrdersRepository _repository;
+  String? _lastCategorySlug;
 
   SellerOrdersNotifier(this._repository) : super(const AsyncValue.loading());
 
-  Future<void> load() async {
+  Future<void> load({String? categorySlug}) async {
+    if (categorySlug != null) {
+      _lastCategorySlug = categorySlug;
+    }
     state = const AsyncValue.loading();
     try {
-      final orders = await _repository.getSellerIncomingOrders();
+      final orders = await _repository.getSellerIncomingOrders(
+        categorySlug: _lastCategorySlug,
+      );
       state = AsyncValue.data(orders);
     } catch (e, st) {
       state = AsyncValue.error(e, st);

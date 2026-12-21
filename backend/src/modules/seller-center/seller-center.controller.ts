@@ -375,10 +375,16 @@ export class SellerCenterController {
   @Get('commerce/dashboard')
   @ApiOperation({
     summary:
-      'Get real Electronics & Home Decor seller dashboard KPIs (sales, orders, stock alerts, top products)',
+      'Get real Electronics & Home Decor seller dashboard KPIs (sales, orders, stock alerts, badges, top products)',
   })
-  async getCommerceDashboard(@CurrentUser() user: AuthenticatedUser) {
-    return this.electronicsDecorSellerService.getCommerceDashboard(user.id);
+  async getCommerceDashboard(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: SellerDepartmentQueryDto,
+  ) {
+    return this.electronicsDecorSellerService.getCommerceDashboard(
+      user.id,
+      query.categorySlug ?? query.section ?? 'home-appliances',
+    );
   }
 
   @Patch('commerce/products/:id/pricing-stock')

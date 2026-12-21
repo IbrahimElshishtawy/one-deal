@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_department_switcher_bar.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
@@ -30,7 +31,12 @@ class SellerCommerceDashboardTab extends ConsumerWidget {
       data: (data) => RefreshIndicator(
         onRefresh: () async => ref.invalidate(sellerCommerceDashboardProvider),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            DealOneBottomNavTokens.safeScrollBottomPadding(context),
+          ),
           children: [
             const SellerDepartmentSwitcherBar(),
             // Sales Summary Row
@@ -40,9 +46,13 @@ class SellerCommerceDashboardTab extends ConsumerWidget {
                   child: _KpiCard(
                     title: isArabic ? 'مبيعات اليوم' : "Today's Sales",
                     value: '${data.salesTodayEgp.toStringAsFixed(0)} EGP',
-                    subtitle: isArabic
-                        ? '${data.ordersTodayCount} طلبات اليوم'
-                        : '${data.ordersTodayCount} orders today',
+                    subtitle: data.salesChangePercent != null
+                        ? (isArabic
+                              ? '${data.ordersTodayCount} طلبات (${data.salesChangePercent! >= 0 ? '+' : ''}${data.salesChangePercent}% عن الأمس)'
+                              : '${data.ordersTodayCount} orders (${data.salesChangePercent! >= 0 ? '+' : ''}${data.salesChangePercent}% vs yesterday)')
+                        : (isArabic
+                              ? '${data.ordersTodayCount} طلبات اليوم'
+                              : '${data.ordersTodayCount} orders today'),
                     accent: const Color(0xFF10B981),
                   ),
                 ),
