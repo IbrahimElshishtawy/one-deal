@@ -172,16 +172,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
               color: DealOneTokens.textPrimaryOf(context),
             ),
             elevation: 0,
-            leading:
-                (GoRouter.maybeOf(context)?.canPop() ??
-                    Navigator.of(context).canPop())
-                ? null
-                : IconButton(
-                    tooltip: isArabic ? 'الرئيسية' : 'Home',
-                    icon: const Icon(Icons.home_outlined),
-                    onPressed: () =>
-                        GoRouter.maybeOf(context)?.go(RouteNames.root),
-                  ),
+            automaticallyImplyLeading:
+                GoRouter.maybeOf(context)?.canPop() ??
+                Navigator.of(context).canPop(),
             title: Text(
               isArabic ? 'مركز البائع' : 'Seller Center',
               style: TextStyle(
