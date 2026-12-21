@@ -64,7 +64,7 @@ export class AdminAuthController {
       undefined;
     const sameSite = this.configService.get<'strict' | 'lax' | 'none'>(
       'ADMIN_COOKIE_SAMESITE',
-      'strict',
+      isProd ? 'strict' : 'lax',
     );
     const maxAgeSec =
       this.staffSessionService.getRefreshExpiryDays() * 24 * 60 * 60;
@@ -86,7 +86,7 @@ export class AdminAuthController {
       undefined;
     const sameSite = this.configService.get<'strict' | 'lax' | 'none'>(
       'ADMIN_COOKIE_SAMESITE',
-      'strict',
+      isProd ? 'strict' : 'lax',
     );
 
     (res as any).clearCookie(this.getCookieName(), {
