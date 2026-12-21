@@ -26,71 +26,82 @@ class ListingStatCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = DealOneTokens.cardSurfaceOf(context);
-    final border = isSelected ? color : DealOneTokens.cardBorderOf(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeAccent =
+        isDark && color == DealOneTokens.navy ? const Color(0xFFF59E0B) : color;
+    final border =
+        isSelected ? activeAccent : DealOneTokens.cardBorderOf(context);
 
     return Material(
-      color: isSelected ? color.withValues(alpha: 0.10) : surface,
+      color: isSelected ? activeAccent.withValues(alpha: 0.16) : surface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          width: 112,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: border,
-              width: isSelected ? 1.5 : 1,
+              width: isSelected ? 1.4 : 1,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(icon, size: 15, color: color),
-                  ),
-                  const Spacer(),
-                  if (isLoading)
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.8,
-                        color: color,
-                      ),
-                    )
-                  else
-                    Text(
-                      '$count',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: DealOneTokens.textPrimaryOf(context),
-                      ),
-                    ),
-                ],
+              Icon(
+                icon,
+                size: 15,
+                color: isSelected
+                    ? activeAccent
+                    : DealOneTokens.textSecondaryOf(context),
               ),
+              const SizedBox(width: 6),
               Text(
                 label,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                softWrap: false,
                 style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   color: isSelected
-                      ? color
-                      : DealOneTokens.textSecondaryOf(context),
+                      ? activeAccent
+                      : DealOneTokens.textPrimaryOf(context),
                 ),
               ),
+              const SizedBox(width: 6),
+              if (isLoading)
+                SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.6,
+                    color: activeAccent,
+                  ),
+                )
+              else
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: (isSelected
+                            ? activeAccent
+                            : DealOneTokens.textSecondaryOf(context))
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: isSelected
+                          ? activeAccent
+                          : DealOneTokens.textPrimaryOf(context),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -189,7 +200,7 @@ class ListingStatisticsWidget extends StatelessWidget {
     ).scale(1.0).clamp(1.0, 1.35);
 
     return SizedBox(
-      height: 88 * textScale,
+      height: 44 * textScale,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

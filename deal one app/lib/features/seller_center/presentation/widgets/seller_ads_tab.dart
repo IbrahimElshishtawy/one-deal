@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -306,6 +307,65 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                               activeSort: state.sort,
                               onChanged: controller.setSort,
                             ),
+                            const SizedBox(width: 8),
+                            InkWell(
+                              key: const Key('seller_ads_select_items_button'),
+                              onTap: controller.toggleSelectionMode,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: state.isSelectionMode
+                                      ? const Color(0xFFF59E0B)
+                                          .withValues(alpha: 0.16)
+                                      : DealOneTokens.cardSurfaceOf(context),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: state.isSelectionMode
+                                        ? const Color(0xFFF59E0B)
+                                        : DealOneTokens.cardBorderOf(context),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      state.isSelectionMode
+                                          ? Icons.close_rounded
+                                          : Icons.checklist_rtl_rounded,
+                                      size: 16,
+                                      color: state.isSelectionMode
+                                          ? const Color(0xFFF59E0B)
+                                          : DealOneTokens.textPrimaryOf(
+                                              context,
+                                            ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      state.isSelectionMode
+                                          ? (isArabic
+                                              ? 'إلغاء التحديد'
+                                              : 'Cancel')
+                                          : (isArabic
+                                              ? 'تحديد العناصر'
+                                              : 'Select Items'),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: state.isSelectionMode
+                                            ? const Color(0xFFF59E0B)
+                                            : DealOneTokens.textPrimaryOf(
+                                                context,
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                             const Spacer(),
                             if (hasAnyActiveFilters)
                               TextButton(
@@ -376,6 +436,13 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                     onTapRejectionBanner: _openRejectionBanner,
                     onLoadMore: controller.loadMore,
                   ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: DealOneBottomNavTokens.safeScrollBottomPadding(
+                      context,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
