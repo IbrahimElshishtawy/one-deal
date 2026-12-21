@@ -146,6 +146,15 @@ export class PropertyOperationsService {
         sellerDeals: {
           orderBy: { createdAt: 'desc' },
           take: 10,
+          select: {
+            id: true,
+            status: true,
+            initialPrice: true,
+            agreedPrice: true,
+            currency: true,
+            notes: true,
+            createdAt: true,
+          },
         },
         _count: {
           select: {
@@ -287,9 +296,6 @@ export class PropertyOperationsService {
           action: true,
           actorType: true,
           actorId: true,
-          transactionId: true,
-          oldStatus: true,
-          newStatus: true,
           diffPayload: true,
           createdAt: true,
         },
@@ -370,13 +376,15 @@ export class PropertyOperationsService {
     }
 
     for (const a of auditLogs) {
+      const payload = (a.diffPayload as Record<string, any>) ?? {};
+      const txId = payload.transactionId ? String(payload.transactionId) : null;
       events.push({
         id: `audit-${a.id}`,
         type: 'audit_log',
         title: a.action,
-        details: a.transactionId ? `TX: ${a.transactionId}` : null,
+        details: txId ? `TX: ${txId}` : null,
         timestamp: a.createdAt,
-        metadata: (a.diffPayload as Record<string, any>) ?? {},
+        metadata: payload,
       });
     }
 
@@ -423,13 +431,14 @@ export class PropertyOperationsService {
           action: 'admin.property_suspended',
           targetEntity: 'listing',
           targetId: listingId,
-          requestId: requestId ?? null,
-          oldStatus: listing.publicationStatus,
-          newStatus: 'suspended',
           diffPayload: {
             reason: dto.reason.trim(),
+            oldStatus: listing.publicationStatus,
+            newStatus: 'suspended',
+            requestId: requestId ?? null,
           },
         },
+        select: { id: true },
       });
     });
 
@@ -474,13 +483,14 @@ export class PropertyOperationsService {
           action: 'admin.property_unsuspended',
           targetEntity: 'listing',
           targetId: listingId,
-          requestId: requestId ?? null,
-          oldStatus: 'suspended',
-          newStatus: nextPub,
           diffPayload: {
             reason: reason.trim(),
+            oldStatus: 'suspended',
+            newStatus: nextPub,
+            requestId: requestId ?? null,
           },
         },
+        select: { id: true },
       });
     });
 

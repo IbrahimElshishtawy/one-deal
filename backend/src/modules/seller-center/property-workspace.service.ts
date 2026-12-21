@@ -565,13 +565,14 @@ export class PropertyWorkspaceService {
           action: 'seller.property_outreach',
           targetEntity: 'listing',
           targetId: listingId,
-          requestId: requestId ?? null,
           diffPayload: {
             conversationId: conversation.id,
             buyerUserId: dto.buyerUserId,
             hasOfferPrice: dto.offerPrice != null,
+            requestId: requestId ?? null,
           },
         },
+        select: { id: true },
       });
 
       return conversation;
@@ -626,31 +627,31 @@ export class PropertyWorkspaceService {
         );
       }
 
-      const sellerDeal = await tx.sellerDeal.create({
-        data: {
-          sellerAccountId: listing.accountId,
-          createdByUserId: userId,
-          listingId,
-          customerUserId: dto.buyerUserId ?? null,
-          customerName:
-            dto.buyerName?.trim() ||
-            (dto.viaDealOne ? 'عميل Deal One' : 'عميل خارجي'),
-          initialPrice: listing.price,
-          agreedPrice: dto.finalPrice,
-          currency: listing.currency,
-          status: 'COMPLETED',
-          sellerReportedOnly: !dto.viaDealOne,
-          idempotencyKey: dto.idempotencyKey ?? null,
-          completedAt: new Date(),
-          notes: [
-            dto.viaDealOne ? 'تمت الصفقة عبر Deal One' : 'تمت الصفقة خارج المنصة',
-            dto.notes?.trim() || '',
-          ]
-            .filter(Boolean)
-            .join(' — '),
-        },
-        select: { id: true },
-      });
+      const sellerDealId = randomUUID();
+      const customerName =
+        dto.buyerName?.trim() ||
+        (dto.viaDealOne ? 'عميل Deal One' : 'عميل خارجي');
+      const dealNotes = [
+        dto.viaDealOne ? 'تمت الصفقة عبر Deal One' : 'تمت الصفقة خارج المنصة',
+        dto.notes?.trim() || '',
+      ]
+        .filter(Boolean)
+        .join(' — ');
+
+      await tx.$executeRaw`
+        INSERT INTO seller_deals (
+          id, seller_account_id, created_by_user_id, listing_id,
+          customer_user_id, customer_name, initial_price, agreed_price,
+          currency, status, seller_reported_only, notes, completed_at,
+          created_at, updated_at
+        ) VALUES (
+          ${sellerDealId}::uuid, ${listing.accountId}::uuid, ${userId}::uuid, ${listingId}::uuid,
+          ${dto.buyerUserId ?? null}::uuid, ${customerName}, ${listing.price}, ${dto.finalPrice},
+          ${listing.currency}, 'COMPLETED', ${!dto.viaDealOne}, ${dealNotes}, NOW(),
+          NOW(), NOW()
+        )
+      `;
+      const sellerDeal = { id: sellerDealId };
 
       await tx.auditLog.create({
         data: {
@@ -659,20 +660,21 @@ export class PropertyWorkspaceService {
           action: 'seller.property_deal_closed',
           targetEntity: 'listing',
           targetId: listingId,
-          transactionId,
-          requestId: requestId ?? null,
-          oldStatus: listing.availabilityStatus,
-          newStatus: targetAvailability,
           diffPayload: {
+            transactionId,
             sellerDealId: sellerDeal.id,
             dealType: dto.dealType,
             viaDealOne: dto.viaDealOne,
             finalPrice: dto.finalPrice,
             currency: listing.currency,
+            oldStatus: listing.availabilityStatus,
+            newStatus: targetAvailability,
             buyerUserId: dto.buyerUserId ?? null,
             idempotencyKey: dto.idempotencyKey ?? null,
+            requestId: requestId ?? null,
           },
         },
+        select: { id: true },
       });
 
       return {
