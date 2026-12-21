@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
+import 'package:market_space/features/seller_center/application/providers/listing_feedback_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/property_workspace_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
@@ -1112,17 +1113,316 @@ class _SellerListingDetailPageState
     bool ar,
     double bottomSafe,
   ) {
+    final commentsAsync = ref.watch(listingCommentsProvider(widget.listingId));
+    final reviewsAsync = ref.watch(listingReviewsProvider(widget.listingId));
+
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomSafe + 24),
+      padding: EdgeInsets.fromLTRB(16, 14, 16, bottomSafe + 24),
       children: [
-        _emptyBox(
-          ar
-              ? 'نظام التعليقات والتقييمات الموثقة قيد التفعيل على الخادم — سيتم ربطه فور اعتماد الترحيل (Migration) لضمان تقييمات حقيقية وموثقة فقط.'
-              : 'Verified comments & reviews are pending schema migration approval to guarantee authentic, transaction-verified reviews only.',
-          Icons.verified_user_outlined,
+        Text(
+          ar ? 'التعليقات والأسئلة' : 'Comments & Q&A',
+          style: const TextStyle(
+            color: _textPrimary,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 10),
+        commentsAsync.when(
+          loading: () => const ListingLoadingWidget(itemCount: 2),
+          error: (e, _) => ListingErrorWidget(
+            message: ErrorPresenter.present(e, isArabic: ar).message,
+            onRetry: () =>
+                ref.invalidate(listingCommentsProvider(widget.listingId)),
+          ),
+          data: (page) {
+            if (page.items.isEmpty) {
+              return _emptyBox(
+                ar ? 'لا توجد تعليقات على هذا العقار بعد' : 'No comments yet',
+                Icons.chat_bubble_outline_rounded,
+              );
+            }
+            return Column(
+              children: page.items.map((c) {
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: c.isPinned
+                          ? _primary.withValues(alpha: 0.6)
+                          : _border,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              c.authorDisplayName,
+                              style: const TextStyle(
+                                color: _textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (c.isPinned)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _primary.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                ar ? 'مثبت' : 'Pinned',
+                                style: const TextStyle(
+                                  color: _primary,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          IconButton(
+                            tooltip: c.isPinned
+                                ? (ar ? 'إلغاء التثبيت' : 'Unpin')
+                                : (ar ? 'تثبيت' : 'Pin'),
+                            icon: Icon(
+                              c.isPinned
+                                  ? Icons.push_pin_rounded
+                                  : Icons.push_pin_outlined,
+                              color: c.isPinned ? _primary : _textSecondary,
+                              size: 18,
+                            ),
+                            onPressed: () async {
+                              await ref
+                                  .read(listingFeedbackActionsProvider)
+                                  .pinComment(
+                                    widget.listingId,
+                                    c.id,
+                                    !c.isPinned,
+                                  );
+                            },
+                          ),
+                        ],
+                      ),
+                      Text(
+                        c.body,
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _fmtDate(c.createdAt),
+                            style: const TextStyle(
+                              color: _textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _showSellerReplyDialog(c.id, ar),
+                            child: Text(ar ? 'رد البائع' : 'Seller Reply'),
+                          ),
+                        ],
+                      ),
+                      for (final r in c.replies)
+                        Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: _bg,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: _border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                r.isSellerReply
+                                    ? (ar ? 'رد البائع' : 'Seller Reply')
+                                    : r.authorDisplayName,
+                                style: const TextStyle(
+                                  color: _primary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                r.body,
+                                style: const TextStyle(
+                                  color: _textPrimary,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+        const SizedBox(height: 18),
+        Text(
+          ar ? 'التقييمات الموثقة' : 'Verified Reviews',
+          style: const TextStyle(
+            color: _textPrimary,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 10),
+        reviewsAsync.when(
+          loading: () => const ListingLoadingWidget(itemCount: 2),
+          error: (e, _) => ListingErrorWidget(
+            message: ErrorPresenter.present(e, isArabic: ar).message,
+            onRetry: () =>
+                ref.invalidate(listingReviewsProvider(widget.listingId)),
+          ),
+          data: (page) {
+            if (page.items.isEmpty) {
+              return _emptyBox(
+                ar
+                    ? 'لا توجد تقييمات موثقة بعد — تظهر التقييمات فقط بعد معاينة مكتملة أو صفقة موثقة.'
+                    : 'No verified reviews yet — reviews require a completed viewing or verified deal.',
+                Icons.verified_user_outlined,
+              );
+            }
+            return Column(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: _surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _border),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        page.summary.averageRating.toStringAsFixed(1),
+                        style: const TextStyle(
+                          color: _primary,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          ar
+                              ? '${page.summary.totalReviews} تقييم موثق'
+                              : '${page.summary.totalReviews} verified reviews',
+                          style: const TextStyle(color: _textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ...page.items.map(
+                  (r) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              r.reviewerDisplayName,
+                              style: const TextStyle(
+                                color: _textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '★ ${r.rating}/5',
+                              style: const TextStyle(
+                                color: _primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (r.comment != null && r.comment!.trim().isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            r.comment!,
+                            style: const TextStyle(color: _textPrimary),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
+  }
+
+  Future<void> _showSellerReplyDialog(String commentId, bool ar) async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _surface,
+        title: Text(
+          ar ? 'إضافة رد البائع' : 'Add Seller Reply',
+          style: const TextStyle(color: _textPrimary),
+        ),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 3,
+          style: const TextStyle(color: _textPrimary),
+          decoration: InputDecoration(
+            hintText: ar ? 'اكتب ردك هنا...' : 'Write your reply...',
+            hintStyle: const TextStyle(color: _textSecondary),
+            enabledBorder: const OutlineInputBorder(
+              borderSide: BorderSide(color: _border),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ar ? 'إلغاء' : 'Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _primary),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ar ? 'إرسال' : 'Send'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || ctrl.text.trim().length < 2 || !mounted) return;
+    await ref
+        .read(listingFeedbackActionsProvider)
+        .replyToComment(widget.listingId, commentId, ctrl.text.trim());
   }
 
   Widget _buildDetailsTab(

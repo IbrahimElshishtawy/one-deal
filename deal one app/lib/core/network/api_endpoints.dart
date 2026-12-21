@@ -145,6 +145,18 @@ class ApiEndpoints {
       '/seller-center/listings/$id/outreach';
   static String sellerCenterListingCloseDeal(String id) =>
       '/seller-center/listings/$id/close-deal';
+  static String listingComments(String id) => '/listings/$id/comments';
+  static String listingCommentById(String listingId, String commentId) =>
+      '/listings/$listingId/comments/$commentId';
+  static String listingCommentReply(String listingId, String commentId) =>
+      '/listings/$listingId/comments/$commentId/reply';
+  static String listingCommentPin(String listingId, String commentId) =>
+      '/listings/$listingId/comments/$commentId/pin';
+  static String listingReviews(String id) => '/listings/$id/reviews';
+  static String listingReviewEligibility(String id) =>
+      '/listings/$id/reviews/eligibility';
+  static String listingReviewReply(String listingId, String reviewId) =>
+      '/listings/$listingId/reviews/$reviewId/reply';
   static String sellerCenterListingAnalytics(String id) =>
       '/seller-center/listings/$id/analytics';
   static String sellerCenterListingDuplicate(String id) =>

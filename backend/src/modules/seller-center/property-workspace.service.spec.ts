@@ -37,6 +37,12 @@ describe('PropertyWorkspaceService', () => {
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
     },
+    listingComment: {
+      count: jest.fn().mockResolvedValue(0),
+    },
+    listingReview: {
+      count: jest.fn().mockResolvedValue(0),
+    },
     favorite: {
       findFirst: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),

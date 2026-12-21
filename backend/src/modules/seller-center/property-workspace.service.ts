@@ -135,6 +135,8 @@ export class PropertyWorkspaceService {
       pendingIndividualBookingsCount,
       openHouseBookingsCount,
       dealsCount,
+      commentsCount,
+      reviewsCount,
     ] = await Promise.all([
       this.prisma.conversation.count({
         where: {
@@ -160,6 +162,21 @@ export class PropertyWorkspaceService {
       }),
       this.prisma.sellerDeal.count({
         where: { listingId },
+      }),
+      this.prisma.listingComment.count({
+        where: {
+          listingId,
+          parentCommentId: null,
+          deletedAt: null,
+          moderationStatus: 'approved',
+        },
+      }),
+      this.prisma.listingReview.count({
+        where: {
+          listingId,
+          deletedAt: null,
+          moderationStatus: 'approved',
+        },
       }),
     ]);
 
@@ -303,10 +320,10 @@ export class PropertyWorkspaceService {
         unansweredInquiriesCount,
         viewingsCount: totalViewingsCount,
         pendingViewingsCount,
-        commentsCount: 0,
-        reviewsCount: 0,
-        commentsSupported: false,
-        reviewsSupported: false,
+        commentsCount,
+        reviewsCount,
+        commentsSupported: true,
+        reviewsSupported: true,
       },
       lifecycle: {
         canEdit: !listing.isAdminSuspended,
