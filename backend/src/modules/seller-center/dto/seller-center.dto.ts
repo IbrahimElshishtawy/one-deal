@@ -24,6 +24,18 @@ export enum SellerDealStatus {
   CANCELLED = 'CANCELLED',
 }
 
+export class SellerDepartmentQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  categorySlug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  section?: string;
+}
+
 export class SellerListingsQueryDto {
   @IsOptional()
   @IsString()
@@ -43,6 +55,11 @@ export class SellerListingsQueryDto {
   @IsString()
   @MaxLength(100)
   categorySlug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  section?: string;
 
   @IsOptional()
   @IsUUID()
@@ -131,6 +148,16 @@ export class SellerInteractionsQueryDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
+  categorySlug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  section?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(30)
   type?: string; // inquiry | booking | favorite | all
 
@@ -164,6 +191,16 @@ export class SellerConversationsQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  categorySlug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  section?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
   search?: string;
 
   @IsOptional()
@@ -192,6 +229,16 @@ export class SellerDealsQueryDto {
   @IsOptional()
   @IsUUID()
   listingId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  categorySlug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  section?: string;
 
   @IsOptional()
   @IsString()
@@ -280,4 +327,14 @@ export class SellerAnalyticsQueryDto {
   @IsOptional()
   @IsString()
   range?: string = '30d'; // 7d | 30d | 90d | all
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  categorySlug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  section?: string;
 }

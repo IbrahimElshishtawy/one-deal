@@ -19,8 +19,14 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
   }
 
   @override
-  Future<SellerDashboardEntity> getDashboard() async {
-    final res = await apiClient.get(ApiEndpoints.sellerCenterDashboard);
+  Future<SellerDashboardEntity> getDashboard({String? categorySlug}) async {
+    final res = await apiClient.get(
+      ApiEndpoints.sellerCenterDashboard,
+      queryParameters: {
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
+      },
+    );
     return SellerDashboardEntity.fromJson(_unwrapMap(res.data));
   }
 
@@ -168,8 +174,16 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
   }
 
   @override
-  Future<MyAdsStatusCounts> getSellerListingsStats() async {
-    final res = await apiClient.get(ApiEndpoints.sellerCenterListingsStats);
+  Future<MyAdsStatusCounts> getSellerListingsStats({
+    String? categorySlug,
+  }) async {
+    final res = await apiClient.get(
+      ApiEndpoints.sellerCenterListingsStats,
+      queryParameters: {
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
+      },
+    );
     return MyAdsStatusCounts.fromJson(_unwrapMap(res.data));
   }
 
@@ -300,6 +314,7 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
   @override
   Future<SellerInteractionsResultEntity> getInteractions({
     String? listingId,
+    String? categorySlug,
     String? type,
     int page = 1,
     int limit = 20,
@@ -310,6 +325,8 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
         'page': page,
         'limit': limit,
         if (listingId != null && listingId.isNotEmpty) 'listingId': listingId,
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
         if (type != null && type.isNotEmpty && type != 'all') 'type': type,
       },
     );
@@ -319,6 +336,7 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
   @override
   Future<List<SellerInboxConversationEntity>> getSellerConversations({
     String? listingId,
+    String? categorySlug,
     String? search,
     bool unreadOnly = false,
     int page = 1,
@@ -330,6 +348,8 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
         'page': page,
         'limit': limit,
         if (listingId != null && listingId.isNotEmpty) 'listingId': listingId,
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
         if (unreadOnly) 'unreadOnly': 'true',
       },
@@ -347,6 +367,7 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
   @override
   Future<List<SellerDealEntity>> getDeals({
     SellerDealStatus? status,
+    String? categorySlug,
     String? search,
     int page = 1,
     int limit = 20,
@@ -357,6 +378,8 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
         'page': page,
         'limit': limit,
         if (status != null) 'status': status.apiValue,
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       },
     );
@@ -416,10 +439,17 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
   }
 
   @override
-  Future<SellerAnalyticsEntity> getAnalytics({String range = '30d'}) async {
+  Future<SellerAnalyticsEntity> getAnalytics({
+    String range = '30d',
+    String? categorySlug,
+  }) async {
     final res = await apiClient.get(
       ApiEndpoints.sellerCenterAnalytics,
-      queryParameters: {'range': range},
+      queryParameters: {
+        'range': range,
+        if (categorySlug != null && categorySlug.isNotEmpty)
+          'categorySlug': categorySlug,
+      },
     );
     return SellerAnalyticsEntity.fromJson(_unwrapMap(res.data));
   }

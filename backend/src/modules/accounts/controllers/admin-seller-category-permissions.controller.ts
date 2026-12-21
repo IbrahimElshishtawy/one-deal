@@ -51,6 +51,57 @@ export class AdminSellerCategoryPermissionsController {
     return this.categoryPermissionsService.listForAdmin(query);
   }
 
+  @Get('sellers')
+  @Permissions('verification.read')
+  @ApiOperation({
+    summary:
+      'Search sellers by phone or name and return their 6-department permission matrix',
+  })
+  searchSellers(
+    @Query('phone') phone?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.categoryPermissionsService.searchSellersForAdmin({
+      phone,
+      search,
+    });
+  }
+
+  @Get(':accountId/departments-overview')
+  @Permissions('verification.read')
+  @ApiOperation({
+    summary:
+      'Get isolated per-department business metrics for a seller account',
+  })
+  @ApiParam({ name: 'accountId', format: 'uuid' })
+  getSellerDepartmentsOverview(
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+  ) {
+    return this.categoryPermissionsService.getSellerDepartmentsOverviewForAdmin(
+      accountId,
+    );
+  }
+
+  @Post(':accountId/suspend-account')
+  @AnyPermissions('verification.suspend', 'verification.reject')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Suspend or reactivate a seller account globally with audit log',
+  })
+  @ApiParam({ name: 'accountId', format: 'uuid' })
+  suspendSellerAccount(
+    @Param('accountId', ParseUUIDPipe) accountId: string,
+    @Body() dto: { suspend: boolean; reason: string },
+    @CurrentStaff() staff: AuthenticatedStaff,
+  ) {
+    return this.categoryPermissionsService.setSellerAccountSuspensionByAdmin({
+      accountId,
+      suspend: Boolean(dto.suspend),
+      reason: dto.reason,
+      staff,
+    });
+  }
+
   @Get(':accountId/history')
   @Permissions('verification.read')
   @ApiOperation({

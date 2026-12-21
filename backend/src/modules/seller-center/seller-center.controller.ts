@@ -48,6 +48,7 @@ import {
   SellerAnalyticsQueryDto,
   SellerConversationsQueryDto,
   SellerDealsQueryDto,
+  SellerDepartmentQueryDto,
   SellerInteractionsQueryDto,
   SellerListingsQueryDto,
   UpdateSellerDealDto,
@@ -68,12 +69,15 @@ export class SellerCenterController {
 
   @Get('dashboard')
   @ApiOperation({
-    summary: 'Get Seller Center dashboard KPIs and recent activity',
+    summary: 'Get Seller Center dashboard KPIs and recent activity (department-scoped when categorySlug/section is provided)',
   })
   @ApiResponse({ status: 200, description: 'Dashboard data returned' })
-  @ApiResponse({ status: 403, description: 'Approved seller status required' })
-  async getDashboard(@CurrentUser() user: AuthenticatedUser) {
-    return this.sellerCenterService.getDashboard(user.id);
+  @ApiResponse({ status: 403, description: 'Approved seller status or department permission required' })
+  async getDashboard(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: SellerDepartmentQueryDto,
+  ) {
+    return this.sellerCenterService.getDashboard(user.id, query);
   }
 
   @Get('listings')
@@ -89,10 +93,13 @@ export class SellerCenterController {
 
   @Get('listings/stats')
   @ApiOperation({
-    summary: 'Get real server-side advertisement counts per status for the seller',
+    summary: 'Get real server-side advertisement counts per status for the seller (department-scoped when categorySlug/section is provided)',
   })
-  async getListingsStats(@CurrentUser() user: AuthenticatedUser) {
-    return this.sellerCenterService.getSellerListingsStats(user.id);
+  async getListingsStats(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: SellerDepartmentQueryDto,
+  ) {
+    return this.sellerCenterService.getSellerListingsStats(user.id, query);
   }
 
   @Post('listings/bulk')

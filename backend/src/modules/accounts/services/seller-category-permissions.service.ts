@@ -599,4 +599,236 @@ export class SellerCategoryPermissionsService {
       return updated;
     });
   }
+
+  /**
+   * Search seller accounts by phone number (supports 01... and +201... formats) or name,
+   * returning each seller's full 6-department permission matrix.
+   */
+  async searchSellersForAdmin(params: { phone?: string; search?: string }) {
+    const rawTerm = (params.phone || params.search || '').trim();
+    const digitsOnly = rawTerm.replace(/\D/g, '');
+    const normalizedPhoneTail =
+      digitsOnly.length >= 9 ? digitsOnly.slice(-10) : digitsOnly;
+
+    const where: any = {
+      deletedAt: null,
+      ...(rawTerm
+        ? {
+            OR: [
+              { displayName: { contains: rawTerm, mode: 'insensitive' } },
+              { owner: { fullName: { contains: rawTerm, mode: 'insensitive' } } },
+              { owner: { phone: { contains: rawTerm, mode: 'insensitive' } } },
+              ...(normalizedPhoneTail.length >= 6
+                ? [{ owner: { phone: { contains: normalizedPhoneTail } } }]
+                : []),
+            ],
+          }
+        : {}),
+    };
+
+    const accounts = await this.prisma.account.findMany({
+      where,
+      take: 30,
+      orderBy: { updatedAt: 'desc' },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            fullName: true,
+            phone: true,
+            sellerStatus: true,
+            isActive: true,
+            moderationStatus: true,
+          },
+        },
+        categoryPermissions: {
+          include: {
+            reviewedBy: { select: { id: true, fullName: true, email: true } },
+          },
+        },
+      },
+    });
+
+    const items = accounts.map((acc) => {
+      const bySlug = new Map(
+        acc.categoryPermissions.map((p) => [p.categorySlug, p]),
+      );
+      const departments = DEAL_ONE_MARKETPLACE_SECTIONS.map((sec) => {
+        const perm = bySlug.get(sec.slug);
+        return {
+          categorySlug: sec.slug,
+          labelAr: sec.labelAr,
+          labelEn: sec.labelEn,
+          status:
+            perm?.status ?? SellerCategoryPermissionStatus.NOT_REQUESTED,
+          permissionId: perm?.id ?? null,
+          reason: perm?.reason ?? null,
+          notes: perm?.notes ?? null,
+          reviewedAt: perm?.reviewedAt ?? null,
+          reviewedBy: perm?.reviewedBy ?? null,
+        };
+      });
+
+      return {
+        accountId: acc.id,
+        displayName: acc.displayName,
+        accountType: acc.accountType,
+        sellerType: acc.sellerType,
+        verificationStatus: acc.verificationStatus,
+        verificationTier: acc.verificationTier,
+        isActive: acc.isActive,
+        owner: acc.owner,
+        departments,
+      };
+    });
+
+    return { items, total: items.length };
+  }
+
+  /**
+   * Returns isolated per-department business metrics for a seller account
+   * so Admin can review each department's data independently.
+   */
+  async getSellerDepartmentsOverviewForAdmin(accountId: string) {
+    const account = await this.prisma.account.findUnique({
+      where: { id: accountId },
+      select: { id: true, displayName: true, ownerUserId: true },
+    });
+    if (!account) {
+      throw new NotFoundException('Seller account not found');
+    }
+
+    const departments = await Promise.all(
+      DEAL_ONE_MARKETPLACE_SECTIONS.map(async (sec) => {
+        const catFilter = {
+          category: {
+            OR: [
+              { slug: sec.slug },
+              { parent: { slug: sec.slug } },
+              { parent: { parent: { slug: sec.slug } } },
+            ],
+          },
+        };
+
+        const deptListings = await this.prisma.listing.findMany({
+          where: { accountId, deletedAt: null, ...catFilter },
+          select: { id: true },
+        });
+        const deptListingIds = deptListings.map((l) => l.id);
+
+        const [
+          listingsCount,
+          activeListingsCount,
+          conversationsCount,
+          dealsCount,
+          ordersCount,
+        ] = await Promise.all([
+          Promise.resolve(deptListingIds.length),
+          this.prisma.listing.count({
+            where: {
+              accountId,
+              deletedAt: null,
+              publicationStatus: 'published',
+              availabilityStatus: 'available',
+              ...catFilter,
+            },
+          }),
+          this.prisma.conversation.count({
+            where: { sellerAccountId: accountId, listing: catFilter },
+          }),
+          this.prisma.sellerDeal.count({
+            where: { sellerAccountId: accountId, listing: catFilter },
+          }),
+          deptListingIds.length > 0
+            ? this.prisma.order.count({
+                where: {
+                  sellerAccountId: accountId,
+                  items: { some: { listingId: { in: deptListingIds } } },
+                },
+              })
+            : Promise.resolve(0),
+        ]);
+
+        return {
+          categorySlug: sec.slug,
+          labelAr: sec.labelAr,
+          labelEn: sec.labelEn,
+          listingsCount,
+          activeListingsCount,
+          conversationsCount,
+          dealsCount,
+          ordersCount,
+        };
+      }),
+    );
+
+    return { accountId, displayName: account.displayName, departments };
+  }
+
+  /**
+   * Suspends or reactivates a seller account globally with mandatory reason & AuditLog.
+   */
+  async setSellerAccountSuspensionByAdmin(params: {
+    accountId: string;
+    suspend: boolean;
+    reason: string;
+    staff: AuthenticatedStaff;
+  }) {
+    const account = await this.prisma.account.findUnique({
+      where: { id: params.accountId },
+      include: { owner: { select: { id: true, sellerStatus: true } } },
+    });
+    if (!account || account.deletedAt) {
+      throw new NotFoundException('Seller account not found');
+    }
+    if (!params.reason?.trim()) {
+      throw new BadRequestException(
+        'A reason is required to suspend or reactivate a seller account',
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedAccount = await tx.account.update({
+        where: { id: params.accountId },
+        data: {
+          isActive: !params.suspend,
+          verificationStatus: params.suspend ? 'suspended' : 'approved',
+          verificationSuspendedAt: params.suspend ? new Date() : null,
+          verificationSuspensionReason: params.suspend
+            ? params.reason.trim()
+            : null,
+        },
+      });
+
+      await tx.user.update({
+        where: { id: account.ownerUserId },
+        data: {
+          sellerStatus: params.suspend ? 'SUSPENDED' : 'APPROVED',
+          sellerSuspendedAt: params.suspend ? new Date() : null,
+          sellerSuspensionReason: params.suspend ? params.reason.trim() : null,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorType: 'staff',
+          actorId: params.staff.id,
+          action: params.suspend
+            ? 'ADMIN_SELLER_ACCOUNT_SUSPENDED'
+            : 'ADMIN_SELLER_ACCOUNT_REACTIVATED',
+          targetEntity: 'account',
+          targetId: params.accountId,
+          diffPayload: {
+            accountId: params.accountId,
+            ownerUserId: account.ownerUserId,
+            previousActive: account.isActive,
+            newActive: !params.suspend,
+            reason: params.reason.trim(),
+          },
+        },
+      });
+
+      return updatedAccount;
+    });
+  }
 }

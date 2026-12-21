@@ -11,6 +11,7 @@ import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/seller_department_switcher_bar.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
@@ -95,6 +96,7 @@ class SellerDashboardTab extends ConsumerWidget {
               DealOneBottomNavTokens.safeScrollBottomPadding(context),
             ),
             children: [
+              const SellerDepartmentSwitcherBar(),
               // 1. Compact KPI Summary Grid (no outer padding, tight spacing)
               GridView(
                 shrinkWrap: true,

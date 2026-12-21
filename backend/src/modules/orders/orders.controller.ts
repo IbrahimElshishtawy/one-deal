@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -51,8 +52,15 @@ export class OrdersController {
   @Get('seller/incoming')
   @UseGuards(SellerAuthorizationGuard)
   @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
-  listSellerIncomingOrders(@Req() req: any) {
-    return this.ordersService.listSellerIncomingOrders(req.user.userId);
+  listSellerIncomingOrders(
+    @Req() req: any,
+    @Query('categorySlug') categorySlug?: string,
+    @Query('section') section?: string,
+  ) {
+    return this.ordersService.listSellerIncomingOrders(
+      req.user.userId,
+      categorySlug ?? section,
+    );
   }
 
   @Get(':id')

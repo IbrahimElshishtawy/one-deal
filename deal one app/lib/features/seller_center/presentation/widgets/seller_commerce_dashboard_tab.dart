@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/seller_department_switcher_bar.dart';
 import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
 class SellerCommerceDashboardTab extends ConsumerWidget {
@@ -31,6 +32,7 @@ class SellerCommerceDashboardTab extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
           children: [
+            const SellerDepartmentSwitcherBar(),
             // Sales Summary Row
             Row(
               children: [

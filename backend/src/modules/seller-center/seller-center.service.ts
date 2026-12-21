@@ -28,6 +28,7 @@ import {
   SellerConversationsQueryDto,
   SellerDealsQueryDto,
   SellerDealStatus,
+  SellerDepartmentQueryDto,
   SellerInteractionsQueryDto,
   SellerListingsQueryDto,
   UpdateSellerDealDto,
@@ -81,14 +82,112 @@ export class SellerCenterService {
   }
 
   /**
-   * Unified Seller Center Dashboard summary backed strictly by real database records.
+   * Resolves and enforces department-level seller isolation.
+   * When a section/categorySlug is requested, verifies that at least one of the
+   * seller's authorized accounts holds an APPROVED SellerCategoryPermission for
+   * that department, and returns a Prisma listing category filter so data from
+   * other departments is never mixed or leaked.
    */
-  async getDashboard(userId: string) {
-    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+  async resolveDepartmentScope(
+    accountIds: string[],
+    rawSection?: string | null,
+  ): Promise<{
+    sectionSlug: string | null;
+    listingCategoryWhere: Record<string, any> | null;
+  }> {
+    const trimmed = rawSection?.trim();
+    if (!trimmed) {
+      return { sectionSlug: null, listingCategoryWhere: null };
+    }
 
-    const listingWhere = {
+    const fallbackNormalize = (value: string): string | null => {
+      const aliases: Record<string, string> = {
+        'real-estate': 'real-estate',
+        real_estate: 'real-estate',
+        realestate: 'real-estate',
+        'building-materials': 'building-materials',
+        building_materials: 'building-materials',
+        construction: 'building-materials',
+        materials: 'building-materials',
+        services: 'services',
+        'home-services': 'services',
+        home_services: 'services',
+        engineering: 'services',
+        'home-appliances': 'home-appliances',
+        home_appliances: 'home-appliances',
+        appliances: 'home-appliances',
+        decor: 'home-appliances',
+        cars: 'cars',
+        automotive: 'cars',
+        vehicles: 'cars',
+        fashion: 'fashion',
+        clothes: 'fashion',
+        accessories: 'fashion',
+      };
+      return aliases[value.toLowerCase()] ?? null;
+    };
+
+    const sectionSlug =
+      this.sellerCategoryPermissions?.normalizeSectionSlug(trimmed) ??
+      fallbackNormalize(trimmed);
+
+    if (!sectionSlug) {
+      throw new BadRequestException({
+        code: 'INVALID_DEPARTMENT_SECTION',
+        message: `Unsupported marketplace department: '${trimmed}'.`,
+      });
+    }
+
+    const permissionDelegate = (this.prisma as any).sellerCategoryPermission;
+    if (permissionDelegate?.findFirst) {
+      const approved = await permissionDelegate.findFirst({
+        where: {
+          accountId: { in: accountIds },
+          categorySlug: sectionSlug,
+          status: 'APPROVED',
+        },
+        select: { id: true },
+      });
+
+      if (!approved) {
+        throw new ForbiddenException({
+          code: 'DEPARTMENT_SELLER_ACCESS_DENIED',
+          message: `You do not have approved seller access for department '${sectionSlug}'.`,
+          departmentSlug: sectionSlug,
+        });
+      }
+    }
+
+    const listingCategoryWhere = {
+      category: {
+        OR: [
+          { slug: sectionSlug },
+          { parent: { slug: sectionSlug } },
+          { parent: { parent: { slug: sectionSlug } } },
+        ],
+      },
+    };
+
+    return { sectionSlug, listingCategoryWhere };
+  }
+
+  /**
+   * Unified Seller Center Dashboard summary backed strictly by real database records.
+   * When `query.categorySlug` or `query.section` is provided, strictly isolates all
+   * KPIs, listings, favorites, conversations, bookings, and deals to that department.
+   */
+  async getDashboard(userId: string, query?: SellerDepartmentQueryDto) {
+    const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const { sectionSlug, listingCategoryWhere } =
+      await this.resolveDepartmentScope(
+        accountIds,
+        query?.categorySlug ?? query?.section,
+      );
+
+    const listingWhere: any = {
       accountId: { in: accountIds },
       deletedAt: null,
+      ...(listingCategoryWhere ?? {}),
     };
     const [
       totalAds,
@@ -116,7 +215,7 @@ export class SellerCenterService {
           contactRevealsCount: true,
         },
       }),
-      this._getSellerListingsStatusStats(accountIds),
+      this._getSellerListingsStatusStats(accountIds, listingCategoryWhere),
       this.prisma.listing.findMany({
         where: listingWhere,
         select: {
@@ -143,10 +242,13 @@ export class SellerCenterService {
         take: 5,
       }),
       this.prisma.favorite.count({
-        where: { listing: { accountId: { in: accountIds }, deletedAt: null } },
+        where: { listing: listingWhere },
       }),
       this.prisma.conversation.findMany({
-        where: { sellerAccountId: { in: accountIds } },
+        where: {
+          sellerAccountId: { in: accountIds },
+          ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
+        },
         orderBy: { lastMessageAt: 'desc' },
         take: 10,
         include: {
@@ -162,10 +264,14 @@ export class SellerCenterService {
         where: {
           providerAccountId: { in: accountIds },
           status: 'pending',
+          ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
         },
       }),
       this.prisma.sellerDeal.findMany({
-        where: { sellerAccountId: { in: accountIds } },
+        where: {
+          sellerAccountId: { in: accountIds },
+          ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
+        },
         orderBy: { updatedAt: 'desc' },
         take: 20,
         include: {
@@ -306,6 +412,17 @@ export class SellerCenterService {
       where.availabilityStatus = query.availability;
     }
 
+    const requestedDept = query.categorySlug ?? query.section;
+    if (requestedDept && requestedDept.trim().length > 0) {
+      const { listingCategoryWhere } = await this.resolveDepartmentScope(
+        accountIds,
+        requestedDept,
+      );
+      if (listingCategoryWhere) {
+        where.AND = [...(where.AND ?? []), listingCategoryWhere];
+      }
+    }
+
     if (query.subcategoryId) {
       where.categoryId = query.subcategoryId;
     } else if (query.categoryId) {
@@ -315,17 +432,6 @@ export class SellerCenterService {
           OR: [
             { categoryId: query.categoryId },
             { category: { parentId: query.categoryId } },
-          ],
-        },
-      ];
-    } else if (query.categorySlug && query.categorySlug.trim().length > 0) {
-      const slug = query.categorySlug.trim();
-      where.AND = [
-        ...(where.AND ?? []),
-        {
-          OR: [
-            { category: { slug } },
-            { category: { parent: { slug } } },
           ],
         },
       ];
@@ -673,9 +779,14 @@ export class SellerCenterService {
   /**
    * Real server-side status counts for My Ads in a single lightweight query.
    */
-  async getSellerListingsStats(userId: string) {
+  async getSellerListingsStats(userId: string, query?: SellerDepartmentQueryDto) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
-    const cacheKey = `seller:ads:stats:${userId}`;
+    const { sectionSlug, listingCategoryWhere } =
+      await this.resolveDepartmentScope(
+        accountIds,
+        query?.categorySlug ?? query?.section,
+      );
+    const cacheKey = `seller:ads:stats:${userId}:${sectionSlug ?? 'all'}`;
     if (this.redis?.get) {
       try {
         const cached = await this.redis.get(cacheKey);
@@ -683,7 +794,10 @@ export class SellerCenterService {
       } catch {}
     }
 
-    const stats = await this._getSellerListingsStatusStats(accountIds);
+    const stats = await this._getSellerListingsStatusStats(
+      accountIds,
+      listingCategoryWhere,
+    );
 
     if (this.redis?.set) {
       await this.redis
@@ -694,11 +808,15 @@ export class SellerCenterService {
     return stats;
   }
 
-  private async _getSellerListingsStatusStats(accountIds: string[]) {
+  private async _getSellerListingsStatusStats(
+    accountIds: string[],
+    listingCategoryWhere?: Record<string, any> | null,
+  ) {
     const rows = await this.prisma.listing.groupBy({
       where: {
         accountId: { in: accountIds },
         deletedAt: null,
+        ...(listingCategoryWhere ?? {}),
       },
       by: [
         'moderationStatus',
@@ -1248,6 +1366,10 @@ export class SellerCenterService {
    */
   async getInteractions(userId: string, query: SellerInteractionsQueryDto) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const { listingCategoryWhere } = await this.resolveDepartmentScope(
+      accountIds,
+      query.categorySlug ?? query.section,
+    );
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const typeFilter = (query.type || 'all').toLowerCase();
@@ -1263,10 +1385,11 @@ export class SellerCenterService {
     }
     const hasDateFilter = Object.keys(dateFilter).length > 0;
 
-    const listingScope = {
+    const listingScope: any = {
       accountId: { in: accountIds },
       deletedAt: null,
       ...(query.listingId ? { id: query.listingId } : {}),
+      ...(listingCategoryWhere ?? {}),
     };
 
     const [listingTotals, conversations, bookings, favorites] =
@@ -1280,6 +1403,9 @@ export class SellerCenterService {
               where: {
                 sellerAccountId: { in: accountIds },
                 ...(query.listingId ? { listingId: query.listingId } : {}),
+                ...(listingCategoryWhere
+                  ? { listing: listingCategoryWhere }
+                  : {}),
                 ...(hasDateFilter ? { createdAt: dateFilter } : {}),
               },
               orderBy: { createdAt: 'desc' },
@@ -1295,6 +1421,9 @@ export class SellerCenterService {
               where: {
                 providerAccountId: { in: accountIds },
                 ...(query.listingId ? { listingId: query.listingId } : {}),
+                ...(listingCategoryWhere
+                  ? { listing: listingCategoryWhere }
+                  : {}),
                 ...(hasDateFilter ? { createdAt: dateFilter } : {}),
               },
               orderBy: { createdAt: 'desc' },
@@ -1388,6 +1517,10 @@ export class SellerCenterService {
     query: SellerConversationsQueryDto,
   ) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const { listingCategoryWhere } = await this.resolveDepartmentScope(
+      accountIds,
+      query.categorySlug ?? query.section,
+    );
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
 
@@ -1395,6 +1528,7 @@ export class SellerCenterService {
       where: {
         sellerAccountId: { in: accountIds },
         ...(query.listingId ? { listingId: query.listingId } : {}),
+        ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
         ...(query.search && query.search.trim().length > 0
           ? {
               OR: [
@@ -1479,6 +1613,10 @@ export class SellerCenterService {
    */
   async getDeals(userId: string, query: SellerDealsQueryDto) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const { listingCategoryWhere } = await this.resolveDepartmentScope(
+      accountIds,
+      query.categorySlug ?? query.section,
+    );
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const skip = (page - 1) * limit;
@@ -1487,6 +1625,7 @@ export class SellerCenterService {
       sellerAccountId: { in: accountIds },
       ...(query.status ? { status: query.status } : {}),
       ...(query.listingId ? { listingId: query.listingId } : {}),
+      ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
       ...(query.search && query.search.trim().length > 0
         ? {
             OR: [
@@ -1840,6 +1979,10 @@ export class SellerCenterService {
    */
   async getAnalytics(userId: string, query: SellerAnalyticsQueryDto) {
     const accountIds = await this.getAuthorizedSellerAccountIds(userId);
+    const { listingCategoryWhere } = await this.resolveDepartmentScope(
+      accountIds,
+      query.categorySlug ?? query.section,
+    );
     const range = (query.range || '30d').toLowerCase();
     const now = new Date();
     let since: Date | null = null;
@@ -1852,11 +1995,16 @@ export class SellerCenterService {
     }
 
     const dateWhere = since ? { createdAt: { gte: since } } : {};
+    const listingWhere: any = {
+      accountId: { in: accountIds },
+      deletedAt: null,
+      ...(listingCategoryWhere ?? {}),
+    };
 
     const [listings, favoritesCount, conversations, bookingsCount, deals] =
       await Promise.all([
         this.prisma.listing.findMany({
-          where: { accountId: { in: accountIds }, deletedAt: null },
+          where: listingWhere,
           select: {
             id: true,
             title: true,
@@ -1872,12 +2020,16 @@ export class SellerCenterService {
         }),
         this.prisma.favorite.count({
           where: {
-            listing: { accountId: { in: accountIds }, deletedAt: null },
+            listing: listingWhere,
             ...dateWhere,
           },
         }),
         this.prisma.conversation.findMany({
-          where: { sellerAccountId: { in: accountIds }, ...dateWhere },
+          where: {
+            sellerAccountId: { in: accountIds },
+            ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
+            ...dateWhere,
+          },
           select: {
             id: true,
             createdAt: true,
@@ -1889,10 +2041,18 @@ export class SellerCenterService {
           },
         }),
         this.prisma.booking.count({
-          where: { providerAccountId: { in: accountIds }, ...dateWhere },
+          where: {
+            providerAccountId: { in: accountIds },
+            ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
+            ...dateWhere,
+          },
         }),
         this.prisma.sellerDeal.findMany({
-          where: { sellerAccountId: { in: accountIds }, ...dateWhere },
+          where: {
+            sellerAccountId: { in: accountIds },
+            ...(listingCategoryWhere ? { listing: listingCategoryWhere } : {}),
+            ...dateWhere,
+          },
           select: { id: true, status: true, createdAt: true },
         }),
       ]);

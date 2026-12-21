@@ -473,7 +473,10 @@ export class OrdersService {
     });
   }
 
-  async listSellerIncomingOrders(sellerUserId: string) {
+  async listSellerIncomingOrders(
+    sellerUserId: string,
+    rawDepartment?: string,
+  ) {
     const accounts = await this.prisma.account.findMany({
       where: {
         OR: [
@@ -486,8 +489,78 @@ export class OrdersService {
     const accountIds = accounts.map((a) => a.id);
     if (accountIds.length === 0) return [];
 
+    let departmentFilter: Record<string, any> = {};
+    const trimmed = rawDepartment?.trim().toLowerCase();
+    if (trimmed) {
+      const aliases: Record<string, string> = {
+        'real-estate': 'real-estate',
+        real_estate: 'real-estate',
+        'building-materials': 'building-materials',
+        building_materials: 'building-materials',
+        services: 'services',
+        'home-appliances': 'home-appliances',
+        home_appliances: 'home-appliances',
+        appliances: 'home-appliances',
+        decor: 'home-appliances',
+        cars: 'cars',
+        fashion: 'fashion',
+      };
+      const sectionSlug = aliases[trimmed];
+      if (!sectionSlug) {
+        throw new BadRequestException(
+          `Unsupported marketplace department: '${trimmed}'.`,
+        );
+      }
+
+      const permissionDelegate = (this.prisma as any).sellerCategoryPermission;
+      if (permissionDelegate?.findFirst) {
+        const approved = await permissionDelegate.findFirst({
+          where: {
+            accountId: { in: accountIds },
+            categorySlug: sectionSlug,
+            status: 'APPROVED',
+          },
+          select: { id: true },
+        });
+        if (!approved) {
+          throw new ForbiddenException({
+            code: 'DEPARTMENT_SELLER_ACCESS_DENIED',
+            message: `You do not have approved seller access for department '${sectionSlug}'.`,
+          });
+        }
+      }
+
+      const deptListings = await this.prisma.listing.findMany({
+        where: {
+          accountId: { in: accountIds },
+          deletedAt: null,
+          category: {
+            OR: [
+              { slug: sectionSlug },
+              { parent: { slug: sectionSlug } },
+              { parent: { parent: { slug: sectionSlug } } },
+            ],
+          },
+        },
+        select: { id: true },
+      });
+      const deptListingIds = deptListings.map((l) => l.id);
+      if (deptListingIds.length === 0) return [];
+
+      departmentFilter = {
+        items: {
+          some: {
+            listingId: { in: deptListingIds },
+          },
+        },
+      };
+    }
+
     return this.prisma.order.findMany({
-      where: { sellerAccountId: { in: accountIds } },
+      where: {
+        sellerAccountId: { in: accountIds },
+        ...departmentFilter,
+      },
       include: { items: true, payments: true, shipments: true, address: true },
       orderBy: { createdAt: 'desc' },
       take: 50,

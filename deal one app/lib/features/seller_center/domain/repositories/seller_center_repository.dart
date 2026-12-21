@@ -3,7 +3,7 @@ import 'package:market_space/features/seller_center/domain/entities/property_wor
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 
 abstract class SellerCenterRepository {
-  Future<SellerDashboardEntity> getDashboard();
+  Future<SellerDashboardEntity> getDashboard({String? categorySlug});
 
   Future<({List<SellerListingItemEntity> items, int total, int totalPages})>
       getSellerListings({
@@ -47,7 +47,7 @@ abstract class SellerCenterRepository {
     String? notes,
     String? idempotencyKey,
   });
-  Future<MyAdsStatusCounts> getSellerListingsStats();
+  Future<MyAdsStatusCounts> getSellerListingsStats({String? categorySlug});
   Future<ListingAnalyticsEntity> getListingAnalytics(String listingId);
   Future<String> duplicateListingAsDraft(String listingId);
   Future<void> renewListing(String listingId);
@@ -76,6 +76,7 @@ abstract class SellerCenterRepository {
 
   Future<SellerInteractionsResultEntity> getInteractions({
     String? listingId,
+    String? categorySlug,
     String? type,
     int page = 1,
     int limit = 20,
@@ -83,6 +84,7 @@ abstract class SellerCenterRepository {
 
   Future<List<SellerInboxConversationEntity>> getSellerConversations({
     String? listingId,
+    String? categorySlug,
     String? search,
     bool unreadOnly = false,
     int page = 1,
@@ -91,6 +93,7 @@ abstract class SellerCenterRepository {
 
   Future<List<SellerDealEntity>> getDeals({
     SellerDealStatus? status,
+    String? categorySlug,
     String? search,
     int page = 1,
     int limit = 20,
@@ -114,5 +117,8 @@ abstract class SellerCenterRepository {
 
   Future<void> deleteDeal(String dealId);
 
-  Future<SellerAnalyticsEntity> getAnalytics({String range = '30d'});
+  Future<SellerAnalyticsEntity> getAnalytics({
+    String range = '30d',
+    String? categorySlug,
+  });
 }

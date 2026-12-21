@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/features/accounts/presentation/providers/seller_category_permissions_provider.dart';
 import 'package:market_space/features/seller_center/data/repositories/seller_center_repository_impl.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 import 'package:market_space/features/seller_center/domain/repositories/seller_center_repository.dart';
@@ -21,10 +22,35 @@ final hasSellerCenterAccessProvider = Provider<bool>((ref) {
       verification.capabilities.canAccessSellerDashboard;
 });
 
+/// Active department slug selected by the seller inside Seller Center.
+/// Null means fallback to the first approved department (if any).
+final activeSellerDepartmentProvider = StateProvider<String?>((ref) => null);
+
+/// Authoritative effective department slug for all Seller Center queries.
+/// Guarantees every Seller Center tab loads isolated data for a single approved department.
+final effectiveSellerDepartmentProvider = Provider<String?>((ref) {
+  final manual = ref.watch(activeSellerDepartmentProvider);
+  final perms = ref.watch(sellerCategoryPermissionsProvider).valueOrNull;
+  final approvedSlugs = perms?.permissions
+          .where((p) => p.status == SellerCategoryPermissionStatus.approved)
+          .map((p) => p.categorySlug)
+          .toList() ??
+      const <String>[];
+  if (manual != null && manual.isNotEmpty) {
+    if (approvedSlugs.isEmpty || approvedSlugs.contains(manual)) {
+      return manual;
+    }
+  }
+  return approvedSlugs.isNotEmpty ? approvedSlugs.first : null;
+});
+
 final sellerDashboardProvider =
     FutureProvider.autoDispose<SellerDashboardEntity>((ref) async {
   ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
-  return ref.watch(sellerCenterRepositoryProvider).getDashboard();
+  final departmentSlug = ref.watch(effectiveSellerDepartmentProvider);
+  return ref
+      .watch(sellerCenterRepositoryProvider)
+      .getDashboard(categorySlug: departmentSlug);
 });
 
 final sellerAnalyticsRangeProvider = StateProvider<String>((ref) => '30d');
@@ -33,7 +59,10 @@ final sellerAnalyticsProvider =
     FutureProvider.autoDispose<SellerAnalyticsEntity>((ref) async {
   ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final range = ref.watch(sellerAnalyticsRangeProvider);
-  return ref.watch(sellerCenterRepositoryProvider).getAnalytics(range: range);
+  final departmentSlug = ref.watch(effectiveSellerDepartmentProvider);
+  return ref
+      .watch(sellerCenterRepositoryProvider)
+      .getAnalytics(range: range, categorySlug: departmentSlug);
 });
 
 final sellerInteractionsTypeFilterProvider =
@@ -43,7 +72,10 @@ final sellerInteractionsProvider =
     FutureProvider.autoDispose<SellerInteractionsResultEntity>((ref) async {
   ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final type = ref.watch(sellerInteractionsTypeFilterProvider);
-  return ref.watch(sellerCenterRepositoryProvider).getInteractions(type: type);
+  final departmentSlug = ref.watch(effectiveSellerDepartmentProvider);
+  return ref
+      .watch(sellerCenterRepositoryProvider)
+      .getInteractions(type: type, categorySlug: departmentSlug);
 });
 
 final sellerInboxUnreadOnlyProvider = StateProvider<bool>((ref) => false);
@@ -89,6 +121,7 @@ class SellerInboxController extends StateNotifier<SellerInboxState> {
   final SellerCenterRepository repository;
   final bool unreadOnly;
   final String search;
+  final String? categorySlug;
   int _page = 1;
   int _loadEpoch = 0;
 
@@ -96,6 +129,7 @@ class SellerInboxController extends StateNotifier<SellerInboxState> {
     required this.repository,
     required this.unreadOnly,
     required this.search,
+    this.categorySlug,
   }) : super(const SellerInboxState());
 
   Future<void> loadInitial({bool isRefresh = false}) async {
@@ -107,6 +141,7 @@ class SellerInboxController extends StateNotifier<SellerInboxState> {
     );
     try {
       final items = await repository.getSellerConversations(
+        categorySlug: categorySlug,
         unreadOnly: unreadOnly,
         search: search,
         page: 1,
@@ -141,6 +176,7 @@ class SellerInboxController extends StateNotifier<SellerInboxState> {
     state = state.copyWith(isLoadingMore: true, clearError: true);
     try {
       final items = await repository.getSellerConversations(
+        categorySlug: categorySlug,
         unreadOnly: unreadOnly,
         search: search,
         page: nextPage,
@@ -171,10 +207,12 @@ final sellerInboxConversationsProvider =
     ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final unreadOnly = ref.watch(sellerInboxUnreadOnlyProvider);
     final search = ref.watch(sellerInboxSearchProvider);
+    final departmentSlug = ref.watch(effectiveSellerDepartmentProvider);
     final controller = SellerInboxController(
       repository: ref.watch(sellerCenterRepositoryProvider),
       unreadOnly: unreadOnly,
       search: search,
+      categorySlug: departmentSlug,
     );
     controller.loadInitial();
     return controller;
@@ -188,7 +226,10 @@ final sellerDealsProvider =
     FutureProvider.autoDispose<List<SellerDealEntity>>((ref) async {
   ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final status = ref.watch(sellerDealsStatusFilterProvider);
-  return ref.watch(sellerCenterRepositoryProvider).getDeals(status: status);
+  final departmentSlug = ref.watch(effectiveSellerDepartmentProvider);
+  return ref
+      .watch(sellerCenterRepositoryProvider)
+      .getDeals(status: status, categorySlug: departmentSlug);
 });
 
 final sellerAdsStatusFilterProvider = StateProvider<String>((ref) => 'all');
@@ -200,9 +241,11 @@ final sellerCenterListingsProvider = FutureProvider.autoDispose<
     ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
     final status = ref.watch(sellerAdsStatusFilterProvider);
     final search = ref.watch(sellerAdsSearchProvider);
+    final departmentSlug = ref.watch(effectiveSellerDepartmentProvider);
     return ref.watch(sellerCenterRepositoryProvider).getSellerListings(
           status: status,
           search: search,
+          categorySlug: departmentSlug,
         );
   },
 );

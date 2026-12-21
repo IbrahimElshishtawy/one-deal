@@ -23,6 +23,7 @@ import { CategoriesPage } from './features/categories/CategoriesPage';
 import { FilterBuilderPage } from './features/filters/FilterBuilderPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { VerificationPage } from './features/verification/VerificationPage';
+import { SellerDepartmentPermissionsPage } from './features/verification/SellerDepartmentPermissionsPage';
 import { MessagingOversightPage } from './features/messaging/MessagingOversightPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { CmsPage } from './features/cms/CmsPage';
@@ -258,6 +259,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="verification.read">
               <VerificationPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/seller-permissions"
+          element={
+            <PagePermissionGuard permission="verification.read">
+              <SellerDepartmentPermissionsPage />
             </PagePermissionGuard>
           }
         />
