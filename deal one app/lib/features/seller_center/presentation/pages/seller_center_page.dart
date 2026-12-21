@@ -182,7 +182,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
           );
         }
 
-        final isCommerceSection = widget.sectionSlug == 'home-appliances';
+        final activeSectionSlug =
+            ref.watch(effectiveSellerDepartmentProvider) ?? widget.sectionSlug;
+        final isCommerceSection = activeSectionSlug == 'home-appliances';
         final commerceData = isCommerceSection
             ? ref.watch(sellerCommerceDashboardProvider).valueOrNull
             : null;
@@ -226,12 +228,12 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                     : 'Switch to Buyer Mode',
                 icon: const Icon(Icons.swap_horiz_rounded),
                 onPressed: () {
-                  if (widget.sectionSlug == 'real-estate') {
+                  if (activeSectionSlug == 'real-estate') {
                     ref
                         .read(realEstateModeOverrideProvider.notifier)
                         .state = RealEstateUserMode.buyer;
                     context.go(RouteNames.realEstate);
-                  } else if (widget.sectionSlug == 'home-appliances') {
+                  } else if (activeSectionSlug == 'home-appliances') {
                     ref
                         .read(appliancesModeOverrideProvider.notifier)
                         .state = RealEstateUserMode.buyer;
@@ -263,7 +265,11 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                   selectedIndex: _navIndex,
                   onDestinationSelected: (idx) {
                     if (idx == 2) {
-                      context.push(RouteNames.createListing);
+                      final target = activeSectionSlug != null &&
+                              activeSectionSlug.isNotEmpty
+                          ? '${RouteNames.createListing}?categorySlug=$activeSectionSlug'
+                          : RouteNames.createListing;
+                      context.push(target);
                       return;
                     }
                     setState(() => _navIndex = idx);
@@ -302,9 +308,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                           color: Theme.of(context).colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.add_rounded,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           size: 20,
                         ),
                       ),
@@ -314,9 +320,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                           color: Theme.of(context).colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.add_rounded,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           size: 20,
                         ),
                       ),
@@ -350,14 +356,14 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                     ),
                   ],
                 ),
-          body: _buildTwoLevelBody(isArabic),
+          body: _buildTwoLevelBody(isArabic, activeSectionSlug),
         );
       },
     );
   }
 
-  Widget _buildTwoLevelBody(bool isArabic) {
-    final isCommerceSection = widget.sectionSlug == 'home-appliances';
+  Widget _buildTwoLevelBody(bool isArabic, String? activeSectionSlug) {
+    final isCommerceSection = activeSectionSlug == 'home-appliances';
 
     if (_navIndex == 0) {
       return Column(
@@ -414,8 +420,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
 
     if (_navIndex == 3) {
       if (isCommerceSection) {
-        return const SellerOrdersScreen(
-          categorySlug: 'home-appliances',
+        return SellerOrdersScreen(
+          key: ValueKey('seller_orders_$activeSectionSlug'),
+          categorySlug: activeSectionSlug ?? 'home-appliances',
           embedded: true,
         );
       }

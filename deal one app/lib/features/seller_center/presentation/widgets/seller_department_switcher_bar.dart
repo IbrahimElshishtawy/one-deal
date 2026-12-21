@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/features/accounts/presentation/providers/seller_category_permissions_provider.dart';
+import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 
 /// Horizontal department switcher bar for multi-department sellers.
@@ -65,6 +66,7 @@ class SellerDepartmentSwitcherBar extends ConsumerWidget {
                 onSelected: (_) {
                   ref.read(activeSellerDepartmentProvider.notifier).state =
                       item.categorySlug;
+                  ref.invalidate(sellerCommerceDashboardProvider);
                 },
               );
             },
