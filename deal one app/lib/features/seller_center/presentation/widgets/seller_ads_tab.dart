@@ -308,64 +308,6 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                               activeSort: state.sort,
                               onChanged: controller.setSort,
                             ),
-                            InkWell(
-                              key: const Key('seller_ads_select_items_button'),
-                              onTap: controller.toggleSelectionMode,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 9,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: state.isSelectionMode
-                                      ? const Color(0xFFF59E0B)
-                                          .withValues(alpha: 0.16)
-                                      : DealOneTokens.cardSurfaceOf(context),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: state.isSelectionMode
-                                        ? const Color(0xFFF59E0B)
-                                        : DealOneTokens.cardBorderOf(context),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      state.isSelectionMode
-                                          ? Icons.close_rounded
-                                          : Icons.checklist_rtl_rounded,
-                                      size: 16,
-                                      color: state.isSelectionMode
-                                          ? const Color(0xFFF59E0B)
-                                          : DealOneTokens.textPrimaryOf(
-                                              context,
-                                            ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      state.isSelectionMode
-                                          ? (isArabic
-                                              ? 'إلغاء التحديد'
-                                              : 'Cancel')
-                                          : (isArabic
-                                              ? 'تحديد العناصر'
-                                              : 'Select Items'),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: state.isSelectionMode
-                                            ? const Color(0xFFF59E0B)
-                                            : DealOneTokens.textPrimaryOf(
-                                                context,
-                                              ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
                             if (hasAnyActiveFilters)
                               TextButton(
                                 onPressed: () {

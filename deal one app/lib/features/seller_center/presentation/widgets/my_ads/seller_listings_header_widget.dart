@@ -54,7 +54,7 @@ class SellerListingsHeaderWidget extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: DealOneTokens.navy.withValues(alpha: 0.10),
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -62,7 +62,7 @@ class SellerListingsHeaderWidget extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: DealOneTokens.navy,
+                          color: Color(0xFFF59E0B),
                         ),
                       ),
                     ),
@@ -83,45 +83,51 @@ class SellerListingsHeaderWidget extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: isRefreshing ? null : onRefresh,
-            icon: isRefreshing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh_rounded, size: 21),
-          ),
-          IconButton(
-            tooltip: isSelectionMode
-                ? (isArabic ? 'إنهاء التحديد' : 'Done selecting')
-                : (isArabic ? 'تحديد متعدد' : 'Bulk select'),
-            onPressed: onToggleSelection,
-            icon: Icon(
-              isSelectionMode
-                  ? Icons.close_rounded
-                  : Icons.checklist_rtl_rounded,
-              size: 21,
-              color: isSelectionMode ? DealOneTokens.dangerRed : null,
-            ),
-          ),
-          const SizedBox(width: 4),
-          FilledButton.icon(
-            onPressed: onCreateNew,
-            style: FilledButton.styleFrom(
-              backgroundColor: DealOneTokens.amber,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+          const SizedBox(width: 8),
+          InkWell(
+            key: const Key('seller_ads_select_items_button'),
+            onTap: onToggleSelection,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelectionMode
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.16)
+                    : DealOneTokens.cardSurfaceOf(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelectionMode
+                      ? const Color(0xFFF59E0B)
+                      : DealOneTokens.cardBorderOf(context),
+                ),
               ),
-            ),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(
-              isArabic ? 'إعلان جديد' : 'New Listing',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isSelectionMode
+                        ? Icons.close_rounded
+                        : Icons.checklist_rtl_rounded,
+                    size: 16,
+                    color: isSelectionMode
+                        ? const Color(0xFFF59E0B)
+                        : DealOneTokens.textPrimaryOf(context),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    isSelectionMode
+                        ? (isArabic ? 'إلغاء التحديد' : 'Cancel')
+                        : (isArabic ? 'تحديد العناصر' : 'Select Items'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isSelectionMode
+                          ? const Color(0xFFF59E0B)
+                          : DealOneTokens.textPrimaryOf(context),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
