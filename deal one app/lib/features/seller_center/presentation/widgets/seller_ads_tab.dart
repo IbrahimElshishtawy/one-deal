@@ -254,17 +254,10 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                   ),
                 ),
                 SliverToBoxAdapter(
-                  child: ListingStatisticsWidget(
-                    counts: state.counts,
-                    activeFilter: state.filter,
-                    isLoading: state.isLoadingCounts,
-                    onSelectFilter: controller.setFilter,
-                  ),
-                ),
-                SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ListingSearchWidget(
                           controller: _searchController,
@@ -276,8 +269,17 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                           },
                         ),
                         const SizedBox(height: 8),
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
+                            ListingStatisticsWidget(
+                              counts: state.counts,
+                              activeFilter: state.filter,
+                              isLoading: state.isLoadingCounts,
+                              onSelectFilter: controller.setFilter,
+                            ),
                             ListingCategoryFilterWidget(
                               selectedCategorySlug: state.categorySlug,
                               selectedCategoryLabel: state.categoryLabel,
@@ -302,12 +304,10 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                                 controller.setAdvancedFilters();
                               },
                             ),
-                            const SizedBox(width: 8),
                             ListingSortWidget(
                               activeSort: state.sort,
                               onChanged: controller.setSort,
                             ),
-                            const SizedBox(width: 8),
                             InkWell(
                               key: const Key('seller_ads_select_items_button'),
                               onTap: controller.toggleSelectionMode,
@@ -366,7 +366,6 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                                 ),
                               ),
                             ),
-                            const Spacer(),
                             if (hasAnyActiveFilters)
                               TextButton(
                                 onPressed: () {

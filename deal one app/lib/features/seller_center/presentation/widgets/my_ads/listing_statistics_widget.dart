@@ -195,29 +195,124 @@ class ListingStatisticsWidget extends StatelessWidget {
       ),
     ];
 
-    final textScale = MediaQuery.textScalerOf(
-      context,
-    ).scale(1.0).clamp(1.0, 1.35);
+    final current = cards.firstWhere(
+      (c) => c.filter == activeFilter,
+      orElse: () => cards.first,
+    );
+    final isFiltered = activeFilter != MyAdsStatusFilter.all;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeAccent =
+        isDark && current.color == DealOneTokens.navy
+            ? const Color(0xFFF59E0B)
+            : current.color;
 
-    return SizedBox(
-      height: 44 * textScale,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        itemCount: cards.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final c = cards[index];
-          return ListingStatCardWidget(
-            label: c.label,
-            count: c.count,
-            icon: c.icon,
-            color: c.color,
-            isSelected: activeFilter == c.filter,
-            isLoading: isLoading && !counts.isLoaded,
-            onTap: () => onSelectFilter(c.filter),
-          );
-        },
+    return PopupMenuButton<MyAdsStatusFilter>(
+      key: const Key('seller_ads_status_dropdown_button'),
+      tooltip: isArabic ? 'حالة المنشورات' : 'Listing Status',
+      initialValue: activeFilter,
+      onSelected: onSelectFilter,
+      itemBuilder: (_) => cards
+          .map(
+            (c) => PopupMenuItem<MyAdsStatusFilter>(
+              value: c.filter,
+              child: Row(
+                children: [
+                  Icon(
+                    c.icon,
+                    size: 16,
+                    color: c.filter == activeFilter
+                        ? activeAccent
+                        : DealOneTokens.textSecondaryOf(context),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      c.label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: c.filter == activeFilter
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: (c.filter == activeFilter
+                              ? activeAccent
+                              : DealOneTokens.textSecondaryOf(context))
+                          .withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${c.count}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: c.filter == activeFilter
+                            ? activeAccent
+                            : DealOneTokens.textPrimaryOf(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: isFiltered
+              ? activeAccent.withValues(alpha: 0.16)
+              : DealOneTokens.cardSurfaceOf(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isFiltered
+                ? activeAccent
+                : DealOneTokens.cardBorderOf(context),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              current.icon,
+              size: 16,
+              color: isFiltered
+                  ? activeAccent
+                  : DealOneTokens.textPrimaryOf(context),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              isLoading && !counts.isLoaded
+                  ? current.label
+                  : '${current.label} (${current.count})',
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isFiltered
+                    ? activeAccent
+                    : DealOneTokens.textPrimaryOf(context),
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: isFiltered
+                  ? activeAccent
+                  : DealOneTokens.textSecondaryOf(context),
+            ),
+          ],
+        ),
       ),
     );
   }
