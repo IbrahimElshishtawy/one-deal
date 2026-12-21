@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -350,6 +351,26 @@ class _ConversationChatPageState extends ConsumerState<ConversationChatPage> {
                 onOpenListing: () => context.push('/listings/${listing.id}'),
                 onDismiss: () => setState(() => _bannerDismissed = true),
               ),
+            if (conv != null && conv.isSellerContext && listingId.isNotEmpty)
+              _SellerChatQuickActionsBar(
+                conversation: conv,
+                listingId: listingId,
+                isArabic: isArabic,
+                onScheduleViewing: () =>
+                    context.push('/seller-center/listings/$listingId/viewings'),
+                onCallCustomer: conv.hasCallablePhone
+                    ? () async {
+                        final phone = conv.counterpartPhone!.trim();
+                        final uri = Uri(scheme: 'tel', path: phone);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        }
+                      }
+                    : null,
+                onRecordDeal: conv.canMarkDeal
+                    ? () => context.push('/seller-center/listings/$listingId')
+                    : null,
+              ),
             Expanded(
               child: ChatWallpaperBackground(
                 wallpaper: settings.wallpaper,
@@ -495,6 +516,119 @@ class _ConversationChatPageState extends ConsumerState<ConversationChatPage> {
               },
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SellerChatQuickActionsBar extends StatelessWidget {
+  final ConversationEntity conversation;
+  final String listingId;
+  final bool isArabic;
+  final VoidCallback onScheduleViewing;
+  final VoidCallback? onCallCustomer;
+  final VoidCallback? onRecordDeal;
+
+  const _SellerChatQuickActionsBar({
+    required this.conversation,
+    required this.listingId,
+    required this.isArabic,
+    required this.onScheduleViewing,
+    this.onCallCustomer,
+    this.onRecordDeal,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = DealOneTokens.cardSurfaceOf(context);
+    final border = DealOneTokens.cardBorderOf(context);
+
+    return Container(
+      key: const Key('seller_chat_quick_actions_bar'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: surface,
+        border: Border(bottom: BorderSide(color: border)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _QuickActionChip(
+              key: const Key('chat_quick_action_schedule_viewing'),
+              icon: Icons.event_available_outlined,
+              label: isArabic ? 'جدولة معاينة' : 'Schedule Viewing',
+              color: const Color(0xFF3B82F6),
+              onTap: onScheduleViewing,
+            ),
+            if (onCallCustomer != null) ...[
+              const SizedBox(width: 8),
+              _QuickActionChip(
+                key: const Key('chat_quick_action_call'),
+                icon: Icons.call_outlined,
+                label: isArabic ? 'اتصال' : 'Call',
+                color: const Color(0xFF22C55E),
+                onTap: onCallCustomer!,
+              ),
+            ],
+            if (onRecordDeal != null) ...[
+              const SizedBox(width: 8),
+              _QuickActionChip(
+                key: const Key('chat_quick_action_record_deal'),
+                icon: Icons.handshake_outlined,
+                label: isArabic ? 'تسجيل كصفقة' : 'Record Deal',
+                color: DealOneTokens.amber,
+                onTap: onRecordDeal!,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _QuickActionChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

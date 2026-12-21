@@ -20,6 +20,12 @@ class ConversationEntity {
   final String counterpartName;
   final String? counterpartAvatarUrl;
   final String? counterpartSubtitle;
+  final String? counterpartPhone;
+  final bool canShowPhone;
+  final bool isSellerContext;
+  final bool canMarkDeal;
+  final String? listingKind;
+  final String? currency;
   final bool isVerified;
   final String? lastMessageText;
   final DateTime? lastMessageAt;
@@ -34,6 +40,12 @@ class ConversationEntity {
     required this.counterpartName,
     this.counterpartAvatarUrl,
     this.counterpartSubtitle,
+    this.counterpartPhone,
+    this.canShowPhone = false,
+    this.isSellerContext = false,
+    this.canMarkDeal = false,
+    this.listingKind,
+    this.currency,
     this.isVerified = false,
     this.lastMessageText,
     this.lastMessageAt,
@@ -42,6 +54,10 @@ class ConversationEntity {
   });
 
   bool get hasUnread => unreadCount > 0;
+  bool get hasCallablePhone =>
+      canShowPhone &&
+      counterpartPhone != null &&
+      counterpartPhone!.trim().isNotEmpty;
 }
 
 class ChatMessageEntity {

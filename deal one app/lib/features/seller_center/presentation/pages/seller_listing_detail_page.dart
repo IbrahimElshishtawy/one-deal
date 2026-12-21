@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/activity_hub/application/providers/bookings_provider.dart';
+import 'package:market_space/features/conversations/domain/entities/conversation_entity.dart';
 import 'package:market_space/features/seller_center/application/providers/listing_feedback_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/property_workspace_providers.dart';
@@ -11,6 +13,7 @@ import 'package:market_space/features/seller_center/application/providers/seller
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/property_workspace_models.dart';
 import 'package:market_space/features/seller_center/presentation/controllers/seller_listing_action_handler.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/interested_customers_sheets.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_states_widgets.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
@@ -245,109 +248,115 @@ class _SellerListingDetailPageState
     }
   }
 
-  Future<void> _showOutreachDialog(
+  ConversationEntity _buildSellerConversationEntity(
+    PropertyWorkspaceEntity ws, {
+    required String conversationId,
+    required String buyerUserId,
+    required String buyerDisplayName,
+    String? buyerAvatarUrl,
+    String? lastMessageText,
+    DateTime? lastMessageAt,
+  }) {
+    final listing = ws.listing;
+    final rawPrice = listing['price'];
+    final price = rawPrice is num
+        ? rawPrice.toDouble()
+        : (double.tryParse(rawPrice?.toString() ?? '') ?? 0.0);
+    String? thumb = listing['thumbnailUrl']?.toString();
+    if ((thumb == null || thumb.trim().isEmpty) && listing['media'] is List) {
+      final mediaList = listing['media'] as List;
+      if (mediaList.isNotEmpty && mediaList.first is Map) {
+        thumb = (mediaList.first as Map)['url']?.toString();
+      }
+    }
+    return ConversationEntity(
+      id: conversationId,
+      listingId: widget.listingId,
+      buyerUserId: buyerUserId,
+      sellerAccountId: listing['sellerAccountId']?.toString() ?? '',
+      counterpartName: buyerDisplayName,
+      counterpartAvatarUrl: buyerAvatarUrl,
+      isSellerContext: true,
+      canShowPhone: false,
+      canMarkDeal: ws.lifecycle.canMarkSoldOrRented,
+      listingKind: listing['listingKind']?.toString(),
+      currency: listing['currency']?.toString() ?? 'EGP',
+      lastMessageText: lastMessageText,
+      lastMessageAt: lastMessageAt,
+      listing: ConversationListingPreview(
+        id: widget.listingId,
+        title: listing['title']?.toString() ?? '',
+        price: price,
+        imageUrl: thumb,
+      ),
+    );
+  }
+
+  void _openDirectChat(
+    PropertyWorkspaceEntity ws, {
+    required String conversationId,
+    required String buyerUserId,
+    required String buyerDisplayName,
+    String? buyerAvatarUrl,
+    String? lastMessageText,
+    DateTime? lastMessageAt,
+  }) {
+    final trimmedId = conversationId.trim();
+    if (trimmedId.isEmpty) return;
+    final entity = _buildSellerConversationEntity(
+      ws,
+      conversationId: trimmedId,
+      buyerUserId: buyerUserId,
+      buyerDisplayName: buyerDisplayName,
+      buyerAvatarUrl: buyerAvatarUrl,
+      lastMessageText: lastMessageText,
+      lastMessageAt: lastMessageAt,
+    );
+    context.push('${RouteNames.conversations}/$trimmedId', extra: entity);
+  }
+
+  Future<void> _showOutreachSheet(
+    PropertyWorkspaceEntity ws,
     InterestedFavoriteItem fav,
     bool ar,
     String currency,
   ) async {
-    final msgCtrl = TextEditingController(
-      text: ar
-          ? 'مرحباً، لاحظت اهتمامك بالعقار وأود مشاركتك عرضاً خاصاً.'
-          : 'Hello, I noticed your interest in this property and would like to share a special offer.',
+    final convId = await FavoriteOutreachBottomSheet.show(
+      context,
+      favorite: fav,
+      currency: currency,
+      isArabic: ar,
+      onSubmit: ({
+        required String message,
+        double? offerPrice,
+        required String idempotencyKey,
+      }) async {
+        final repo = ref.read(sellerCenterRepositoryProvider);
+        return repo.initiatePropertyOutreach(
+          widget.listingId,
+          buyerUserId: fav.buyerUserId,
+          message: message,
+          offerPrice: offerPrice,
+          idempotencyKey: idempotencyKey,
+        );
+      },
     );
-    final priceCtrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: _surface,
-        title: Text(
-          ar ? 'إرسال عرض خاص' : 'Send Special Offer',
-          style: const TextStyle(color: _textPrimary),
+    if (convId == null || !mounted) return;
+    _refreshAll();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ar ? 'تم إرسال الرسالة وفتح المحادثة' : 'Message sent & chat opened',
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              ar
-                  ? 'يمكنك بدء محادثة واحدة فقط مع ${fav.buyerDisplayName} حفاظاً على الخصوصية.'
-                  : 'You can initiate one private outreach with ${fav.buyerDisplayName}.',
-              style: const TextStyle(color: _textSecondary, fontSize: 12.5),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: msgCtrl,
-              maxLines: 3,
-              style: const TextStyle(color: _textPrimary),
-              decoration: InputDecoration(
-                labelText: ar ? 'الرسالة' : 'Message',
-                labelStyle: const TextStyle(color: _textSecondary),
-                enabledBorder: const OutlineInputBorder(
-                  borderSide: BorderSide(color: _border),
-                ),
-                focusedBorder: const OutlineInputBorder(
-                  borderSide: BorderSide(color: _primary),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: priceCtrl,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(color: _textPrimary),
-              decoration: InputDecoration(
-                labelText: ar
-                    ? 'سعر العرض الخاص (اختياري - $currency)'
-                    : 'Special offer price (optional - $currency)',
-                labelStyle: const TextStyle(color: _textSecondary),
-                enabledBorder: const OutlineInputBorder(
-                  borderSide: BorderSide(color: _border),
-                ),
-                focusedBorder: const OutlineInputBorder(
-                  borderSide: BorderSide(color: _primary),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(ar ? 'إلغاء' : 'Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _primary),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ar ? 'إرسال' : 'Send'),
-          ),
-        ],
       ),
     );
-    if (ok != true || !mounted) return;
-    try {
-      final repo = ref.read(sellerCenterRepositoryProvider);
-      final convId = await repo.initiatePropertyOutreach(
-        widget.listingId,
+    if (convId.trim().isNotEmpty) {
+      _openDirectChat(
+        ws,
+        conversationId: convId,
         buyerUserId: fav.buyerUserId,
-        message: msgCtrl.text.trim(),
-        offerPrice: double.tryParse(priceCtrl.text.trim()),
-      );
-      if (!mounted) return;
-      _refreshAll();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(ar ? 'تم إرسال العرض وفتح المحادثة' : 'Offer sent'),
-        ),
-      );
-      if (convId.isNotEmpty) {
-        context.push('/chat/$convId');
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: _error,
-          content: Text(ErrorPresenter.present(e, isArabic: ar).message),
-        ),
+        buyerDisplayName: fav.buyerDisplayName,
+        buyerAvatarUrl: fav.buyerAvatarUrl,
       );
     }
   }
@@ -928,24 +937,37 @@ class _SellerListingDetailPageState
         padding: EdgeInsets.fromLTRB(16, 12, 16, bottomSafe + 24),
         children: [
           SegmentedButton<int>(
+            showSelectedIcon: false,
             segments: [
               ButtonSegment(
                 value: 0,
-                label: Text(ar
-                    ? 'المفضلة (${data.favorites.length})'
-                    : 'Favorites (${data.favorites.length})'),
+                label: Text(
+                  ar
+                      ? 'المفضلة (${data.favorites.length})'
+                      : 'Favorites (${data.favorites.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               ButtonSegment(
                 value: 1,
-                label: Text(ar
-                    ? 'الاستفسارات (${data.inquiries.length})'
-                    : 'Inquiries (${data.inquiries.length})'),
+                label: Text(
+                  ar
+                      ? 'الاستفسارات (${data.inquiries.length})'
+                      : 'Inquiries (${data.inquiries.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               ButtonSegment(
                 value: 2,
-                label: Text(ar
-                    ? 'المعاينات (${data.individualBookings.length + data.openHouseBookings.length})'
-                    : 'Viewings (${data.individualBookings.length + data.openHouseBookings.length})'),
+                label: Text(
+                  ar
+                      ? 'المعاينات (${data.individualBookings.length + data.openHouseBookings.length})'
+                      : 'Viewings (${data.individualBookings.length + data.openHouseBookings.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
             selected: {_interestedSubSection},
@@ -954,13 +976,15 @@ class _SellerListingDetailPageState
           ),
           const SizedBox(height: 14),
           if (_interestedSubSection == 0)
-            ..._buildFavoritesSection(data.favorites, ar, currency),
+            ..._buildFavoritesSection(ws, data.favorites, ar, currency),
           if (_interestedSubSection == 1)
-            ..._buildInquiriesSection(data.inquiries, ar),
+            ..._buildInquiriesSection(ws, data.inquiries, ar),
           if (_interestedSubSection == 2)
             ..._buildViewingsSection(
+              ws,
               data.individualBookings,
               data.openHouseBookings,
+              data.inquiries,
               ar,
             ),
         ],
@@ -969,6 +993,7 @@ class _SellerListingDetailPageState
   }
 
   List<Widget> _buildFavoritesSection(
+    PropertyWorkspaceEntity ws,
     List<InterestedFavoriteItem> items,
     bool ar,
     String currency,
@@ -982,68 +1007,107 @@ class _SellerListingDetailPageState
       ];
     }
     return items.map((fav) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
+      void handleTap() {
+        if (fav.canInitiateOutreach) {
+          _showOutreachSheet(ws, fav, ar, currency);
+        } else if (fav.conversationId != null &&
+            fav.conversationId!.trim().isNotEmpty) {
+          _openDirectChat(
+            ws,
+            conversationId: fav.conversationId!,
+            buyerUserId: fav.buyerUserId,
+            buyerDisplayName: fav.buyerDisplayName,
+            buyerAvatarUrl: fav.buyerAvatarUrl,
+          );
+        }
+      }
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
           color: _surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _border),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: _bg,
-              child: Text(
-                fav.buyerDisplayName.isNotEmpty
-                    ? fav.buyerDisplayName[0].toUpperCase()
-                    : '?',
-                style: const TextStyle(color: _primary),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: _border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('favorite_card_${fav.id}'),
+            onTap: (fav.canInitiateOutreach ||
+                    (fav.conversationId != null &&
+                        fav.conversationId!.trim().isNotEmpty))
+                ? handleTap
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
                 children: [
-                  Text(
-                    fav.buyerDisplayName,
-                    style: const TextStyle(
-                      color: _textPrimary,
-                      fontWeight: FontWeight.w700,
+                  CircleAvatar(
+                    backgroundColor: _bg,
+                    child: Text(
+                      fav.buyerDisplayName.isNotEmpty
+                          ? fav.buyerDisplayName[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        color: _primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  Text(
-                    ar
-                        ? 'أضاف للمفضلة: ${_fmtDate(fav.favoritedAt)}'
-                        : 'Favorited: ${_fmtDate(fav.favoritedAt)}',
-                    style: const TextStyle(color: _textSecondary, fontSize: 12),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fav.buyerDisplayName,
+                          style: const TextStyle(
+                            color: _textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          ar
+                              ? 'أضاف للمفضلة: ${_fmtDate(fav.favoritedAt)}'
+                              : 'Favorited: ${_fmtDate(fav.favoritedAt)}',
+                          style: const TextStyle(
+                            color: _textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                  if (fav.canInitiateOutreach)
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _primary,
+                        foregroundColor: _bg,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      onPressed: handleTap,
+                      child: Text(ar ? 'إرسال عرض' : 'Send Offer'),
+                    )
+                  else if (fav.conversationId != null &&
+                      fav.conversationId!.trim().isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: handleTap,
+                      icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                      label: Text(ar ? 'المحادثة' : 'Chat'),
+                    ),
                 ],
               ),
             ),
-            if (fav.canInitiateOutreach)
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _primary,
-                  foregroundColor: _bg,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                onPressed: () => _showOutreachDialog(fav, ar, currency),
-                child: Text(ar ? 'إرسال عرض خاص' : 'Send Offer'),
-              )
-            else if (fav.conversationId != null)
-              OutlinedButton(
-                onPressed: () => context.push('/chat/${fav.conversationId}'),
-                child: Text(ar ? 'المحادثة' : 'Chat'),
-              ),
-          ],
+          ),
         ),
       );
     }).toList();
   }
 
   List<Widget> _buildInquiriesSection(
+    PropertyWorkspaceEntity ws,
     List<InterestedInquiryItem> items,
     bool ar,
   ) {
@@ -1057,69 +1121,125 @@ class _SellerListingDetailPageState
     }
     return items.map((inq) {
       final unanswered = inq.replyStatus == 'unanswered';
-      return Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
+      void openChat() => _openDirectChat(
+            ws,
+            conversationId: inq.conversationId,
+            buyerUserId: inq.buyerUserId,
+            buyerDisplayName: inq.buyerDisplayName,
+            buyerAvatarUrl: inq.buyerAvatarUrl,
+            lastMessageText: inq.lastMessageText,
+            lastMessageAt: inq.lastMessageAt,
+          );
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
           color: _surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: unanswered ? _primary.withValues(alpha: 0.6) : _border,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: unanswered ? _primary.withValues(alpha: 0.6) : _border,
+            ),
           ),
-        ),
-        child: ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  inq.buyerDisplayName,
-                  style: const TextStyle(
-                    color: _textPrimary,
-                    fontWeight: FontWeight.w700,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('inquiry_card_${inq.conversationId}'),
+            onTap: openChat,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: _bg,
+                    child: Text(
+                      inq.buyerDisplayName.isNotEmpty
+                          ? inq.buyerDisplayName[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        color: _primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: (unanswered ? _primary : _success)
-                      .withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  unanswered
-                      ? (ar ? 'بانتظار الرد' : 'Unanswered')
-                      : (ar ? 'تم الرد' : 'Replied'),
-                  style: TextStyle(
-                    color: unanswered ? _primary : _success,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                inq.buyerDisplayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (unanswered ? _primary : _success)
+                                    .withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                unanswered
+                                    ? (ar ? 'بانتظار الرد' : 'Unanswered')
+                                    : (ar ? 'تم الرد' : 'Replied'),
+                                style: TextStyle(
+                                  color: unanswered ? _primary : _success,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          inq.lastMessageText,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: _textSecondary,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _fmtDate(inq.lastMessageAt),
+                          style: const TextStyle(
+                            color: _textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    key: Key('inquiry_chat_icon_${inq.conversationId}'),
+                    tooltip: ar ? 'فتح المحادثة' : 'Open Chat',
+                    icon: const Icon(
+                      Icons.chat_bubble_outline,
+                      color: _secondary,
+                    ),
+                    onPressed: openChat,
+                  ),
+                ],
               ),
-            ],
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 4),
-              Text(
-                inq.lastMessageText,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _textSecondary, fontSize: 12.5),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _fmtDate(inq.lastMessageAt),
-                style: const TextStyle(color: _textSecondary, fontSize: 11),
-              ),
-            ],
-          ),
-          trailing: IconButton(
-            icon: const Icon(Icons.open_in_new_rounded, color: _secondary),
-            onPressed: () => context.push('/chat/${inq.conversationId}'),
+            ),
           ),
         ),
       );
@@ -1127,8 +1247,10 @@ class _SellerListingDetailPageState
   }
 
   List<Widget> _buildViewingsSection(
+    PropertyWorkspaceEntity ws,
     List<InterestedViewingItem> individual,
     List<InterestedViewingItem> openHouse,
+    List<InterestedInquiryItem> inquiries,
     bool ar,
   ) {
     if (individual.isEmpty && openHouse.isEmpty) {
@@ -1150,7 +1272,7 @@ class _SellerListingDetailPageState
           ),
         ),
         const SizedBox(height: 8),
-        ...individual.map((v) => _viewingCard(v, ar)),
+        ...individual.map((v) => _viewingCard(ws, v, inquiries, ar)),
       ],
       if (openHouse.isNotEmpty) ...[
         const SizedBox(height: 12),
@@ -1163,49 +1285,136 @@ class _SellerListingDetailPageState
           ),
         ),
         const SizedBox(height: 8),
-        ...openHouse.map((v) => _viewingCard(v, ar)),
+        ...openHouse.map((v) => _viewingCard(ws, v, inquiries, ar)),
       ],
     ];
   }
 
-  Widget _viewingCard(InterestedViewingItem v, bool ar) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+  Widget _viewingCard(
+    PropertyWorkspaceEntity ws,
+    InterestedViewingItem v,
+    List<InterestedInquiryItem> inquiries,
+    bool ar,
+  ) {
+    InterestedInquiryItem? existingInquiry;
+    for (final inq in inquiries) {
+      if (inq.buyerUserId == v.buyerUserId &&
+          inq.conversationId.trim().isNotEmpty) {
+        existingInquiry = inq;
+        break;
+      }
+    }
+
+    Future<void> updateViewingStatus(
+      String nextStatus,
+      String successMessage,
+    ) async {
+      await ref
+          .read(sellerBookingsProvider.notifier)
+          .updateBookingStatus(v.id, nextStatus);
+      _refreshAll();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(successMessage)),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
         color: _surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _border),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.event_available_rounded, color: _secondary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: _border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('viewing_card_${v.id}'),
+          onTap: () => ViewingActionBottomSheet.show(
+            context,
+            viewing: v,
+            isArabic: ar,
+            formattedDate: _fmtDate(v.scheduledAt),
+            onAccept: v.type == 'individual'
+                ? () => updateViewingStatus(
+                      'confirmed',
+                      ar ? 'تم قبول طلب المعاينة' : 'Viewing request accepted',
+                    )
+                : null,
+            onReject: v.type == 'individual'
+                ? () => updateViewingStatus(
+                      'rejected',
+                      ar ? 'تم رفض طلب المعاينة' : 'Viewing request rejected',
+                    )
+                : null,
+            onSuggestAnotherTime: () {
+              context.push('/seller-center/listings/${widget.listingId}/viewings');
+            },
+            onOpenChat: () {
+              if (existingInquiry != null) {
+                _openDirectChat(
+                  ws,
+                  conversationId: existingInquiry.conversationId,
+                  buyerUserId: v.buyerUserId,
+                  buyerDisplayName: v.buyerDisplayName,
+                  buyerAvatarUrl: v.buyerAvatarUrl,
+                  lastMessageText: existingInquiry.lastMessageText,
+                  lastMessageAt: existingInquiry.lastMessageAt,
+                );
+              } else {
+                context.push(RouteNames.conversations);
+              }
+            },
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
-                Text(
-                  v.buyerDisplayName,
-                  style: const TextStyle(
-                    color: _textPrimary,
-                    fontWeight: FontWeight.w700,
+                const Icon(Icons.event_available_rounded, color: _secondary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        v.buyerDisplayName,
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_fmtDate(v.scheduledAt)}  •  ${v.status}',
+                        style: const TextStyle(
+                          color: _textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (v.rejectionReason != null &&
+                          v.rejectionReason!.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            v.rejectionReason!,
+                            style: const TextStyle(
+                              color: _error,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                Text(
-                  '${_fmtDate(v.scheduledAt)}  •  ${v.status}',
-                  style: const TextStyle(color: _textSecondary, fontSize: 12),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: _textSecondary,
+                  size: 20,
                 ),
-                if (v.rejectionReason != null &&
-                    v.rejectionReason!.trim().isNotEmpty)
-                  Text(
-                    v.rejectionReason!,
-                    style: const TextStyle(color: _error, fontSize: 11.5),
-                  ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
