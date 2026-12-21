@@ -7,8 +7,6 @@ import 'package:market_space/features/appliances_decor/presentation/theme/commer
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_condition_badge_widget.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_image_widget.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/commerce/product_price_widget.dart';
-import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
-import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
 import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 
@@ -24,6 +22,18 @@ class ApplianceProductCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final brand = item.attributes['brand']?.toString().trim();
+    final storeName = item.attributes['storeName']?.toString().trim();
+    final originalPriceNum =
+        (item.attributes['originalPrice'] as num?)?.toDouble();
+    final hasDiscount =
+        originalPriceNum != null && originalPriceNum > item.price;
+    final discountPercent = hasDiscount
+        ? (((originalPriceNum - item.price) / originalPriceNum) * 100).round()
+        : ((item.attributes['discountPercent'] as num?)?.toInt() ?? 0);
+    final isOutOfStock =
+        item.availabilityStatus.toLowerCase() == 'out_of_stock' ||
+        (item.attributes['availableQuantity'] is num &&
+            (item.attributes['availableQuantity'] as num) <= 0);
     final condition = item.condition.isNotEmpty
         ? item.condition
         : item.attributes['condition']?.toString();
@@ -56,7 +66,32 @@ class ApplianceProductCard extends ConsumerWidget {
                         isArabic: isArabic,
                       ),
                     ),
-                  if (item.isFeatured)
+                  if (discountPercent > 0)
+                    PositionedDirectional(
+                      bottom: 8,
+                      start: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDC2626),
+                          borderRadius: BorderRadius.circular(
+                            CommerceDesignTokens.radiusSm,
+                          ),
+                        ),
+                        child: Text(
+                          '-$discountPercent%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (item.isFeatured)
                     PositionedDirectional(
                       bottom: 8,
                       start: 8,
@@ -84,22 +119,11 @@ class ApplianceProductCard extends ConsumerWidget {
                   PositionedDirectional(
                     top: 6,
                     end: 6,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FavoriteHeartButton(
-                          listingId: item.id,
-                          listing: item,
-                          size: 32,
-                          iconSize: 17,
-                        ),
-                        const SizedBox(height: 6),
-                        CompareToggleButton(
-                          candidate: ComparisonCandidate.fromListingItem(item),
-                          size: 32,
-                          iconSize: 16,
-                        ),
-                      ],
+                    child: FavoriteHeartButton(
+                      listingId: item.id,
+                      listing: item,
+                      size: 32,
+                      iconSize: 17,
                     ),
                   ),
                 ],
@@ -128,47 +152,82 @@ class ApplianceProductCard extends ConsumerWidget {
                           style: CommerceDesignTokens.titleSmall(context),
                         ),
                       ),
+                      if (storeName != null && storeName.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            storeName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: CommerceDesignTokens.caption(context),
+                          ),
+                        ),
                       const Spacer(),
-                      ProductPriceWidget(
-                        price: item.price,
-                        currency: item.currency,
-                        isArabic: isArabic,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ProductPriceWidget(
+                              price: item.price,
+                              currency: item.currency,
+                              isArabic: isArabic,
+                            ),
+                          ),
+                          if (hasDiscount)
+                            Text(
+                              originalPriceNum.toStringAsFixed(0),
+                              style: TextStyle(
+                                fontSize: 11,
+                                decoration: TextDecoration.lineThrough,
+                                color: CommerceDesignTokens.textSecondaryOf(
+                                  context,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       SizedBox(
                         width: double.infinity,
                         height: 36,
                         child: ElevatedButton.icon(
-                          onPressed: () async {
-                            final added = await ref
-                                .read(cartProvider.notifier)
-                                .addListingToCart(item);
-                            if (!added || !context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  isArabic
-                                      ? 'تمت الإضافة إلى السلة'
-                                      : 'Added to cart',
-                                ),
-                                action: SnackBarAction(
-                                  label: isArabic ? 'عرض السلة' : 'View Cart',
-                                  onPressed: () => context.go(
-                                    RouteNames.activityHubFor(
-                                      tab: 'cart',
-                                      categorySlug: 'home-appliances',
+                          onPressed: isOutOfStock
+                              ? null
+                              : () async {
+                                  final added = await ref
+                                      .read(cartProvider.notifier)
+                                      .addListingToCart(item);
+                                  if (!added || !context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        isArabic
+                                            ? 'تمت الإضافة إلى السلة'
+                                            : 'Added to cart',
+                                      ),
+                                      action: SnackBarAction(
+                                        label: isArabic
+                                            ? 'عرض السلة'
+                                            : 'View Cart',
+                                        onPressed: () => context.go(
+                                          RouteNames.activityHubFor(
+                                            tab: 'cart',
+                                            categorySlug: 'home-appliances',
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.add_shopping_cart_rounded,
+                                  );
+                                },
+                          icon: Icon(
+                            isOutOfStock
+                                ? Icons.remove_shopping_cart_outlined
+                                : Icons.add_shopping_cart_rounded,
                             size: 15,
                           ),
                           label: Text(
-                            isArabic ? 'أضف للسلة' : 'Add to Cart',
+                            isOutOfStock
+                                ? (isArabic ? 'نفد المخزون' : 'Out of Stock')
+                                : (isArabic ? 'أضف للسلة' : 'Add to Cart'),
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,

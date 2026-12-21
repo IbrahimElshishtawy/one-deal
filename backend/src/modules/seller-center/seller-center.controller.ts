@@ -29,6 +29,10 @@ import { RequireSellerCapability } from '../accounts/decorators/require-seller-c
 import { SellerCapability } from '../../core/enums/domain.enums';
 import { SellerCenterService } from './seller-center.service';
 import { PropertyWorkspaceService } from './property-workspace.service';
+import {
+  ElectronicsDecorSellerService,
+  UpdateProductPricingStockDto,
+} from './electronics-decor-seller.service';
 import { ListingsService } from '../listings/listings.service';
 import {
   ClosePropertyDealDto,
@@ -58,6 +62,7 @@ export class SellerCenterController {
   constructor(
     private readonly sellerCenterService: SellerCenterService,
     private readonly propertyWorkspaceService: PropertyWorkspaceService,
+    private readonly electronicsDecorSellerService: ElectronicsDecorSellerService,
     private readonly listingsService: ListingsService,
   ) {}
 
@@ -358,5 +363,32 @@ export class SellerCenterController {
     @Query() query: SellerAnalyticsQueryDto,
   ) {
     return this.sellerCenterService.getAnalytics(user.id, query);
+  }
+
+  @Get('commerce/dashboard')
+  @ApiOperation({
+    summary:
+      'Get real Electronics & Home Decor seller dashboard KPIs (sales, orders, stock alerts, top products)',
+  })
+  async getCommerceDashboard(@CurrentUser() user: AuthenticatedUser) {
+    return this.electronicsDecorSellerService.getCommerceDashboard(user.id);
+  }
+
+  @Patch('commerce/products/:id/pricing-stock')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Update owned product pricing, discount (validated against admin policy), and stock quantity',
+  })
+  async updateCommerceProductPricingStock(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateProductPricingStockDto,
+  ) {
+    return this.electronicsDecorSellerService.updateProductPricingAndStock(
+      user.id,
+      id,
+      dto,
+    );
   }
 }

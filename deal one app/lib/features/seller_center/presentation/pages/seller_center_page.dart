@@ -11,9 +11,11 @@ import 'package:market_space/features/seller_center/domain/entities/my_ads_model
 import 'package:market_space/features/seller_center/presentation/widgets/seller_ads_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_analytics_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_chat_tab.dart';
+import 'package:market_space/features/seller_center/presentation/widgets/seller_commerce_dashboard_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_crm_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_dashboard_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_interactions_tab.dart';
+import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
 import 'package:market_space/features/purchase_requests/presentation/widgets/seller_purchase_requests_tab.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/seller_viewings_tab.dart';
 import 'package:market_space/features/seller_verification/application/providers/seller_verification_providers.dart';
@@ -203,6 +205,8 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                         .read(realEstateModeOverrideProvider.notifier)
                         .state = RealEstateUserMode.buyer;
                     context.go(RouteNames.realEstate);
+                  } else if (widget.sectionSlug == 'home-appliances') {
+                    context.go(RouteNames.homeAppliances);
                   } else {
                     context.go(RouteNames.root);
                   }
@@ -242,13 +246,45 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                       label: isArabic ? 'الرئيسية' : 'Home',
                     ),
                     NavigationDestination(
-                      icon: const Icon(Icons.home_work_outlined),
-                      selectedIcon: const Icon(Icons.home_work),
-                      label: isArabic ? 'عقاراتي' : 'Properties',
+                      icon: Icon(
+                        widget.sectionSlug == 'home-appliances'
+                            ? Icons.inventory_2_outlined
+                            : Icons.home_work_outlined,
+                      ),
+                      selectedIcon: Icon(
+                        widget.sectionSlug == 'home-appliances'
+                            ? Icons.inventory_2
+                            : Icons.home_work,
+                      ),
+                      label: widget.sectionSlug == 'home-appliances'
+                          ? (isArabic ? 'منتجاتي' : 'Products')
+                          : (isArabic ? 'عقاراتي' : 'Properties'),
                     ),
                     NavigationDestination(
-                      icon: const Icon(Icons.add_circle_outline),
-                      selectedIcon: const Icon(Icons.add_circle),
+                      icon: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      selectedIcon: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
                       label: isArabic ? 'إضافة' : 'Add',
                     ),
                     NavigationDestination(
@@ -270,7 +306,15 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
   }
 
   Widget _buildTwoLevelBody(bool isArabic) {
+    final isCommerceSection = widget.sectionSlug == 'home-appliances';
+
     if (_navIndex == 0) {
+      if (isCommerceSection) {
+        return SellerCommerceDashboardTab(
+          onOpenOrders: () => setState(() => _navIndex = 3),
+          onOpenProducts: () => setState(() => _navIndex = 1),
+        );
+      }
       return Column(
         children: [
           Padding(
@@ -319,6 +363,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
     }
 
     if (_navIndex == 3) {
+      if (isCommerceSection) {
+        return const SellerOrdersScreen();
+      }
       return Column(
         children: [
           Padding(

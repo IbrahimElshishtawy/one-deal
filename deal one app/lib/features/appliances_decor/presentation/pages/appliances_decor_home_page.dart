@@ -16,6 +16,7 @@ import 'package:market_space/core/navigation/presentation/widgets/deal_one_secti
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/appliance_product_card.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
@@ -39,6 +40,7 @@ class AppliancesDecorHomePage extends ConsumerStatefulWidget {
 class _AppliancesDecorHomePageState
     extends ConsumerState<AppliancesDecorHomePage> {
   final ScrollController _scrollController = ScrollController();
+  String _selectedQuickCategoryId = 'all';
 
   @override
   void initState() {
@@ -102,6 +104,9 @@ class _AppliancesDecorHomePageState
           .notifier,
     );
     final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
+    final remoteConfig =
+        ref.watch(electronicsDecorConfigProvider).valueOrNull ??
+        ElectronicsDecorRemoteConfig.fallback;
     final feed = state.feed;
     final hPad = context.horizontalScreenPadding;
 
@@ -141,6 +146,50 @@ class _AppliancesDecorHomePageState
                   onFilterTap: () => _openFilterSheet(state),
                 ),
               ),
+              if (remoteConfig.quickCategories.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 44,
+                    child: ListView.separated(
+                      padding: EdgeInsets.symmetric(horizontal: hPad),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: remoteConfig.quickCategories.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final qc = remoteConfig.quickCategories[index];
+                        final selected = qc.id == _selectedQuickCategoryId;
+                        return ChoiceChip(
+                          selected: selected,
+                          label: Text(
+                            isArabic ? qc.titleAr : qc.titleEn,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? Colors.white
+                                  : CommerceDesignTokens.textPrimaryOf(context),
+                            ),
+                          ),
+                          selectedColor: CommerceDesignTokens.primary,
+                          backgroundColor:
+                              CommerceDesignTokens.surfaceOf(context),
+                          onSelected: (_) {
+                            setState(() => _selectedQuickCategoryId = qc.id);
+                            if (qc.id != 'all') {
+                              ref.read(searchQueryProvider.notifier).state = '';
+                              ref
+                                  .read(searchActiveQueryDtoProvider.notifier)
+                                  .state = SearchQueryDto(
+                                categorySlug: qc.slug,
+                              );
+                              context.push(RouteNames.search);
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
               const SliverToBoxAdapter(
                 child: SectionMembershipBanner(
                   sectionSlug: AppliancesDecorHomePage.sectionSlug,
@@ -216,7 +265,7 @@ class _AppliancesDecorHomePageState
                         childCount: state.listings.length,
                       ),
                       gridDelegate: context.responsiveProductGridDelegate(
-                        baseMainAxisExtent: 294,
+                        baseMainAxisExtent: 312,
                       ),
                     ),
                   ),
@@ -239,7 +288,8 @@ class _AppliancesDecorHomePageState
                       ),
                     ),
                 ],
-                if (feed.providers.isNotEmpty)
+                if (feed.providers.isNotEmpty &&
+                    remoteConfig.enableVerifiedStoresStrip)
                   SliverToBoxAdapter(
                     child: SuppliersStripSection(
                       sectionKey: 'appliances_sellers',

@@ -15,6 +15,7 @@ import { UsersPage } from './features/users/UsersPage';
 import { ListingsPage } from './features/listings/ListingsPage';
 import { OrdersPage } from './features/orders/OrdersPage';
 import { CommerceOperationsPage } from './features/commerce-operations/CommerceOperationsPage';
+import { ElectronicsDecorManagementPage } from './features/electronics-decor/ElectronicsDecorManagementPage';
 import { PropertyOperationsPage } from './features/property-operations/PropertyOperationsPage';
 import { ViewingsPage } from './features/viewings/ViewingsPage';
 import { RealEstateOperationsPage } from './features/real-estate-operations/RealEstateOperationsPage';
@@ -177,6 +178,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="orders.read">
               <CommerceOperationsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/electronics-decor"
+          element={
+            <PagePermissionGuard permission="settings.read">
+              <ElectronicsDecorManagementPage />
             </PagePermissionGuard>
           }
         />

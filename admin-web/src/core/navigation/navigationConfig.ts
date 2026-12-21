@@ -269,6 +269,14 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'orders.read',
       },
       {
+        id: 'electronics-decor',
+        to: '/electronics-decor',
+        labelAr: 'إدارة الأجهزة والديكور',
+        labelEn: 'Electronics & Home Decor',
+        icon: ShoppingBag,
+        permission: 'settings.read',
+      },
+      {
         id: 'property-operations',
         to: '/property-operations',
         labelAr: 'عمليات العقارات (Property Ops)',

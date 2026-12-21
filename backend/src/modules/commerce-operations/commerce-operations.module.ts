@@ -7,6 +7,9 @@ import { CommerceOperationsService } from './commerce-operations.service';
 import { AdminPropertyOperationsController } from './admin-property-operations.controller';
 import { AdminFeedbackModerationController } from './admin-feedback-moderation.controller';
 import { PropertyOperationsService } from './property-operations.service';
+import { ElectronicsDecorConfigService } from './electronics-decor-config.service';
+import { AdminElectronicsDecorController } from './admin-electronics-decor.controller';
+import { PublicElectronicsDecorController } from './public-electronics-decor.controller';
 
 @Module({
   imports: [PrismaModule, AdminAuthModule, ListingsModule],
@@ -14,8 +17,18 @@ import { PropertyOperationsService } from './property-operations.service';
     AdminCommerceController,
     AdminPropertyOperationsController,
     AdminFeedbackModerationController,
+    AdminElectronicsDecorController,
+    PublicElectronicsDecorController,
   ],
-  providers: [CommerceOperationsService, PropertyOperationsService],
-  exports: [CommerceOperationsService, PropertyOperationsService],
+  providers: [
+    CommerceOperationsService,
+    PropertyOperationsService,
+    ElectronicsDecorConfigService,
+  ],
+  exports: [
+    CommerceOperationsService,
+    PropertyOperationsService,
+    ElectronicsDecorConfigService,
+  ],
 })
 export class CommerceOperationsModule {}
