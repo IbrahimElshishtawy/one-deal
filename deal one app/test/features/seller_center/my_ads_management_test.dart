@@ -130,7 +130,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }
 
   @override
-  Future<MyAdsStatusCounts> getSellerListingsStats() async {
+  Future<MyAdsStatusCounts> getSellerListingsStats({String? categorySlug}) async {
     calls.add('getSellerListingsStats');
     if (shouldThrowOnFetch) {
       throw Exception('Network failure');
@@ -235,10 +235,10 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }
 
   @override
-  Future<SellerDashboardEntity> getDashboard() => throw UnimplementedError();
+  Future<SellerDashboardEntity> getDashboard({String? categorySlug}) => throw UnimplementedError();
 
   @override
-  Future<SellerInteractionsResultEntity> getInteractions({
+  Future<SellerInteractionsResultEntity> getInteractions({String? categorySlug, 
     String? listingId,
     String? type,
     int page = 1,
@@ -246,7 +246,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<List<SellerInboxConversationEntity>> getSellerConversations({
+  Future<List<SellerInboxConversationEntity>> getSellerConversations({String? categorySlug, 
     String? listingId,
     String? search,
     bool unreadOnly = false,
@@ -255,7 +255,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<List<SellerDealEntity>> getDeals({
+  Future<List<SellerDealEntity>> getDeals({String? categorySlug, 
     SellerDealStatus? status,
     String? search,
     int page = 1,
@@ -284,7 +284,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   Future<void> deleteDeal(String dealId) => throw UnimplementedError();
 
   @override
-  Future<SellerAnalyticsEntity> getAnalytics({String range = '30d'}) =>
+  Future<SellerAnalyticsEntity> getAnalytics({String? categorySlug, String range = '30d'}) =>
       throw UnimplementedError();
 }
 

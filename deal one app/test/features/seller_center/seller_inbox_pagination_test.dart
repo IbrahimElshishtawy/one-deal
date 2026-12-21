@@ -7,7 +7,7 @@ class _PagedSellerCenterRepository implements SellerCenterRepository {
   final List<(int, int, String?, bool)> requestedPages = [];
 
   @override
-  Future<List<SellerInboxConversationEntity>> getSellerConversations({
+  Future<List<SellerInboxConversationEntity>> getSellerConversations({String? categorySlug, 
     String? listingId,
     String? search,
     bool unreadOnly = false,

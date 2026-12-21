@@ -42,7 +42,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   _FakeSellerCenterRepository({this.sellerLabel = 'Seller 01'});
 
   @override
-  Future<SellerDashboardEntity> getDashboard() async {
+  Future<SellerDashboardEntity> getDashboard({String? categorySlug}) async {
     dashboardCalls++;
     return SellerDashboardEntity.fromJson({
       'summary': {
@@ -80,7 +80,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }
 
   @override
-  Future<SellerAnalyticsEntity> getAnalytics({String range = '30d'}) async {
+  Future<SellerAnalyticsEntity> getAnalytics({String? categorySlug, String range = '30d'}) async {
     return const SellerAnalyticsEntity(
       range: '30d',
       totalAds: 5,
@@ -100,7 +100,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }
 
   @override
-  Future<SellerInteractionsResultEntity> getInteractions({
+  Future<SellerInteractionsResultEntity> getInteractions({String? categorySlug, 
     String? listingId,
     String? type,
     int page = 1,
@@ -118,7 +118,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }
 
   @override
-  Future<List<SellerInboxConversationEntity>> getSellerConversations({
+  Future<List<SellerInboxConversationEntity>> getSellerConversations({String? categorySlug, 
     String? listingId,
     String? search,
     bool unreadOnly = false,
@@ -129,7 +129,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
   }
 
   @override
-  Future<List<SellerDealEntity>> getDeals({
+  Future<List<SellerDealEntity>> getDeals({String? categorySlug, 
     SellerDealStatus? status,
     String? search,
     int page = 1,
@@ -164,7 +164,7 @@ class _FakeSellerCenterRepository implements SellerCenterRepository {
       throw UnimplementedError();
 
   @override
-  Future<MyAdsStatusCounts> getSellerListingsStats() async =>
+  Future<MyAdsStatusCounts> getSellerListingsStats({String? categorySlug}) async =>
       const MyAdsStatusCounts();
 
   @override

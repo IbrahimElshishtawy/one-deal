@@ -13,7 +13,7 @@ class _FakeSellerOrdersRepository implements OrdersRepository {
   _FakeSellerOrdersRepository(this._orders);
 
   @override
-  Future<List<OrderEntity>> getSellerIncomingOrders() async => _orders;
+  Future<List<OrderEntity>> getSellerIncomingOrders({String? categorySlug}) async => _orders;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

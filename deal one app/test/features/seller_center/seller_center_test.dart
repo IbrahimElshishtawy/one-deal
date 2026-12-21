@@ -18,7 +18,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<SellerDashboardEntity> getDashboard() async =>
+  Future<SellerDashboardEntity> getDashboard({String? categorySlug}) async =>
       const SellerDashboardEntity(
         summary: SellerDashboardSummaryEntity(
           totalAds: 4,
@@ -67,7 +67,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   ) async => throw UnimplementedError();
 
   @override
-  Future<MyAdsStatusCounts> getSellerListingsStats() async =>
+  Future<MyAdsStatusCounts> getSellerListingsStats({String? categorySlug}) async =>
       const MyAdsStatusCounts(isLoaded: true);
 
   @override
@@ -129,7 +129,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   Future<void> deleteListing(String listingId) async {}
 
   @override
-  Future<SellerInteractionsResultEntity> getInteractions({
+  Future<SellerInteractionsResultEntity> getInteractions({String? categorySlug, 
     String? listingId,
     String? type,
     int page = 1,
@@ -145,7 +145,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   );
 
   @override
-  Future<List<SellerInboxConversationEntity>> getSellerConversations({
+  Future<List<SellerInboxConversationEntity>> getSellerConversations({String? categorySlug, 
     String? listingId,
     String? search,
     bool unreadOnly = false,
@@ -154,7 +154,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   }) async => const [];
 
   @override
-  Future<List<SellerDealEntity>> getDeals({
+  Future<List<SellerDealEntity>> getDeals({String? categorySlug, 
     SellerDealStatus? status,
     String? search,
     int page = 1,
@@ -183,7 +183,7 @@ class _FakeSellerCenterRepo implements SellerCenterRepository {
   Future<void> deleteDeal(String dealId) async {}
 
   @override
-  Future<SellerAnalyticsEntity> getAnalytics({String range = '30d'}) async =>
+  Future<SellerAnalyticsEntity> getAnalytics({String? categorySlug, String range = '30d'}) async =>
       const SellerAnalyticsEntity(
         range: '30d',
         totalAds: 4,
