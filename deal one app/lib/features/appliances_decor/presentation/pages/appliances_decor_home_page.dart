@@ -22,6 +22,8 @@ import 'package:market_space/features/appliances_decor/presentation/widgets/appl
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
+import 'package:market_space/features/seller_verification/application/providers/seller_verification_providers.dart';
+import 'package:market_space/features/seller_verification/domain/enums/seller_verification_enums.dart';
 
 /// Redesigned Home 3 — Electronics, Furniture & Home Decor Hub.
 /// - 100% backend-driven global categories tree (`homeAppliancesTaxonomyProvider`).
@@ -104,6 +106,11 @@ class _AppliancesDecorHomePageState
           .notifier,
     );
     final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
+    final sellerBadge = ref.watch(sellerVerificationBadgeProvider).valueOrNull;
+    final canOpenSellerCenter =
+        sellerBadge != null &&
+        sellerBadge.sellerStatus == VerificationStatus.approved &&
+        sellerBadge.capabilities.canAccessSellerDashboard;
     final remoteConfig =
         ref.watch(electronicsDecorConfigProvider).valueOrNull ??
         ElectronicsDecorRemoteConfig.fallback;
@@ -130,6 +137,66 @@ class _AppliancesDecorHomePageState
               const SliverToBoxAdapter(
                 child: DealOneHomeHeader(showBackToHub: true),
               ),
+              if (canOpenSellerCenter)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(hPad, 2, hPad, 6),
+                    child: InkWell(
+                      key: const Key('appliances_open_seller_center_button'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => context.push(
+                        RouteNames.sellerCenterTabFor(
+                          sectionSlug: AppliancesDecorHomePage.sectionSlug,
+                          tab: 0,
+                        ),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: CommerceDesignTokens.primary.withValues(
+                            alpha: 0.14,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: CommerceDesignTokens.primary.withValues(
+                              alpha: 0.4,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.storefront_rounded,
+                              size: 18,
+                              color: CommerceDesignTokens.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isArabic
+                                    ? 'مركز البائع — إدارة متجر الأجهزة والديكور'
+                                    : 'Seller Center — Manage Electronics & Decor Store',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: CommerceDesignTokens.primary,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 14,
+                              color: CommerceDesignTokens.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (isOffline || state.isOfflineFallback)
                 SliverToBoxAdapter(
                   child: DealOneOfflineBanner(
