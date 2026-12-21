@@ -175,6 +175,10 @@ class _StubBookingsRepo implements BookingsRepository {
 
   @override
   Future<List<BookingEntity>> getBookings() async => const [];
+
+  @override
+  Future<BookingEntity> updateBookingStatus(String bookingId, String status) =>
+      throw UnimplementedError();
 }
 
 class _StubRfqRepo implements RfqRepository {

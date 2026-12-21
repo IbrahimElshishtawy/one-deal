@@ -65,6 +65,10 @@ class _TestBookingsRepo implements BookingsRepository {
 
   @override
   Future<List<BookingEntity>> getBookings() async => items;
+
+  @override
+  Future<BookingEntity> updateBookingStatus(String bookingId, String status) =>
+      throw UnimplementedError();
 }
 
 class _TestRfqRepo implements RfqRepository {

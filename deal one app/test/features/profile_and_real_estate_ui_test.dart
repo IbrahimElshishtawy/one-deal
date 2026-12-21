@@ -204,6 +204,11 @@ class _FakeBookingsRepo implements BookingsRepository {
   Future<BookingEntity> cancelBooking(String bookingId) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<BookingEntity> updateBookingStatus(String bookingId, String status) {
+    throw UnimplementedError();
+  }
 }
 
 Widget _wrapApp({

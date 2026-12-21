@@ -429,20 +429,17 @@ void main() {
         );
         expect(find.byKey(const Key('real_estate_map_button')), findsNothing);
 
-        // 3 & 4. Deduplicated Filter Rows
-        expect(find.byKey(const Key('op_filter_all')), findsOneWidget);
-        expect(find.byKey(const Key('op_filter_sale')), findsOneWidget);
-        expect(find.byKey(const Key('op_filter_rent')), findsOneWidget);
-        expect(find.byKey(const Key('type_filter_apartments')), findsOneWidget);
-        expect(find.byKey(const Key('type_filter_villas')), findsOneWidget);
-        expect(find.byKey(const Key('type_filter_lands')), findsOneWidget);
+        // 3, 4 & 5. Single-row dropdown filters + Live Previews button
+        expect(find.byKey(const Key('op_filter_dropdown')), findsOneWidget);
+        expect(find.byKey(const Key('type_filter_dropdown')), findsOneWidget);
+        expect(
+          find.byKey(const Key('real_estate_live_previews_bar')),
+          findsOneWidget,
+        );
+        expect(find.text('معاينات حية'), findsOneWidget);
+        expect(find.text('2'), findsOneWidget);
         expect(find.text('شقق للبيع'), findsNothing);
         expect(find.text('شقق للإيجار'), findsNothing);
-
-        // 5. Compact Live Previews bar
-        expect(find.text('معاينات حية'), findsOneWidget);
-        expect(find.text('2 متاح'), findsOneWidget);
-        expect(find.text('عرض الكل'), findsOneWidget);
 
         // 6 & 7. Section Title + 3-mode View Switcher
         expect(find.text('أحدث العقارات'), findsOneWidget);
@@ -472,7 +469,9 @@ void main() {
         await tester.pumpWidget(_buildTestApp(api: api, prefs: prefs));
         await tester.pumpAndSettle();
 
-        // Apply filter: "للبيع"
+        // Apply filter: "للبيع" via operation dropdown
+        await tester.tap(find.byKey(const Key('op_filter_dropdown')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('op_filter_sale')));
         await tester.pumpAndSettle();
         expect(api.listingsCalls, 1);

@@ -157,6 +157,7 @@ class BookingsRepositoryImpl implements BookingsRepository {
     );
   }
 
+  @override
   Future<BookingEntity> updateBookingStatus(
     String bookingId,
     String status,

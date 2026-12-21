@@ -28,6 +28,10 @@ class _FakeBookingsRepo implements BookingsRepository {
 
   @override
   Future<void> cancelBooking(String bookingId) async {}
+
+  @override
+  Future<BookingEntity> updateBookingStatus(String bookingId, String status) =>
+      throw UnimplementedError();
 }
 
 class _FakeFavoritesRepo implements FavoritesRepository {

@@ -56,6 +56,9 @@ SellerListingItemEntity _makeAd({
 }
 
 class _FakeSellerCenterRepository implements SellerCenterRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   final Map<String, List<SellerListingItemEntity>> byStatus;
   final Map<String, int> totalsByStatus;
   final int totalPagesForAll;

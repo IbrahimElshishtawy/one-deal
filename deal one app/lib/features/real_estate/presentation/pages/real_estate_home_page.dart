@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/home/widgets/recently_viewed_section_widget.dart';
 import 'package:market_space/core/marketplace/section_home_controller.dart';
@@ -136,16 +137,15 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
     );
   }
 
-  void _togglePropertyType(
+  void _selectPropertyType(
     SectionHomeState state,
     SectionHomeController controller,
-    _PropertyTypeFilterOption option,
-    bool currentlySelected,
+    _PropertyTypeFilterOption? option,
   ) {
     final nextDynamic = Map<String, dynamic>.from(state.filters.dynamicFilters);
     nextDynamic.remove('unit_type');
 
-    if (currentlySelected) {
+    if (option == null) {
       controller.applyFilters(
         state.filters.copyWith(
           clearSubcategory: true,
@@ -189,6 +189,15 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
       feed?.section.subcategories ?? const [],
       isArabic: isArabic,
     );
+
+    final selectedPropertyType = propertyTypeOptions
+        .where((o) => o.isSelected(state.filters))
+        .firstOrNull;
+    final activeOperationLabel = switch (state.filters.listingKind) {
+      'sale' => isArabic ? 'للبيع' : 'For Sale',
+      'rent' => isArabic ? 'للإيجار' : 'For Rent',
+      _ => isArabic ? 'الكل' : 'All',
+    };
 
     final visibleCount = state.filters.hasActiveFilters
         ? state.listings.length
@@ -236,77 +245,92 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                 ),
               ),
 
-              // 3. Row 1 — Operation Type (الكل | للبيع | للإيجار)
+              // 3. Single-Row Quick Controls:
+              //    [Operation Type Dropdown] [Property Type Dropdown] [Live Previews Button]
               SliverToBoxAdapter(
-                child: SizedBox(
-                  height: chipRowHeight,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.symmetric(horizontal: hPad),
-                    children: [
-                      _RealEstateChip(
-                        key: const Key('op_filter_all'),
-                        label: isArabic ? 'الكل' : 'All',
-                        selected: state.filters.listingKind == null,
-                        onTap: () =>
-                            _selectOperationType(state, controller, null),
-                      ),
-                      const SizedBox(width: 8),
-                      _RealEstateChip(
-                        key: const Key('op_filter_sale'),
-                        label: isArabic ? 'للبيع' : 'For Sale',
-                        selected: state.filters.listingKind == 'sale',
-                        onTap: () =>
-                            _selectOperationType(state, controller, 'sale'),
-                      ),
-                      const SizedBox(width: 8),
-                      _RealEstateChip(
-                        key: const Key('op_filter_rent'),
-                        label: isArabic ? 'للإيجار' : 'For Rent',
-                        selected: state.filters.listingKind == 'rent',
-                        onTap: () =>
-                            _selectOperationType(state, controller, 'rent'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 6)),
-
-              // 4. Row 2 — Deduplicated Property Type (شقق | فلل | أراضي | محلات | إداري)
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: chipRowHeight,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.symmetric(horizontal: hPad),
-                    itemCount: propertyTypeOptions.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final option = propertyTypeOptions[index];
-                      final selected = option.isSelected(state.filters);
-                      return _RealEstateChip(
-                        key: Key('type_filter_${option.id}'),
-                        label: option.label,
-                        selected: selected,
-                        onTap: () => _togglePropertyType(
-                          state,
-                          controller,
-                          option,
-                          selected,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(hPad, 2, hPad, 6),
+                  child: SizedBox(
+                    height: chipRowHeight,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _RealEstateFilterDropdownButton<String>(
+                            key: const Key('op_filter_dropdown'),
+                            label: activeOperationLabel,
+                            isActive: state.filters.listingKind != null,
+                            items: [
+                              _DropdownChoice(
+                                key: const Key('op_filter_all'),
+                                value: 'all',
+                                label: isArabic ? 'الكل' : 'All',
+                                selected: state.filters.listingKind == null,
+                              ),
+                              _DropdownChoice(
+                                key: const Key('op_filter_sale'),
+                                value: 'sale',
+                                label: isArabic ? 'للبيع' : 'For Sale',
+                                selected: state.filters.listingKind == 'sale',
+                              ),
+                              _DropdownChoice(
+                                key: const Key('op_filter_rent'),
+                                value: 'rent',
+                                label: isArabic ? 'للإيجار' : 'For Rent',
+                                selected: state.filters.listingKind == 'rent',
+                              ),
+                            ],
+                            onSelected: (value) => _selectOperationType(
+                              state,
+                              controller,
+                              value == 'all' ? null : value,
+                            ),
+                          ),
                         ),
-                      );
-                    },
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _RealEstateFilterDropdownButton<String>(
+                            key: const Key('type_filter_dropdown'),
+                            label:
+                                selectedPropertyType?.label ??
+                                (isArabic ? 'نوع العقار' : 'Type'),
+                            isActive: selectedPropertyType != null,
+                            items: [
+                              _DropdownChoice(
+                                key: const Key('type_filter_all'),
+                                value: '__all__',
+                                label: isArabic ? 'الكل' : 'All',
+                                selected: selectedPropertyType == null,
+                              ),
+                              for (final option in propertyTypeOptions)
+                                _DropdownChoice(
+                                  key: Key('type_filter_${option.id}'),
+                                  value: option.id,
+                                  label: option.label,
+                                  selected: option.isSelected(state.filters),
+                                ),
+                            ],
+                            onSelected: (value) {
+                              if (value == '__all__') {
+                                _selectPropertyType(state, controller, null);
+                                return;
+                              }
+                              final match = propertyTypeOptions
+                                  .where((o) => o.id == value)
+                                  .firstOrNull;
+                              _selectPropertyType(state, controller, match);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _RealEstateLivePreviewsButton(
+                            availableCount: feed?.livePreviews.length ?? 0,
+                            onTap: () => context.push(RouteNames.liveViewings),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-
-              // 5. Compact Live Property Previews Strip
-              SliverToBoxAdapter(
-                child: RealEstateLivePreviewsBar(
-                  availableCount: feed?.livePreviews.length ?? 0,
-                  onViewAllTap: () => context.push(RouteNames.liveViewings),
                 ),
               ),
 
@@ -610,57 +634,221 @@ List<_PropertyTypeFilterOption> _buildPropertyTypeOptions(
   return options;
 }
 
-class _RealEstateChip extends StatelessWidget {
+class _DropdownChoice<T> {
+  final Key? key;
+  final T value;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
 
-  const _RealEstateChip({
-    super.key,
+  const _DropdownChoice({
+    this.key,
+    required this.value,
     required this.label,
     required this.selected,
-    required this.onTap,
+  });
+}
+
+class _RealEstateFilterDropdownButton<T> extends StatelessWidget {
+  final String label;
+  final bool isActive;
+  final List<_DropdownChoice<T>> items;
+  final ValueChanged<T> onSelected;
+
+  const _RealEstateFilterDropdownButton({
+    super.key,
+    required this.label,
+    required this.isActive,
+    required this.items,
+    required this.onSelected,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isActive
+        ? (isDark ? const Color(0xFF2B4268) : DealOneDesignColors.navy)
+        : (isDark ? AppColors.darkSurface : Colors.white);
+    final borderColor = isActive
+        ? (isDark ? const Color(0xFF4B6FA8) : DealOneDesignColors.navy)
+        : (isDark
+              ? AppColors.darkBorder
+              : Colors.black.withValues(alpha: 0.08));
+    final fgColor = isActive
+        ? Colors.white
+        : (isDark ? AppColors.darkTextSecondary : DealOneDesignColors.navy);
+
+    return PopupMenuButton<T>(
+      onSelected: onSelected,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 4),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isDark
+              ? AppColors.darkBorder
+              : Colors.black.withValues(alpha: 0.08),
+        ),
+      ),
+      color: isDark ? AppColors.darkSurface : Colors.white,
+      itemBuilder: (context) => [
+        for (final item in items)
+          PopupMenuItem<T>(
+            key: item.key,
+            value: item.value,
+            height: 40,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: item.selected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: item.selected
+                          ? (isDark
+                                ? const Color(0xFF93C5FD)
+                                : DealOneDesignColors.navy)
+                          : (isDark
+                                ? AppColors.darkTextPrimary
+                                : DealOneDesignColors.navy),
+                    ),
+                  ),
+                ),
+                if (item.selected)
+                  Icon(
+                    Icons.check_rounded,
+                    size: 16,
+                    color: isDark
+                        ? const Color(0xFF93C5FD)
+                        : DealOneDesignColors.navy,
+                  ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+                  color: fgColor,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: fgColor,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RealEstateLivePreviewsButton extends StatelessWidget {
+  final int availableCount;
+  final VoidCallback onTap;
+
+  const _RealEstateLivePreviewsButton({
+    required this.availableCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Material(
-      color: selected
-          ? (isDark ? const Color(0xFF2B4268) : DealOneDesignColors.navy)
-          : (isDark ? AppColors.darkSurface : Colors.white),
+      color: isDark
+          ? AppColors.darkSurface
+          : DealOneDesignColors.navy.withValues(alpha: 0.05),
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
+        key: const Key('real_estate_live_previews_bar'),
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: selected
-                  ? (isDark
-                        ? const Color(0xFF4B6FA8)
-                        : DealOneDesignColors.navy)
-                  : (isDark
-                        ? AppColors.darkBorder
-                        : Colors.black.withValues(alpha: 0.08)),
+              color: isDark
+                  ? AppColors.darkBorder
+                  : DealOneDesignColors.navy.withValues(alpha: 0.12),
             ),
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              color: selected
-                  ? Colors.white
-                  : (isDark
-                        ? AppColors.darkTextSecondary
-                        : DealOneDesignColors.navy),
-            ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.live_tv_rounded,
+                size: 15,
+                color: DealOneTokens.amberWarm,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  isArabic ? 'معاينات حية' : 'Live',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : DealOneDesignColors.navy,
+                  ),
+                ),
+              ),
+              if (availableCount > 0) ...[
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: DealOneTokens.amberWarm.withValues(
+                      alpha: isDark ? 0.24 : 0.16,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$availableCount',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: isDark
+                          ? DealOneTokens.amberWarm
+                          : DealOneTokens.amber,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

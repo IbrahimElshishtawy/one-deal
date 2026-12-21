@@ -33,6 +33,9 @@ class _FakeSecureStorageService implements SecureStorageService {
 }
 
 class _FakeSellerCenterRepository implements SellerCenterRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   final String sellerLabel;
   int dashboardCalls = 0;
 

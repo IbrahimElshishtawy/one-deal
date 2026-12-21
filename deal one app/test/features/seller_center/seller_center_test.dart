@@ -15,6 +15,9 @@ import 'package:market_space/features/seller_verification/domain/enums/seller_ve
 
 class _FakeSellerCenterRepo implements SellerCenterRepository {
   @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
   Future<SellerDashboardEntity> getDashboard() async =>
       const SellerDashboardEntity(
         summary: SellerDashboardSummaryEntity(

@@ -37,8 +37,11 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
   ({String label, IconData icon, Color? color}) _meta(
     MyAdAction action,
     bool isArabic,
+    bool isDark,
   ) {
     final isRent = listing.listingKind.toLowerCase() == 'rent';
+    final accentBlue = isDark ? const Color(0xFF93C5FD) : DealOneTokens.navy;
+    final mutedSlate = isDark ? const Color(0xFFCBD5E1) : Colors.blueGrey;
     switch (action) {
       case MyAdAction.viewDetails:
         return (
@@ -50,7 +53,7 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
         return (
           label: isArabic ? 'معاينة العرض العام' : 'Preview Public Listing',
           icon: Icons.open_in_new_rounded,
-          color: DealOneTokens.navy,
+          color: accentBlue,
         );
       case MyAdAction.edit:
         return (
@@ -62,13 +65,13 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
         return (
           label: isArabic ? 'إرسال للمراجعة' : 'Submit for Review',
           icon: Icons.send_rounded,
-          color: DealOneTokens.amber,
+          color: isDark ? DealOneTokens.amberWarm : DealOneTokens.amber,
         );
       case MyAdAction.pause:
         return (
           label: isArabic ? 'إيقاف مؤقت' : 'Pause Listing',
           icon: Icons.pause_circle_outline_rounded,
-          color: Colors.blueGrey,
+          color: mutedSlate,
         );
       case MyAdAction.resume:
         return (
@@ -82,7 +85,7 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
               ? (isArabic ? 'تحديد كمؤجر' : 'Mark as Rented')
               : (isArabic ? 'تحديد كمباع / مكتمل' : 'Mark as Sold / Completed'),
           icon: Icons.sell_outlined,
-          color: const Color(0xFF4F46E5),
+          color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5),
         );
       case MyAdAction.markAvailable:
         return (
@@ -102,7 +105,7 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
               ? 'المشترون المهتمون (${listing.inquiriesCount})'
               : 'View Interested Buyers (${listing.inquiriesCount})',
           icon: Icons.people_outline_rounded,
-          color: DealOneTokens.navy,
+          color: accentBlue,
         );
       case MyAdAction.viewPerformance:
         return (
@@ -128,7 +131,7 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
         return (
           label: isArabic ? 'أرشفة المنشور' : 'Archive Listing',
           icon: Icons.archive_outlined,
-          color: Colors.blueGrey,
+          color: mutedSlate,
         );
       case MyAdAction.delete:
         return (
@@ -142,6 +145,7 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SafeArea(
       child: Padding(
@@ -186,7 +190,7 @@ class ListingActionBottomSheetWidget extends StatelessWidget {
                 itemCount: actions.length,
                 itemBuilder: (context, index) {
                   final action = actions[index];
-                  final info = _meta(action, isArabic);
+                  final info = _meta(action, isArabic, isDark);
                   return ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
