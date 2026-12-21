@@ -193,6 +193,22 @@ class ListingStatisticsWidget extends StatelessWidget {
         icon: Icons.edit_note_rounded,
         color: const Color(0xFF64748B),
       ),
+      (
+        filter: MyAdsStatusFilter.archived,
+        label: isArabic ? 'مؤرشفة' : 'Archived',
+        count: counts.archived,
+        icon: Icons.archive_outlined,
+        color: const Color(0xFF64748B),
+      ),
+      if (counts.adminSuspended > 0 ||
+          activeFilter == MyAdsStatusFilter.adminSuspended)
+        (
+          filter: MyAdsStatusFilter.adminSuspended,
+          label: isArabic ? 'معلق من الإدارة' : 'Admin Suspended',
+          count: counts.adminSuspended,
+          icon: Icons.gpp_maybe_outlined,
+          color: DealOneTokens.dangerRed,
+        ),
     ];
 
     final current = cards.firstWhere(

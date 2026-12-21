@@ -17,7 +17,6 @@ import 'package:market_space/features/seller_center/presentation/widgets/my_ads/
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_sort_widget.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_states_widgets.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_statistics_widget.dart';
-import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_status_filter_widget.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/my_ads_bulk_bar.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/seller_listings_header_widget.dart';
 
@@ -325,15 +324,8 @@ class _SellerAdsTabState extends ConsumerState<SellerAdsTab>
                     ),
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: ListingStatusFilterWidget(
-                    activeFilter: state.filter,
-                    counts: state.counts,
-                    onChanged: controller.setFilter,
-                  ),
-                ),
                 const SliverToBoxAdapter(
-                  child: SizedBox(height: AppSpacing.sm),
+                  child: SizedBox(height: AppSpacing.xs),
                 ),
                 if (state.isLoadingInitial)
                   const SliverToBoxAdapter(child: ListingLoadingWidget())
