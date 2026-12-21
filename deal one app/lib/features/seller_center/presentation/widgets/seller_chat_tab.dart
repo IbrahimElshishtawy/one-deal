@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
@@ -71,8 +72,24 @@ class _SellerChatTabState extends ConsumerState<SellerChatTab> {
               ),
               const SizedBox(width: AppSpacing.sm),
               FilterChip(
-                label: Text(isArabic ? 'غير مقروءة' : 'Unread'),
+                label: Text(
+                  isArabic ? 'غير مقروءة' : 'Unread',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: unreadOnly
+                        ? const Color(0xFFF59E0B)
+                        : DealOneTokens.textPrimaryOf(context),
+                  ),
+                ),
                 selected: unreadOnly,
+                showCheckmark: false,
+                selectedColor: const Color(0xFFF59E0B).withValues(alpha: 0.16),
+                backgroundColor: DealOneTokens.cardSurfaceOf(context),
+                side: BorderSide(
+                  color: unreadOnly
+                      ? const Color(0xFFF59E0B)
+                      : DealOneTokens.cardBorderOf(context),
+                ),
                 onSelected: (v) =>
                     ref.read(sellerInboxUnreadOnlyProvider.notifier).state = v,
               ),
@@ -99,7 +116,12 @@ class _SellerChatTabState extends ConsumerState<SellerChatTab> {
                         : 'Customer messages regarding your ads will appear here.',
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      DealOneBottomNavTokens.safeScrollBottomPadding(context),
+                    ),
                     itemCount:
                         inboxState.items.length +
                         (inboxState.hasMore ||

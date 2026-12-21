@@ -47,12 +47,13 @@ class ListingStatusFilterWidget extends StatelessWidget {
 
           return ChoiceChip(
             selected: selected,
+            showCheckmark: false,
             onSelected: (_) => onChanged(filter),
-            selectedColor: DealOneTokens.navy,
+            selectedColor: const Color(0xFFF59E0B).withValues(alpha: 0.16),
             backgroundColor: DealOneTokens.cardSurfaceOf(context),
             side: BorderSide(
               color: selected
-                  ? DealOneTokens.navy
+                  ? const Color(0xFFF59E0B)
                   : DealOneTokens.cardBorderOf(context),
             ),
             label: Text(
@@ -63,7 +64,7 @@ class ListingStatusFilterWidget extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: selected
-                    ? Colors.white
+                    ? const Color(0xFFF59E0B)
                     : DealOneTokens.textPrimaryOf(context),
               ),
             ),

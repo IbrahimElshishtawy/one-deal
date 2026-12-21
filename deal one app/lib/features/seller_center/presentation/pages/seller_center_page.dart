@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -190,11 +191,19 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
             ),
             actions: [
               IconButton(
+                key: const Key('seller_center_search_button'),
+                tooltip: isArabic ? 'بحث في عقاراتي' : 'Search My Listings',
+                icon: const Icon(Icons.search_rounded),
+                onPressed: () {
+                  setState(() => _navIndex = 1);
+                },
+              ),
+              IconButton(
                 key: const Key('seller_center_buyer_mode_button'),
                 tooltip: isArabic
                     ? 'التبديل لوضع المشتري'
                     : 'Switch to Buyer Mode',
-                icon: const Icon(Icons.person_search_outlined),
+                icon: const Icon(Icons.swap_horiz_rounded),
                 onPressed: () {
                   if (widget.sectionSlug == 'real-estate') {
                     ref
@@ -222,43 +231,45 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
               ),
             ],
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _navIndex,
-            onDestinationSelected: (idx) {
-              if (idx == 2) {
-                context.push(RouteNames.createListing);
-                return;
-              }
-              setState(() => _navIndex = idx);
-            },
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.dashboard_outlined),
-                selectedIcon: const Icon(Icons.dashboard),
-                label: isArabic ? 'الرئيسية' : 'Home',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.home_work_outlined),
-                selectedIcon: const Icon(Icons.home_work),
-                label: isArabic ? 'عقاراتي' : 'Properties',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.add_circle_outline),
-                selectedIcon: const Icon(Icons.add_circle),
-                label: isArabic ? 'إضافة' : 'Add',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.assignment_outlined),
-                selectedIcon: const Icon(Icons.assignment),
-                label: isArabic ? 'الطلبات' : 'Requests',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.chat_bubble_outline),
-                selectedIcon: const Icon(Icons.chat_bubble),
-                label: isArabic ? 'المحادثات' : 'Chat',
-              ),
-            ],
-          ),
+          bottomNavigationBar: DealOneNavigationShellScope.isInsideShell(context)
+              ? null
+              : NavigationBar(
+                  selectedIndex: _navIndex,
+                  onDestinationSelected: (idx) {
+                    if (idx == 2) {
+                      context.push(RouteNames.createListing);
+                      return;
+                    }
+                    setState(() => _navIndex = idx);
+                  },
+                  destinations: [
+                    NavigationDestination(
+                      icon: const Icon(Icons.dashboard_outlined),
+                      selectedIcon: const Icon(Icons.dashboard),
+                      label: isArabic ? 'الرئيسية' : 'Home',
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.home_work_outlined),
+                      selectedIcon: const Icon(Icons.home_work),
+                      label: isArabic ? 'عقاراتي' : 'Properties',
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.add_circle_outline),
+                      selectedIcon: const Icon(Icons.add_circle),
+                      label: isArabic ? 'إضافة' : 'Add',
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.assignment_outlined),
+                      selectedIcon: const Icon(Icons.assignment),
+                      label: isArabic ? 'الطلبات' : 'Requests',
+                    ),
+                    NavigationDestination(
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      selectedIcon: const Icon(Icons.chat_bubble),
+                      label: isArabic ? 'المحادثات' : 'Chat',
+                    ),
+                  ],
+                ),
           body: _buildTwoLevelBody(isArabic),
         );
       },
@@ -272,14 +283,25 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: SegmentedButton<int>(
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment<int>(
                   value: 0,
-                  label: Text(isArabic ? 'نظرة عامة' : 'Overview'),
+                  label: Text(
+                    isArabic ? 'نظرة عامة' : 'Overview',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 ButtonSegment<int>(
                   value: 1,
-                  label: Text(isArabic ? 'التحليلات' : 'Analytics'),
+                  label: Text(
+                    isArabic ? 'التحليلات' : 'Analytics',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
               selected: {_homeSubIndex},
@@ -308,24 +330,43 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: SegmentedButton<int>(
-              segments: [
-                ButtonSegment<int>(
-                  value: 0,
-                  label: Text(isArabic ? 'المعاينات' : 'Viewings'),
-                ),
-                ButtonSegment<int>(
-                  value: 1,
-                  label: Text(isArabic ? 'عروض الأسعار' : 'Offers'),
-                ),
-                ButtonSegment<int>(
-                  value: 2,
-                  label: Text(isArabic ? 'سجل الصفقات' : 'Deals'),
-                ),
-              ],
-              selected: {_requestsSubIndex},
-              onSelectionChanged: (s) =>
-                  setState(() => _requestsSubIndex = s.first),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<int>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment<int>(
+                    value: 0,
+                    label: Text(
+                      isArabic ? 'المعاينات' : 'Viewings',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ButtonSegment<int>(
+                    value: 1,
+                    label: Text(
+                      isArabic ? 'عروض الأسعار' : 'Offers',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ButtonSegment<int>(
+                    value: 2,
+                    label: Text(
+                      isArabic ? 'سجل الصفقات' : 'Deals',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+                selected: {_requestsSubIndex},
+                onSelectionChanged: (s) =>
+                    setState(() => _requestsSubIndex = s.first),
+              ),
             ),
           ),
           Expanded(

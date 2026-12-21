@@ -12,7 +12,7 @@
 - **Backend**: `SellerCenterModule`, `ListingsModule`, `CommerceOperationsModule`, `AdminAuthModule` (`AdminJwtAuthGuard`, `PermissionsGuard`, `@CurrentStaff()`), `PrismaService`, `AuditLog`, `SellerDeal`, `Favorite`, `Conversation`, `Message`, `Booking`, `PropertyViewing`, `PropertyViewingBooking`, `ListingModerationHistory`.
 - **Flutter**: `SellerCenterRepository`, `SellerListingActionHandler`, `DealOneBottomNavTokens.safeScrollBottomPadding(context)`, `AppNetworkImage`, `GoRouter`.
 - **Admin Web**: `apiClient`, `PermissionGate`, `PagePermissionGuard`, `navigationConfig.ts`, React Query (`@tanstack/react-query`).
-
+  
 ### Identified Schema Gap (Deferred Pending Approval)
 - `backend/prisma/schema.prisma` does **not** currently contain `ListingComment` or `ListingReview` tables.
 - Per safety rules, no destructive or unapproved schema migration was executed. Instead, the backend returns `commentsSupported: false` / `reviewsSupported: false`, the Flutter tab renders an honest status message without fake reviews, and the migration + rollback plan is documented in Section 5 below.

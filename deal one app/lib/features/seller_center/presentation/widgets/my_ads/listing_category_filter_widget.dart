@@ -67,7 +67,9 @@ class ListingCategoryFilterWidget extends StatelessWidget {
   Future<void> _openFilterSheet(BuildContext context) async {
     final result = await showModalBottomSheet<ListingAdvancedFilterValues>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: DealOneTokens.cardSurfaceOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

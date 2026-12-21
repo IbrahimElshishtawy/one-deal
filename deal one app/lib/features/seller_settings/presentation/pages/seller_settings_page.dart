@@ -182,13 +182,23 @@ class _SettingsGroupCard extends StatelessWidget {
                 horizontal: AppSpacing.md,
                 vertical: 6,
               ),
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: items[i].color.withValues(alpha: 0.12),
-                  borderRadius: AppRadii.md,
-                ),
-                child: Icon(items[i].icon, color: items[i].color, size: 22),
+              leading: Builder(
+                builder: (context) {
+                  final isDark =
+                      Theme.of(context).brightness == Brightness.dark;
+                  final iconColor =
+                      isDark && items[i].color == DealOneTokens.navy
+                      ? const Color(0xFFF59E0B)
+                      : items[i].color;
+                  return Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                      borderRadius: AppRadii.md,
+                    ),
+                    child: Icon(iconColor == items[i].color ? items[i].icon : items[i].icon, color: iconColor, size: 22),
+                  );
+                },
               ),
               title: Text(
                 items[i].title,

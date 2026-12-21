@@ -584,7 +584,7 @@ class _SellerViewingsTabState extends ConsumerState<SellerViewingsTab> {
     final statusColor = switch (b.status) {
       BookingStatus.pending => const Color(0xFFF59E0B),
       BookingStatus.confirmed => DealOneTokens.successGreen,
-      BookingStatus.completed => DealOneTokens.navy,
+      BookingStatus.completed => const Color(0xFF22C55E),
       BookingStatus.cancelled || BookingStatus.rejected =>
         DealOneTokens.dangerRed,
       BookingStatus.unknown => DealOneTokens.textSecondaryOf(context),

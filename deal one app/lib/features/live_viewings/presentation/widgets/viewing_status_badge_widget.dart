@@ -26,8 +26,8 @@ class ViewingStatusBadgeWidget extends StatelessWidget {
           Icons.event_available_rounded,
         ),
       PropertyViewingStatus.completed => (
-          DealOneTokens.softTileBgOf(context),
-          DealOneTokens.textSecondaryOf(context),
+          const Color(0xFF22C55E).withValues(alpha: 0.14),
+          const Color(0xFF22C55E),
           Icons.check_circle_outline_rounded,
         ),
       PropertyViewingStatus.cancelled => (
