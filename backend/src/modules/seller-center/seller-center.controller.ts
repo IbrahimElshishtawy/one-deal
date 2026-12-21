@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -27,7 +28,13 @@ import { SellerAuthorizationGuard } from '../accounts/guards/seller-authorizatio
 import { RequireSellerCapability } from '../accounts/decorators/require-seller-capability.decorator';
 import { SellerCapability } from '../../core/enums/domain.enums';
 import { SellerCenterService } from './seller-center.service';
+import { PropertyWorkspaceService } from './property-workspace.service';
 import { ListingsService } from '../listings/listings.service';
+import {
+  ClosePropertyDealDto,
+  PropertyInterestedQueryDto,
+  PropertyOutreachDto,
+} from './dto/property-workspace.dto';
 import { UpdateListingDto } from '../listings/dto/update-listing.dto';
 import { UpdateListingStatusDto } from '../listings/dto/update-listing-status.dto';
 import { UpdateAvailabilityDto } from '../listings/dto/update-availability.dto';
@@ -50,6 +57,7 @@ import {
 export class SellerCenterController {
   constructor(
     private readonly sellerCenterService: SellerCenterService,
+    private readonly propertyWorkspaceService: PropertyWorkspaceService,
     private readonly listingsService: ListingsService,
   ) {}
 
@@ -105,6 +113,75 @@ export class SellerCenterController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.sellerCenterService.getSellerListingDetail(user.id, id);
+  }
+
+  @Get('listings/:id/workspace')
+  @ApiOperation({
+    summary:
+      'Get unified Seller Property Workspace summary (KPIs, smart alerts, tab counts, lifecycle rules)',
+  })
+  async getPropertyWorkspace(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.propertyWorkspaceService.getPropertyWorkspace(user.id, id);
+  }
+
+  @Get('listings/:id/interested')
+  @ApiOperation({
+    summary:
+      'Get privacy-safe interested buyers (favorites, inquiries, individual & open-house viewings) for an owned property',
+  })
+  async getPropertyInterested(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: PropertyInterestedQueryDto,
+  ) {
+    return this.propertyWorkspaceService.getPropertyInterested(
+      user.id,
+      id,
+      query,
+    );
+  }
+
+  @Post('listings/:id/outreach')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary:
+      'Initiate single privacy-safe in-app outreach / special offer to a buyer who favorited this property',
+  })
+  async initiatePropertyOutreach(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PropertyOutreachDto,
+    @Headers('x-request-id') requestId?: string,
+  ) {
+    return this.propertyWorkspaceService.initiateOutreach(
+      user.id,
+      id,
+      dto,
+      requestId,
+    );
+  }
+
+  @Post('listings/:id/close-deal')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Mark an owned property as sold or rented, record CRM deal & transaction UUID, and write AuditLog',
+  })
+  async closePropertyDeal(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ClosePropertyDealDto,
+    @Headers('x-request-id') requestId?: string,
+  ) {
+    return this.propertyWorkspaceService.closePropertyDeal(
+      user.id,
+      id,
+      dto,
+      requestId,
+    );
   }
 
   @Patch('listings/:id')

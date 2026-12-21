@@ -1,475 +1,1219 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
+import 'package:market_space/features/seller_center/application/providers/property_workspace_providers.dart';
+import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
-import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
+import 'package:market_space/features/seller_center/domain/entities/property_workspace_models.dart';
 import 'package:market_space/features/seller_center/presentation/controllers/seller_listing_action_handler.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_action_bottom_sheet_widget.dart';
-import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_card_parts.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_states_widgets.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
-/// Seller-owned listing detail page backed by `GET /seller-center/listings/:id`.
-///
-/// Works for every lifecycle status (draft, pending, rejected, paused, sold,
-/// expired, archived, admin-suspended) — unlike the public detail screen which
-/// only shows published listings. Lives inside the Seller Center shell branch,
-/// so popping returns to My Listings with filters/scroll intact.
-class SellerListingDetailPage extends ConsumerWidget {
+/// Enterprise Seller Property Workspace backed by:
+/// - `GET /seller-center/listings/:id/workspace`
+/// - `GET /seller-center/listings/:id/interested`
+/// - `POST /seller-center/listings/:id/outreach`
+/// - `POST /seller-center/listings/:id/close-deal`
+class SellerListingDetailPage extends ConsumerStatefulWidget {
   final String listingId;
+  final int initialTab;
 
-  const SellerListingDetailPage({super.key, required this.listingId});
+  const SellerListingDetailPage({
+    super.key,
+    required this.listingId,
+    this.initialTab = 0,
+  });
 
-  String _fmtDate(DateTime? dt) {
+  @override
+  ConsumerState<SellerListingDetailPage> createState() =>
+      _SellerListingDetailPageState();
+}
+
+class _SellerListingDetailPageState
+    extends ConsumerState<SellerListingDetailPage>
+    with SingleTickerProviderStateMixin {
+  static const _bg = Color(0xFF111315);
+  static const _surface = Color(0xFF1A1D21);
+  static const _border = Color(0xFF2A2F36);
+  static const _primary = Color(0xFFF59E0B);
+  static const _secondary = Color(0xFF3B82F6);
+  static const _textPrimary = Color(0xFFF9FAFB);
+  static const _textSecondary = Color(0xFF9CA3AF);
+  static const _success = Color(0xFF22C55E);
+  static const _error = Color(0xFFEF4444);
+
+  late final TabController _tabController;
+  int _interestedSubSection = 0; // 0: favorites, 1: inquiries, 2: viewings
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 2),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _refreshAll() {
+    ref.invalidate(propertyWorkspaceProvider(widget.listingId));
+    ref.invalidate(propertyInterestedProvider(widget.listingId));
+    ref.invalidate(sellerListingDetailProvider(widget.listingId));
+  }
+
+  String _fmtDate(dynamic raw) {
+    if (raw == null) return '-';
+    final dt = raw is DateTime ? raw : DateTime.tryParse(raw.toString());
     if (dt == null) return '-';
     final l = dt.toLocal();
     return '${l.year}/${l.month.toString().padLeft(2, '0')}/${l.day.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _runAction(
-    BuildContext context,
-    WidgetRef ref,
-    SellerListingItemEntity ad,
-    MyAdAction action,
-  ) async {
+  String _kindLabel(String? kind, bool ar) {
+    switch (kind) {
+      case 'rent':
+        return ar ? 'إيجار' : 'Rent';
+      case 'sale':
+        return ar ? 'بيع' : 'Sale';
+      default:
+        return ar ? 'مشروع / عقار' : (kind ?? 'Property');
+    }
+  }
+
+  String _statusLabel(Map<String, dynamic> l, bool ar) {
+    if (l['isAdminSuspended'] == true) return ar ? 'موقوف إدارياً' : 'Suspended';
+    final avail = l['availabilityStatus']?.toString();
+    if (avail == 'sold') return ar ? 'تم البيع' : 'Sold';
+    if (avail == 'rented') return ar ? 'تم التأجير' : 'Rented';
+    final pub = l['publicationStatus']?.toString();
+    if (pub == 'published') return ar ? 'نشط' : 'Published';
+    if (pub == 'hidden') return ar ? 'متوقف مؤقتاً' : 'Paused';
+    if (pub == 'expired') return ar ? 'منتهي' : 'Expired';
+    if (pub == 'archived') return ar ? 'مؤرشف' : 'Archived';
+    final mod = l['moderationStatus']?.toString();
+    if (mod == 'pending') return ar ? 'قيد المراجعة' : 'Pending';
+    if (mod == 'rejected') return ar ? 'مرفوض' : 'Rejected';
+    return ar ? 'مسودة' : 'Draft';
+  }
+
+  Color _statusColor(Map<String, dynamic> l) {
+    if (l['isAdminSuspended'] == true || l['moderationStatus'] == 'rejected') {
+      return _error;
+    }
+    final avail = l['availabilityStatus']?.toString();
+    if (avail == 'sold' || avail == 'rented') return _secondary;
+    if (l['publicationStatus'] == 'published') return _success;
+    return _primary;
+  }
+
+  Future<void> _openEdit() async {
+    await context.push('/seller-center/listings/${widget.listingId}/edit');
+    _refreshAll();
+  }
+
+  Future<void> _openBuyerPreview() async {
+    await context.push('/listings/${widget.listingId}');
+  }
+
+  Future<void> _runLegacyAction(MyAdAction action) async {
+    final detail =
+        await ref.read(sellerListingDetailProvider(widget.listingId).future);
+    if (!mounted) return;
     final handler = SellerListingActionHandler(context: context, ref: ref);
-    final outcome = await handler.handle(ad, action);
-    if (!context.mounted) return;
+    final outcome = await handler.handle(detail.listing, action);
+    if (!mounted) return;
     if (outcome == SellerListingActionOutcome.deleted) {
       context.pop(true);
     } else if (outcome == SellerListingActionOutcome.updated) {
-      ref.invalidate(sellerListingDetailProvider(listingId));
+      _refreshAll();
+    }
+  }
+
+  Future<void> _showOutreachDialog(
+    InterestedFavoriteItem fav,
+    bool ar,
+    String currency,
+  ) async {
+    final msgCtrl = TextEditingController(
+      text: ar
+          ? 'مرحباً، لاحظت اهتمامك بالعقار وأود مشاركتك عرضاً خاصاً.'
+          : 'Hello, I noticed your interest in this property and would like to share a special offer.',
+    );
+    final priceCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _surface,
+        title: Text(
+          ar ? 'إرسال عرض خاص' : 'Send Special Offer',
+          style: const TextStyle(color: _textPrimary),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              ar
+                  ? 'يمكنك بدء محادثة واحدة فقط مع ${fav.buyerDisplayName} حفاظاً على الخصوصية.'
+                  : 'You can initiate one private outreach with ${fav.buyerDisplayName}.',
+              style: const TextStyle(color: _textSecondary, fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: msgCtrl,
+              maxLines: 3,
+              style: const TextStyle(color: _textPrimary),
+              decoration: InputDecoration(
+                labelText: ar ? 'الرسالة' : 'Message',
+                labelStyle: const TextStyle(color: _textSecondary),
+                enabledBorder: const OutlineInputBorder(
+                  borderSide: BorderSide(color: _border),
+                ),
+                focusedBorder: const OutlineInputBorder(
+                  borderSide: BorderSide(color: _primary),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: priceCtrl,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(color: _textPrimary),
+              decoration: InputDecoration(
+                labelText: ar
+                    ? 'سعر العرض الخاص (اختياري - $currency)'
+                    : 'Special offer price (optional - $currency)',
+                labelStyle: const TextStyle(color: _textSecondary),
+                enabledBorder: const OutlineInputBorder(
+                  borderSide: BorderSide(color: _border),
+                ),
+                focusedBorder: const OutlineInputBorder(
+                  borderSide: BorderSide(color: _primary),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ar ? 'إلغاء' : 'Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _primary),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ar ? 'إرسال' : 'Send'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final repo = ref.read(sellerCenterRepositoryProvider);
+      final convId = await repo.initiatePropertyOutreach(
+        widget.listingId,
+        buyerUserId: fav.buyerUserId,
+        message: msgCtrl.text.trim(),
+        offerPrice: double.tryParse(priceCtrl.text.trim()),
+      );
+      if (!mounted) return;
+      _refreshAll();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(ar ? 'تم إرسال العرض وفتح المحادثة' : 'Offer sent'),
+        ),
+      );
+      if (convId.isNotEmpty) {
+        context.push('/chat/$convId');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: _error,
+          content: Text(ErrorPresenter.present(e, isArabic: ar).message),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showCloseDealDialog(
+    PropertyWorkspaceEntity ws,
+    bool ar,
+  ) async {
+    final isRent = ws.listing['listingKind'] == 'rent';
+    final currency = ws.listing['currency']?.toString() ?? 'EGP';
+    final priceCtrl = TextEditingController(
+      text: (ws.listing['price'] ?? '').toString(),
+    );
+    final buyerNameCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    var viaDealOne = true;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          backgroundColor: _surface,
+          title: Text(
+            isRent
+                ? (ar ? 'تأكيد إتمام التأجير' : 'Mark as Rented')
+                : (ar ? 'تأكيد إتمام البيع' : 'Mark as Sold'),
+            style: const TextStyle(color: _textPrimary),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ar
+                      ? 'هل تمت الصفقة عبر Deal One أم خارج المنصة؟'
+                      : 'Was this deal closed via Deal One or outside the platform?',
+                  style: const TextStyle(color: _textSecondary, fontSize: 13),
+                ),
+                const SizedBox(height: 10),
+                SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      label: Text(ar ? 'عبر Deal One' : 'Via Deal One'),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      label: Text(ar ? 'خارج المنصة' : 'Outside'),
+                    ),
+                  ],
+                  selected: {viaDealOne},
+                  onSelectionChanged: (s) =>
+                      setModalState(() => viaDealOne = s.first),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: priceCtrl,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(color: _textPrimary),
+                  decoration: InputDecoration(
+                    labelText: ar
+                        ? 'السعر النهائي ($currency)'
+                        : 'Final Price ($currency)',
+                    labelStyle: const TextStyle(color: _textSecondary),
+                    enabledBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(color: _border),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: buyerNameCtrl,
+                  style: const TextStyle(color: _textPrimary),
+                  decoration: InputDecoration(
+                    labelText: ar
+                        ? 'اسم المشتري / المستأجر (اختياري)'
+                        : 'Buyer / Tenant Name (optional)',
+                    labelStyle: const TextStyle(color: _textSecondary),
+                    enabledBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(color: _border),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: notesCtrl,
+                  maxLines: 2,
+                  style: const TextStyle(color: _textPrimary),
+                  decoration: InputDecoration(
+                    labelText: ar ? 'ملاحظات (اختياري)' : 'Notes (optional)',
+                    labelStyle: const TextStyle(color: _textSecondary),
+                    enabledBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(color: _border),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(ar ? 'إلغاء' : 'Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _success),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(ar ? 'تأكيد الإتمام' : 'Confirm'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final finalPrice = double.tryParse(priceCtrl.text.trim()) ??
+        (ws.listing['price'] as num?)?.toDouble() ??
+        0;
+    try {
+      final repo = ref.read(sellerCenterRepositoryProvider);
+      final result = await repo.closePropertyDeal(
+        widget.listingId,
+        dealType: isRent ? 'rent' : 'sale',
+        viaDealOne: viaDealOne,
+        finalPrice: finalPrice,
+        buyerName: buyerNameCtrl.text.trim(),
+        notes: notesCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      _refreshAll();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: _success,
+          content: Text(
+            ar
+                ? 'تم تسجيل الصفقة بنجاح — مرجع المعاملة: ${result.transactionId.substring(0, 8)}'
+                : 'Deal recorded — TX: ${result.transactionId.substring(0, 8)}',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: _error,
+          content: Text(ErrorPresenter.present(e, isArabic: ar).message),
+        ),
+      );
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final async = ref.watch(sellerListingDetailProvider(listingId));
+  Widget build(BuildContext context) {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    final wsAsync = ref.watch(propertyWorkspaceProvider(widget.listingId));
+    final bottomSafe = DealOneBottomNavTokens.safeScrollBottomPadding(context);
 
     return Scaffold(
-      backgroundColor: DealOneTokens.pageBgOf(context),
+      backgroundColor: _bg,
       appBar: AppBar(
-        title: Text(isArabic ? 'تفاصيل المنشور' : 'Listing Details'),
+        backgroundColor: _bg,
+        foregroundColor: _textPrimary,
+        elevation: 0,
+        title: Text(
+          ar ? 'مساحة عمل العقار' : 'Property Workspace',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
         actions: [
           IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
+            tooltip: ar ? 'معاينة كمشتري' : 'Preview as Buyer',
+            icon: const Icon(Icons.visibility_outlined),
+            onPressed: _openBuyerPreview,
+          ),
+          IconButton(
+            tooltip: ar ? 'تحديث' : 'Refresh',
             icon: const Icon(Icons.refresh_rounded),
-            onPressed: () =>
-                ref.invalidate(sellerListingDetailProvider(listingId)),
+            onPressed: _refreshAll,
+          ),
+          IconButton(
+            tooltip: ar ? 'المزيد' : 'More',
+            icon: const Icon(Icons.more_vert_rounded),
+            onPressed: () async {
+              final detail = await ref
+                  .read(sellerListingDetailProvider(widget.listingId).future);
+              if (!context.mounted) return;
+              final picked = await ListingActionBottomSheetWidget.show(
+                context,
+                listing: detail.listing,
+              );
+              if (picked == null || picked == MyAdAction.viewDetails) return;
+              await _runLegacyAction(picked);
+            },
           ),
         ],
       ),
-      body: async.when(
-        loading: () => const ListingLoadingWidget(itemCount: 2),
+      body: wsAsync.when(
+        loading: () => const ListingLoadingWidget(itemCount: 3),
         error: (err, _) => ListingErrorWidget(
-          message: ErrorPresenter.present(err, isArabic: isArabic).message,
-          onRetry: () => ref.invalidate(sellerListingDetailProvider(listingId)),
+          message: ErrorPresenter.present(err, isArabic: ar).message,
+          onRetry: _refreshAll,
         ),
-        data: (detail) {
-          final ad = detail.listing;
-          final alert = ad.isAdminSuspended
-              ? ad.adminSuspensionReason
-              : (ad.isRejected
-                  ? (ad.rejectionReason ?? ad.moderationNotes)
-                  : null);
-
-          return RefreshIndicator(
-            onRefresh: () async =>
-                ref.refresh(sellerListingDetailProvider(listingId).future),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-              children: [
-                _Gallery(media: detail.media, fallbackUrl: ad.thumbnailUrl),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    ListingStatusBadgeWidget(listing: ad),
-                    Text(
-                      '#${ad.id.length > 8 ? ad.id.substring(0, 8) : ad.id}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: DealOneTokens.textSecondaryOf(context),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ListingTitleWidget(listing: ad),
-                const SizedBox(height: 8),
-                ListingPriceWidget(price: ad.price, currency: ad.currency),
-                if (alert != null && alert.trim().isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _AlertBox(
-                    title: ad.isAdminSuspended
-                        ? (isArabic ? 'سبب الإيقاف الإداري' : 'Admin suspension reason')
-                        : (isArabic ? 'سبب الرفض' : 'Rejection reason'),
-                    message: alert,
-                  ),
-                ],
-                const SizedBox(height: 14),
-                _Section(
-                  title: isArabic ? 'الإحصائيات' : 'Statistics',
-                  child: Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      _StatTile(
-                        icon: Icons.visibility_outlined,
-                        label: isArabic ? 'مشاهدات' : 'Views',
-                        value: '${ad.viewsCount}',
-                      ),
-                      _StatTile(
-                        icon: Icons.favorite_border_rounded,
-                        label: isArabic ? 'مفضلة' : 'Favorites',
-                        value: '${ad.favoritesCount}',
-                      ),
-                      _StatTile(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        label: isArabic ? 'استفسارات' : 'Inquiries',
-                        value: '${ad.inquiriesCount}',
-                      ),
-                      _StatTile(
-                        icon: Icons.phone_outlined,
-                        label: isArabic ? 'كشف الرقم' : 'Contacts',
-                        value: '${ad.contactRevealsCount}',
-                      ),
-                      if (detail.viewingsCount > 0)
-                        _StatTile(
-                          icon: Icons.event_outlined,
-                          label: isArabic ? 'معاينات' : 'Viewings',
-                          value: '${detail.viewingsCount}',
-                        ),
-                      _StatTile(
-                        icon: Icons.verified_outlined,
-                        label: isArabic ? 'اكتمال البيانات' : 'Completeness',
-                        value: '${ad.completenessScore}%',
-                      ),
-                    ],
-                  ),
-                ),
-                _Section(
-                  title: isArabic ? 'التواريخ' : 'Dates',
+        data: (ws) => RefreshIndicator(
+          onRefresh: () async => _refreshAll(),
+          child: NestedScrollView(
+            headerSliverBuilder: (context, innerBoxIsScrolled) => [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _InfoRow(
-                        label: isArabic ? 'تاريخ النشر' : 'Created',
-                        value: _fmtDate(ad.createdAt),
-                      ),
-                      _InfoRow(
-                        label: isArabic ? 'آخر تحديث' : 'Last updated',
-                        value: _fmtDate(ad.updatedAt),
-                      ),
-                      _InfoRow(
-                        label: isArabic ? 'ينتهي في' : 'Expires',
-                        value: _fmtDate(ad.expiresAt),
-                      ),
+                      _buildHeaderCard(ws, ar),
+                      if (ws.alerts.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _buildSmartAlerts(ws, ar),
+                      ],
+                      const SizedBox(height: 12),
+                      _buildKpiGrid(ws, ar),
                     ],
                   ),
                 ),
-                if ((ad.description ?? '').trim().isNotEmpty)
-                  _Section(
-                    title: isArabic ? 'الوصف' : 'Description',
-                    child: Text(
-                      ad.description!,
-                      style: const TextStyle(fontSize: 13.5, height: 1.5),
-                    ),
+              ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _TabBarDelegate(
+                  TabBar(
+                    controller: _tabController,
+                    indicatorColor: _primary,
+                    labelColor: _primary,
+                    unselectedLabelColor: _textSecondary,
+                    tabs: [
+                      Tab(
+                        text: ar
+                            ? 'المهتمون (${ws.tabs.interestedCount})'
+                            : 'Interested (${ws.tabs.interestedCount})',
+                      ),
+                      Tab(
+                        text: ar
+                            ? 'التعليقات (${ws.tabs.commentsCount + ws.tabs.reviewsCount})'
+                            : 'Reviews (${ws.tabs.commentsCount + ws.tabs.reviewsCount})',
+                      ),
+                      Tab(text: ar ? 'التفاصيل' : 'Details'),
+                    ],
                   ),
-                if (detail.moderationHistory.isNotEmpty)
-                  _Section(
-                    title: isArabic ? 'سجل المراجعة' : 'Moderation history',
-                    child: Column(
-                      children: detail.moderationHistory.map((h) {
-                        final note = (h['rejectionReason'] ?? h['adminNotes'])
-                            ?.toString();
-                        return ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.history_rounded, size: 18),
-                          title: Text(
-                            h['decision']?.toString() ?? '',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: note == null || note.isEmpty
-                              ? null
-                              : Text(note),
-                          trailing: Text(
-                            _fmtDate(DateTime.tryParse(
-                              h['createdAt']?.toString() ?? '',
-                            )),
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
+                ),
+              ),
+            ],
+            body: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildInterestedTab(ws, ar, bottomSafe),
+                _buildCommentsAndReviewsTab(ws, ar, bottomSafe),
+                _buildDetailsTab(ws, ar, bottomSafe),
               ],
             ),
-          );
-        },
+          ),
+        ),
       ),
-      bottomNavigationBar: async.maybeWhen(
-        data: (detail) {
-          final ad = detail.listing;
-          final actions = MyAdLifecycleRules.availableActionsFor(ad)
-              .where((a) => a != MyAdAction.viewDetails)
-              .toList();
-          if (actions.isEmpty) return null;
-          final primary = _primaryAction(actions);
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  if (primary != null)
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: DealOneTokens.navy,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                        ),
-                        onPressed: () => _runAction(context, ref, ad, primary),
-                        child: Text(_primaryLabel(primary, ad, isArabic)),
-                      ),
-                    ),
-                  const SizedBox(width: 10),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 13,
-                        horizontal: 14,
-                      ),
-                    ),
-                    onPressed: () async {
-                      final picked = await ListingActionBottomSheetWidget.show(
-                        context,
-                        listing: ad,
-                      );
-                      if (picked == null || !context.mounted) return;
-                      if (picked == MyAdAction.viewDetails) return;
-                      await _runAction(context, ref, ad, picked);
-                    },
-                    icon: const Icon(Icons.more_horiz_rounded),
-                    label: Text(isArabic ? 'المزيد' : 'More'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+      bottomNavigationBar: wsAsync.maybeWhen(
+        data: (ws) => _buildActionBar(ws, ar),
         orElse: () => null,
       ),
     );
   }
 
-  MyAdAction? _primaryAction(List<MyAdAction> actions) {
-    const priority = [
-      MyAdAction.submitForReview,
-      MyAdAction.renew,
-      MyAdAction.resume,
-      MyAdAction.edit,
-      MyAdAction.viewRejection,
-    ];
-    for (final p in priority) {
-      if (actions.contains(p)) return p;
-    }
-    return null;
-  }
+  Widget _buildHeaderCard(PropertyWorkspaceEntity ws, bool ar) {
+    final l = ws.listing;
+    final thumb = l['thumbnailUrl']?.toString();
+    final location = [
+      l['districtName'],
+      l['cityName'],
+      l['governorateName'],
+    ].where((e) => e != null && e.toString().trim().isNotEmpty).join(' • ');
 
-  String _primaryLabel(
-    MyAdAction action,
-    SellerListingItemEntity ad,
-    bool ar,
-  ) {
-    switch (action) {
-      case MyAdAction.submitForReview:
-        return ar ? 'إرسال للمراجعة' : 'Submit for Review';
-      case MyAdAction.renew:
-        return ar ? 'تجديد المنشور' : 'Renew Listing';
-      case MyAdAction.resume:
-        return ar ? 'إعادة التفعيل' : 'Activate';
-      case MyAdAction.edit:
-        return ar ? 'تعديل المنشور' : 'Edit Listing';
-      case MyAdAction.viewRejection:
-        return ad.isAdminSuspended
-            ? (ar ? 'سبب الإيقاف' : 'Suspension Reason')
-            : (ar ? 'سبب الرفض' : 'Rejection Reason');
-      default:
-        return '';
-    }
-  }
-}
-
-class _Gallery extends StatelessWidget {
-  final List<SellerListingMediaItem> media;
-  final String? fallbackUrl;
-
-  const _Gallery({required this.media, this.fallbackUrl});
-
-  @override
-  Widget build(BuildContext context) {
-    final urls = media
-        .where((m) => m.mediaType == 'image' && m.publicUrl.isNotEmpty)
-        .map((m) => m.publicUrl)
-        .toList();
-    if (urls.isEmpty && fallbackUrl != null) urls.add(fallbackUrl!);
-    if (urls.isEmpty) {
-      return Container(
-        height: 180,
-        decoration: BoxDecoration(
-          color: DealOneTokens.cardBorderOf(context).withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: const Center(child: Icon(Icons.image_outlined, size: 42)),
-      );
-    }
-    return SizedBox(
-      height: 210,
-      child: PageView.builder(
-        itemCount: urls.length,
-        itemBuilder: (_, i) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: AppNetworkImage(imageUrl: urls[i], fit: BoxFit.cover),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  final String title;
-  final Widget child;
-
-  const _Section({required this.title, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: DealOneTokens.cardSurfaceOf(context),
+        color: _surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: DealOneTokens.cardBorderOf(context)),
+        border: Border.all(color: _border),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 82,
+              height: 82,
+              child: thumb != null && thumb.isNotEmpty
+                  ? AppNetworkImage(imageUrl: thumb, fit: BoxFit.cover)
+                  : Container(
+                      color: _bg,
+                      child: const Icon(
+                        Icons.home_work_outlined,
+                        color: _textSecondary,
+                      ),
+                    ),
+            ),
           ),
-          const SizedBox(height: 10),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _StatTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 96,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: DealOneTokens.navy.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: DealOneTokens.navy),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          ),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              color: DealOneTokens.textSecondaryOf(context),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _statusColor(l).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _statusLabel(l, ar),
+                        style: TextStyle(
+                          color: _statusColor(l),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _secondary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _kindLabel(l['listingKind']?.toString(), ar),
+                        style: const TextStyle(
+                          color: _secondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l['title']?.toString() ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${l['price'] ?? 0} ${l['currency'] ?? 'EGP'}',
+                  style: const TextStyle(
+                    color: _primary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (location.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    location,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: _textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  ar
+                      ? 'نُشر: ${_fmtDate(l['createdAt'])}  •  ينتهي: ${_fmtDate(l['expiresAt'])}'
+                      : 'Published: ${_fmtDate(l['createdAt'])}  •  Expires: ${_fmtDate(l['expiresAt'])}',
+                  style: const TextStyle(color: _textSecondary, fontSize: 11),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: DealOneTokens.textSecondaryOf(context),
+  Widget _buildSmartAlerts(PropertyWorkspaceEntity ws, bool ar) {
+    return Column(
+      children: ws.alerts.take(3).map((alert) {
+        final color = alert.severity == 'error'
+            ? _error
+            : (alert.severity == 'warning' ? _primary : _secondary);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              switch (alert.actionType) {
+                case 'edit':
+                  _openEdit();
+                  break;
+                case 'renew':
+                  _runLegacyAction(MyAdAction.renew);
+                  break;
+                case 'open_inquiries':
+                  setState(() => _interestedSubSection = 1);
+                  _tabController.animateTo(0);
+                  break;
+                case 'open_viewings':
+                  setState(() => _interestedSubSection = 2);
+                  _tabController.animateTo(0);
+                  break;
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: color.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.tips_and_updates_outlined, color: color, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      ar ? alert.titleAr : alert.titleEn,
+                      style: const TextStyle(
+                        color: _textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: color, size: 18),
+                ],
               ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildKpiGrid(PropertyWorkspaceEntity ws, bool ar) {
+    final k = ws.kpis;
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 2.15,
+      children: [
+        _kpiCard(
+          icon: Icons.visibility_outlined,
+          label: ar ? 'المشاهدات' : 'Views',
+          value: '${k.viewsCount}',
+          color: _secondary,
+          onTap: () => _tabController.animateTo(2),
+        ),
+        _kpiCard(
+          icon: Icons.favorite_border_rounded,
+          label: ar ? 'المفضلة' : 'Favorites',
+          value: '${k.favoritesCount}',
+          color: _error,
+          onTap: () {
+            setState(() => _interestedSubSection = 0);
+            _tabController.animateTo(0);
+          },
+        ),
+        _kpiCard(
+          icon: Icons.chat_bubble_outline_rounded,
+          label: ar ? 'الاستفسارات' : 'Inquiries',
+          value: '${k.inquiriesCount}',
+          color: _primary,
+          onTap: () {
+            setState(() => _interestedSubSection = 1);
+            _tabController.animateTo(0);
+          },
+        ),
+        _kpiCard(
+          icon: Icons.phone_in_talk_outlined,
+          label: ar ? 'كشف الرقم' : 'Contact Reveals',
+          value: '${k.contactRevealsCount}',
+          color: _success,
+          onTap: () {
+            setState(() => _interestedSubSection = 2);
+            _tabController.animateTo(0);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _kpiCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 18),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      color: _textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: _textSecondary,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInterestedTab(
+    PropertyWorkspaceEntity ws,
+    bool ar,
+    double bottomSafe,
+  ) {
+    final interestedAsync =
+        ref.watch(propertyInterestedProvider(widget.listingId));
+    final currency = ws.listing['currency']?.toString() ?? 'EGP';
+
+    return interestedAsync.when(
+      loading: () => const ListingLoadingWidget(itemCount: 3),
+      error: (err, _) => ListingErrorWidget(
+        message: ErrorPresenter.present(err, isArabic: ar).message,
+        onRetry: () =>
+            ref.invalidate(propertyInterestedProvider(widget.listingId)),
+      ),
+      data: (data) => ListView(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, bottomSafe + 24),
+        children: [
+          SegmentedButton<int>(
+            segments: [
+              ButtonSegment(
+                value: 0,
+                label: Text(ar
+                    ? 'المفضلة (${data.favorites.length})'
+                    : 'Favorites (${data.favorites.length})'),
+              ),
+              ButtonSegment(
+                value: 1,
+                label: Text(ar
+                    ? 'الاستفسارات (${data.inquiries.length})'
+                    : 'Inquiries (${data.inquiries.length})'),
+              ),
+              ButtonSegment(
+                value: 2,
+                label: Text(ar
+                    ? 'المعاينات (${data.individualBookings.length + data.openHouseBookings.length})'
+                    : 'Viewings (${data.individualBookings.length + data.openHouseBookings.length})'),
+              ),
+            ],
+            selected: {_interestedSubSection},
+            onSelectionChanged: (s) =>
+                setState(() => _interestedSubSection = s.first),
+          ),
+          const SizedBox(height: 14),
+          if (_interestedSubSection == 0)
+            ..._buildFavoritesSection(data.favorites, ar, currency),
+          if (_interestedSubSection == 1)
+            ..._buildInquiriesSection(data.inquiries, ar),
+          if (_interestedSubSection == 2)
+            ..._buildViewingsSection(
+              data.individualBookings,
+              data.openHouseBookings,
+              ar,
+            ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildFavoritesSection(
+    List<InterestedFavoriteItem> items,
+    bool ar,
+    String currency,
+  ) {
+    if (items.isEmpty) {
+      return [
+        _emptyBox(
+          ar ? 'لا يوجد مهتمون في المفضلة بعد' : 'No favorites yet',
+          Icons.favorite_border_rounded,
+        ),
+      ];
+    }
+    return items.map((fav) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _border),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: _bg,
+              child: Text(
+                fav.buyerDisplayName.isNotEmpty
+                    ? fav.buyerDisplayName[0].toUpperCase()
+                    : '?',
+                style: const TextStyle(color: _primary),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    fav.buyerDisplayName,
+                    style: const TextStyle(
+                      color: _textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    ar
+                        ? 'أضاف للمفضلة: ${_fmtDate(fav.favoritedAt)}'
+                        : 'Favorited: ${_fmtDate(fav.favoritedAt)}',
+                    style: const TextStyle(color: _textSecondary, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            if (fav.canInitiateOutreach)
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  foregroundColor: _bg,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                onPressed: () => _showOutreachDialog(fav, ar, currency),
+                child: Text(ar ? 'إرسال عرض خاص' : 'Send Offer'),
+              )
+            else if (fav.conversationId != null)
+              OutlinedButton(
+                onPressed: () => context.push('/chat/${fav.conversationId}'),
+                child: Text(ar ? 'المحادثة' : 'Chat'),
+              ),
+          ],
+        ),
+      );
+    }).toList();
+  }
+
+  List<Widget> _buildInquiriesSection(
+    List<InterestedInquiryItem> items,
+    bool ar,
+  ) {
+    if (items.isEmpty) {
+      return [
+        _emptyBox(
+          ar ? 'لا توجد استفسارات بعد' : 'No inquiries yet',
+          Icons.chat_bubble_outline_rounded,
+        ),
+      ];
+    }
+    return items.map((inq) {
+      final unanswered = inq.replyStatus == 'unanswered';
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: unanswered ? _primary.withValues(alpha: 0.6) : _border,
+          ),
+        ),
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  inq.buyerDisplayName,
+                  style: const TextStyle(
+                    color: _textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: (unanswered ? _primary : _success)
+                      .withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  unanswered
+                      ? (ar ? 'بانتظار الرد' : 'Unanswered')
+                      : (ar ? 'تم الرد' : 'Replied'),
+                  style: TextStyle(
+                    color: unanswered ? _primary : _success,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              Text(
+                inq.lastMessageText,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: _textSecondary, fontSize: 12.5),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _fmtDate(inq.lastMessageAt),
+                style: const TextStyle(color: _textSecondary, fontSize: 11),
+              ),
+            ],
+          ),
+          trailing: IconButton(
+            icon: const Icon(Icons.open_in_new_rounded, color: _secondary),
+            onPressed: () => context.push('/chat/${inq.conversationId}'),
+          ),
+        ),
+      );
+    }).toList();
+  }
+
+  List<Widget> _buildViewingsSection(
+    List<InterestedViewingItem> individual,
+    List<InterestedViewingItem> openHouse,
+    bool ar,
+  ) {
+    if (individual.isEmpty && openHouse.isEmpty) {
+      return [
+        _emptyBox(
+          ar ? 'لا توجد حجوزات معاينة بعد' : 'No viewing bookings yet',
+          Icons.event_outlined,
+        ),
+      ];
+    }
+    return [
+      if (individual.isNotEmpty) ...[
+        Text(
+          ar ? 'معاينات فردية' : 'Individual Bookings',
+          style: const TextStyle(
+            color: _textPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...individual.map((v) => _viewingCard(v, ar)),
+      ],
+      if (openHouse.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text(
+          ar ? 'معاينات جماعية (Open House)' : 'Open House Viewings',
+          style: const TextStyle(
+            color: _textPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...openHouse.map((v) => _viewingCard(v, ar)),
+      ],
+    ];
+  }
+
+  Widget _viewingCard(InterestedViewingItem v, bool ar) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.event_available_rounded, color: _secondary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  v.buyerDisplayName,
+                  style: const TextStyle(
+                    color: _textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '${_fmtDate(v.scheduledAt)}  •  ${v.status}',
+                  style: const TextStyle(color: _textSecondary, fontSize: 12),
+                ),
+                if (v.rejectionReason != null &&
+                    v.rejectionReason!.trim().isNotEmpty)
+                  Text(
+                    v.rejectionReason!,
+                    style: const TextStyle(color: _error, fontSize: 11.5),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
-}
 
-class _AlertBox extends StatelessWidget {
-  final String title;
-  final String message;
-
-  const _AlertBox({required this.title, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: DealOneTokens.dangerRed.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: DealOneTokens.dangerRed.withValues(alpha: 0.3),
+  Widget _buildCommentsAndReviewsTab(
+    PropertyWorkspaceEntity ws,
+    bool ar,
+    double bottomSafe,
+  ) {
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomSafe + 24),
+      children: [
+        _emptyBox(
+          ar
+              ? 'نظام التعليقات والتقييمات الموثقة قيد التفعيل على الخادم — سيتم ربطه فور اعتماد الترحيل (Migration) لضمان تقييمات حقيقية وموثقة فقط.'
+              : 'Verified comments & reviews are pending schema migration approval to guarantee authentic, transaction-verified reviews only.',
+          Icons.verified_user_outlined,
         ),
+      ],
+    );
+  }
+
+  Widget _buildDetailsTab(
+    PropertyWorkspaceEntity ws,
+    bool ar,
+    double bottomSafe,
+  ) {
+    final l = ws.listing;
+    final attrs = Map<String, dynamic>.from(l['attributes'] as Map? ?? {});
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, bottomSafe + 24),
+      children: [
+        _detailCard(
+          ar ? 'نسبة اكتمال البيانات' : 'Data Completeness',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${ws.kpis.completenessScore}%',
+                    style: const TextStyle(
+                      color: _primary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _openEdit,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: Text(ar ? 'تعديل العقار' : 'Edit Property'),
+                  ),
+                ],
+              ),
+              LinearProgressIndicator(
+                value: ws.kpis.completenessScore / 100.0,
+                backgroundColor: _border,
+                color: _primary,
+              ),
+            ],
+          ),
+        ),
+        if ((l['description']?.toString() ?? '').trim().isNotEmpty)
+          _detailCard(
+            ar ? 'الوصف' : 'Description',
+            child: Text(
+              l['description'].toString(),
+              style: const TextStyle(color: _textPrimary, height: 1.5),
+            ),
+          ),
+        if (attrs.isNotEmpty)
+          _detailCard(
+            ar ? 'المواصفات والمميزات' : 'Specifications',
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: attrs.entries.map((e) {
+                return Chip(
+                  backgroundColor: _bg,
+                  side: const BorderSide(color: _border),
+                  label: Text(
+                    '${e.key}: ${e.value}',
+                    style: const TextStyle(color: _textPrimary, fontSize: 12),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        _detailCard(
+          ar ? 'التواريخ' : 'Dates',
+          child: Column(
+            children: [
+              _kvRow(ar ? 'تاريخ الإنشاء' : 'Created', _fmtDate(l['createdAt'])),
+              _kvRow(ar ? 'آخر تحديث' : 'Updated', _fmtDate(l['updatedAt'])),
+              _kvRow(ar ? 'تاريخ الانتهاء' : 'Expires', _fmtDate(l['expiresAt'])),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _detailCard(String title, {required Widget child}) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,14 +1221,131 @@ class _AlertBox extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              color: DealOneTokens.dangerRed,
+              color: _textSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(message, style: const TextStyle(fontSize: 13)),
+          const SizedBox(height: 8),
+          child,
         ],
       ),
     );
   }
+
+  Widget _kvRow(String k, String v) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(k, style: const TextStyle(color: _textSecondary, fontSize: 13)),
+          Text(
+            v,
+            style: const TextStyle(
+              color: _textPrimary,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyBox(String text, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: _textSecondary, size: 34),
+          const SizedBox(height: 10),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _textSecondary, height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionBar(PropertyWorkspaceEntity ws, bool ar) {
+    final isRent = ws.listing['listingKind'] == 'rent';
+    return Container(
+      color: _surface,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            if (ws.lifecycle.canEdit)
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _primary,
+                    foregroundColor: _bg,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: _openEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(ar ? 'تعديل العقار' : 'Edit Property'),
+                ),
+              ),
+            if (ws.lifecycle.canEdit && ws.lifecycle.canMarkSoldOrRented)
+              const SizedBox(width: 10),
+            if (ws.lifecycle.canMarkSoldOrRented)
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _success,
+                    side: const BorderSide(color: _success),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () => _showCloseDealDialog(ws, ar),
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: Text(
+                    isRent
+                        ? (ar ? 'تم التأجير' : 'Mark Rented')
+                        : (ar ? 'تم البيع' : 'Mark Sold'),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TabBarDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+
+  _TabBarDelegate(this.tabBar);
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      color: const Color(0xFF111315),
+      child: tabBar,
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _TabBarDelegate oldDelegate) => false;
 }

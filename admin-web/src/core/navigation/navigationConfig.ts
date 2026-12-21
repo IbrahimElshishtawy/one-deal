@@ -269,6 +269,14 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'orders.read',
       },
       {
+        id: 'property-operations',
+        to: '/property-operations',
+        labelAr: 'عمليات العقارات (Property Ops)',
+        labelEn: 'Property Operations',
+        icon: ShoppingBag,
+        permission: 'listings.read',
+      },
+      {
         id: 'real-estate-operations',
         to: '/real-estate-operations',
         labelAr: 'عمليات العقارات',

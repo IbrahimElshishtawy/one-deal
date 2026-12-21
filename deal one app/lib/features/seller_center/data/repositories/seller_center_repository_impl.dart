@@ -1,6 +1,7 @@
 import 'package:market_space/core/network/api_client.dart';
 import 'package:market_space/core/network/api_endpoints.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
+import 'package:market_space/features/seller_center/domain/entities/property_workspace_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 import 'package:market_space/features/seller_center/domain/repositories/seller_center_repository.dart';
 
@@ -95,6 +96,75 @@ class SellerCenterRepositoryImpl implements SellerCenterRepository {
       ApiEndpoints.sellerCenterListingDetail(listingId),
     );
     return SellerListingDetailEntity.fromJson(_unwrapMap(res.data));
+  }
+
+  @override
+  Future<PropertyWorkspaceEntity> getPropertyWorkspace(String listingId) async {
+    final res = await apiClient.get(
+      ApiEndpoints.sellerCenterListingWorkspace(listingId),
+    );
+    return PropertyWorkspaceEntity.fromJson(_unwrapMap(res.data));
+  }
+
+  @override
+  Future<PropertyInterestedEntity> getPropertyInterested(
+    String listingId, {
+    String section = 'all',
+    int limit = 20,
+  }) async {
+    final res = await apiClient.get(
+      ApiEndpoints.sellerCenterListingInterested(listingId),
+      queryParameters: {'section': section, 'limit': limit},
+    );
+    return PropertyInterestedEntity.fromJson(_unwrapMap(res.data));
+  }
+
+  @override
+  Future<String> initiatePropertyOutreach(
+    String listingId, {
+    required String buyerUserId,
+    required String message,
+    double? offerPrice,
+    String? idempotencyKey,
+  }) async {
+    final res = await apiClient.post(
+      ApiEndpoints.sellerCenterListingOutreach(listingId),
+      data: {
+        'buyerUserId': buyerUserId,
+        'message': message,
+        'offerPrice': ?offerPrice,
+        'idempotencyKey': ?idempotencyKey,
+      },
+    );
+    final data = _unwrapMap(res.data);
+    return data['conversationId']?.toString() ?? '';
+  }
+
+  @override
+  Future<CloseDealResultEntity> closePropertyDeal(
+    String listingId, {
+    required String dealType,
+    required bool viaDealOne,
+    required double finalPrice,
+    String? buyerUserId,
+    String? buyerName,
+    String? notes,
+    String? idempotencyKey,
+  }) async {
+    final res = await apiClient.post(
+      ApiEndpoints.sellerCenterListingCloseDeal(listingId),
+      data: {
+        'dealType': dealType,
+        'viaDealOne': viaDealOne,
+        'finalPrice': finalPrice,
+        'buyerUserId': ?buyerUserId,
+        if (buyerName != null && buyerName.trim().isNotEmpty)
+          'buyerName': buyerName.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'idempotencyKey': ?idempotencyKey,
+      },
+    );
+    return CloseDealResultEntity.fromJson(_unwrapMap(res.data));
   }
 
   @override

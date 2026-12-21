@@ -1,4 +1,5 @@
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
+import 'package:market_space/features/seller_center/domain/entities/property_workspace_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 
 abstract class SellerCenterRepository {
@@ -23,6 +24,29 @@ abstract class SellerCenterRepository {
   });
 
   Future<SellerListingDetailEntity> getSellerListingDetail(String listingId);
+  Future<PropertyWorkspaceEntity> getPropertyWorkspace(String listingId);
+  Future<PropertyInterestedEntity> getPropertyInterested(
+    String listingId, {
+    String section = 'all',
+    int limit = 20,
+  });
+  Future<String> initiatePropertyOutreach(
+    String listingId, {
+    required String buyerUserId,
+    required String message,
+    double? offerPrice,
+    String? idempotencyKey,
+  });
+  Future<CloseDealResultEntity> closePropertyDeal(
+    String listingId, {
+    required String dealType,
+    required bool viaDealOne,
+    required double finalPrice,
+    String? buyerUserId,
+    String? buyerName,
+    String? notes,
+    String? idempotencyKey,
+  });
   Future<MyAdsStatusCounts> getSellerListingsStats();
   Future<ListingAnalyticsEntity> getListingAnalytics(String listingId);
   Future<String> duplicateListingAsDraft(String listingId);
