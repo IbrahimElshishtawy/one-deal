@@ -1188,19 +1188,24 @@ model ModerationLog {
 }
 
 model AuditLog {
-  id           String   @id @default(uuid()) @db.Uuid
-  actorType    String   @map("actor_type") @db.VarChar(20) // staff, user, system
-  actorId      String?  @map("actor_id") @db.Uuid
-  action       String   @db.VarChar(100)
-  targetEntity String   @map("target_entity") @db.VarChar(50)
-  targetId     String?  @map("target_id") @db.Uuid
-  ipAddress    String?  @map("ip_address") @db.VarChar(50)
-  userAgent    String?  @map("user_agent") @db.VarChar(500)
-  diffPayload  Json?    @map("diff_payload")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id            String   @id @default(uuid()) @db.Uuid
+  actorType     String   @map("actor_type") @db.VarChar(20) // staff, user, system
+  actorId       String?  @map("actor_id") @db.Uuid
+  action        String   @db.VarChar(100)
+  targetEntity  String   @map("target_entity") @db.VarChar(50)
+  targetId      String?  @map("target_id") @db.Uuid
+  transactionId String?  @map("transaction_id") @db.Uuid
+  requestId     String?  @map("request_id") @db.VarChar(100)
+  oldStatus     String?  @map("old_status") @db.VarChar(40)
+  newStatus     String?  @map("new_status") @db.VarChar(40)
+  ipAddress     String?  @map("ip_address") @db.VarChar(50)
+  userAgent     String?  @map("user_agent") @db.VarChar(500)
+  diffPayload   Json?    @map("diff_payload")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([targetEntity, targetId, createdAt(sort: Desc)])
   @@index([actorType, actorId, createdAt(sort: Desc)])
+  @@index([transactionId, createdAt(sort: Desc)])
   @@index([action, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@map("audit_log")
@@ -1534,7 +1539,11 @@ model SellerDeal {
   status             String    @default("NEW_INQUIRY") @db.VarChar(30) // NEW_INQUIRY, CONTACTED, NEGOTIATING, AGREED, COMPLETED, CANCELLED
   sellerReportedOnly Boolean   @default(true) @map("seller_reported_only")
   notes              String?   @db.Text
+  version            Int       @default(1)
+  idempotencyKey     String?   @map("idempotency_key") @db.VarChar(120)
   completedAt        DateTime? @map("completed_at") @db.Timestamptz
+  cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz
+  cancellationReason String?   @map("cancellation_reason") @db.Text
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -3553,4 +3562,43 @@ model RealEstateProjectInquiry {
   @@index([inquiryType, status], name: "idx_re_project_inquiries_type_status")
   @@index([projectId, unitCode], name: "idx_re_project_inquiries_project_unit")
   @@map("real_estate_project_inquiries")
+}
+
+// -------------------------------------------------------------
+// UNIFIED COMMERCE TRANSACTION SESSION (PHASE 1)
+// -------------------------------------------------------------
+
+model CommerceTransaction {
+  id                 String    @id @default(uuid()) @db.Uuid
+  transactionType    String    @map("transaction_type") @db.VarChar(40) // ORDER, PURCHASE_REQUEST, BOOKING, LIVE_VIEWING, REAL_ESTATE_WORKFLOW, RFQ, SELLER_DEAL
+  buyerUserId        String?   @map("buyer_user_id") @db.Uuid
+  sellerAccountId    String    @map("seller_account_id") @db.Uuid
+  listingId          String?   @map("listing_id") @db.Uuid
+  conversationId     String?   @map("conversation_id") @db.Uuid
+  orderId            String?   @unique @map("order_id") @db.Uuid
+  purchaseRequestId  String?   @unique @map("purchase_request_id") @db.Uuid
+  bookingId          String?   @unique @map("booking_id") @db.Uuid
+  viewingBookingId   String?   @unique @map("viewing_booking_id") @db.Uuid
+  workflowSessionId  String?   @unique @map("workflow_session_id") @db.Uuid
+  rfqRequestId       String?   @unique @map("rfq_request_id") @db.Uuid
+  sellerDealId       String?   @unique @map("seller_deal_id") @db.Uuid
+  currentStatus      String    @map("current_status") @db.VarChar(40)
+  previousStatus     String?   @map("previous_status") @db.VarChar(40)
+  version            Int       @default(1)
+  idempotencyKey     String?   @map("idempotency_key") @db.VarChar(120)
+  assignedAdminId    String?   @map("assigned_admin_id") @db.Uuid
+  isDisputed         Boolean   @default(false) @map("is_disputed")
+  isOnHold           Boolean   @default(false) @map("is_on_hold")
+  holdReason         String?   @map("hold_reason") @db.Text
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz
+  cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz
+  cancellationReason String?   @map("cancellation_reason") @db.Text
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([sellerAccountId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_seller_status_updated")
+  @@index([buyerUserId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_buyer_status_updated")
+  @@index([listingId, currentStatus], name: "idx_commerce_tx_listing_status")
+  @@index([transactionType, currentStatus, createdAt(sort: Desc)], name: "idx_commerce_tx_type_status_created")
+  @@map("commerce_transactions")
 }

@@ -311,12 +311,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('لوحة التحكم'), findsOneWidget);
-        expect(find.text('إعلاناتي'), findsOneWidget);
-        expect(find.text('المنشورات'), findsOneWidget);
-        expect(find.text('التفاعلات'), findsOneWidget);
+        expect(find.text('الرئيسية'), findsOneWidget);
+        expect(find.text('عقاراتي'), findsOneWidget);
+        expect(find.text('إضافة'), findsOneWidget);
+        expect(find.text('الطلبات'), findsOneWidget);
         expect(find.text('المحادثات'), findsOneWidget);
-        expect(find.text('سجل المبيعات'), findsAtLeastNWidgets(1));
+        expect(find.text('نظرة عامة'), findsOneWidget);
         expect(find.text('التحليلات'), findsOneWidget);
         expect(find.text('حالات العقارات'), findsOneWidget);
         expect(find.text('قيد المراجعة'), findsOneWidget);

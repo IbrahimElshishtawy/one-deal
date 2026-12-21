@@ -26,6 +26,7 @@ import { ViewingsModule } from './modules/viewings/viewings.module';
 import { RfqModule } from './modules/rfq/rfq.module';
 import { CartModule } from './modules/cart/cart.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { CommerceOperationsModule } from './modules/commerce-operations/commerce-operations.module';
 import { ActivityHubModule } from './modules/activity-hub/activity-hub.module';
 import { QuotasModule } from './modules/quotas/quotas.module';
 import { PlatformSettingsModule } from './modules/platform-settings/platform-settings.module';
@@ -88,6 +89,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     RfqModule,
     CartModule,
     OrdersModule,
+    CommerceOperationsModule,
     ActivityHubModule,
     QuotasModule,
     PlatformSettingsModule,

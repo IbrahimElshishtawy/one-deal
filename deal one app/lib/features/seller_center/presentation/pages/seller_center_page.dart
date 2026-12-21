@@ -4,9 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
-import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_ads_tab.dart';
@@ -15,7 +13,6 @@ import 'package:market_space/features/seller_center/presentation/widgets/seller_
 import 'package:market_space/features/seller_center/presentation/widgets/seller_crm_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_dashboard_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_interactions_tab.dart';
-import 'package:market_space/features/seller_center/presentation/widgets/seller_posts_tab.dart';
 import 'package:market_space/features/purchase_requests/presentation/widgets/seller_purchase_requests_tab.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/seller_viewings_tab.dart';
 import 'package:market_space/features/seller_verification/application/providers/seller_verification_providers.dart';
@@ -43,55 +40,92 @@ class SellerCenterPage extends ConsumerStatefulWidget {
 
 class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+  late int _navIndex; // 0=Home, 1=Properties, 2=Add(action), 3=Requests, 4=Chat
+  int _homeSubIndex = 0; // 0=Overview, 1=Analytics
+  int _requestsSubIndex = 0; // 0=Viewings, 1=Offers/PurchaseRequests, 2=Deals CRM
+
+  void _applyLegacyTabIndex(int idx) {
+    switch (idx) {
+      case 0:
+        _navIndex = 0;
+        _homeSubIndex = 0;
+      case 8:
+        _navIndex = 0;
+        _homeSubIndex = 1;
+      case 1:
+      case 2:
+        _navIndex = 1;
+      case 7:
+        _navIndex = 3;
+        _requestsSubIndex = 0;
+      case 6:
+        _navIndex = 3;
+        _requestsSubIndex = 1;
+      case 5:
+        _navIndex = 3;
+        _requestsSubIndex = 2;
+      case 4:
+        _navIndex = 4;
+      default:
+        _navIndex = 0;
+        _homeSubIndex = 0;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 9,
-      initialIndex: widget.initialTabIndex.clamp(0, 8),
-      vsync: this,
-    );
-    _tabController.addListener(_syncSectionNavigation);
+    _applyLegacyTabIndex(widget.initialTabIndex);
   }
 
   @override
   void didUpdateWidget(covariant SellerCenterPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final nextIndex = widget.initialTabIndex.clamp(0, 8);
-    if (oldWidget.initialTabIndex != widget.initialTabIndex &&
-        _tabController.index != nextIndex) {
-      _tabController.animateTo(nextIndex);
+    if (oldWidget.initialTabIndex != widget.initialTabIndex) {
+      setState(() => _applyLegacyTabIndex(widget.initialTabIndex));
     }
   }
 
-  @override
-  void dispose() {
-    _tabController.removeListener(_syncSectionNavigation);
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  void _syncSectionNavigation() {
-    if (!mounted ||
-        widget.sectionSlug != 'real-estate' ||
-        _tabController.indexIsChanging) {
-      return;
-    }
-
-    final tab = _tabController.index;
-    if (tab != 0 && tab != 1 && tab != 4 && tab != 6) return;
-
-    final uri = GoRouter.maybeOf(context)?.routerDelegate.currentConfiguration.uri;
-    if (uri == null ||
-        uri.path != RouteNames.sellerCenter ||
-        uri.queryParameters['tab'] == '$tab') {
-      return;
-    }
-
-    context.go(
-      RouteNames.sellerCenterTabFor(sectionSlug: 'real-estate', tab: tab),
+  void _openInteractionsSheet(bool isArabic) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: DealOneTokens.pageBgOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.82,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isArabic
+                          ? 'الإشعارات والتفاعلات'
+                          : 'Notifications & Interactions',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: DealOneTokens.textPrimaryOf(context),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            const Expanded(child: SellerInteractionsTab()),
+          ],
+        ),
+      ),
     );
   }
 
@@ -128,12 +162,8 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
           );
         }
 
-        final isDark = AppColors.isDark(context);
-        final tabAccent = isDark ? Colors.white : DealOneTokens.navy;
-
         return Scaffold(
           backgroundColor: DealOneTokens.pageBgOf(context),
-          bottomNavigationBar: const DealOneSellerTabBottomBar(activeIndex: 0),
           appBar: AppBar(
             backgroundColor: DealOneTokens.cardSurfaceOf(context),
             foregroundColor: DealOneTokens.textPrimaryOf(context),
@@ -177,10 +207,12 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                 },
               ),
               IconButton(
-                key: const Key('seller_center_memberships_button'),
-                tooltip: isArabic ? 'عضوياتي بالأقسام' : 'Section Memberships',
-                icon: const Icon(Icons.storefront_outlined),
-                onPressed: () => context.push(RouteNames.myMemberships),
+                key: const Key('seller_center_interactions_button'),
+                tooltip: isArabic
+                    ? 'الإشعارات والتفاعلات'
+                    : 'Notifications & Interactions',
+                icon: const Icon(Icons.notifications_outlined),
+                onPressed: () => _openInteractionsSheet(isArabic),
               ),
               IconButton(
                 key: const Key('seller_center_settings_button'),
@@ -188,63 +220,126 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                 icon: const Icon(Icons.settings_outlined),
                 onPressed: () => context.push(RouteNames.sellerSettings),
               ),
-              IconButton(
-                tooltip: isArabic ? 'تحديث الصلاحيات' : 'Refresh Permissions',
-                icon: const Icon(Icons.refresh_rounded),
-                onPressed: () =>
-                    ref.invalidate(sellerVerificationBadgeProvider),
-              ),
-            ],
-            bottom: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelColor: tabAccent,
-              unselectedLabelColor: DealOneTokens.textSecondaryOf(context),
-              labelStyle: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 13.5,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13.5,
-              ),
-              indicatorColor: tabAccent,
-              indicatorWeight: 2.5,
-              tabs: [
-                Tab(text: isArabic ? 'لوحة التحكم' : 'Dashboard'),
-                Tab(text: isArabic ? 'إعلاناتي' : 'My Ads'),
-                Tab(text: isArabic ? 'المنشورات' : 'Posts'),
-                Tab(text: isArabic ? 'التفاعلات' : 'Interactions'),
-                Tab(text: isArabic ? 'المحادثات' : 'Inbox'),
-                Tab(text: isArabic ? 'سجل المبيعات' : 'Sales CRM'),
-                Tab(text: isArabic ? 'طلبات الشراء' : 'Purchase Requests'),
-                Tab(text: isArabic ? 'المعاينات' : 'Viewings'),
-                Tab(text: isArabic ? 'التحليلات' : 'Analytics'),
-              ],
-            ),
-          ),
-          body: TabBarView(
-            controller: _tabController,
-            children: [
-              SellerDashboardTab(
-                onJumpToTab: (idx) => _tabController.animateTo(idx),
-              ),
-              SellerAdsTab(initialFilter: widget.initialAdsFilter),
-              SellerPostsTab(
-                onOpenAdvertisements: () => _tabController.animateTo(1),
-              ),
-              const SellerInteractionsTab(),
-              const SellerChatTab(),
-              const SellerCrmTab(),
-              const SellerPurchaseRequestsTab(),
-              const SellerViewingsTab(),
-              const SellerAnalyticsTab(),
             ],
           ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _navIndex,
+            onDestinationSelected: (idx) {
+              if (idx == 2) {
+                context.push(RouteNames.createListing);
+                return;
+              }
+              setState(() => _navIndex = idx);
+            },
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.dashboard_outlined),
+                selectedIcon: const Icon(Icons.dashboard),
+                label: isArabic ? 'الرئيسية' : 'Home',
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.home_work_outlined),
+                selectedIcon: const Icon(Icons.home_work),
+                label: isArabic ? 'عقاراتي' : 'Properties',
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.add_circle_outline),
+                selectedIcon: const Icon(Icons.add_circle),
+                label: isArabic ? 'إضافة' : 'Add',
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.assignment_outlined),
+                selectedIcon: const Icon(Icons.assignment),
+                label: isArabic ? 'الطلبات' : 'Requests',
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.chat_bubble_outline),
+                selectedIcon: const Icon(Icons.chat_bubble),
+                label: isArabic ? 'المحادثات' : 'Chat',
+              ),
+            ],
+          ),
+          body: _buildTwoLevelBody(isArabic),
         );
       },
     );
+  }
+
+  Widget _buildTwoLevelBody(bool isArabic) {
+    if (_navIndex == 0) {
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment<int>(
+                  value: 0,
+                  label: Text(isArabic ? 'نظرة عامة' : 'Overview'),
+                ),
+                ButtonSegment<int>(
+                  value: 1,
+                  label: Text(isArabic ? 'التحليلات' : 'Analytics'),
+                ),
+              ],
+              selected: {_homeSubIndex},
+              onSelectionChanged: (s) =>
+                  setState(() => _homeSubIndex = s.first),
+            ),
+          ),
+          Expanded(
+            child: _homeSubIndex == 0
+                ? SellerDashboardTab(
+                    onJumpToTab: (idx) =>
+                        setState(() => _applyLegacyTabIndex(idx)),
+                  )
+                : const SellerAnalyticsTab(),
+          ),
+        ],
+      );
+    }
+
+    if (_navIndex == 1) {
+      return SellerAdsTab(initialFilter: widget.initialAdsFilter);
+    }
+
+    if (_navIndex == 3) {
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment<int>(
+                  value: 0,
+                  label: Text(isArabic ? 'المعاينات' : 'Viewings'),
+                ),
+                ButtonSegment<int>(
+                  value: 1,
+                  label: Text(isArabic ? 'عروض الأسعار' : 'Offers'),
+                ),
+                ButtonSegment<int>(
+                  value: 2,
+                  label: Text(isArabic ? 'سجل الصفقات' : 'Deals'),
+                ),
+              ],
+              selected: {_requestsSubIndex},
+              onSelectionChanged: (s) =>
+                  setState(() => _requestsSubIndex = s.first),
+            ),
+          ),
+          Expanded(
+            child: switch (_requestsSubIndex) {
+              0 => const SellerViewingsTab(),
+              1 => const SellerPurchaseRequestsTab(),
+              _ => const SellerCrmTab(),
+            },
+          ),
+        ],
+      );
+    }
+
+    return const SellerChatTab();
   }
 }
 

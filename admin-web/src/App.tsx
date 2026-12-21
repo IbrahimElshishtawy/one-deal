@@ -14,6 +14,7 @@ import { OverviewPage } from './features/overview/OverviewPage';
 import { UsersPage } from './features/users/UsersPage';
 import { ListingsPage } from './features/listings/ListingsPage';
 import { OrdersPage } from './features/orders/OrdersPage';
+import { CommerceOperationsPage } from './features/commerce-operations/CommerceOperationsPage';
 import { ViewingsPage } from './features/viewings/ViewingsPage';
 import { RealEstateOperationsPage } from './features/real-estate-operations/RealEstateOperationsPage';
 import { CategoriesPage } from './features/categories/CategoriesPage';
@@ -167,6 +168,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="listings.read">
               <ListingsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/commerce-operations"
+          element={
+            <PagePermissionGuard permission="orders.read">
+              <CommerceOperationsPage />
             </PagePermissionGuard>
           }
         />

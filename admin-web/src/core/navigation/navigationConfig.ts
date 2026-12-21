@@ -261,6 +261,22 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'listings.read',
       },
       {
+        id: 'commerce-operations',
+        to: '/commerce-operations',
+        labelAr: 'عمليات التجارة والمعاملات',
+        labelEn: 'Commerce Operations',
+        icon: ShoppingBag,
+        permission: 'orders.read',
+      },
+      {
+        id: 'real-estate-operations',
+        to: '/real-estate-operations',
+        labelAr: 'عمليات العقارات',
+        labelEn: 'Real Estate Operations',
+        icon: ShoppingBag,
+        permission: 'orders.read',
+      },
+      {
         id: 'orders',
         to: '/orders',
         labelAr: 'الطلبات والمدفوعات',
