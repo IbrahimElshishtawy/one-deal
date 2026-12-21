@@ -212,10 +212,25 @@ class RouteNames {
         path: sellerCenter,
         queryParameters: {'section': sectionSlug, 'tab': '$tab'},
       ).toString();
+  static String _normalizeSegment(String raw) =>
+      raw.trim().replaceAll(RegExp(r'^/+|/+$'), '');
+
   static String sellerListingDetailFor(String id) =>
-      '/seller-center/my-listings/$id';
+      '/seller-center/my-listings/${_normalizeSegment(id)}';
   static String sellerListingEditFor(String id, {bool resubmit = false}) =>
-      '/seller-center/my-listings/$id/edit${resubmit ? '?resubmit=true' : ''}';
+      '/seller-center/listings/${_normalizeSegment(id)}/edit${resubmit ? '?resubmit=true' : ''}';
+  static String sellerListingMediaFor(String id) =>
+      '/seller-center/listings/${_normalizeSegment(id)}/media';
+  static String sellerListingViewingsFor(
+    String id, {
+    String? initialStatus,
+  }) =>
+      Uri(
+        path: '/seller-center/listings/${_normalizeSegment(id)}/viewings',
+        queryParameters: initialStatus != null && initialStatus.isNotEmpty
+            ? {'status': initialStatus}
+            : null,
+      ).toString();
   static const String sellerSettings = '/seller-center/settings';
   static const String sellerSettingsBusinessProfile =
       '/seller-center/settings/business-profile';
@@ -348,6 +363,10 @@ class RouteNames {
   static const String sellerCenterName = 'seller_center';
   static const String sellerListingDetailName = 'seller_listing_detail';
   static const String sellerListingEditName = 'seller_listing_edit';
+  static const String sellerListingWorkspaceEditName =
+      'seller_listing_workspace_edit';
+  static const String sellerListingMediaName = 'seller_listing_media';
+  static const String sellerListingViewingsName = 'seller_listing_viewings';
 
   // Phase 17 — Enterprise Commerce Orders Routes
   static const String myOrders = '/orders';

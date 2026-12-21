@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/seller_center/application/providers/listing_feedback_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/property_workspace_providers.dart';
@@ -10,7 +11,6 @@ import 'package:market_space/features/seller_center/application/providers/seller
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
 import 'package:market_space/features/seller_center/domain/entities/property_workspace_models.dart';
 import 'package:market_space/features/seller_center/presentation/controllers/seller_listing_action_handler.dart';
-import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_action_bottom_sheet_widget.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_states_widgets.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
@@ -118,8 +118,113 @@ class _SellerListingDetailPageState
   }
 
   Future<void> _openEdit() async {
-    await context.push('/seller-center/listings/${widget.listingId}/edit');
+    await context.push(RouteNames.sellerListingEditFor(widget.listingId));
     _refreshAll();
+  }
+
+  Future<void> _openMedia() async {
+    await context.push(RouteNames.sellerListingMediaFor(widget.listingId));
+    _refreshAll();
+  }
+
+  Future<void> _openViewings({String initialStatus = 'pending'}) async {
+    await context.push(
+      RouteNames.sellerListingViewingsFor(
+        widget.listingId,
+        initialStatus: initialStatus,
+      ),
+    );
+    _refreshAll();
+  }
+
+  Future<void> _showWorkspaceOverflowMenu(bool ar) async {
+    final picked = await showModalBottomSheet<MyAdAction>(
+      context: context,
+      backgroundColor: _surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: _border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              key: const Key('workspace_menu_pause'),
+              leading: const Icon(
+                Icons.pause_circle_outline_rounded,
+                color: Color(0xFFCBD5E1),
+              ),
+              title: Text(
+                ar ? 'إيقاف مؤقت' : 'Pause',
+                style: const TextStyle(
+                  color: _textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => Navigator.pop(ctx, MyAdAction.pause),
+            ),
+            ListTile(
+              key: const Key('workspace_menu_duplicate'),
+              leading: const Icon(
+                Icons.copy_rounded,
+                color: _textPrimary,
+              ),
+              title: Text(
+                ar ? 'نسخ كمسودة' : 'Duplicate as Draft',
+                style: const TextStyle(
+                  color: _textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => Navigator.pop(ctx, MyAdAction.duplicateAsDraft),
+            ),
+            ListTile(
+              key: const Key('workspace_menu_archive'),
+              leading: const Icon(
+                Icons.archive_outlined,
+                color: Color(0xFFCBD5E1),
+              ),
+              title: Text(
+                ar ? 'أرشفة' : 'Archive',
+                style: const TextStyle(
+                  color: _textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => Navigator.pop(ctx, MyAdAction.archive),
+            ),
+            ListTile(
+              key: const Key('workspace_menu_delete'),
+              leading: const Icon(
+                Icons.delete_outline_rounded,
+                color: _error,
+              ),
+              title: Text(
+                ar ? 'حذف' : 'Delete',
+                style: const TextStyle(
+                  color: _error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onTap: () => Navigator.pop(ctx, MyAdAction.delete),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _runLegacyAction(picked);
   }
 
   Future<void> _openBuyerPreview() async {
@@ -425,17 +530,7 @@ class _SellerListingDetailPageState
           IconButton(
             tooltip: ar ? 'المزيد' : 'More',
             icon: const Icon(Icons.more_vert_rounded),
-            onPressed: () async {
-              final detail = await ref
-                  .read(sellerListingDetailProvider(widget.listingId).future);
-              if (!context.mounted) return;
-              final picked = await ListingActionBottomSheetWidget.show(
-                context,
-                listing: detail.listing,
-              );
-              if (picked == null || picked == MyAdAction.viewDetails) return;
-              await _runLegacyAction(picked);
-            },
+            onPressed: () => _showWorkspaceOverflowMenu(ar),
           ),
         ],
       ),
@@ -648,6 +743,14 @@ class _SellerListingDetailPageState
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () {
+              final isMediaAlert = alert.actionType == 'media' ||
+                  alert.code.toLowerCase().contains('photo') ||
+                  alert.code.toLowerCase().contains('media') ||
+                  alert.titleAr.contains('صور');
+              if (isMediaAlert) {
+                _openMedia();
+                return;
+              }
               switch (alert.actionType) {
                 case 'edit':
                   _openEdit();
@@ -660,8 +763,7 @@ class _SellerListingDetailPageState
                   _tabController.animateTo(0);
                   break;
                 case 'open_viewings':
-                  setState(() => _interestedSubSection = 2);
-                  _tabController.animateTo(0);
+                  _openViewings(initialStatus: 'pending');
                   break;
               }
             },

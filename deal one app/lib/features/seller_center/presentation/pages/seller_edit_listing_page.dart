@@ -1,22 +1,46 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:intl/intl.dart' as intl;
+import 'package:material_ui/material_ui.dart';
+
 import 'package:market_space/core/errors/error_presenter.dart';
-import 'package:market_space/features/media/presentation/providers/media_upload_provider.dart';
-import 'package:market_space/features/media/presentation/widgets/media_picker_upload_section.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
+import 'package:market_space/features/seller_center/application/providers/property_workspace_providers.dart';
+import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
 import 'package:market_space/features/seller_center/domain/entities/seller_center_entities.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/my_ads/listing_states_widgets.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
-/// Full-screen Seller Edit Listing page backed by `GET /seller-center/listings/:id`
-/// and `PATCH /listings/:id`.
-///
-/// - Loads current listing fields and existing photos.
-/// - Preserves existing photos and lets the seller remove old ones or upload new ones.
-/// - Validates all inputs before sending to the backend.
-/// - Resets `mediaUploadProvider` on init and dispose to prevent cross-session leaks.
+/// Normalizes Arabic-Indic digits (`٠-٩`) and strips thousands separators
+/// before parsing a numeric price value.
+double? parseLocalizedPrice(String raw) {
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  final buf = StringBuffer();
+  for (final ch in raw.trim().split('')) {
+    final idx = arabicDigits.indexOf(ch);
+    if (idx >= 0) {
+      buf.write(idx);
+    } else if (ch == ',' || ch == '٬' || ch == ' ') {
+      continue;
+    } else if (ch == '٫') {
+      buf.write('.');
+    } else {
+      buf.write(ch);
+    }
+  }
+  return double.tryParse(buf.toString());
+}
+
+String formatPriceWithCommas(num value) {
+  final fmt = intl.NumberFormat('#,##0.##', 'en_US');
+  return fmt.format(value);
+}
+
+/// Screen 3 — Edit Property (`/seller-center/listings/:listingId/edit`).
+/// Organized into collapsible sections with dirty-state tracking, price
+/// formatting, graceful missing-coordinates handling, and media navigation.
 class SellerEditListingPage extends ConsumerStatefulWidget {
   final String listingId;
   final bool submitAfterSave;
@@ -33,467 +57,828 @@ class SellerEditListingPage extends ConsumerStatefulWidget {
 }
 
 class _SellerEditListingPageState extends ConsumerState<SellerEditListingPage> {
+  static const _bg = Color(0xFF111315);
+  static const _surface = Color(0xFF1A1D21);
+  static const _border = Color(0xFF2A2F36);
+  static const _amber = Color(0xFFF59E0B);
+  static const _textPrimary = Color(0xFFF9FAFB);
+  static const _textSecondary = Color(0xFF9CA3AF);
+  static const _success = Color(0xFF22C55E);
+  static const _error = Color(0xFFEF4444);
+
+  static const _amenityOptions = [
+    ('elevator', 'مصعد', 'Elevator'),
+    ('parking', 'جراج', 'Parking'),
+    ('security', 'أمن وحراسة', '24/7 Security'),
+    ('garden', 'حديقة', 'Garden'),
+    ('pool', 'حمام سباحة', 'Pool'),
+    ('ac', 'تكييف مركزي', 'Central AC'),
+    ('balcony', 'بلكونة', 'Balcony'),
+    ('smart_home', 'منزل ذكي', 'Smart Home'),
+  ];
+
   final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
-  final _cityCtrl = TextEditingController();
+  final _areaCtrl = TextEditingController();
+  final _bedroomsCtrl = TextEditingController();
+  final _bathroomsCtrl = TextEditingController();
+  final _floorCtrl = TextEditingController();
+  final _finishingCtrl = TextEditingController();
+  final _yearCtrl = TextEditingController();
   final _govCtrl = TextEditingController();
-  final _qtyCtrl = TextEditingController();
+  final _districtCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
 
   bool _initialized = false;
   bool _isSaving = false;
-  List<SellerListingMediaItem> _existingImages = [];
-  bool _mediaTouched = false;
+  bool _isDirty = false;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        ref.read(mediaUploadProvider.notifier).reset();
-      }
-    });
-  }
+  String _listingKind = 'sale';
+  String _propertyType = '';
+  bool _negotiable = false;
+  bool _isActiveStatus = true;
+  bool _initialIsActiveStatus = true;
+  final Set<String> _selectedAmenities = {};
+
+  bool _showPhone = true;
+  bool _acceptViewings = true;
+  bool _enableComments = true;
+
+  double? _latitude;
+  double? _longitude;
 
   @override
   void dispose() {
     _titleCtrl.dispose();
     _priceCtrl.dispose();
     _descCtrl.dispose();
-    _cityCtrl.dispose();
+    _areaCtrl.dispose();
+    _bedroomsCtrl.dispose();
+    _bathroomsCtrl.dispose();
+    _floorCtrl.dispose();
+    _finishingCtrl.dispose();
+    _yearCtrl.dispose();
     _govCtrl.dispose();
-    _qtyCtrl.dispose();
+    _districtCtrl.dispose();
+    _addressCtrl.dispose();
     super.dispose();
+  }
+
+  void _markDirty() {
+    if (!_isDirty) {
+      setState(() => _isDirty = true);
+    }
   }
 
   void _populateOnce(SellerListingDetailEntity detail) {
     if (_initialized) return;
     _initialized = true;
     final ad = detail.listing;
+    final attrs = detail.attributes;
+
     _titleCtrl.text = ad.title;
-    _priceCtrl.text = ad.price == ad.price.roundToDouble()
-        ? ad.price.toInt().toString()
-        : ad.price.toStringAsFixed(2);
+    _priceCtrl.text = formatPriceWithCommas(ad.price);
     _descCtrl.text = ad.description ?? '';
-    _cityCtrl.text = ad.cityName ?? '';
+    _listingKind = ad.listingKind.toLowerCase() == 'rent' ? 'rent' : 'sale';
+    _propertyType = attrs['unit_type']?.toString() ?? '';
+    _negotiable = attrs['negotiable'] == true;
+    _isActiveStatus = ad.publicationStatus == 'published';
+    _initialIsActiveStatus = _isActiveStatus;
+
+    _areaCtrl.text = attrs['area']?.toString() ?? '';
+    _bedroomsCtrl.text = attrs['bedrooms']?.toString() ?? '';
+    _bathroomsCtrl.text = attrs['bathrooms']?.toString() ?? '';
+    _floorCtrl.text = attrs['floor']?.toString() ?? '';
+    _finishingCtrl.text = attrs['finishing']?.toString() ?? '';
+    _yearCtrl.text = attrs['construction_year']?.toString() ?? '';
+
+    final rawAmenities = attrs['amenities'];
+    if (rawAmenities is List) {
+      _selectedAmenities
+        ..clear()
+        ..addAll(rawAmenities.map((e) => e.toString()));
+    }
+
     _govCtrl.text = ad.governorateName ?? '';
-    _qtyCtrl.text = '${detail.availableQuantity}';
-    _existingImages = detail.media
-        .where((m) => m.mediaType == 'image' && m.storageKey.isNotEmpty)
-        .toList();
+    _districtCtrl.text = detail.districtName ?? ad.cityName ?? '';
+    _addressCtrl.text = detail.fullAddress ?? '';
+
+    _latitude = _toDouble(attrs['latitude']);
+    _longitude = _toDouble(attrs['longitude']);
+
+    _showPhone = attrs['show_phone'] != false;
+    _acceptViewings = attrs['accept_viewings'] != false;
+    _enableComments = attrs['enable_comments'] != false;
+  }
+
+  double? _toDouble(dynamic v) {
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v);
+    return null;
   }
 
   Future<void> _save(
-    SellerListingDetailEntity detail, {
-    required bool resubmit,
-  }) async {
+    SellerListingDetailEntity detail,
+    bool isArabic,
+  ) async {
     if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final uploadState = ref.read(mediaUploadProvider);
-
-    if (uploadState.images.isNotEmpty && !uploadState.allDone) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'يرجى الانتظار حتى يكتمل رفع الصور الجديدة'
-                : 'Please wait until new photos finish uploading',
-          ),
-          backgroundColor: DealOneTokens.amber,
-        ),
+    final parsedPrice = parseLocalizedPrice(_priceCtrl.text);
+    if (parsedPrice == null || parsedPrice <= 0) {
+      _showSnack(
+        isArabic ? 'يرجى إدخال سعر صحيح' : 'Please enter a valid price',
+        isError: true,
       );
       return;
     }
 
-    final newKeys = uploadState.confirmedImageStorageKeys;
-    final combinedMediaKeys = (_mediaTouched || newKeys.isNotEmpty)
-        ? [
-            ..._existingImages.map((m) => m.storageKey),
-            ...newKeys,
-          ]
-        : null;
+    final nextAttrs = Map<String, dynamic>.from(detail.attributes)
+      ..['listing_kind'] = _listingKind
+      ..['unit_type'] = _propertyType.trim()
+      ..['negotiable'] = _negotiable
+      ..['area'] = _areaCtrl.text.trim()
+      ..['bedrooms'] = _bedroomsCtrl.text.trim()
+      ..['bathrooms'] = _bathroomsCtrl.text.trim()
+      ..['floor'] = _floorCtrl.text.trim()
+      ..['finishing'] = _finishingCtrl.text.trim()
+      ..['construction_year'] = _yearCtrl.text.trim()
+      ..['amenities'] = _selectedAmenities.toList()
+      ..['show_phone'] = _showPhone
+      ..['accept_viewings'] = _acceptViewings
+      ..['enable_comments'] = _enableComments;
 
     setState(() => _isSaving = true);
     try {
-      await ref.read(myAdsControllerProvider.notifier).updateListingDetails(
-            widget.listingId,
-            title: _titleCtrl.text.trim(),
-            description: _descCtrl.text.trim(),
-            price: double.parse(_priceCtrl.text.trim()),
-            city: _cityCtrl.text.trim().isEmpty ? null : _cityCtrl.text.trim(),
-            governorate:
-                _govCtrl.text.trim().isEmpty ? null : _govCtrl.text.trim(),
-            availableQuantity: int.tryParse(_qtyCtrl.text.trim()),
-            mediaKeys: combinedMediaKeys,
-            resubmitAfterEdit: resubmit,
-          );
+      final repo = ref.read(sellerCenterRepositoryProvider);
+      await repo.updateListingDetails(
+        widget.listingId,
+        title: _titleCtrl.text.trim(),
+        description: _descCtrl.text.trim(),
+        price: parsedPrice,
+        governorate: _govCtrl.text.trim(),
+        district: _districtCtrl.text.trim(),
+        fullAddress: _addressCtrl.text.trim(),
+        attributes: nextAttrs,
+      );
 
-      ref.read(mediaUploadProvider.notifier).reset();
+      if (_isActiveStatus != _initialIsActiveStatus) {
+        await repo.updateListingPublicationStatus(
+          widget.listingId,
+          _isActiveStatus ? 'published' : 'hidden',
+        );
+      }
+
+      if (widget.submitAfterSave) {
+        await repo.submitListingForModeration(widget.listingId);
+      }
+
       ref.invalidate(sellerListingDetailProvider(widget.listingId));
+      ref.invalidate(propertyWorkspaceProvider(widget.listingId));
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            resubmit
-                ? (isArabic
-                    ? 'تم حفظ التعديلات وإرسال المنشور للمراجعة'
-                    : 'Changes saved and submitted for review')
-                : (isArabic ? 'تم حفظ التعديلات بنجاح' : 'Changes saved'),
-          ),
-          backgroundColor: DealOneTokens.successGreen,
-          behavior: SnackBarBehavior.floating,
-        ),
+      setState(() {
+        _isDirty = false;
+        _isSaving = false;
+        _initialIsActiveStatus = _isActiveStatus;
+      });
+      _showSnack(
+        isArabic ? 'تم حفظ التعديلات بنجاح' : 'Changes saved successfully',
       );
       context.pop(true);
-    } catch (err) {
+    } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ErrorPresenter.present(err, isArabic: isArabic).message,
-          ),
-          backgroundColor: DealOneTokens.dangerRed,
-          behavior: SnackBarBehavior.floating,
-        ),
+      setState(() => _isSaving = false);
+      _showSnack(
+        ErrorPresenter.present(e, isArabic: isArabic).message,
+        isError: true,
       );
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
     }
+  }
+
+  void _showSnack(String msg, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: isError ? _error : _success,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final asyncDetail = ref.watch(sellerListingDetailProvider(widget.listingId));
+    if (widget.listingId.trim().isEmpty) {
+      return Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          backgroundColor: _bg,
+          foregroundColor: _textPrimary,
+          title: Text(isArabic ? 'تعديل العقار' : 'Edit Property'),
+        ),
+        body: ListingErrorWidget(
+          message: isArabic ? 'معرف العقار غير صالح' : 'Invalid listing ID',
+          onRetry: () => context.pop(),
+        ),
+      );
+    }
 
-    return Scaffold(
-      backgroundColor: DealOneTokens.pageBgOf(context),
-      appBar: AppBar(
-        title: Text(isArabic ? 'تعديل المنشور' : 'Edit Listing'),
+    final detailAsync = ref.watch(sellerListingDetailProvider(widget.listingId));
+
+    return detailAsync.when(
+      loading: () => Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          backgroundColor: _bg,
+          foregroundColor: _textPrimary,
+          title: Text(isArabic ? 'تعديل العقار' : 'Edit Property'),
+        ),
+        body: const ListingLoadingWidget(itemCount: 3),
       ),
-      body: asyncDetail.when(
-        loading: () => const ListingLoadingWidget(itemCount: 2),
-        error: (err, _) => ListingErrorWidget(
+      error: (err, _) => Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+          backgroundColor: _bg,
+          foregroundColor: _textPrimary,
+          title: Text(isArabic ? 'تعديل العقار' : 'Edit Property'),
+        ),
+        body: ListingErrorWidget(
           message: ErrorPresenter.present(err, isArabic: isArabic).message,
           onRetry: () =>
               ref.invalidate(sellerListingDetailProvider(widget.listingId)),
         ),
-        data: (detail) {
-          _populateOnce(detail);
-          final ad = detail.listing;
-          final canResubmit = ad.isDraft || ad.isRejected;
+      ),
+      data: (detail) {
+        _populateOnce(detail);
+        final images = detail.media
+            .where((m) => m.mediaType == 'image' && m.publicUrl.isNotEmpty)
+            .toList();
 
-          return Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-              children: [
-                if (ad.isPublished)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 14),
-                    padding: const EdgeInsets.all(12),
+        return Scaffold(
+          backgroundColor: _bg,
+          appBar: AppBar(
+            backgroundColor: _bg,
+            foregroundColor: _textPrimary,
+            title: Text(
+              isArabic ? 'تعديل العقار' : 'Edit Property',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            actions: [
+              if (_isDirty)
+                Center(
+                  child: Container(
+                    margin: const EdgeInsetsDirectional.only(end: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: DealOneTokens.amber.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: DealOneTokens.amber.withValues(alpha: 0.35),
+                      color: _amber.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      isArabic ? 'تعديلات غير محفوظة' : 'Unsaved',
+                      key: const Key('edit_unsaved_indicator'),
+                      style: const TextStyle(
+                        color: _amber,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    child: Row(
+                  ),
+                ),
+            ],
+          ),
+          body: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              children: [
+                // Section A — Basic Information
+                _sectionCard(
+                  title: isArabic ? 'المعلومات الأساسية' : 'Basic Information',
+                  icon: Icons.info_outline_rounded,
+                  initiallyExpanded: true,
+                  children: [
+                    _field(
+                      key: const Key('edit_title_field'),
+                      controller: _titleCtrl,
+                      label: isArabic ? 'عنوان العقار' : 'Property Title',
+                      validator: (v) => (v == null || v.trim().length < 3)
+                          ? (isArabic
+                                ? 'العنوان يجب أن يكون 3 أحرف على الأقل'
+                                : 'Title must be at least 3 characters')
+                          : null,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
                       children: [
-                        const Icon(
-                          Icons.info_outline_rounded,
-                          size: 18,
-                          color: DealOneTokens.amber,
+                        Expanded(
+                          child: ChoiceChip(
+                            label: Text(isArabic ? 'بيع' : 'Sale'),
+                            selected: _listingKind == 'sale',
+                            onSelected: (_) {
+                              setState(() => _listingKind = 'sale');
+                              _markDirty();
+                            },
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            isArabic
-                                ? 'تعديل منشور نشط سيعيده تلقائياً للمراجعة من الإدارة قبل إعادة ظهوره للعامة.'
-                                : 'Editing a published listing automatically sends it back for admin review before going public again.',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          child: ChoiceChip(
+                            label: Text(isArabic ? 'إيجار' : 'Rent'),
+                            selected: _listingKind == 'rent',
+                            onSelected: (_) {
+                              setState(() => _listingKind = 'rent');
+                              _markDirty();
+                            },
                           ),
                         ),
                       ],
                     ),
-                  ),
-                TextFormField(
-                  controller: _titleCtrl,
-                  maxLength: 180,
-                  decoration: InputDecoration(
-                    labelText: isArabic ? 'عنوان المنشور' : 'Listing Title',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 10),
+                    _field(
+                      key: const Key('edit_price_field'),
+                      controller: _priceCtrl,
+                      label: isArabic
+                          ? 'السعر (${detail.listing.currency})'
+                          : 'Price (${detail.listing.currency})',
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,]')),
+                      ],
+                      onEditingComplete: () {
+                        final p = parseLocalizedPrice(_priceCtrl.text);
+                        if (p != null) {
+                          _priceCtrl.text = formatPriceWithCommas(p);
+                        }
+                      },
+                      validator: (v) {
+                        final p = parseLocalizedPrice(v ?? '');
+                        if (p == null || p <= 0) {
+                          return isArabic
+                              ? 'أدخل سعراً صحيحاً'
+                              : 'Enter a valid price';
+                        }
+                        return null;
+                      },
                     ),
-                    filled: true,
-                    fillColor: DealOneTokens.cardSurfaceOf(context),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.trim().length < 10) {
-                      return isArabic
-                          ? 'العنوان يجب أن يكون 10 أحرف على الأقل'
-                          : 'Title must be at least 10 characters';
-                    }
-                    return null;
-                  },
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: _amber,
+                      title: Text(
+                        isArabic ? 'السعر قابل للتفاوض' : 'Negotiable Price',
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      value: _negotiable,
+                      onChanged: (v) {
+                        setState(() => _negotiable = v);
+                        _markDirty();
+                      },
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: _success,
+                      title: Text(
+                        isArabic
+                            ? 'حالة الإعلان: ${_isActiveStatus ? "نشط" : "إيقاف مؤقت"}'
+                            : 'Status: ${_isActiveStatus ? "Active" : "Paused"}',
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      value: _isActiveStatus,
+                      onChanged: (v) {
+                        setState(() => _isActiveStatus = v);
+                        _markDirty();
+                      },
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                Row(
+
+                // Section B — Specifications
+                _sectionCard(
+                  title: isArabic ? 'المواصفات والوصف' : 'Specifications',
+                  icon: Icons.straighten_rounded,
                   children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextFormField(
-                        controller: _priceCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: isArabic
-                              ? 'السعر (${ad.currency})'
-                              : 'Price (${ad.currency})',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _field(
+                            controller: _areaCtrl,
+                            label: isArabic ? 'المساحة (م²)' : 'Area (m²)',
+                            keyboardType: TextInputType.number,
                           ),
-                          filled: true,
-                          fillColor: DealOneTokens.cardSurfaceOf(context),
                         ),
-                        validator: (v) {
-                          final p = double.tryParse((v ?? '').trim());
-                          if (p == null || p < 0) {
-                            return isArabic
-                                ? 'أدخل سعراً صحيحاً'
-                                : 'Enter a valid price';
-                          }
-                          return null;
-                        },
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _field(
+                            controller: _floorCtrl,
+                            label: isArabic ? 'الدور' : 'Floor',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _field(
+                            controller: _bedroomsCtrl,
+                            label: isArabic ? 'غرف النوم' : 'Bedrooms',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _field(
+                            controller: _bathroomsCtrl,
+                            label: isArabic ? 'الحمامات' : 'Bathrooms',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _field(
+                            controller: _finishingCtrl,
+                            label: isArabic ? 'التشطيب' : 'Finishing',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _field(
+                            controller: _yearCtrl,
+                            label: isArabic ? 'سنة البناء' : 'Year Built',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      isArabic ? 'المميزات والمرافق' : 'Amenities',
+                      style: const TextStyle(
+                        color: _textSecondary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _qtyCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: isArabic ? 'الكمية' : 'Quantity',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final (id, arLabel, enLabel) in _amenityOptions)
+                          FilterChip(
+                            label: Text(isArabic ? arLabel : enLabel),
+                            selected: _selectedAmenities.contains(id),
+                            selectedColor: _amber.withValues(alpha: 0.25),
+                            onSelected: (sel) {
+                              setState(() {
+                                if (sel) {
+                                  _selectedAmenities.add(id);
+                                } else {
+                                  _selectedAmenities.remove(id);
+                                }
+                              });
+                              _markDirty();
+                            },
                           ),
-                          filled: true,
-                          fillColor: DealOneTokens.cardSurfaceOf(context),
-                        ),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) return null;
-                          final q = int.tryParse(v.trim());
-                          if (q == null || q < 0) {
-                            return isArabic ? 'غير صالح' : 'Invalid';
-                          }
-                          return null;
-                        },
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _field(
+                      controller: _descCtrl,
+                      label: isArabic ? 'وصف العقار' : 'Description',
+                      maxLines: 4,
+                      maxLength: 2000,
+                    ),
+                  ],
+                ),
+
+                // Section C — Property Location
+                _sectionCard(
+                  title: isArabic ? 'موقع العقار' : 'Property Location',
+                  icon: Icons.location_on_outlined,
+                  children: [
+                    _field(
+                      controller: _govCtrl,
+                      label: isArabic ? 'المحافظة' : 'Governorate',
+                    ),
+                    const SizedBox(height: 10),
+                    _field(
+                      controller: _districtCtrl,
+                      label: isArabic ? 'المنطقة / الحي' : 'District / Area',
+                    ),
+                    const SizedBox(height: 10),
+                    _field(
+                      controller: _addressCtrl,
+                      label: isArabic ? 'العنوان التفصيلي' : 'Full Address',
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      key: const Key('edit_location_preview'),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: _bg,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.map_outlined, color: _amber),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              (_latitude != null && _longitude != null)
+                                  ? '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}'
+                                  : (isArabic
+                                        ? 'لا توجد إحداثيات GPS محفوظة لهذا العقار حالياً'
+                                        : 'No GPS coordinates saved for this property'),
+                              style: const TextStyle(
+                                color: _textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(RouteNames.realEstateMap),
+                      icon: const Icon(Icons.edit_location_alt_outlined,
+                          size: 16, color: _amber),
+                      label: Text(
+                        isArabic
+                            ? 'تعديل الموقع على الخريطة'
+                            : 'Edit Location on Map',
+                        style: const TextStyle(color: _amber),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _descCtrl,
-                  maxLines: 5,
-                  maxLength: 4000,
-                  decoration: InputDecoration(
-                    labelText: isArabic ? 'الوصف' : 'Description',
-                    alignLabelWithHint: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: DealOneTokens.cardSurfaceOf(context),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.trim().length < 20) {
-                      return isArabic
-                          ? 'الوصف يجب أن يكون 20 حرفاً على الأقل'
-                          : 'Description must be at least 20 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                Row(
+
+                // Section D — Media (delegates to dedicated Media Management route)
+                _sectionCard(
+                  title: isArabic ? 'الصور والوسائط' : 'Media',
+                  icon: Icons.photo_library_outlined,
                   children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _govCtrl,
-                        decoration: InputDecoration(
-                          labelText: isArabic ? 'المحافظة' : 'Governorate',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          filled: true,
-                          fillColor: DealOneTokens.cardSurfaceOf(context),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _cityCtrl,
-                        decoration: InputDecoration(
-                          labelText: isArabic ? 'المدينة / المنطقة' : 'City',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          filled: true,
-                          fillColor: DealOneTokens.cardSurfaceOf(context),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  isArabic
-                      ? 'الصور الحالية (${_existingImages.length})'
-                      : 'Current Photos (${_existingImages.length})',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (_existingImages.isEmpty)
-                  Text(
-                    isArabic
-                        ? 'لا توجد صور حالية محفوظة.'
-                        : 'No existing photos retained.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: DealOneTokens.textSecondaryOf(context),
-                    ),
-                  )
-                else
-                  SizedBox(
-                    height: 92,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _existingImages.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final img = _existingImages[index];
-                        return Stack(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
+                    if (images.isNotEmpty)
+                      SizedBox(
+                        height: 76,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: images.take(4).length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (_, idx) => ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: SizedBox(
+                              width: 76,
+                              height: 76,
                               child: AppNetworkImage(
-                                imageUrl: img.publicUrl,
-                                width: 92,
-                                height: 92,
+                                imageUrl: images[idx].publicUrl,
                                 fit: BoxFit.cover,
                               ),
                             ),
-                            Positioned(
-                              top: 4,
-                              right: 4,
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    _existingImages.removeAt(index);
-                                    _mediaTouched = true;
-                                  });
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.black87,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.close_rounded,
-                                    size: 14,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        isArabic ? 'لا توجد صور مضافة بعد' : 'No images yet',
+                        style: const TextStyle(
+                          color: _textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const Key('edit_manage_media_button'),
+                        onPressed: () async {
+                          await context.push(
+                            RouteNames.sellerListingMediaFor(widget.listingId),
+                          );
+                          ref.invalidate(
+                            sellerListingDetailProvider(widget.listingId),
+                          );
+                        },
+                        icon: const Icon(Icons.collections_outlined,
+                            color: _amber, size: 18),
+                        label: Text(
+                          isArabic
+                              ? 'إدارة الصور (${images.length}/15)'
+                              : 'Manage Media (${images.length}/15)',
+                          style: const TextStyle(
+                            color: _amber,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // Section E — Communication and Viewings
+                _sectionCard(
+                  title: isArabic
+                      ? 'التواصل والمعاينات'
+                      : 'Communication & Viewings',
+                  icon: Icons.tune_rounded,
+                  children: [
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: _amber,
+                      title: Text(
+                        isArabic ? 'إظهار رقم الهاتف' : 'Show Phone Number',
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      value: _showPhone,
+                      onChanged: (v) {
+                        setState(() => _showPhone = v);
+                        _markDirty();
                       },
                     ),
-                  ),
-                const SizedBox(height: 16),
-                Text(
-                  isArabic ? 'إضافة صور جديدة' : 'Add New Photos',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const MediaPickerUploadSection(),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _isSaving
-                            ? null
-                            : () => _save(detail, resubmit: false),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: _amber,
+                      title: Text(
+                        isArabic
+                            ? 'قبول طلبات المعاينة'
+                            : 'Accept Viewing Requests',
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 13.5,
                         ),
-                        child: _isSaving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : Text(
-                                isArabic ? 'حفظ التعديلات' : 'Save Changes',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
                       ),
+                      value: _acceptViewings,
+                      onChanged: (v) {
+                        setState(() => _acceptViewings = v);
+                        _markDirty();
+                      },
                     ),
-                    if (canResubmit) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: _isSaving
-                              ? null
-                              : () => _save(detail, resubmit: true),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: DealOneTokens.navy,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            isArabic ? 'حفظ وإرسال للمراجعة' : 'Save & Submit',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      activeThumbColor: _amber,
+                      title: Text(
+                        isArabic
+                            ? 'تفعيل التعليقات العامة'
+                            : 'Enable Public Comments',
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 13.5,
                         ),
                       ),
-                    ],
+                      value: _enableComments,
+                      onChanged: (v) {
+                        setState(() => _enableComments = v);
+                        _markDirty();
+                      },
+                    ),
                   ],
                 ),
               ],
             ),
-          );
-        },
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              decoration: const BoxDecoration(
+                color: _surface,
+                border: Border(top: BorderSide(color: _border)),
+              ),
+              child: SizedBox(
+                height: 48,
+                child: FilledButton(
+                  key: const Key('edit_save_button'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _amber,
+                    disabledBackgroundColor: _border,
+                    foregroundColor: Colors.black,
+                    disabledForegroundColor: _textSecondary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: (!_isDirty || _isSaving)
+                      ? null
+                      : () => _save(detail, isArabic),
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.black,
+                          ),
+                        )
+                      : Text(
+                          isArabic ? 'حفظ التعديلات' : 'Save Changes',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionCard({
+    required String title,
+    required IconData icon,
+    required List<Widget> children,
+    bool initiallyExpanded = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: _surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: _border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: initiallyExpanded,
+            iconColor: _amber,
+            collapsedIconColor: _textSecondary,
+            leading: Icon(icon, color: _amber, size: 20),
+            title: Text(
+              title,
+              style: const TextStyle(
+                color: _textPrimary,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field({
+    Key? key,
+    required TextEditingController controller,
+    required String label,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+    int maxLines = 1,
+    int? maxLength,
+    String? Function(String?)? validator,
+    VoidCallback? onEditingComplete,
+  }) {
+    return TextFormField(
+      key: key,
+      controller: controller,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      validator: validator,
+      onChanged: (_) => _markDirty(),
+      onEditingComplete: onEditingComplete,
+      style: const TextStyle(color: _textPrimary, fontSize: 13.5),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: _textSecondary, fontSize: 12.5),
+        filled: true,
+        fillColor: _bg,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: _border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: _amber),
+        ),
       ),
     );
   }

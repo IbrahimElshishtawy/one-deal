@@ -66,6 +66,8 @@ import 'package:market_space/features/orders/presentation/screens/seller_orders_
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_orders_page.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_edit_listing_page.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_listing_detail_page.dart';
+import 'package:market_space/features/seller_center/presentation/pages/seller_property_media_page.dart';
+import 'package:market_space/features/seller_center/presentation/pages/seller_property_viewings_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/business_profile_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/communication_settings_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/notification_preferences_page.dart';
@@ -332,6 +334,52 @@ class AppRouter {
                               ),
                         ),
                       ],
+                    ),
+                    GoRoute(
+                      path: 'listings/:listingId/media',
+                      name: RouteNames.sellerListingMediaName,
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: SellerPropertyMediaPage(
+                              listingId:
+                                  state.pathParameters['listingId'] ?? '',
+                            ),
+                          ),
+                    ),
+                    GoRoute(
+                      path: 'listings/:listingId/viewings',
+                      name: RouteNames.sellerListingViewingsName,
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: SellerPropertyViewingsPage(
+                              listingId:
+                                  state.pathParameters['listingId'] ?? '',
+                              initialFilter:
+                                  SellerPropertyViewingsPage.parseFilter(
+                                    state.uri.queryParameters['status'],
+                                  ),
+                            ),
+                          ),
+                    ),
+                    GoRoute(
+                      path: 'listings/:listingId/edit',
+                      name: RouteNames.sellerListingWorkspaceEditName,
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: SellerEditListingPage(
+                              listingId:
+                                  state.pathParameters['listingId'] ?? '',
+                              submitAfterSave:
+                                  state.uri.queryParameters['resubmit'] ==
+                                      'true',
+                            ),
+                          ),
                     ),
                   ],
                 ),
