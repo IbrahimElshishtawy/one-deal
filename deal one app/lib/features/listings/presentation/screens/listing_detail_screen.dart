@@ -20,6 +20,7 @@ import 'package:market_space/features/activity_hub/presentation/widgets/shared/a
 import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
 import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
 import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
+import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/similar_appliances_section.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
 import 'package:market_space/features/listings/presentation/widgets/deal_one_listing_card.dart';
@@ -664,6 +665,8 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                 ],
               ),
             ),
+            SimilarAppliancesSection(productId: item.id),
+            const SizedBox(height: 24),
           ],
         ),
       ),

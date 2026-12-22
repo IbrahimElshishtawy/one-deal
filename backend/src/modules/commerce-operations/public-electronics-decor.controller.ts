@@ -5,6 +5,7 @@ import { ShopTheLookService } from './shop-the-look.service';
 import { RoomsService } from './rooms.service';
 import { SmartBundlesService } from './smart-bundles.service';
 import { PreOwnedService } from './pre-owned.service';
+import { AppliancesDiscoveryService } from './appliances-discovery.service';
 
 @ApiTags('Marketplace — Electronics & Home Decor')
 @Controller('marketplace/electronics-decor')
@@ -15,6 +16,7 @@ export class PublicElectronicsDecorController {
     private readonly roomsService: RoomsService,
     private readonly smartBundlesService: SmartBundlesService,
     private readonly preOwnedService: PreOwnedService,
+    private readonly discoveryService: AppliancesDiscoveryService,
   ) {}
 
   @Get('config')
@@ -119,5 +121,79 @@ export class PublicElectronicsDecorController {
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });
+  }
+
+  @Get('discovery')
+  @ApiOperation({
+    summary:
+      'Pinterest-inspired ranked product discovery feed for Appliances & Decor with cursor pagination',
+  })
+  getDiscoveryFeed(
+    @Query('subcategorySlug') subcategorySlug?: string,
+    @Query('q') q?: string,
+    @Query('condition') condition?: string,
+    @Query('minPrice') minPrice?: string,
+    @Query('maxPrice') maxPrice?: string,
+    @Query('hasDiscount') hasDiscount?: string,
+    @Query('hasWarranty') hasWarranty?: string,
+    @Query('governorateId') governorateId?: string,
+    @Query('cityId') cityId?: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.discoveryService.getDiscoveryFeed({
+      subcategorySlug,
+      q,
+      condition,
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      hasDiscount: hasDiscount === 'true',
+      hasWarranty: hasWarranty === 'true',
+      governorateId: governorateId ? Number(governorateId) : undefined,
+      cityId: cityId ? Number(cityId) : undefined,
+      cursor,
+      limit: limit ? Number(limit) : undefined,
+    });
+  }
+
+  @Get('collections')
+  @ApiOperation({
+    summary: 'List editorial discovery collections for Appliances & Decor',
+  })
+  listEditorialCollections(@Query('limit') limit?: string) {
+    return this.discoveryService.listEditorialCollections(
+      limit ? Number(limit) : undefined,
+    );
+  }
+
+  @Get('collections/:slug')
+  @ApiOperation({
+    summary:
+      'Get editorial collection details with cursor-paginated ranked products',
+  })
+  getCollectionDetails(
+    @Param('slug') slug: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.discoveryService.getCollectionDetails(slug, {
+      cursor,
+      limit: limit ? Number(limit) : undefined,
+    });
+  }
+
+  @Get('products/:id/similar')
+  @ApiOperation({
+    summary:
+      'Get similar Appliances & Decor products strictly isolated to the section',
+  })
+  getSimilarProducts(
+    @Param('id') id: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.discoveryService.getSimilarProducts(
+      id,
+      limit ? Number(limit) : undefined,
+    );
   }
 }

@@ -19,12 +19,16 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
+import 'package:market_space/features/appliances_decor/discovery/application/providers/appliances_discovery_providers.dart';
+import 'package:market_space/features/appliances_decor/discovery/domain/models/appliances_discovery_models.dart';
+import 'package:market_space/features/appliances_decor/discovery/presentation/pages/editorial_collection_detail_page.dart';
+import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/discovery_masonry_grid.dart';
+import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/editorial_collections_strip.dart';
 import 'package:market_space/features/appliances_decor/bundles/application/providers/smart_bundles_providers.dart';
 import 'package:market_space/features/appliances_decor/bundles/presentation/widgets/smart_bundles_strip.dart';
 import 'package:market_space/features/appliances_decor/pre_owned/application/providers/pre_owned_providers.dart';
 import 'package:market_space/features/appliances_decor/pre_owned/presentation/widgets/verified_pre_owned_strip.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
-import 'package:market_space/features/appliances_decor/presentation/widgets/appliance_product_card.dart';
 import 'package:market_space/features/appliances_decor/rooms/application/providers/rooms_providers.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/pages/room_discovery_page.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/widgets/shop_by_room_strip.dart';
@@ -74,7 +78,8 @@ class _AppliancesDecorHomePageState
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 320) {
+        _scrollController.position.maxScrollExtent - 420) {
+      ref.read(appliancesDiscoveryControllerProvider.notifier).loadMore();
       ref
           .read(
             sectionHomeControllerProvider(AppliancesDecorHomePage.sectionSlug)
@@ -165,12 +170,26 @@ class _AppliancesDecorHomePageState
       currentFilters: state.filters,
     );
     if (result != null && mounted) {
-      await ref
-          .read(
-            sectionHomeControllerProvider(AppliancesDecorHomePage.sectionSlug)
-                .notifier,
-          )
-          .applyFilters(result);
+      await Future.wait([
+        ref
+            .read(
+              sectionHomeControllerProvider(AppliancesDecorHomePage.sectionSlug)
+                  .notifier,
+            )
+            .applyFilters(result),
+        ref
+            .read(appliancesDiscoveryControllerProvider.notifier)
+            .applyFilter(
+              AppliancesDiscoveryFilter(
+                subcategorySlug: result.subcategorySlug,
+                condition: result.condition,
+                minPrice: result.minPrice,
+                maxPrice: result.maxPrice,
+                hasDiscount: result.dynamicFilters['hasDiscount'] == true,
+                hasWarranty: result.dynamicFilters['hasWarranty'] == true,
+              ),
+            ),
+      ]);
     }
   }
 
@@ -179,9 +198,17 @@ class _AppliancesDecorHomePageState
     SectionFilterState currentFilters,
     QuickCategoryItemConfig category,
   ) {
+    final discoveryCtrl =
+        ref.read(appliancesDiscoveryControllerProvider.notifier);
+    final currentDiscovery =
+        ref.read(appliancesDiscoveryControllerProvider).filter;
+
     if (category.id == 'all') {
       controller.applyFilters(
         currentFilters.copyWith(clearSubcategory: true, clearCondition: true),
+      );
+      discoveryCtrl.applyFilter(
+        currentDiscovery.copyWith(clearSubcategory: true, clearCondition: true),
       );
       return;
     }
@@ -189,10 +216,16 @@ class _AppliancesDecorHomePageState
       controller.applyFilters(
         currentFilters.copyWith(clearSubcategory: true, condition: 'USED'),
       );
+      discoveryCtrl.applyFilter(
+        currentDiscovery.copyWith(clearSubcategory: true, condition: 'USED'),
+      );
       return;
     }
     controller.applyFilters(
       currentFilters.copyWith(subcategorySlug: category.slug),
+    );
+    discoveryCtrl.applyFilter(
+      currentDiscovery.copyWith(subcategorySlug: category.slug),
     );
   }
 
@@ -224,6 +257,15 @@ class _AppliancesDecorHomePageState
           ? currentFilters.copyWith(clearCondition: true)
           : currentFilters.copyWith(condition: targetCondition),
     );
+    final discoveryCtrl =
+        ref.read(appliancesDiscoveryControllerProvider.notifier);
+    final currentDiscovery =
+        ref.read(appliancesDiscoveryControllerProvider).filter;
+    discoveryCtrl.applyFilter(
+      isSelected
+          ? currentDiscovery.copyWith(clearCondition: true)
+          : currentDiscovery.copyWith(condition: targetCondition),
+    );
   }
 
   void _toggleDynamicQuickFilter(
@@ -232,12 +274,26 @@ class _AppliancesDecorHomePageState
     String key,
   ) {
     final updated = Map<String, dynamic>.from(currentFilters.dynamicFilters);
-    if (updated[key] == true) {
+    final nextVal = updated[key] != true;
+    if (!nextVal) {
       updated.remove(key);
     } else {
       updated[key] = true;
     }
     controller.applyFilters(currentFilters.copyWith(dynamicFilters: updated));
+    final discoveryCtrl =
+        ref.read(appliancesDiscoveryControllerProvider.notifier);
+    final currentDiscovery =
+        ref.read(appliancesDiscoveryControllerProvider).filter;
+    if (key == 'hasDiscount') {
+      discoveryCtrl.applyFilter(
+        currentDiscovery.copyWith(hasDiscount: nextVal),
+      );
+    } else if (key == 'hasWarranty') {
+      discoveryCtrl.applyFilter(
+        currentDiscovery.copyWith(hasWarranty: nextVal),
+      );
+    }
   }
 
   @override
@@ -276,8 +332,18 @@ class _AppliancesDecorHomePageState
         bottom: false,
         child: RefreshIndicator(
           color: CommerceDesignTokens.primary,
-          onRefresh: () => controller.loadInitial(forceRefresh: true),
+          onRefresh: () async {
+            await Future.wait([
+              controller.loadInitial(forceRefresh: true),
+              ref
+                  .read(appliancesDiscoveryControllerProvider.notifier)
+                  .loadInitial(forceRefresh: true),
+            ]);
+          },
           child: CustomScrollView(
+            key: const PageStorageKey<String>(
+              'appliances_decor_discovery_scroll',
+            ),
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -536,58 +602,147 @@ class _AppliancesDecorHomePageState
           break;
 
         case 'latest_products':
+          final discoveryState = ref.watch(
+            appliancesDiscoveryControllerProvider,
+          );
+          final discoveryController = ref.read(
+            appliancesDiscoveryControllerProvider.notifier,
+          );
+          final collections =
+              ref.watch(editorialCollectionsProvider).valueOrNull ?? const [];
+
+          if (collections.isNotEmpty) {
+            slivers.add(
+              SliverToBoxAdapter(
+                child: EditorialCollectionsStrip(
+                  collections: collections,
+                  horizontalPadding: hPad,
+                  onCollectionTap: (collection) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => EditorialCollectionDetailPage(
+                          slug: collection.slug,
+                          initialCollection: collection,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          }
+
           slivers.add(
             SliverToBoxAdapter(
               child: DealOneSectionHeader(
-                title: title,
+                title: isArabic ? 'اكتشف منتجات الأجهزة والديكور' : title,
                 actionLabel: isArabic ? 'عرض الكل' : 'View All',
                 onActionTap: _openSearch,
               ),
             ),
           );
-          if (state.isFiltering) {
+
+          final displayItems = discoveryState.items.isNotEmpty
+              ? discoveryState.items
+              : state.listings
+                    .map(
+                      (l) => DiscoveryProductItem(
+                        listing: l,
+                        isSponsored: l.isFeatured,
+                      ),
+                    )
+                    .toList();
+
+          if (discoveryState.isFiltering ||
+              (discoveryState.isInitialLoading && displayItems.isEmpty)) {
             slivers.add(
-              const SliverToBoxAdapter(
-                child: ProductGridSkeleton(
-                  itemCount: 4,
-                  shrinkWrap: true,
-                  padding: EdgeInsets.all(16),
+              SliverToBoxAdapter(
+                child: DiscoveryMasonrySkeleton(
+                  padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 8),
                 ),
               ),
             );
-          } else if (state.listings.isEmpty) {
+          } else if (discoveryState.error != null && displayItems.isEmpty) {
+            slivers.add(
+              SliverToBoxAdapter(
+                child: DealOneSectionErrorCard(
+                  error: discoveryState.error!,
+                  onRetry: () =>
+                      discoveryController.loadInitial(forceRefresh: true),
+                ),
+              ),
+            );
+          } else if (displayItems.isEmpty) {
             slivers.add(
               SliverToBoxAdapter(
                 child: DealOneSectionEmptyCard(
                   message: isArabic
                       ? 'لا توجد منتجات مطابقة حالياً'
                       : 'No matching products right now',
-                  actionLabel: state.filters.hasActiveFilters
+                  actionLabel:
+                      (state.filters.hasActiveFilters ||
+                          discoveryState.filter.hasActiveFilters)
                       ? (isArabic ? 'مسح الفلاتر' : 'Clear Filters')
                       : null,
-                  onAction: state.filters.hasActiveFilters
-                      ? () => controller.clearFilters()
+                  onAction:
+                      (state.filters.hasActiveFilters ||
+                          discoveryState.filter.hasActiveFilters)
+                      ? () {
+                          controller.clearFilters();
+                          discoveryController.clearFilters();
+                        }
                       : null,
                 ),
               ),
             );
           } else {
             slivers.add(
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: hPad),
-                sliver: SliverGrid(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) =>
-                        ApplianceProductCard(item: state.listings[index]),
-                    childCount: state.listings.length,
-                  ),
-                  gridDelegate: context.responsiveProductGridDelegate(
-                    baseMainAxisExtent: 265,
-                  ),
+              SliverToBoxAdapter(
+                child: DiscoveryMasonryGrid(
+                  items: displayItems,
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
                 ),
               ),
             );
-            if (state.isLoadingMore || state.hasMore) {
+            if (discoveryState.loadMoreError != null) {
+              slivers.add(
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: CommerceDesignTokens.spaceMd,
+                    ),
+                    child: Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => discoveryController.loadMore(),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(
+                          isArabic ? 'إعادة المحاولة' : 'Retry loading more',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            } else if (discoveryState.isLoadingMore) {
+              slivers.add(
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: CommerceDesignTokens.spaceLg,
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator.adaptive(
+                          strokeWidth: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            } else if (!discoveryState.hasMore && displayItems.length >= 6) {
               slivers.add(
                 SliverToBoxAdapter(
                   child: Padding(
@@ -595,14 +750,12 @@ class _AppliancesDecorHomePageState
                       vertical: CommerceDesignTokens.spaceLg,
                     ),
                     child: Center(
-                      child: state.isLoadingMore
-                          ? const CircularProgressIndicator.adaptive()
-                          : OutlinedButton(
-                              onPressed: () => controller.loadMore(),
-                              child: Text(
-                                isArabic ? 'عرض المزيد' : 'Load More',
-                              ),
-                            ),
+                      child: Text(
+                        isArabic
+                            ? 'لقد شاهدت جميع المنتجات المتاحة حالياً'
+                            : 'You have seen all available products',
+                        style: CommerceDesignTokens.caption(context),
+                      ),
                     ),
                   ),
                 ),
