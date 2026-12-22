@@ -39,7 +39,7 @@ class SuppliersStripSection extends StatelessWidget {
           onActionTap: onActionTap,
         ),
         SizedBox(
-          height: 84,
+          height: 100,
           child: ListView.separated(
             padding: EdgeInsets.symmetric(horizontal: hPad),
             scrollDirection: Axis.horizontal,

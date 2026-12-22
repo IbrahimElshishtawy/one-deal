@@ -201,8 +201,10 @@ class DealOneSectionHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textMutedOf(context),
+                  fontWeight: FontWeight.w700,
+                  color: isDark
+                      ? const Color(0xFFF59E0B)
+                      : DealOneDesignColors.amberPrice,
                 ),
               ),
             ),

@@ -135,13 +135,22 @@ class ElectronicsDecorRemoteConfig {
             sortOrder: 4,
           ),
           QuickCategoryItemConfig(
+            id: 'small-appliances',
+            slug: 'small-appliances',
+            titleAr: 'أجهزة صغيرة',
+            titleEn: 'Small Appliances',
+            icon: 'blender',
+            enabled: true,
+            sortOrder: 5,
+          ),
+          QuickCategoryItemConfig(
             id: 'used',
             slug: 'used-appliances',
             titleAr: 'مستعمل',
             titleEn: 'Used',
             icon: 'recycling',
             enabled: true,
-            sortOrder: 5,
+            sortOrder: 6,
           ),
         ],
         homeSections: [
