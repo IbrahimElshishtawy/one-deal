@@ -4,19 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/media/presentation/providers/media_upload_provider.dart';
+import 'package:market_space/features/media/presentation/widgets/media_picker_upload_section.dart';
 
 class _SubcategoryOption {
   final String id;
   final String slug;
   final String nameAr;
-  final String nameEn;
   final String? descriptionAr;
 
   const _SubcategoryOption({
     required this.id,
     required this.slug,
     required this.nameAr,
-    required this.nameEn,
     this.descriptionAr,
   });
 
@@ -25,7 +25,6 @@ class _SubcategoryOption {
       id: (json['id'] ?? '').toString(),
       slug: (json['slug'] ?? '').toString(),
       nameAr: (json['nameAr'] ?? json['nameEn'] ?? '').toString(),
-      nameEn: (json['nameEn'] ?? '').toString(),
       descriptionAr: json['descriptionAr']?.toString(),
     );
   }
@@ -34,15 +33,13 @@ class _SubcategoryOption {
 class _DynamicCategoryField {
   final String fieldKey;
   final String labelAr;
-  final String labelEn;
-  final String fieldType; // text, number, boolean, select, multiselect
+  final String fieldType;
   final bool isRequired;
   final List<String> options;
 
   const _DynamicCategoryField({
     required this.fieldKey,
     required this.labelAr,
-    required this.labelEn,
     required this.fieldType,
     required this.isRequired,
     required this.options,
@@ -52,11 +49,11 @@ class _DynamicCategoryField {
     final rules = json['validationRules'] is Map
         ? Map<String, dynamic>.from(json['validationRules'] as Map)
         : const <String, dynamic>{};
-    final rawOpts = rules['options'] is List ? rules['options'] as List : const [];
+    final rawOpts =
+        rules['options'] is List ? rules['options'] as List : const [];
     return _DynamicCategoryField(
       fieldKey: (json['fieldKey'] ?? '').toString(),
       labelAr: (json['labelAr'] ?? json['fieldKey'] ?? '').toString(),
-      labelEn: (json['labelEn'] ?? '').toString(),
       fieldType: (json['fieldType'] ?? 'text').toString().toLowerCase(),
       isRequired: json['isRequired'] == true,
       options: rawOpts.map((e) => e.toString()).toList(),
@@ -67,7 +64,6 @@ class _DynamicCategoryField {
 class _ProductVariantDraft {
   String color = '';
   String size = '';
-  String sku = '';
   double? price;
   int stock = 1;
 
@@ -76,15 +72,43 @@ class _ProductVariantDraft {
   Map<String, dynamic> toJson() => {
     if (color.isNotEmpty) 'color': color,
     if (size.isNotEmpty) 'size': size,
-    if (sku.isNotEmpty) 'sku': sku,
     if (price != null) 'price': price,
     'stock': stock,
   };
 }
 
-/// Production-grade 8-step Product Creation Wizard for Home Appliances & Decor.
-/// Connected directly to live backend `/categories/home-appliances/children`,
-/// `/categories/:slug/fields`, and `POST /listings`.
+class _WizardStepMeta {
+  final String title;
+  final String subtitle;
+  const _WizardStepMeta(this.title, this.subtitle);
+}
+
+const List<_WizardStepMeta> _wizardSteps = [
+  _WizardStepMeta(
+    'نوع المنتج والتصنيف',
+    'اختر حالة المنتج والتصنيف الفرعي ليظهر إعلانك للمشترين المهتمين بالمواصفات الصحيحة.',
+  ),
+  _WizardStepMeta(
+    'صور وفيديو المنتج',
+    'أضف صوراً واضحة بإضاءة جيدة من عدة زوايا (صورة واحدة على الأقل مطلوبة للنشر)، ويمكنك إضافة فيديو اختياري.',
+  ),
+  _WizardStepMeta(
+    'بيانات المنتج ومواصفاته',
+    'أدخل الاسم والوصف وأكمل المواصفات الخاصة بالتصنيف المختار لمساعدة المشتري على اتخاذ القرار.',
+  ),
+  _WizardStepMeta(
+    'السعر والمخزون والتوصيل',
+    'حدد السعر والكمية المتاحة وخيارات الضمان والتوصيل بشكل واضح ومنظم.',
+  ),
+  _WizardStepMeta(
+    'المراجعة والنشر',
+    'راجع تفاصيل إعلانك كما سيظهر للمشتري قبل حفظه كمسودة أو إرساله للمراجعة.',
+  ),
+];
+
+/// Streamlined 5-step Appliances & Decor Product Creation Wizard.
+/// Reuses real `MediaPickerUploadSection`, live `/categories/home-appliances/children`,
+/// live `/categories/:slug/fields`, and `POST /listings`.
 class AppliancesCreateProductWizardPage extends ConsumerStatefulWidget {
   final String? initialListingKind;
 
@@ -103,37 +127,32 @@ class _AppliancesCreateProductWizardPageState
   int _stepIndex = 0;
   bool _isSubmitting = false;
 
-  // Step 1: Product Condition / Listing Type
+  // Step 1: Condition & Live Subcategory
   String _productType = 'new'; // new | used | refurbished | open_box
-
-  // Step 2: Live Subcategories from Backend
   bool _loadingCategories = true;
   String? _categoriesError;
   List<_SubcategoryOption> _subcategories = const [];
   _SubcategoryOption? _selectedSubcategory;
 
-  // Step 3: Core Product Info
+  // Step 3: Core Info + Dynamic Specs + Conditional Pre-Owned Details
   final _titleCtrl = TextEditingController();
   final _brandCtrl = TextEditingController();
   final _modelCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
   final _colorCtrl = TextEditingController();
-  final _originCtrl = TextEditingController();
-
-  // Step 4: Dynamic Category Attributes from Backend
+  final _descCtrl = TextEditingController();
   bool _loadingFields = false;
   List<_DynamicCategoryField> _dynamicFields = const [];
   final Map<String, dynamic> _dynamicValues = {};
+  final _usageDurationCtrl = TextEditingController();
+  final _defectsCtrl = TextEditingController();
+  final _repairsCtrl = TextEditingController();
 
-  // Step 5: Price, Stock & Variants
+  // Step 4: Price, Stock, Variants, Warranty & Delivery
   final _priceCtrl = TextEditingController();
   final _originalPriceCtrl = TextEditingController();
   final _qtyCtrl = TextEditingController(text: '1');
   final _skuCtrl = TextEditingController();
-  final _lowStockCtrl = TextEditingController(text: '3');
   final List<_ProductVariantDraft> _variants = [];
-
-  // Step 6: Warranty & Delivery
   bool _hasWarranty = false;
   final _warrantyDurationCtrl = TextEditingController();
   final _warrantySourceCtrl = TextEditingController();
@@ -143,24 +162,7 @@ class _AppliancesCreateProductWizardPageState
   bool _needsInstallation = false;
   final _installationCostCtrl = TextEditingController(text: '0');
 
-  // Step 7: Pre-Owned Details (when _productType != 'new')
-  final _usageDurationCtrl = TextEditingController();
-  final _defectsCtrl = TextEditingController();
-  final _repairsCtrl = TextEditingController();
-  final _packagingCtrl = TextEditingController();
-
   bool get _isPreOwned => _productType != 'new';
-
-  List<String> get _stepTitles => [
-    'نوع المنتج',
-    'القسم والتصنيف',
-    'بيانات المنتج',
-    'المواصفات',
-    'السعر والمخزون',
-    'الضمان والتوصيل',
-    if (_isPreOwned) 'حالة المنتج',
-    'مراجعة ونشر',
-  ];
 
   @override
   void initState() {
@@ -173,22 +175,19 @@ class _AppliancesCreateProductWizardPageState
     _titleCtrl.dispose();
     _brandCtrl.dispose();
     _modelCtrl.dispose();
-    _descCtrl.dispose();
     _colorCtrl.dispose();
-    _originCtrl.dispose();
+    _descCtrl.dispose();
+    _usageDurationCtrl.dispose();
+    _defectsCtrl.dispose();
+    _repairsCtrl.dispose();
     _priceCtrl.dispose();
     _originalPriceCtrl.dispose();
     _qtyCtrl.dispose();
     _skuCtrl.dispose();
-    _lowStockCtrl.dispose();
     _warrantyDurationCtrl.dispose();
     _warrantySourceCtrl.dispose();
     _deliveryCostCtrl.dispose();
     _installationCostCtrl.dispose();
-    _usageDurationCtrl.dispose();
-    _defectsCtrl.dispose();
-    _repairsCtrl.dispose();
-    _packagingCtrl.dispose();
     super.dispose();
   }
 
@@ -198,8 +197,9 @@ class _AppliancesCreateProductWizardPageState
       _categoriesError = null;
     });
     try {
-      final api = ref.read(apiClientProvider);
-      final res = await api.get('/categories/home-appliances/children');
+      final res = await ref
+          .read(apiClientProvider)
+          .get('/categories/home-appliances/children');
       final raw = res.data is Map ? (res.data['data'] ?? res.data) : res.data;
       final itemsRaw = raw is Map && raw['items'] is List
           ? raw['items'] as List
@@ -229,8 +229,8 @@ class _AppliancesCreateProductWizardPageState
       _dynamicValues.clear();
     });
     try {
-      final api = ref.read(apiClientProvider);
-      final res = await api.get('/categories/$slug/fields');
+      final res =
+          await ref.read(apiClientProvider).get('/categories/$slug/fields');
       final raw = res.data is Map ? (res.data['data'] ?? const []) : res.data;
       final list = (raw is List ? raw : const [])
           .whereType<Map>()
@@ -248,39 +248,50 @@ class _AppliancesCreateProductWizardPageState
   }
 
   String? _validateCurrentStep() {
-    final title = _stepTitles[_stepIndex];
-    if (title == 'القسم والتصنيف' && _selectedSubcategory == null) {
-      return 'يرجى اختيار التصنيف الفرعي للمنتج';
-    }
-    if (title == 'بيانات المنتج') {
-      if (_titleCtrl.text.trim().length < 10) {
-        return 'اسم المنتج يجب أن يكون 10 أحرف على الأقل';
-      }
-      if (_descCtrl.text.trim().length < 20) {
-        return 'وصف المنتج يجب أن يكون 20 حرفاً على الأقل';
-      }
-    }
-    if (title == 'المواصفات') {
-      for (final f in _dynamicFields) {
-        if (f.isRequired) {
-          final v = _dynamicValues[f.fieldKey];
-          if (v == null || v.toString().trim().isEmpty) {
-            return 'يرجى إدخال الحقل الإلزامي: ${f.labelAr}';
+    switch (_stepIndex) {
+      case 0:
+        if (_selectedSubcategory == null) {
+          return 'يرجى اختيار التصنيف الفرعي للمنتج';
+        }
+        return null;
+      case 1:
+        final media = ref.read(mediaUploadProvider);
+        if (media.items.isNotEmpty && !media.allDone) {
+          return 'يرجى الانتظار حتى اكتمال رفع الصور/الفيديو';
+        }
+        if (media.confirmedImageStorageKeys.isEmpty) {
+          return 'يرجى رفع صورة واحدة واضحة للمنتج على الأقل';
+        }
+        return null;
+      case 2:
+        if (_titleCtrl.text.trim().length < 10) {
+          return 'اسم المنتج يجب أن يكون 10 أحرف على الأقل';
+        }
+        if (_descCtrl.text.trim().length < 20) {
+          return 'وصف المنتج يجب أن يكون 20 حرفاً على الأقل';
+        }
+        for (final f in _dynamicFields) {
+          if (f.isRequired) {
+            final v = _dynamicValues[f.fieldKey];
+            if (v == null || v.toString().trim().isEmpty) {
+              return 'يرجى إدخال الحقل الإلزامي: ${f.labelAr}';
+            }
           }
         }
-      }
+        return null;
+      case 3:
+        final price = double.tryParse(_priceCtrl.text.trim());
+        if (price == null || price <= 0) {
+          return 'يرجى إدخال سعر بيع صحيح أكبر من صفر';
+        }
+        final qty = int.tryParse(_qtyCtrl.text.trim());
+        if (qty == null || qty < 1) {
+          return 'الكمية المتاحة يجب أن تكون 1 على الأقل';
+        }
+        return null;
+      default:
+        return null;
     }
-    if (title == 'السعر والمخزون') {
-      final price = double.tryParse(_priceCtrl.text.trim());
-      if (price == null || price <= 0) {
-        return 'يرجى إدخال سعر بيع صحيح أكبر من صفر';
-      }
-      final qty = int.tryParse(_qtyCtrl.text.trim());
-      if (qty == null || qty < 1) {
-        return 'الكمية المتاحة يجب أن تكون 1 على الأقل';
-      }
-    }
-    return null;
   }
 
   void _nextStep() {
@@ -289,32 +300,27 @@ class _AppliancesCreateProductWizardPageState
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
       return;
     }
-    if (_stepIndex < _stepTitles.length - 1) {
+    if (_stepIndex < _wizardSteps.length - 1) {
       setState(() => _stepIndex++);
     }
   }
 
-  void _prevStep() {
-    if (_stepIndex > 0) {
-      setState(() => _stepIndex--);
-    }
-  }
-
   Future<void> _submit({required bool saveAsDraft}) async {
-    if (_isSubmitting) return;
-    if (_selectedSubcategory == null) {
+    if (_isSubmitting || _selectedSubcategory == null) return;
+    final mediaState = ref.read(mediaUploadProvider);
+    if (!saveAsDraft && mediaState.confirmedImageStorageKeys.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى اختيار التصنيف الفرعي أولاً')),
+        const SnackBar(content: Text('يرجى رفع صورة واحدة على الأقل قبل النشر')),
       );
       return;
     }
 
     setState(() => _isSubmitting = true);
     try {
-      final api = ref.read(apiClientProvider);
       final price = double.tryParse(_priceCtrl.text.trim()) ?? 0;
       final originalPrice = double.tryParse(_originalPriceCtrl.text.trim());
       final qty = int.tryParse(_qtyCtrl.text.trim()) ?? 1;
+      final videoUid = mediaState.confirmedVideoStreamUid;
 
       final attributes = <String, dynamic>{
         ..._dynamicValues,
@@ -322,12 +328,9 @@ class _AppliancesCreateProductWizardPageState
         if (_brandCtrl.text.trim().isNotEmpty) 'brand': _brandCtrl.text.trim(),
         if (_modelCtrl.text.trim().isNotEmpty) 'model': _modelCtrl.text.trim(),
         if (_colorCtrl.text.trim().isNotEmpty) 'color': _colorCtrl.text.trim(),
-        if (_originCtrl.text.trim().isNotEmpty)
-          'countryOfOrigin': _originCtrl.text.trim(),
         if (originalPrice != null && originalPrice > price)
           'originalPrice': originalPrice,
         if (_skuCtrl.text.trim().isNotEmpty) 'sku': _skuCtrl.text.trim(),
-        'lowStockThreshold': int.tryParse(_lowStockCtrl.text.trim()) ?? 3,
         if (_variants.isNotEmpty)
           'variants': _variants.map((v) => v.toJson()).toList(),
         'hasWarranty': _hasWarranty,
@@ -349,12 +352,11 @@ class _AppliancesCreateProductWizardPageState
             'defectsNotes': _defectsCtrl.text.trim(),
           if (_repairsCtrl.text.trim().isNotEmpty)
             'previousRepairs': _repairsCtrl.text.trim(),
-          if (_packagingCtrl.text.trim().isNotEmpty)
-            'packagingDetails': _packagingCtrl.text.trim(),
         },
+        if (videoUid != null && videoUid.isNotEmpty) 'videoStreamUid': videoUid,
       };
 
-      await api.post(
+      await ref.read(apiClientProvider).post(
         '/listings',
         data: {
           'categoryId': _selectedSubcategory!.id,
@@ -366,6 +368,9 @@ class _AppliancesCreateProductWizardPageState
           'condition': _productType == 'new' ? 'NEW' : 'USED',
           'listingKind': 'sale',
           'saveAsDraft': saveAsDraft,
+          'mediaKeys': mediaState.confirmedImageStorageKeys,
+          if (videoUid != null && videoUid.isNotEmpty)
+            'videoStreamUid': videoUid,
           'attributes': attributes,
         },
       );
@@ -381,10 +386,7 @@ class _AppliancesCreateProductWizardPageState
         ),
       );
       context.go(
-        RouteNames.sellerCenterTabFor(
-          sectionSlug: 'home-appliances',
-          tab: 1,
-        ),
+        RouteNames.sellerCenterTabFor(sectionSlug: 'home-appliances', tab: 1),
       );
     } catch (e) {
       if (!mounted) return;
@@ -398,44 +400,67 @@ class _AppliancesCreateProductWizardPageState
 
   @override
   Widget build(BuildContext context) {
-    final titles = _stepTitles;
-    if (_stepIndex >= titles.length) _stepIndex = titles.length - 1;
-    final progress = (_stepIndex + 1) / titles.length;
+    final step = _wizardSteps[_stepIndex];
+    final remaining = _wizardSteps.length - 1 - _stepIndex;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
         appBar: AppBar(
-          title: Text('إضافة منتج — ${titles[_stepIndex]}'),
+          title: const Text('إضافة منتج — الأجهزة والديكور'),
           elevation: 0,
         ),
         body: SafeArea(
           child: Column(
             children: [
               LinearProgressIndicator(
-                value: progress,
+                value: (_stepIndex + 1) / _wizardSteps.length,
                 minHeight: 3,
                 color: const Color(0xFFF59E0B),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'الخطوة ${_stepIndex + 1} من ${titles.length}',
-                      style: TextStyle(
-                        color: DealOneTokens.textSecondaryOf(context),
-                        fontSize: 12,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'الخطوة ${_stepIndex + 1} من ${_wizardSteps.length}',
+                          style: const TextStyle(
+                            color: Color(0xFFF59E0B),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          remaining == 0
+                              ? 'الخطوة الأخيرة'
+                              : 'متبقي $remaining خطوات',
+                          style: TextStyle(
+                            color: DealOneTokens.textSecondaryOf(context),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 4),
                     Text(
-                      titles[_stepIndex],
+                      step.title,
                       style: TextStyle(
                         color: DealOneTokens.textPrimaryOf(context),
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      step.subtitle,
+                      style: TextStyle(
+                        color: DealOneTokens.textSecondaryOf(context),
+                        fontSize: 12.5,
                       ),
                     ),
                   ],
@@ -443,8 +468,14 @@ class _AppliancesCreateProductWizardPageState
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: _buildStepBody(titles[_stepIndex]),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  child: switch (_stepIndex) {
+                    0 => _buildStep1TypeAndCategory(),
+                    1 => _buildStep2Media(),
+                    2 => _buildStep3DetailsAndSpecs(),
+                    3 => _buildStep4PriceStockDelivery(),
+                    _ => _buildStep5Review(),
+                  },
                 ),
               ),
               Container(
@@ -460,12 +491,14 @@ class _AppliancesCreateProductWizardPageState
                     if (_stepIndex > 0)
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _isSubmitting ? null : _prevStep,
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => setState(() => _stepIndex--),
                           child: const Text('السابق'),
                         ),
                       ),
                     if (_stepIndex > 0) const SizedBox(width: 10),
-                    if (_stepIndex < titles.length - 1)
+                    if (_stepIndex < _wizardSteps.length - 1)
                       Expanded(
                         flex: 2,
                         child: FilledButton(
@@ -511,394 +544,375 @@ class _AppliancesCreateProductWizardPageState
     );
   }
 
-  Widget _buildStepBody(String stepTitle) {
-    switch (stepTitle) {
-      case 'نوع المنتج':
-        return _buildStep1Type();
-      case 'القسم والتصنيف':
-        return _buildStep2Category();
-      case 'بيانات المنتج':
-        return _buildStep3BasicInfo();
-      case 'المواصفات':
-        return _buildStep4DynamicAttributes();
-      case 'السعر والمخزون':
-        return _buildStep5PricingStock();
-      case 'الضمان والتوصيل':
-        return _buildStep6WarrantyDelivery();
-      case 'حالة المنتج':
-        return _buildStep7PreOwned();
-      default:
-        return _buildStep8Review();
-    }
-  }
-
-  Widget _buildStep1Type() {
-    final options = [
-      ('new', 'منتج جديد', 'جديد بالكرتونة ولم يُستخدم من قبل', Icons.new_releases_outlined),
-      ('used', 'منتج مستعمل', 'استعمال شخصي بحالة واضحة وموصوفة', Icons.recycling_rounded),
-      ('refurbished', 'منتج مجدد', 'تم تجديده وفحصه وإعادة تجهيزه', Icons.build_circle_outlined),
-      ('open_box', 'مفتوح العلبة', 'تم فتح العبوة فقط دون استخدام فعلي', Icons.inventory_2_outlined),
+  Widget _buildStep1TypeAndCategory() {
+    final conditions = [
+      ('new', 'منتج جديد', Icons.new_releases_outlined),
+      ('used', 'مستعمل', Icons.recycling_rounded),
+      ('refurbished', 'مجدد', Icons.build_circle_outlined),
+      ('open_box', 'مفتوح العلبة', Icons.inventory_2_outlined),
     ];
-    return Column(
-      children: options.map((opt) {
-        final (val, title, sub, icon) = opt;
-        final selected = _productType == val;
-        return GestureDetector(
-          onTap: () => setState(() => _productType = val),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: DealOneTokens.cardSurfaceOf(context),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: selected
-                    ? const Color(0xFFF59E0B)
-                    : DealOneTokens.cardBorderOf(context),
-                width: selected ? 1.8 : 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  color: selected
-                      ? const Color(0xFFF59E0B)
-                      : DealOneTokens.textSecondaryOf(context),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: DealOneTokens.textPrimaryOf(context),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        sub,
-                        style: TextStyle(
-                          color: DealOneTokens.textSecondaryOf(context),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  const Icon(Icons.check_circle, color: Color(0xFFF59E0B)),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
 
-  Widget _buildStep2Category() {
-    if (_loadingCategories) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_categoriesError != null) {
-      return Column(
-        children: [
-          Text(_categoriesError!, style: const TextStyle(color: Colors.redAccent)),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _loadSubcategories,
-            child: const Text('إعادة المحاولة'),
-          ),
-        ],
-      );
-    }
-    return Column(
-      children: _subcategories.map((cat) {
-        final selected = _selectedSubcategory?.id == cat.id;
-        return GestureDetector(
-          onTap: () {
-            setState(() => _selectedSubcategory = cat);
-            _loadDynamicFields(cat.slug);
-          },
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: DealOneTokens.cardSurfaceOf(context),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: selected
-                    ? const Color(0xFFF59E0B)
-                    : DealOneTokens.cardBorderOf(context),
-                width: selected ? 1.8 : 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        cat.nameAr,
-                        style: TextStyle(
-                          color: DealOneTokens.textPrimaryOf(context),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (cat.descriptionAr != null &&
-                          cat.descriptionAr!.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          cat.descriptionAr!,
-                          style: TextStyle(
-                            color: DealOneTokens.textSecondaryOf(context),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (selected)
-                  const Icon(Icons.check_circle, color: Color(0xFFF59E0B)),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildStep3BasicInfo() {
-    return Column(
-      children: [
-        _field(_titleCtrl, 'اسم المنتج (10 أحرف على الأقل) *'),
-        _field(_brandCtrl, 'الماركة (مثال: Sharp, Samsung, IKEA)'),
-        _field(_modelCtrl, 'الموديل'),
-        _field(_colorCtrl, 'اللون'),
-        _field(_originCtrl, 'بلد المنشأ (اختياري)'),
-        _field(
-          _descCtrl,
-          'وصف تفصيلي للمنتج (20 حرفاً على الأقل) *',
-          maxLines: 4,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStep4DynamicAttributes() {
-    if (_loadingFields) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_dynamicFields.isEmpty) {
-      return Text(
-        'لا توجد مواصفات إضافية مطلوبة لهذا التصنيف. يمكنك المتابعة للخطوة التالية.',
-        style: TextStyle(color: DealOneTokens.textSecondaryOf(context)),
-      );
-    }
-    return Column(
-      children: _dynamicFields.map((f) {
-        final label = f.isRequired ? '${f.labelAr} *' : f.labelAr;
-        if (f.fieldType == 'boolean') {
-          return SwitchListTile(
-            title: Text(label),
-            value: _dynamicValues[f.fieldKey] == true,
-            onChanged: (v) => setState(() => _dynamicValues[f.fieldKey] = v),
-          );
-        }
-        if (f.fieldType == 'select' && f.options.isNotEmpty) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: DropdownButtonFormField<String>(
-              initialValue: _dynamicValues[f.fieldKey]?.toString(),
-              decoration: InputDecoration(
-                labelText: label,
-                filled: true,
-                fillColor: DealOneTokens.cardSurfaceOf(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              items: f.options
-                  .map((o) => DropdownMenuItem(value: o, child: Text(o)))
-                  .toList(),
-              onChanged: (v) => setState(() => _dynamicValues[f.fieldKey] = v),
-            ),
-          );
-        }
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextFormField(
-            initialValue: _dynamicValues[f.fieldKey]?.toString() ?? '',
-            keyboardType: f.fieldType == 'number'
-                ? TextInputType.number
-                : TextInputType.text,
-            decoration: InputDecoration(
-              labelText: label,
-              filled: true,
-              fillColor: DealOneTokens.cardSurfaceOf(context),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onChanged: (v) => _dynamicValues[f.fieldKey] =
-                f.fieldType == 'number' ? num.tryParse(v) ?? v : v,
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildStep5PricingStock() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field(_priceCtrl, 'سعر البيع (ج.م) *', isNumber: true),
-        _field(_originalPriceCtrl, 'السعر قبل الخصم (اختياري)', isNumber: true),
-        _field(_qtyCtrl, 'الكمية المتاحة *', isNumber: true),
-        _field(_skuCtrl, 'كود المنتج SKU (اختياري)'),
-        _field(_lowStockCtrl, 'الحد الأدنى لتنبيه المخزون', isNumber: true),
+        _sectionHeader('حالة المنتج'),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'المتغيرات (ألوان / مقاسات)',
-              style: TextStyle(
-                color: DealOneTokens.textPrimaryOf(context),
-                fontWeight: FontWeight.bold,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: conditions.map((c) {
+            final (val, label, icon) = c;
+            final selected = _productType == val;
+            return ChoiceChip(
+              avatar: Icon(icon, size: 16),
+              label: Text(label),
+              selected: selected,
+              onSelected: (_) => setState(() => _productType = val),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 18),
+        _sectionHeader('التصنيف الفرعي *'),
+        const SizedBox(height: 8),
+        if (_loadingCategories)
+          const Center(child: CircularProgressIndicator())
+        else if (_categoriesError != null)
+          Column(
+            children: [
+              Text(
+                _categoriesError!,
+                style: const TextStyle(color: Colors.redAccent),
               ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _loadSubcategories,
+                child: const Text('إعادة المحاولة'),
+              ),
+            ],
+          )
+        else
+          ..._subcategories.map((cat) {
+            final selected = _selectedSubcategory?.id == cat.id;
+            return GestureDetector(
+              onTap: () {
+                setState(() => _selectedSubcategory = cat);
+                _loadDynamicFields(cat.slug);
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: DealOneTokens.cardSurfaceOf(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: selected
+                        ? const Color(0xFFF59E0B)
+                        : DealOneTokens.cardBorderOf(context),
+                    width: selected ? 1.8 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            cat.nameAr,
+                            style: TextStyle(
+                              color: DealOneTokens.textPrimaryOf(context),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          if (cat.descriptionAr != null &&
+                              cat.descriptionAr!.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              cat.descriptionAr!,
+                              style: TextStyle(
+                                color: DealOneTokens.textSecondaryOf(context),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (selected)
+                      const Icon(Icons.check_circle, color: Color(0xFFF59E0B)),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  Widget _buildStep2Media() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 14),
+          decoration: BoxDecoration(
+            color: DealOneTokens.cardSurfaceOf(context),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: DealOneTokens.cardBorderOf(context)),
+          ),
+          child: Text(
+            'نصيحة: الصورة الأولى هي الغلاف الرئيسي للمنتج. التقط صوراً واضحة من الأمام والجوانب وملصق الموديل لزيادة فرص البيع.',
+            style: TextStyle(
+              color: DealOneTokens.textSecondaryOf(context),
+              fontSize: 12,
             ),
-            TextButton.icon(
-              onPressed: () => setState(() => _variants.add(_ProductVariantDraft())),
-              icon: const Icon(Icons.add),
-              label: const Text('إضافة متغير'),
-            ),
+          ),
+        ),
+        const MediaPickerUploadSection(),
+      ],
+    );
+  }
+
+  Widget _buildStep3DetailsAndSpecs() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _field(
+          _titleCtrl,
+          'اسم المنتج *',
+          helper: 'مثال: ثلاجة شارب إنفرتر 450 لتر ديجيتال (10 أحرف على الأقل)',
+        ),
+        Row(
+          children: [
+            Expanded(child: _field(_brandCtrl, 'الماركة')),
+            const SizedBox(width: 10),
+            Expanded(child: _field(_modelCtrl, 'الموديل')),
           ],
         ),
-        ..._variants.asMap().entries.map((entry) {
-          final idx = entry.key;
-          final v = entry.value;
-          return Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: DealOneTokens.cardSurfaceOf(context),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: DealOneTokens.cardBorderOf(context)),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: v.color,
-                        decoration: const InputDecoration(labelText: 'اللون'),
-                        onChanged: (val) => v.color = val,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: v.size,
-                        decoration: const InputDecoration(labelText: 'المقاس'),
-                        onChanged: (val) => v.size = val,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                      onPressed: () => setState(() => _variants.removeAt(idx)),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: v.stock.toString(),
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'المخزون'),
-                        onChanged: (val) => v.stock = int.tryParse(val) ?? 1,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextFormField(
-                        initialValue: v.price?.toString() ?? '',
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'سعر خاص (اختياري)'),
-                        onChanged: (val) => v.price = double.tryParse(val),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildStep6WarrantyDelivery() {
-    return Column(
-      children: [
-        SwitchListTile(
-          title: const Text('يوجد ضمان'),
-          value: _hasWarranty,
-          onChanged: (v) => setState(() => _hasWarranty = v),
+        _field(_colorCtrl, 'اللون'),
+        _field(
+          _descCtrl,
+          'الوصف التفصيلي *',
+          helper: 'اذكر أهم المميزات والملحقات (20 حرفاً على الأقل)',
+          maxLines: 4,
         ),
-        if (_hasWarranty) ...[
-          _field(_warrantyDurationCtrl, 'مدة الضمان (مثال: سنتان)'),
-          _field(_warrantySourceCtrl, 'مصدر الضمان (الوكيل / المتجر)'),
+        if (_loadingFields)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_dynamicFields.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _sectionHeader('مواصفات ${_selectedSubcategory?.nameAr ?? 'التصنيف'}'),
+          const SizedBox(height: 10),
+          ..._dynamicFields.map((f) {
+            final label = f.isRequired ? '${f.labelAr} *' : f.labelAr;
+            if (f.fieldType == 'boolean') {
+              return SwitchListTile(
+                title: Text(label),
+                value: _dynamicValues[f.fieldKey] == true,
+                onChanged: (v) =>
+                    setState(() => _dynamicValues[f.fieldKey] = v),
+              );
+            }
+            if (f.fieldType == 'select' && f.options.isNotEmpty) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: DropdownButtonFormField<String>(
+                  initialValue: _dynamicValues[f.fieldKey]?.toString(),
+                  decoration: InputDecoration(
+                    labelText: label,
+                    filled: true,
+                    fillColor: DealOneTokens.cardSurfaceOf(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  items: f.options
+                      .map((o) => DropdownMenuItem(value: o, child: Text(o)))
+                      .toList(),
+                  onChanged: (v) =>
+                      setState(() => _dynamicValues[f.fieldKey] = v),
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: TextFormField(
+                initialValue: _dynamicValues[f.fieldKey]?.toString() ?? '',
+                keyboardType: f.fieldType == 'number'
+                    ? TextInputType.number
+                    : TextInputType.text,
+                decoration: InputDecoration(
+                  labelText: label,
+                  filled: true,
+                  fillColor: DealOneTokens.cardSurfaceOf(context),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onChanged: (v) => _dynamicValues[f.fieldKey] =
+                    f.fieldType == 'number' ? num.tryParse(v) ?? v : v,
+              ),
+            );
+          }),
         ],
-        SwitchListTile(
-          title: const Text('التوصيل متاح'),
-          value: _deliveryAvailable,
-          onChanged: (v) => setState(() => _deliveryAvailable = v),
-        ),
-        if (_deliveryAvailable)
-          _field(_deliveryCostCtrl, 'تكلفة التوصيل (ج.م)', isNumber: true),
-        SwitchListTile(
-          title: const Text('متاح الاستلام من المتجر'),
-          value: _storePickup,
-          onChanged: (v) => setState(() => _storePickup = v),
-        ),
-        SwitchListTile(
-          title: const Text('يحتاج تركيب'),
-          value: _needsInstallation,
-          onChanged: (v) => setState(() => _needsInstallation = v),
-        ),
-        if (_needsInstallation)
-          _field(_installationCostCtrl, 'تكلفة التركيب (ج.م)', isNumber: true),
+        if (_isPreOwned) ...[
+          const SizedBox(height: 8),
+          _sectionHeader('تفاصيل الحالة (للمستعمل / المجدد / مفتوح العلبة)'),
+          const SizedBox(height: 10),
+          _field(_usageDurationCtrl, 'مدة الاستخدام (مثال: 6 أشهر)'),
+          _field(_defectsCtrl, 'الخدوش أو العيوب إن وجدت', maxLines: 2),
+          _field(_repairsCtrl, 'الإصلاحات السابقة إن وجدت'),
+        ],
       ],
     );
   }
 
-  Widget _buildStep7PreOwned() {
+  Widget _buildStep4PriceStockDelivery() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field(_usageDurationCtrl, 'مدة الاستخدام (مثال: 6 أشهر)'),
-        _field(_defectsCtrl, 'الخدوش أو العيوب إن وجدت', maxLines: 3),
-        _field(_repairsCtrl, 'الإصلاحات السابقة إن وجدت', maxLines: 2),
-        _field(_packagingCtrl, 'تفاصيل التغليف والملحقات'),
+        _sectionCard(
+          title: 'أ. السعر',
+          child: Column(
+            children: [
+              _field(_priceCtrl, 'سعر البيع (ج.م) *', isNumber: true),
+              _field(
+                _originalPriceCtrl,
+                'السعر قبل الخصم (اختياري)',
+                helper: 'يُستخدم لحساب نسبة الخصم تلقائياً للمشتري',
+                isNumber: true,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _sectionCard(
+          title: 'ب. المخزون والمتغيرات',
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _field(_qtyCtrl, 'الكمية المتاحة *', isNumber: true),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: _field(_skuCtrl, 'SKU (اختياري)')),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _variants.add(_ProductVariantDraft())),
+                  icon: const Icon(Icons.add),
+                  label: const Text('إضافة متغير (لون / مقاس)'),
+                ),
+              ),
+              ..._variants.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final v = entry.value;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: v.color,
+                          decoration: const InputDecoration(labelText: 'اللون'),
+                          onChanged: (val) => v.color = val,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextFormField(
+                          initialValue: v.size,
+                          decoration: const InputDecoration(labelText: 'المقاس'),
+                          onChanged: (val) => v.size = val,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 64,
+                        child: TextFormField(
+                          initialValue: v.stock.toString(),
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'العدد'),
+                          onChanged: (val) => v.stock = int.tryParse(val) ?? 1,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.redAccent,
+                        ),
+                        onPressed: () => setState(() => _variants.removeAt(idx)),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _sectionCard(
+          title: 'ج. الضمان والتركيب',
+          child: Column(
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('يوجد ضمان'),
+                value: _hasWarranty,
+                onChanged: (v) => setState(() => _hasWarranty = v),
+              ),
+              if (_hasWarranty) ...[
+                _field(_warrantyDurationCtrl, 'مدة الضمان (مثال: سنتان)'),
+                _field(_warrantySourceCtrl, 'مصدر الضمان (الوكيل / المتجر)'),
+              ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('يحتاج تركيب'),
+                value: _needsInstallation,
+                onChanged: (v) => setState(() => _needsInstallation = v),
+              ),
+              if (_needsInstallation)
+                _field(_installationCostCtrl, 'تكلفة التركيب (ج.م)', isNumber: true),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _sectionCard(
+          title: 'د. التوصيل والاستلام',
+          child: Column(
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('التوصيل متاح'),
+                value: _deliveryAvailable,
+                onChanged: (v) => setState(() => _deliveryAvailable = v),
+              ),
+              if (_deliveryAvailable)
+                _field(_deliveryCostCtrl, 'تكلفة التوصيل (ج.م)', isNumber: true),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('متاح الاستلام من المتجر'),
+                value: _storePickup,
+                onChanged: (v) => setState(() => _storePickup = v),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildStep8Review() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: DealOneTokens.cardSurfaceOf(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: DealOneTokens.cardBorderOf(context)),
-      ),
+  Widget _buildStep5Review() {
+    final media = ref.watch(mediaUploadProvider);
+    return _sectionCard(
+      title: 'معاينة الإعلان للمشتري',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -923,27 +937,56 @@ class _AppliancesCreateProductWizardPageState
           ),
           const SizedBox(height: 10),
           Text(
-            'التصنيف: ${_selectedSubcategory?.nameAr ?? '-'} • الحالة: $_productType • الكمية: ${_qtyCtrl.text}',
+            'التصنيف: ${_selectedSubcategory?.nameAr ?? '-'} • الحالة: $_productType • الصور المرفوعة: ${media.confirmedImageStorageKeys.length}',
             style: TextStyle(
               color: DealOneTokens.textSecondaryOf(context),
-              fontSize: 13,
+              fontSize: 12.5,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
+          Text(
+            'الكمية: ${_qtyCtrl.text} • المتغيرات: ${_variants.length} • التوصيل: ${_deliveryAvailable ? 'متاح' : 'غير متاح'} • الضمان: ${_hasWarranty ? 'متوفر' : 'لا يوجد'}',
+            style: TextStyle(
+              color: DealOneTokens.textSecondaryOf(context),
+              fontSize: 12.5,
+            ),
+          ),
+          const SizedBox(height: 10),
           Text(
             _descCtrl.text.trim(),
             style: TextStyle(color: DealOneTokens.textPrimaryOf(context)),
           ),
-          if (_variants.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text(
-              'المتغيرات: ${_variants.length}',
-              style: TextStyle(
-                color: DealOneTokens.textSecondaryOf(context),
-                fontSize: 12,
-              ),
-            ),
-          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionHeader(String title) {
+    return Text(
+      title,
+      style: TextStyle(
+        color: DealOneTokens.textPrimaryOf(context),
+        fontWeight: FontWeight.bold,
+        fontSize: 14,
+      ),
+    );
+  }
+
+  Widget _sectionCard({required String title, required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: DealOneTokens.cardSurfaceOf(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: DealOneTokens.cardBorderOf(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionHeader(title),
+          const SizedBox(height: 10),
+          child,
         ],
       ),
     );
@@ -952,6 +995,7 @@ class _AppliancesCreateProductWizardPageState
   Widget _field(
     TextEditingController ctrl,
     String label, {
+    String? helper,
     bool isNumber = false,
     int maxLines = 1,
   }) {
@@ -963,6 +1007,7 @@ class _AppliancesCreateProductWizardPageState
         maxLines: maxLines,
         decoration: InputDecoration(
           labelText: label,
+          helperText: helper,
           filled: true,
           fillColor: DealOneTokens.cardSurfaceOf(context),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
