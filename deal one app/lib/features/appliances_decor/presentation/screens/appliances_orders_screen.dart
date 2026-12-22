@@ -330,7 +330,12 @@ class _AppliancesSellerOrdersScreenState
         ),
         children: [
           statsAsync.when(
-            data: (stats) => _StatsOverviewGrid(stats: stats, isSeller: true),
+            data: (stats) => _StatsOverviewGrid(
+              stats: stats,
+              isSeller: true,
+              selectedTabIndex: _selectedTabIndex,
+              onSelectTab: (idx) => setState(() => _selectedTabIndex = idx),
+            ),
             loading: () => const SizedBox(
               height: 82,
               child: Center(child: CircularProgressIndicator()),
@@ -705,7 +710,15 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
 class _StatsOverviewGrid extends StatelessWidget {
   final DepartmentOrderStats stats;
   final bool isSeller;
-  const _StatsOverviewGrid({required this.stats, this.isSeller = false});
+  final int? selectedTabIndex;
+  final ValueChanged<int>? onSelectTab;
+
+  const _StatsOverviewGrid({
+    required this.stats,
+    this.isSeller = false,
+    this.selectedTabIndex,
+    this.onSelectTab,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -713,62 +726,71 @@ class _StatsOverviewGrid extends StatelessWidget {
     final border = DealOneTokens.cardBorderOf(context);
     final textSecondary = DealOneTokens.textSecondaryOf(context);
 
+    // Priority order for Seller RTL: جديد (orange, first on right) -> كل الطلبات -> قيد التجهيز -> قيد التوصيل -> مكتملة
     final items = isSeller
         ? [
-            ('كل الطلبات', stats.total, const Color(0xFFF59E0B)),
-            ('قيد التجهيز', stats.inProgress, const Color(0xFF38BDF8)),
-            ('قيد التوصيل', stats.inTransit, const Color(0xFFA78BFA)),
-            ('طلبات مكتملة', stats.completed, const Color(0xFF22C55E)),
-            (
-              'تحتاج متابعة',
-              stats.cancelledOrReturned,
-              const Color(0xFFEF4444),
-            ),
+            ('جديد', stats.inProgress, const Color(0xFFF59E0B), 1),
+            ('كل الطلبات', stats.total, const Color(0xFF38BDF8), 0),
+            ('قيد التجهيز', stats.inProgress, const Color(0xFF60A5FA), 3),
+            ('قيد التوصيل', stats.inTransit, const Color(0xFFA78BFA), 5),
+            ('مكتملة', stats.completed, const Color(0xFF22C55E), 6),
           ]
         : [
-            ('إجمالي الطلبات', stats.total, const Color(0xFFF59E0B)),
-            ('قيد المعالجة', stats.inProgress, const Color(0xFF38BDF8)),
-            ('في الطريق', stats.inTransit, const Color(0xFFA78BFA)),
-            ('مكتملة', stats.completed, const Color(0xFF22C55E)),
-            ('ملغية / مرتجعة', stats.cancelledOrReturned, const Color(0xFFEF4444)),
+            ('إجمالي الطلبات', stats.total, const Color(0xFFF59E0B), 0),
+            ('قيد المعالجة', stats.inProgress, const Color(0xFF38BDF8), 1),
+            ('في الطريق', stats.inTransit, const Color(0xFFA78BFA), 5),
+            ('مكتملة', stats.completed, const Color(0xFF22C55E), 7),
+            ('ملغية / مرتجعة', stats.cancelledOrReturned, const Color(0xFFEF4444), 8),
           ];
 
     return SizedBox(
-      height: 78,
+      height: 82,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: items.length,
         separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (_, i) {
-          final (label, count, color) = items[i];
-          return Container(
-            width: 122,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$count',
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
+          final (label, count, color, targetTab) = items[i];
+          final isSelected = selectedTabIndex == targetTab;
+          return GestureDetector(
+            onTap: onSelectTab != null ? () => onSelectTab!(targetTab) : null,
+            child: Container(
+              width: 118,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isSelected ? color.withValues(alpha: 0.14) : surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected ? color : border,
+                  width: isSelected ? 1.5 : 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '$count',
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 19,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: textSecondary, fontSize: 11),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: isSelected ? color : textSecondary,
+                      fontSize: 11.5,
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -799,6 +821,7 @@ class _FilterChipsBar extends StatelessWidget {
         itemBuilder: (_, i) {
           final selected = i == selectedIndex;
           return ChoiceChip(
+            showCheckmark: false,
             label: Text(tabs[i].label),
             selected: selected,
             onSelected: (_) => onSelected(i),
@@ -974,19 +997,35 @@ class _EmptyOrdersView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: DealOneTokens.cardSurfaceOf(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: DealOneTokens.cardBorderOf(context)),
-      ),
-      child: Center(
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: DealOneTokens.textSecondaryOf(context)),
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.shopping_bag_outlined,
+            size: 52,
+            color: DealOneTokens.textSecondaryOf(context).withValues(alpha: 0.6),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'لسه مفيش طلبات',
+            style: TextStyle(
+              color: DealOneTokens.textPrimaryOf(context),
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'هتظهر هنا طلبات العملاء بمجرد إتمام عمليات الشراء.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: DealOneTokens.textSecondaryOf(context),
+              fontSize: 13,
+            ),
+          ),
+        ],
       ),
     );
   }
