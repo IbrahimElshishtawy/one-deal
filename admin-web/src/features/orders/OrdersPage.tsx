@@ -31,15 +31,26 @@ export function OrdersPage() {
   const isAr = locale === 'ar';
   const queryClient = useQueryClient();
 
+  const [departmentFilter, setDepartmentFilter] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery<AdminOrdersResponse>({
-    queryKey: ['admin-orders', statusFilter, paymentStatusFilter, page],
+    queryKey: [
+      'admin-orders',
+      departmentFilter,
+      searchQuery,
+      statusFilter,
+      paymentStatusFilter,
+      page,
+    ],
     queryFn: () =>
       apiClient.get<AdminOrdersResponse>('/admin/orders', {
+        categorySlug: departmentFilter || undefined,
+        q: searchQuery.trim() || undefined,
         status: statusFilter || undefined,
         paymentStatus: paymentStatusFilter || undefined,
         page,
@@ -146,6 +157,40 @@ export function OrdersPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            aria-label="Search Order Number"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder={isAr ? 'بحث برقم الطلب...' : 'Search order #...'}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          />
+
+          <select
+            aria-label="Department Filter"
+            value={departmentFilter}
+            onChange={(e) => {
+              setDepartmentFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          >
+            <option value="">{isAr ? 'كل الأقسام' : 'All Departments'}</option>
+            <option value="home-appliances">
+              {isAr ? 'الأجهزة الكهربائية والديكور' : 'Home Appliances & Decor'}
+            </option>
+            <option value="fashion">{isAr ? 'الموضة والأزياء' : 'Fashion'}</option>
+            <option value="building-materials">
+              {isAr ? 'مواد البناء' : 'Building Materials'}
+            </option>
+            <option value="cars">{isAr ? 'السيارات' : 'Cars'}</option>
+            <option value="services">{isAr ? 'الخدمات' : 'Services'}</option>
+            <option value="real-estate">{isAr ? 'العقارات' : 'Real Estate'}</option>
+          </select>
+
           <select
             aria-label="Order Status Filter"
             value={statusFilter}

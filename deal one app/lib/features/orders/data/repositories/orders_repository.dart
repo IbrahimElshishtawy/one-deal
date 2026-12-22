@@ -88,12 +88,16 @@ class OrdersRepository {
 
   Future<List<OrderEntity>> getMyOrders() => getScopedOrders();
 
-  Future<List<OrderEntity>> getScopedOrders({String? categorySlug}) async {
+  Future<List<OrderEntity>> getScopedOrders({
+    String? categorySlug,
+    String? status,
+  }) async {
     final response = await apiClient.get(
       '/orders/my',
       queryParameters: {
         if (categorySlug != null && categorySlug.trim().isNotEmpty)
           'categorySlug': categorySlug.trim(),
+        if (status != null && status.trim().isNotEmpty) 'status': status.trim(),
       },
     );
     return _unwrapList(response.data)
@@ -102,20 +106,74 @@ class OrdersRepository {
         .toList();
   }
 
+  Future<Map<String, dynamic>> getMyOrderStats({String? categorySlug}) async {
+    final response = await apiClient.get(
+      '/orders/my/stats',
+      queryParameters: {
+        if (categorySlug != null && categorySlug.trim().isNotEmpty)
+          'categorySlug': categorySlug.trim(),
+      },
+    );
+    return _unwrapObject(response.data);
+  }
+
+  Future<OrderEntity> getBuyerOrderById(
+    String orderId, {
+    String? categorySlug,
+  }) async {
+    final response = await apiClient.get(
+      '/orders/$orderId',
+      queryParameters: {
+        if (categorySlug != null && categorySlug.trim().isNotEmpty)
+          'categorySlug': categorySlug.trim(),
+      },
+    );
+    return OrderEntity.fromJson(_unwrapObject(response.data));
+  }
+
   Future<List<OrderEntity>> getSellerIncomingOrders({
     String? categorySlug,
+    String? status,
   }) async {
     final response = await apiClient.get(
       '/orders/seller/incoming',
       queryParameters: {
         if (categorySlug != null && categorySlug.trim().isNotEmpty)
           'categorySlug': categorySlug.trim(),
+        if (status != null && status.trim().isNotEmpty) 'status': status.trim(),
       },
     );
     return _unwrapList(response.data)
         .whereType<Map>()
         .map((e) => OrderEntity.fromJson(Map<String, dynamic>.from(e)))
         .toList();
+  }
+
+  Future<Map<String, dynamic>> getSellerOrderStats({
+    String? categorySlug,
+  }) async {
+    final response = await apiClient.get(
+      '/orders/seller/stats',
+      queryParameters: {
+        if (categorySlug != null && categorySlug.trim().isNotEmpty)
+          'categorySlug': categorySlug.trim(),
+      },
+    );
+    return _unwrapObject(response.data);
+  }
+
+  Future<OrderEntity> getSellerOrderById(
+    String orderId, {
+    String? categorySlug,
+  }) async {
+    final response = await apiClient.get(
+      '/orders/seller/$orderId',
+      queryParameters: {
+        if (categorySlug != null && categorySlug.trim().isNotEmpty)
+          'categorySlug': categorySlug.trim(),
+      },
+    );
+    return OrderEntity.fromJson(_unwrapObject(response.data));
   }
 
   Future<OrderEntity> getOrderById(String orderId) async {

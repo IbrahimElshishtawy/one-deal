@@ -94,3 +94,74 @@ final sellerOrdersNotifierProvider =
     StateNotifierProvider<SellerOrdersNotifier, AsyncValue<List<OrderEntity>>>(
       (ref) => SellerOrdersNotifier(ref.watch(ordersRepositoryProvider)),
     );
+
+/// Department-isolated order counters (never mixes departments).
+class DepartmentOrderStats {
+  final int total;
+  final int inProgress;
+  final int inTransit;
+  final int completed;
+  final int cancelledOrReturned;
+
+  const DepartmentOrderStats({
+    this.total = 0,
+    this.inProgress = 0,
+    this.inTransit = 0,
+    this.completed = 0,
+    this.cancelledOrReturned = 0,
+  });
+
+  factory DepartmentOrderStats.fromJson(Map<String, dynamic> json) {
+    return DepartmentOrderStats(
+      total: (json['total'] as num?)?.toInt() ?? 0,
+      inProgress: (json['inProgress'] as num?)?.toInt() ?? 0,
+      inTransit: (json['inTransit'] as num?)?.toInt() ?? 0,
+      completed: (json['completed'] as num?)?.toInt() ?? 0,
+      cancelledOrReturned: (json['cancelledOrReturned'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Strictly department-isolated buyer orders provider (keyed by departmentSlug + userId).
+final departmentBuyerOrdersProvider = FutureProvider.autoDispose
+    .family<List<OrderEntity>, ({String departmentSlug, String? status})>(
+  (ref, args) async {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+    return ref.watch(ordersRepositoryProvider).getScopedOrders(
+          categorySlug: args.departmentSlug,
+          status: args.status,
+        );
+  },
+);
+
+/// Strictly department-isolated buyer order counters.
+final departmentBuyerOrderStatsProvider = FutureProvider.autoDispose
+    .family<DepartmentOrderStats, String>((ref, departmentSlug) async {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+  final raw = await ref
+      .watch(ordersRepositoryProvider)
+      .getMyOrderStats(categorySlug: departmentSlug);
+  return DepartmentOrderStats.fromJson(raw);
+});
+
+/// Strictly department-isolated seller incoming orders provider.
+final departmentSellerOrdersProvider = FutureProvider.autoDispose
+    .family<List<OrderEntity>, ({String departmentSlug, String? status})>(
+  (ref, args) async {
+    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+    return ref.watch(ordersRepositoryProvider).getSellerIncomingOrders(
+          categorySlug: args.departmentSlug,
+          status: args.status,
+        );
+  },
+);
+
+/// Strictly department-isolated seller order counters.
+final departmentSellerOrderStatsProvider = FutureProvider.autoDispose
+    .family<DepartmentOrderStats, String>((ref, departmentSlug) async {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+  final raw = await ref
+      .watch(ordersRepositoryProvider)
+      .getSellerOrderStats(categorySlug: departmentSlug);
+  return DepartmentOrderStats.fromJson(raw);
+});

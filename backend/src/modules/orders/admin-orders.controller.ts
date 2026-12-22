@@ -36,12 +36,17 @@ export class AdminOrdersController {
   listOrders(
     @Query('status') status?: OrderStatus,
     @Query('paymentStatus') paymentStatus?: OrderPaymentStatus,
+    @Query('categorySlug') categorySlug?: string,
+    @Query('section') section?: string,
+    @Query('q') q?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
     return this.ordersService.listAdminOrders({
       status,
       paymentStatus,
+      categorySlug: categorySlug ?? section,
+      q,
       page: page ? Number(page) : 1,
       limit: limit ? Number(limit) : 20,
     });

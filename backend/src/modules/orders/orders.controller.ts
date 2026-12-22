@@ -9,6 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { OrderStatus } from '@prisma/client';
 import { SellerCapability } from '../../core/enums/domain.enums';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RequireSellerCapability } from '../accounts/decorators/require-seller-capability.decorator';
@@ -45,8 +46,28 @@ export class OrdersController {
   }
 
   @Get('my')
-  listMyOrders(@Req() req: any) {
-    return this.ordersService.listBuyerOrders(req.user.userId);
+  listMyOrders(
+    @Req() req: any,
+    @Query('categorySlug') categorySlug?: string,
+    @Query('section') section?: string,
+    @Query('status') status?: OrderStatus,
+  ) {
+    return this.ordersService.listBuyerOrders(req.user.userId, {
+      categorySlug: categorySlug ?? section,
+      status,
+    });
+  }
+
+  @Get('my/stats')
+  getMyOrderStats(
+    @Req() req: any,
+    @Query('categorySlug') categorySlug?: string,
+    @Query('section') section?: string,
+  ) {
+    return this.ordersService.getBuyerOrderStats(
+      req.user.userId,
+      categorySlug ?? section,
+    );
   }
 
   @Get('seller/incoming')
@@ -56,16 +77,57 @@ export class OrdersController {
     @Req() req: any,
     @Query('categorySlug') categorySlug?: string,
     @Query('section') section?: string,
+    @Query('status') status?: OrderStatus,
   ) {
     return this.ordersService.listSellerIncomingOrders(
+      req.user.userId,
+      categorySlug ?? section,
+      status,
+    );
+  }
+
+  @Get('seller/stats')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
+  getSellerOrderStats(
+    @Req() req: any,
+    @Query('categorySlug') categorySlug?: string,
+    @Query('section') section?: string,
+  ) {
+    return this.ordersService.getSellerOrderStats(
       req.user.userId,
       categorySlug ?? section,
     );
   }
 
+  @Get('seller/:id')
+  @UseGuards(SellerAuthorizationGuard)
+  @RequireSellerCapability(SellerCapability.CAN_ACCESS_SELLER_DASHBOARD)
+  getSellerOrderById(
+    @Req() req: any,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('categorySlug') categorySlug?: string,
+    @Query('section') section?: string,
+  ) {
+    return this.ordersService.getSellerOrderById(
+      req.user.userId,
+      id,
+      categorySlug ?? section,
+    );
+  }
+
   @Get(':id')
-  getMyOrder(@Req() req: any, @Param('id', ParseUUIDPipe) id: string) {
-    return this.ordersService.getBuyerOrderById(req.user.userId, id);
+  getMyOrder(
+    @Req() req: any,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('categorySlug') categorySlug?: string,
+    @Query('section') section?: string,
+  ) {
+    return this.ordersService.getBuyerOrderById(
+      req.user.userId,
+      id,
+      categorySlug ?? section,
+    );
   }
 
   @Post(':id/payment/transfer-proof')

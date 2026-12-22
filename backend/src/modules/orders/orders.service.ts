@@ -221,6 +221,17 @@ export class OrdersService {
             availabilityStatus: true,
             availableQuantity: true,
             accountId: true,
+            category: {
+              select: {
+                slug: true,
+                parent: {
+                  select: {
+                    slug: true,
+                    parent: { select: { slug: true } },
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -230,6 +241,23 @@ export class OrdersService {
       throw new BadRequestException({
         code: 'EMPTY_SELLER_CART',
         message: 'No cart items found for the selected seller.',
+      });
+    }
+
+    // 3b. Enforce single-department checkout isolation (reject mixed-department carts)
+    const cartDepartments = new Set<string>();
+    for (const item of cartItems) {
+      const cat = (item.listing as any)?.category;
+      const rootSlug = cat?.parent?.parent?.slug ?? cat?.parent?.slug ?? cat?.slug;
+      if (rootSlug) {
+        cartDepartments.add(rootSlug);
+      }
+    }
+    if (cartDepartments.size > 1) {
+      throw new BadRequestException({
+        code: 'MIXED_DEPARTMENT_CART',
+        message:
+          'Cannot checkout products from multiple marketplace departments in a single order.',
       });
     }
 
@@ -464,18 +492,152 @@ export class OrdersService {
     );
   }
 
-  async listBuyerOrders(buyerUserId: string) {
+  private normalizeDepartmentSlug(rawDepartment?: string): string | null {
+    const trimmed = rawDepartment?.trim().toLowerCase();
+    if (!trimmed) return null;
+    const aliases: Record<string, string> = {
+      'real-estate': 'real-estate',
+      real_estate: 'real-estate',
+      'building-materials': 'building-materials',
+      building_materials: 'building-materials',
+      services: 'services',
+      'home-appliances': 'home-appliances',
+      home_appliances: 'home-appliances',
+      appliances: 'home-appliances',
+      decor: 'home-appliances',
+      cars: 'cars',
+      fashion: 'fashion',
+    };
+    const normalized = aliases[trimmed];
+    if (!normalized) {
+      throw new BadRequestException({
+        code: 'INVALID_DEPARTMENT_SECTION',
+        message: `Unsupported marketplace department: '${trimmed}'.`,
+      });
+    }
+    return normalized;
+  }
+
+  private async resolveDepartmentListingIds(
+    sectionSlug: string,
+    accountIds?: string[],
+  ): Promise<string[]> {
+    const deptListings = await this.prisma.listing.findMany({
+      where: {
+        ...(accountIds ? { accountId: { in: accountIds } } : {}),
+        deletedAt: null,
+        category: {
+          OR: [
+            { slug: sectionSlug },
+            { parent: { slug: sectionSlug } },
+            { parent: { parent: { slug: sectionSlug } } },
+          ],
+        },
+      },
+      select: { id: true },
+    });
+    return deptListings.map((l) => l.id);
+  }
+
+  private buildOrderStatsSummary(
+    orders: Array<{ status: OrderStatus; cancellationRequests?: Array<{ status: string }> }>,
+  ) {
+    const byStatus: Record<string, number> = {};
+    let inProgress = 0;
+    let inTransit = 0;
+    let completed = 0;
+    let cancelledOrReturned = 0;
+
+    for (const o of orders) {
+      byStatus[o.status] = (byStatus[o.status] || 0) + 1;
+      if (
+        o.status === OrderStatus.PENDING_SELLER ||
+        o.status === OrderStatus.CONFIRMED ||
+        o.status === OrderStatus.PROCESSING ||
+        o.status === OrderStatus.READY_FOR_SHIPMENT
+      ) {
+        inProgress++;
+      } else if (o.status === OrderStatus.SHIPPED) {
+        inTransit++;
+      } else if (
+        o.status === OrderStatus.DELIVERED ||
+        o.status === OrderStatus.COMPLETED
+      ) {
+        completed++;
+      } else if (
+        o.status === OrderStatus.CANCELLED ||
+        o.status === OrderStatus.REJECTED ||
+        o.status === OrderStatus.DISPUTED
+      ) {
+        cancelledOrReturned++;
+      }
+    }
+
+    return {
+      total: orders.length,
+      inProgress,
+      inTransit,
+      completed,
+      cancelledOrReturned,
+      byStatus,
+    };
+  }
+
+  async listBuyerOrders(
+    buyerUserId: string,
+    params?: { categorySlug?: string; status?: OrderStatus },
+  ) {
+    const sectionSlug = this.normalizeDepartmentSlug(params?.categorySlug);
+    let departmentFilter: Prisma.OrderWhereInput = {};
+    if (sectionSlug) {
+      const deptListingIds = await this.resolveDepartmentListingIds(sectionSlug);
+      if (deptListingIds.length === 0) return [];
+      departmentFilter = {
+        items: { some: { listingId: { in: deptListingIds } } },
+      };
+    }
+
     return this.prisma.order.findMany({
-      where: { buyerUserId },
-      include: { items: true, payments: true, shipments: true },
+      where: {
+        buyerUserId,
+        ...(params?.status ? { status: params.status } : {}),
+        ...departmentFilter,
+      },
+      include: {
+        items: true,
+        payments: true,
+        shipments: true,
+        cancellationRequests: true,
+      },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
   }
 
+  async getBuyerOrderStats(buyerUserId: string, rawDepartment?: string) {
+    const sectionSlug = this.normalizeDepartmentSlug(rawDepartment);
+    let departmentFilter: Prisma.OrderWhereInput = {};
+    if (sectionSlug) {
+      const deptListingIds = await this.resolveDepartmentListingIds(sectionSlug);
+      if (deptListingIds.length === 0) {
+        return this.buildOrderStatsSummary([]);
+      }
+      departmentFilter = {
+        items: { some: { listingId: { in: deptListingIds } } },
+      };
+    }
+
+    const orders = await this.prisma.order.findMany({
+      where: { buyerUserId, ...departmentFilter },
+      select: { status: true },
+    });
+    return this.buildOrderStatsSummary(orders);
+  }
+
   async listSellerIncomingOrders(
     sellerUserId: string,
     rawDepartment?: string,
+    status?: OrderStatus,
   ) {
     const accounts = await this.prisma.account.findMany({
       where: {
@@ -489,29 +651,9 @@ export class OrdersService {
     const accountIds = accounts.map((a) => a.id);
     if (accountIds.length === 0) return [];
 
-    let departmentFilter: Record<string, any> = {};
-    const trimmed = rawDepartment?.trim().toLowerCase();
-    if (trimmed) {
-      const aliases: Record<string, string> = {
-        'real-estate': 'real-estate',
-        real_estate: 'real-estate',
-        'building-materials': 'building-materials',
-        building_materials: 'building-materials',
-        services: 'services',
-        'home-appliances': 'home-appliances',
-        home_appliances: 'home-appliances',
-        appliances: 'home-appliances',
-        decor: 'home-appliances',
-        cars: 'cars',
-        fashion: 'fashion',
-      };
-      const sectionSlug = aliases[trimmed];
-      if (!sectionSlug) {
-        throw new BadRequestException(
-          `Unsupported marketplace department: '${trimmed}'.`,
-        );
-      }
-
+    let departmentFilter: Prisma.OrderWhereInput = {};
+    const sectionSlug = this.normalizeDepartmentSlug(rawDepartment);
+    if (sectionSlug) {
       const permissionDelegate = (this.prisma as any).sellerCategoryPermission;
       if (permissionDelegate?.findFirst) {
         const approved = await permissionDelegate.findFirst({
@@ -530,21 +672,10 @@ export class OrdersService {
         }
       }
 
-      const deptListings = await this.prisma.listing.findMany({
-        where: {
-          accountId: { in: accountIds },
-          deletedAt: null,
-          category: {
-            OR: [
-              { slug: sectionSlug },
-              { parent: { slug: sectionSlug } },
-              { parent: { parent: { slug: sectionSlug } } },
-            ],
-          },
-        },
-        select: { id: true },
-      });
-      const deptListingIds = deptListings.map((l) => l.id);
+      const deptListingIds = await this.resolveDepartmentListingIds(
+        sectionSlug,
+        accountIds,
+      );
       if (deptListingIds.length === 0) return [];
 
       departmentFilter = {
@@ -559,17 +690,103 @@ export class OrdersService {
     return this.prisma.order.findMany({
       where: {
         sellerAccountId: { in: accountIds },
+        ...(status ? { status } : {}),
         ...departmentFilter,
       },
-      include: { items: true, payments: true, shipments: true, address: true },
+      include: {
+        items: true,
+        payments: true,
+        shipments: true,
+        address: true,
+        cancellationRequests: true,
+      },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
   }
 
-  async getBuyerOrderById(buyerUserId: string, orderId: string) {
+  async getSellerOrderStats(sellerUserId: string, rawDepartment?: string) {
+    const orders = await this.listSellerIncomingOrders(
+      sellerUserId,
+      rawDepartment,
+    );
+    return this.buildOrderStatsSummary(orders);
+  }
+
+  async getSellerOrderById(
+    sellerUserId: string,
+    orderId: string,
+    rawDepartment?: string,
+  ) {
+    const accounts = await this.prisma.account.findMany({
+      where: {
+        OR: [
+          { ownerUserId: sellerUserId },
+          { members: { some: { userId: sellerUserId } } },
+        ],
+      },
+      select: { id: true },
+    });
+    const accountIds = accounts.map((a) => a.id);
+    if (accountIds.length === 0) {
+      throw new ForbiddenException('Seller account required.');
+    }
+
+    const sectionSlug = this.normalizeDepartmentSlug(rawDepartment);
+    let departmentFilter: Prisma.OrderWhereInput = {};
+    if (sectionSlug) {
+      const deptListingIds = await this.resolveDepartmentListingIds(
+        sectionSlug,
+        accountIds,
+      );
+      if (deptListingIds.length === 0) {
+        throw new NotFoundException('Order not found in this department.');
+      }
+      departmentFilter = {
+        items: { some: { listingId: { in: deptListingIds } } },
+      };
+    }
+
     const order = await this.prisma.order.findFirst({
-      where: { id: orderId, buyerUserId },
+      where: {
+        id: orderId,
+        sellerAccountId: { in: accountIds },
+        ...departmentFilter,
+      },
+      include: {
+        items: true,
+        address: true,
+        payments: true,
+        shipments: { include: { events: true } },
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+        cancellationRequests: true,
+      },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found.');
+    }
+    return order;
+  }
+
+  async getBuyerOrderById(
+    buyerUserId: string,
+    orderId: string,
+    rawDepartment?: string,
+  ) {
+    const sectionSlug = this.normalizeDepartmentSlug(rawDepartment);
+    let departmentFilter: Prisma.OrderWhereInput = {};
+    if (sectionSlug) {
+      const deptListingIds = await this.resolveDepartmentListingIds(sectionSlug);
+      if (deptListingIds.length === 0) {
+        throw new NotFoundException('Order not found in this department.');
+      }
+      departmentFilter = {
+        items: { some: { listingId: { in: deptListingIds } } },
+      };
+    }
+
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, buyerUserId, ...departmentFilter },
       include: {
         items: true,
         address: true,
@@ -788,14 +1005,36 @@ export class OrdersService {
   async listAdminOrders(params: {
     status?: OrderStatus;
     paymentStatus?: OrderPaymentStatus;
+    categorySlug?: string;
+    q?: string;
     page?: number;
     limit?: number;
   }) {
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
+    const sectionSlug = this.normalizeDepartmentSlug(params.categorySlug);
+    let departmentFilter: Prisma.OrderWhereInput = {};
+    if (sectionSlug) {
+      const deptListingIds = await this.resolveDepartmentListingIds(sectionSlug);
+      if (deptListingIds.length === 0) {
+        return {
+          items: [],
+          meta: { page, limit, total: 0, totalPages: 0 },
+        };
+      }
+      departmentFilter = {
+        items: { some: { listingId: { in: deptListingIds } } },
+      };
+    }
+
+    const q = params.q?.trim();
     const where: Prisma.OrderWhereInput = {
       ...(params.status ? { status: params.status } : {}),
       ...(params.paymentStatus ? { paymentStatus: params.paymentStatus } : {}),
+      ...(q
+        ? { orderNumber: { contains: q, mode: 'insensitive' } }
+        : {}),
+      ...departmentFilter,
     };
 
     const [items, total] = await Promise.all([
