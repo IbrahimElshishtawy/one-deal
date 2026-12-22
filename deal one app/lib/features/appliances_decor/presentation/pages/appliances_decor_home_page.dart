@@ -764,10 +764,11 @@ class _AppliancesHomeAppBar extends ConsumerWidget {
     if (!locationDetection.hasAttempted &&
         !locationDetection.isDetecting &&
         selectedGov == null) {
+      final locationNotifier = ref.read(
+        deviceLocationDetectionProvider.notifier,
+      );
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref
-            .read(deviceLocationDetectionProvider.notifier)
-            .detectIfNeeded(languageCode: isArabic ? 'ar' : 'en');
+        locationNotifier.detectIfNeeded(languageCode: isArabic ? 'ar' : 'en');
       });
     }
 

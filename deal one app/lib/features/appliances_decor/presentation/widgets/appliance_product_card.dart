@@ -384,11 +384,14 @@ class ApplianceProductCard extends ConsumerWidget {
                               onTap: isOutOfStock
                                   ? null
                                   : () async {
+                                      final router = GoRouter.maybeOf(context);
+                                      final messenger =
+                                          ScaffoldMessenger.maybeOf(context);
                                       final added = await ref
                                           .read(cartProvider.notifier)
                                           .addListingToCart(item);
-                                      if (!added || !context.mounted) return;
-                                      ScaffoldMessenger.of(context)
+                                      if (!added || messenger == null) return;
+                                      messenger
                                         ..hideCurrentSnackBar()
                                         ..showSnackBar(
                                           SnackBar(
@@ -397,18 +400,20 @@ class ApplianceProductCard extends ConsumerWidget {
                                                   ? 'تمت الإضافة إلى السلة'
                                                   : 'Added to cart',
                                             ),
-                                            action: SnackBarAction(
-                                              label: isArabic
-                                                  ? 'عرض السلة'
-                                                  : 'View Cart',
-                                              onPressed: () => context.go(
-                                                RouteNames.activityHubFor(
-                                                  tab: 'cart',
-                                                  categorySlug:
-                                                      'home-appliances',
-                                                ),
-                                              ),
-                                            ),
+                                            action: router == null
+                                                ? null
+                                                : SnackBarAction(
+                                                    label: isArabic
+                                                        ? 'عرض السلة'
+                                                        : 'View Cart',
+                                                    onPressed: () => router.go(
+                                                      RouteNames.activityHubFor(
+                                                        tab: 'cart',
+                                                        categorySlug:
+                                                            'home-appliances',
+                                                      ),
+                                                    ),
+                                                  ),
                                           ),
                                         );
                                     },
