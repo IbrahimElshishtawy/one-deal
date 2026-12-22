@@ -180,9 +180,9 @@ void main() {
         MapCategoryRegistry.homeAppliancesSlug: [
           'home',
           'categories',
-          'map',
           'cart',
-          'favorites',
+          'orders',
+          'chat',
         ],
         MapCategoryRegistry.carsSlug: [
           'home',
@@ -277,7 +277,7 @@ void main() {
           MapCategoryRegistry.homeAppliancesSlug,
           companyCaps,
         ).items.map((e) => e.id).toList(),
-        ['home', 'categories', 'map', 'cart', 'my_listings'],
+        ['home', 'my_listings', 'add_listing', 'orders', 'chat'],
       );
       expect(
         SectionNavigationRegistry.resolveConfig(

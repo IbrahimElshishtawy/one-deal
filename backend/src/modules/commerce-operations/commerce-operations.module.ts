@@ -8,6 +8,7 @@ import { AdminPropertyOperationsController } from './admin-property-operations.c
 import { AdminFeedbackModerationController } from './admin-feedback-moderation.controller';
 import { PropertyOperationsService } from './property-operations.service';
 import { ElectronicsDecorConfigService } from './electronics-decor-config.service';
+import { ShopTheLookService } from './shop-the-look.service';
 import { AdminElectronicsDecorController } from './admin-electronics-decor.controller';
 import { PublicElectronicsDecorController } from './public-electronics-decor.controller';
 
@@ -24,11 +25,13 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     CommerceOperationsService,
     PropertyOperationsService,
     ElectronicsDecorConfigService,
+    ShopTheLookService,
   ],
   exports: [
     CommerceOperationsService,
     PropertyOperationsService,
     ElectronicsDecorConfigService,
+    ShopTheLookService,
   ],
 })
 export class CommerceOperationsModule {}

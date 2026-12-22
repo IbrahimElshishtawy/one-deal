@@ -739,6 +739,8 @@ model Listing {
   comparisonEvents     ListingComparisonEvent[]
   listingComments      ListingComment[]
   listingReviews       ListingReview[]
+  lookHotspots         LookHotspot[]
+  roomListings         RoomListing[]
 
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([categoryId, price], name: "idx_listings_cat_price")
@@ -3663,4 +3665,110 @@ model ListingReview {
   @@index([listingId, createdAt(sort: Desc)], name: "idx_listing_reviews_listing_feed")
   @@index([moderationStatus, createdAt(sort: Desc)], name: "idx_listing_reviews_moderation")
   @@map("listing_reviews")
+}
+
+// -------------------------------------------------------------
+// APPLIANCES & DECOR — SHOP THE LOOK (PHASE 3)
+// -------------------------------------------------------------
+
+enum LookDesignStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+model LookDesign {
+  id               String           @id @default(uuid()) @db.Uuid
+  slug             String           @unique @db.VarChar(120)
+  sectionSlug      String           @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  roomSlug         String?          @map("room_slug") @db.VarChar(80)
+  sellerAccountId  String?          @map("seller_account_id") @db.Uuid
+  titleAr          String           @map("title_ar") @db.VarChar(200)
+  titleEn          String           @map("title_en") @db.VarChar(200)
+  descriptionAr    String?          @map("description_ar") @db.Text
+  descriptionEn    String?          @map("description_en") @db.Text
+  imageUrl         String           @map("image_url") @db.VarChar(600)
+  imageWidth       Int?             @map("image_width")
+  imageHeight      Int?             @map("image_height")
+  status           LookDesignStatus @default(DRAFT)
+  version          Int              @default(1)
+  sortOrder        Int              @default(0) @map("sort_order")
+  rejectionReason  String?          @map("rejection_reason") @db.Text
+  createdByStaffId String?          @map("created_by_staff_id") @db.Uuid
+  publishedAt      DateTime?        @map("published_at") @db.Timestamptz
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz
+
+  hotspots LookHotspot[]
+
+  @@index([sectionSlug, status, sortOrder], name: "idx_look_designs_section_status")
+  @@index([sellerAccountId, status], name: "idx_look_designs_seller_status")
+  @@index([roomSlug, status], name: "idx_look_designs_room_status")
+  @@map("look_designs")
+}
+
+model LookHotspot {
+  id           String   @id @default(uuid()) @db.Uuid
+  lookDesignId String   @map("look_design_id") @db.Uuid
+  listingId    String   @map("listing_id") @db.Uuid
+  xPercent     Float    @map("x_percent")
+  yPercent     Float    @map("y_percent")
+  labelAr      String?  @map("label_ar") @db.VarChar(120)
+  labelEn      String?  @map("label_en") @db.VarChar(120)
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  lookDesign LookDesign @relation(fields: [lookDesignId], references: [id], onDelete: Cascade)
+  listing    Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([lookDesignId, sortOrder], name: "idx_look_hotspots_design_order")
+  @@index([listingId], name: "idx_look_hotspots_listing")
+  @@map("look_hotspots")
+}
+
+// -------------------------------------------------------------
+// APPLIANCES & DECOR — SHOP BY ROOM (PHASE 4)
+// -------------------------------------------------------------
+
+model RoomCategory {
+  id                  String    @id @default(uuid()) @db.Uuid
+  slug                String    @unique @db.VarChar(80)
+  sectionSlug         String    @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  nameAr              String    @map("name_ar") @db.VarChar(120)
+  nameEn              String    @map("name_en") @db.VarChar(120)
+  descriptionAr       String?   @map("description_ar") @db.Text
+  descriptionEn       String?   @map("description_en") @db.Text
+  coverImageUrl       String?   @map("cover_image_url") @db.VarChar(600)
+  sortOrder           Int       @default(0) @map("sort_order")
+  isActive            Boolean   @default(true) @map("is_active")
+  linkedCategorySlugs Json      @default("[]") @map("linked_category_slugs") @db.JsonB
+  defaultFiltersJson  Json      @default("{}") @map("default_filters_json") @db.JsonB
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz
+
+  listings RoomListing[]
+
+  @@index([sectionSlug, isActive, sortOrder], name: "idx_room_categories_section_active")
+  @@map("room_categories")
+}
+
+model RoomListing {
+  id        String   @id @default(uuid()) @db.Uuid
+  roomId    String   @map("room_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  room    RoomCategory @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  listing Listing      @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, listingId], name: "uq_room_listings_room_listing")
+  @@index([roomId, sortOrder], name: "idx_room_listings_room_order")
+  @@index([listingId], name: "idx_room_listings_listing")
+  @@map("room_listings")
 }

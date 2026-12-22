@@ -430,6 +430,9 @@ class SectionNavigationRegistry {
   /// D. Appliances & Decor (RTL 5-slot order):
   /// - Buyer mode: 1. الأقسام | 2. الخريطة | 3. الرئيسية (center) | 4. السلة | 5. المفضلة
   /// - Seller mode: 1. الرئيسية | 2. منتجاتي | 3. إضافة (+) (center) | 4. السلة | 5. المحادثات
+  /// D. Appliances & Decor (Strict Buyer / Seller Mode Separation):
+  /// - Buyer mode: 1. الرئيسية | 2. الأقسام | 3. السلة | 4. طلباتي | 5. المحادثات
+  /// - Seller mode: 1. الرئيسية | 2. منتجاتي | 3. إضافة | 4. الطلبات | 5. المحادثات
   static SectionNavigationConfig _buildHomeAppliancesConfig(
     AccountCapabilities capabilities, {
     bool forceBuyerMode = false,
@@ -437,23 +440,26 @@ class SectionNavigationRegistry {
     const slug = MapCategoryRegistry.homeAppliancesSlug;
     final isActivated = capabilities.canManageAppliancesListings;
     final showSellerBar = isActivated && !forceBuyerMode;
-    final showCart = capabilities.hasCapability(
-      NavigationCapability.useSavedCart,
-    );
 
     if (showSellerBar) {
       return SectionNavigationConfig(
         sectionId: slug,
         sectionName: 'الأجهزة والديكور',
         items: [
-          const NavigationItemConfig(
+          NavigationItemConfig(
             id: homeTabId,
             label: 'الرئيسية',
             labelEn: 'Home',
-            activeIcon: Icons.home_rounded,
-            inactiveIcon: Icons.home_outlined,
-            destination: RouteNames.homeAppliances,
+            activeIcon: Icons.dashboard_rounded,
+            inactiveIcon: Icons.dashboard_outlined,
+            destination: RouteNames.sellerCenterTabFor(
+              sectionSlug: slug,
+              tab: 0,
+            ),
+            requiredCapability: NavigationCapability.manageAppliancesListings,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
             categoryContext: slug,
+            requiresPermission: true,
           ),
           NavigationItemConfig(
             id: myListingsTabId,
@@ -474,8 +480,8 @@ class SectionNavigationRegistry {
             id: addListingTabId,
             label: 'إضافة',
             labelEn: 'Add',
-            activeIcon: Icons.add_rounded,
-            inactiveIcon: Icons.add_rounded,
+            activeIcon: Icons.add_circle_rounded,
+            inactiveIcon: Icons.add_circle_outline_rounded,
             destination: RouteNames.createListingFor(slug),
             requiredCapability: NavigationCapability.manageAppliancesListings,
             visibilityRule: NavigationVisibilityRule.sellerOnly,
@@ -483,25 +489,30 @@ class SectionNavigationRegistry {
             requiresPermission: true,
           ),
           NavigationItemConfig(
-            id: cartTabId,
-            label: 'السلة',
-            labelEn: 'Cart',
-            activeIcon: Icons.shopping_bag_rounded,
-            inactiveIcon: Icons.shopping_bag_outlined,
-            destination: RouteNames.activityHubFor(
-              tab: 'cart',
-              categorySlug: slug,
+            id: ordersTabId,
+            label: 'الطلبات',
+            labelEn: 'Orders',
+            activeIcon: Icons.receipt_long_rounded,
+            inactiveIcon: Icons.receipt_long_outlined,
+            destination: RouteNames.sellerCenterTabFor(
+              sectionSlug: slug,
+              tab: 2,
             ),
-            badgeKey: 'cart_count',
+            requiredCapability: NavigationCapability.manageAppliancesListings,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
             categoryContext: slug,
+            requiresPermission: true,
           ),
-          const NavigationItemConfig(
+          NavigationItemConfig(
             id: chatTabId,
             label: 'المحادثات',
             labelEn: 'Chat',
             activeIcon: Icons.chat_bubble_rounded,
             inactiveIcon: Icons.chat_bubble_outline,
-            destination: RouteNames.conversations,
+            destination: RouteNames.sellerCenterTabFor(
+              sectionSlug: slug,
+              tab: 4,
+            ),
             badgeKey: 'unread_messages',
             categoryContext: slug,
           ),
@@ -513,6 +524,15 @@ class SectionNavigationRegistry {
       sectionId: slug,
       sectionName: 'الأجهزة والديكور',
       items: [
+        const NavigationItemConfig(
+          id: homeTabId,
+          label: 'الرئيسية',
+          labelEn: 'Home',
+          activeIcon: Icons.home_rounded,
+          inactiveIcon: Icons.home_outlined,
+          destination: RouteNames.homeAppliances,
+          categoryContext: slug,
+        ),
         NavigationItemConfig(
           id: categoriesTabId,
           label: 'الأقسام',
@@ -523,63 +543,41 @@ class SectionNavigationRegistry {
           categoryContext: slug,
         ),
         NavigationItemConfig(
-          id: mapTabId,
-          label: 'الخريطة',
-          labelEn: 'Map',
-          activeIcon: Icons.map_rounded,
-          inactiveIcon: Icons.map_outlined,
-          destination: RouteNames.categoryMapFor(slug),
+          id: cartTabId,
+          label: 'السلة',
+          labelEn: 'Cart',
+          activeIcon: Icons.shopping_bag_rounded,
+          inactiveIcon: Icons.shopping_bag_outlined,
+          destination: RouteNames.activityHubFor(
+            tab: 'cart',
+            categorySlug: slug,
+          ),
+          badgeKey: 'cart_count',
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
+          id: ordersTabId,
+          label: 'طلباتي',
+          labelEn: 'My Orders',
+          activeIcon: Icons.receipt_long_rounded,
+          inactiveIcon: Icons.receipt_long_outlined,
+          destination: RouteNames.activityHubFor(
+            tab: 'orders',
+            categorySlug: slug,
+          ),
           categoryContext: slug,
         ),
         const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.homeAppliances,
+          id: chatTabId,
+          label: 'المحادثات',
+          labelEn: 'Chat',
+          activeIcon: Icons.chat_bubble_rounded,
+          inactiveIcon: Icons.chat_bubble_outline,
+          destination: RouteNames.conversations,
+          badgeKey: 'unread_messages',
           categoryContext: slug,
         ),
-        if (showCart)
-          NavigationItemConfig(
-            id: cartTabId,
-            label: 'السلة',
-            labelEn: 'Cart',
-            activeIcon: Icons.shopping_bag_rounded,
-            inactiveIcon: Icons.shopping_bag_outlined,
-            destination: RouteNames.activityHubFor(
-              tab: 'cart',
-              categorySlug: slug,
-            ),
-            requiredCapability: NavigationCapability.useSavedCart,
-            visibilityRule: NavigationVisibilityRule.whenSupported,
-            badgeKey: 'cart_count',
-            categoryContext: slug,
-          ),
-        if (isActivated)
-          NavigationItemConfig(
-            id: myListingsTabId,
-            label: 'إعلاناتي',
-            labelEn: 'My Listings',
-            activeIcon: Icons.storefront_rounded,
-            inactiveIcon: Icons.storefront_outlined,
-            destination: RouteNames.sellerManagementFor(slug, 'listings'),
-            requiredCapability: NavigationCapability.manageAppliancesListings,
-            visibilityRule: NavigationVisibilityRule.sellerOnly,
-            categoryContext: slug,
-            requiresPermission: true,
-          )
-        else
-          _favoritesItem(slug),
       ],
-      floatingAction: isActivated
-          ? FloatingActionConfig(
-              id: 'create_appliance_listing',
-              label: 'أضف إعلانك',
-              icon: Icons.add,
-              onPressedRoute: RouteNames.createListingFor(slug),
-            )
-          : null,
     );
   }
 

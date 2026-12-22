@@ -10,6 +10,11 @@ export interface QuickCategoryConfig {
 
 export type HomeSectionType =
   | 'banners'
+  | 'shop_by_room'
+  | 'shop_the_look'
+  | 'smart_bundles'
+  | 'verified_pre_owned'
+  | 'brands_and_stores'
   | 'todays_deals'
   | 'verified_stores'
   | 'latest_products';

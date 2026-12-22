@@ -155,21 +155,48 @@ class ElectronicsDecorRemoteConfig {
             maxItems: 5,
           ),
           HomeSectionItemConfig(
-            id: 'todays_deals',
-            type: 'todays_deals',
-            titleAr: 'عروض اليوم',
-            titleEn: "Today's Deals",
+            id: 'shop_by_room',
+            type: 'shop_by_room',
+            titleAr: 'تصفح حسب الغرفة',
+            titleEn: 'Shop by Room',
             enabled: true,
             sortOrder: 1,
-            maxItems: 10,
+            maxItems: 7,
           ),
           HomeSectionItemConfig(
-            id: 'verified_stores',
-            type: 'verified_stores',
-            titleAr: 'معارض ومتاجر موثقة',
-            titleEn: 'Verified Stores',
+            id: 'shop_the_look',
+            type: 'shop_the_look',
+            titleAr: 'تسوق من التصميم',
+            titleEn: 'Shop The Look',
             enabled: true,
             sortOrder: 2,
+            maxItems: 6,
+          ),
+          HomeSectionItemConfig(
+            id: 'smart_bundles',
+            type: 'smart_bundles',
+            titleAr: 'باقات تجهيز المنزل',
+            titleEn: 'Smart Bundles',
+            enabled: true,
+            sortOrder: 3,
+            maxItems: 6,
+          ),
+          HomeSectionItemConfig(
+            id: 'verified_pre_owned',
+            type: 'verified_pre_owned',
+            titleAr: 'مستعمل موثق ومفحوص',
+            titleEn: 'Verified Pre-owned',
+            enabled: true,
+            sortOrder: 4,
+            maxItems: 8,
+          ),
+          HomeSectionItemConfig(
+            id: 'brands_and_stores',
+            type: 'brands_and_stores',
+            titleAr: 'العلامات التجارية والمعارض',
+            titleEn: 'Brands & Stores',
+            enabled: true,
+            sortOrder: 5,
             maxItems: 10,
           ),
           HomeSectionItemConfig(
@@ -178,7 +205,7 @@ class ElectronicsDecorRemoteConfig {
             titleAr: 'أحدث المنتجات',
             titleEn: 'Latest Products',
             enabled: true,
-            sortOrder: 3,
+            sortOrder: 6,
             maxItems: 20,
           ),
         ],
@@ -196,7 +223,7 @@ class ElectronicsDecorRemoteConfig {
             .map(QuickCategoryItemConfig.fromJson)
             .where((c) => c.enabled)
             .toList() ??
-        fallback.quickCategories;
+        List<QuickCategoryItemConfig>.of(fallback.quickCategories);
     qcList.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
     final hsList = (json['homeSections'] as List<dynamic>?)
@@ -204,7 +231,7 @@ class ElectronicsDecorRemoteConfig {
             .map(HomeSectionItemConfig.fromJson)
             .where((s) => s.enabled)
             .toList() ??
-        fallback.homeSections;
+        List<HomeSectionItemConfig>.of(fallback.homeSections);
     hsList.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
     final commercial =

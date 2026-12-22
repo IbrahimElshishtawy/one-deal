@@ -4,10 +4,14 @@ import {
   ForbiddenException,
   Get,
   Headers,
+  Param,
+  Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { LookDesignStatus } from '@prisma/client';
 import { AdminJwtAuthGuard } from '../admin-auth/guards/admin-jwt-auth.guard';
 import { PermissionsGuard } from '../admin-auth/guards/permissions.guard';
 import {
@@ -17,6 +21,11 @@ import {
 import { AuthenticatedStaff } from '../admin-auth/types/authenticated-staff.type';
 import { ElectronicsDecorConfigService } from './electronics-decor-config.service';
 import { ElectronicsDecorConfig } from './electronics-decor-config.types';
+import {
+  ReviewLookDesignDto,
+  ShopTheLookService,
+  UpsertLookDesignDto,
+} from './shop-the-look.service';
 
 @ApiTags('Admin — Electronics & Home Decor')
 @Controller('admin/marketplace/electronics-decor')
@@ -24,6 +33,7 @@ import { ElectronicsDecorConfig } from './electronics-decor-config.types';
 export class AdminElectronicsDecorController {
   constructor(
     private readonly configService: ElectronicsDecorConfigService,
+    private readonly shopTheLookService: ShopTheLookService,
   ) {}
 
   @Get('config')
@@ -49,5 +59,36 @@ export class AdminElectronicsDecorController {
   @Permissions('settings.read')
   getOverview() {
     return this.configService.getAdminOverview();
+  }
+
+  @Get('looks')
+  @Permissions('settings.read')
+  listLooks(@Query('status') status?: LookDesignStatus) {
+    return this.shopTheLookService.adminListLooks(status);
+  }
+
+  @Post('looks')
+  @Permissions('settings.update')
+  createLook(
+    @CurrentStaff() staff: AuthenticatedStaff,
+    @Body() body: UpsertLookDesignDto,
+  ) {
+    if (!staff?.staffId) {
+      throw new ForbiddenException('Authenticated staff identity is required');
+    }
+    return this.shopTheLookService.adminCreateLook(staff.staffId, body);
+  }
+
+  @Put('looks/:id/review')
+  @Permissions('settings.update')
+  reviewLook(
+    @CurrentStaff() staff: AuthenticatedStaff,
+    @Param('id') id: string,
+    @Body() body: ReviewLookDesignDto,
+  ) {
+    if (!staff?.staffId) {
+      throw new ForbiddenException('Authenticated staff identity is required');
+    }
+    return this.shopTheLookService.adminReviewLook(staff.staffId, id, body);
   }
 }
