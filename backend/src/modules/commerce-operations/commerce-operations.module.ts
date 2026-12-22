@@ -10,6 +10,8 @@ import { PropertyOperationsService } from './property-operations.service';
 import { ElectronicsDecorConfigService } from './electronics-decor-config.service';
 import { ShopTheLookService } from './shop-the-look.service';
 import { RoomsService } from './rooms.service';
+import { SmartBundlesService } from './smart-bundles.service';
+import { PreOwnedService } from './pre-owned.service';
 import { AdminElectronicsDecorController } from './admin-electronics-decor.controller';
 import { PublicElectronicsDecorController } from './public-electronics-decor.controller';
 
@@ -28,6 +30,8 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     ElectronicsDecorConfigService,
     ShopTheLookService,
     RoomsService,
+    SmartBundlesService,
+    PreOwnedService,
   ],
   exports: [
     CommerceOperationsService,
@@ -35,6 +39,8 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     ElectronicsDecorConfigService,
     ShopTheLookService,
     RoomsService,
+    SmartBundlesService,
+    PreOwnedService,
   ],
 })
 export class CommerceOperationsModule {}

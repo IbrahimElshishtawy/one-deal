@@ -3,6 +3,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ElectronicsDecorConfigService } from './electronics-decor-config.service';
 import { ShopTheLookService } from './shop-the-look.service';
 import { RoomsService } from './rooms.service';
+import { SmartBundlesService } from './smart-bundles.service';
+import { PreOwnedService } from './pre-owned.service';
 
 @ApiTags('Marketplace — Electronics & Home Decor')
 @Controller('marketplace/electronics-decor')
@@ -11,6 +13,8 @@ export class PublicElectronicsDecorController {
     private readonly configService: ElectronicsDecorConfigService,
     private readonly shopTheLookService: ShopTheLookService,
     private readonly roomsService: RoomsService,
+    private readonly smartBundlesService: SmartBundlesService,
+    private readonly preOwnedService: PreOwnedService,
   ) {}
 
   @Get('config')
@@ -71,5 +75,49 @@ export class PublicElectronicsDecorController {
   })
   getPublishedLook(@Param('id') id: string) {
     return this.shopTheLookService.getPublishedLookById(id);
+  }
+
+  @Get('bundles')
+  @ApiOperation({
+    summary: 'List published Smart Bundles with live shared inventory availability',
+  })
+  listBundles(
+    @Query('roomSlug') roomSlug?: string,
+    @Query('maxBudget') maxBudget?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.smartBundlesService.listPublishedBundles({
+      roomSlug,
+      maxBudget: maxBudget ? Number(maxBudget) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+  }
+
+  @Get('bundles/:id')
+  @ApiOperation({
+    summary: 'Get a single published Smart Bundle by ID with live stock',
+  })
+  getBundle(@Param('id') id: string) {
+    return this.smartBundlesService.getPublishedBundleById(id);
+  }
+
+  @Get('pre-owned')
+  @ApiOperation({
+    summary: 'List Verified Pre-owned products with strict proof-backed badges',
+  })
+  listPreOwned(
+    @Query('conditionGrade') conditionGrade?: any,
+    @Query('inspectedOnly') inspectedOnly?: string,
+    @Query('warrantyOnly') warrantyOnly?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.preOwnedService.listPreOwnedProducts({
+      conditionGrade,
+      inspectedOnly: inspectedOnly === 'true',
+      warrantyOnly: warrantyOnly === 'true',
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 }

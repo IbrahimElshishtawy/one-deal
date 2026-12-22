@@ -19,6 +19,10 @@ import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/appliance_product_card.dart';
+import 'package:market_space/features/appliances_decor/bundles/application/providers/smart_bundles_providers.dart';
+import 'package:market_space/features/appliances_decor/bundles/presentation/widgets/smart_bundles_strip.dart';
+import 'package:market_space/features/appliances_decor/pre_owned/application/providers/pre_owned_providers.dart';
+import 'package:market_space/features/appliances_decor/pre_owned/presentation/widgets/verified_pre_owned_strip.dart';
 import 'package:market_space/features/appliances_decor/rooms/application/providers/rooms_providers.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/pages/room_discovery_page.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/widgets/shop_by_room_strip.dart';
@@ -513,9 +517,58 @@ class _AppliancesDecorHomePageState
           }
           break;
 
-        // Vertical commerce sections wired to real backend APIs in Phases 5-6
         case 'smart_bundles':
+          final bundles =
+              ref.watch(publishedBundlesProvider(null)).valueOrNull ?? const [];
+          if (bundles.isNotEmpty) {
+            final visibleBundles = bundles.take(section.maxItems).toList();
+            slivers.add(
+              SliverToBoxAdapter(
+                child: DealOneSectionHeader(
+                  title: title,
+                  actionLabel: isArabic ? 'عرض الكل' : 'View All',
+                  onActionTap: _openSearch,
+                ),
+              ),
+            );
+            slivers.add(
+              SliverToBoxAdapter(
+                child: SmartBundlesStrip(
+                  bundles: visibleBundles,
+                  horizontalPadding: hPad,
+                ),
+              ),
+            );
+          }
+          break;
+
         case 'verified_pre_owned':
+          final preOwnedItems =
+              ref.watch(preOwnedProductsProvider).valueOrNull ?? const [];
+          if (preOwnedItems.isNotEmpty && remoteConfig.allowUsedItems) {
+            slivers.add(
+              SliverToBoxAdapter(
+                child: DealOneSectionHeader(
+                  title: title,
+                  actionLabel: isArabic ? 'عرض الكل' : 'View All',
+                  onActionTap: _openSearch,
+                ),
+              ),
+            );
+            slivers.add(
+              SliverToBoxAdapter(
+                child: VerifiedPreOwnedStrip(
+                  items: preOwnedItems.take(section.maxItems).toList(),
+                  horizontalPadding: hPad,
+                  onItemTap: (item) => context.push(
+                    '${RouteNames.listingDetail}/${item.id}',
+                  ),
+                ),
+              ),
+            );
+          }
+          break;
+
         case 'todays_deals':
         default:
           break;

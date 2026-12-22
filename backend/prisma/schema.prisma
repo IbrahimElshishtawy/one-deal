@@ -741,6 +741,10 @@ model Listing {
   listingReviews       ListingReview[]
   lookHotspots         LookHotspot[]
   roomListings         RoomListing[]
+  bundleItems          BundleItem[]
+  preOwnedInfo         PreOwnedProductInfo?
+  inspectionRecords    InspectionRecord[]
+  warrantyRecords      WarrantyRecord[]
 
   @@index([moderationStatus, publicationStatus, availabilityStatus, categoryId, refreshedAt(sort: Desc)], name: "idx_listings_search")
   @@index([categoryId, price], name: "idx_listings_cat_price")
@@ -1435,6 +1439,7 @@ model CartItem {
   id                String   @id @default(uuid()) @db.Uuid
   userId            String   @map("user_id") @db.Uuid
   listingId         String   @map("listing_id") @db.Uuid
+  bundleId          String?  @map("bundle_id") @db.Uuid
   quantity          Int      @default(1)
   variantKey        String   @default("default") @map("variant_key") @db.VarChar(100)
   variantAttributes Json     @default("{}") @map("variant_attributes")
@@ -1450,6 +1455,7 @@ model CartItem {
   @@unique([userId, listingId, variantKey], name: "uq_cart_user_listing_variant")
   @@index([userId, updatedAt(sort: Desc)])
   @@index([listingId])
+  @@index([bundleId])
   @@map("cart_items")
 }
 
@@ -3771,4 +3777,141 @@ model RoomListing {
   @@index([roomId, sortOrder], name: "idx_room_listings_room_order")
   @@index([listingId], name: "idx_room_listings_listing")
   @@map("room_listings")
+}
+
+// -------------------------------------------------------------
+// APPLIANCES & DECOR — SMART BUNDLES (PHASE 5)
+// -------------------------------------------------------------
+
+enum BundleStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  PAUSED
+  REJECTED
+}
+
+model BundleDefinition {
+  id                 String       @id @default(uuid()) @db.Uuid
+  slug               String       @unique @db.VarChar(120)
+  sectionSlug        String       @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  sellerAccountId    String       @map("seller_account_id") @db.Uuid
+  roomSlug           String?      @map("room_slug") @db.VarChar(80)
+  titleAr            String       @map("title_ar") @db.VarChar(200)
+  titleEn            String       @map("title_en") @db.VarChar(200)
+  descriptionAr      String?      @map("description_ar") @db.Text
+  descriptionEn      String?      @map("description_en") @db.Text
+  coverImageUrl      String?      @map("cover_image_url") @db.VarChar(600)
+  bundlePrice        Decimal      @map("bundle_price") @db.Decimal(14, 2)
+  originalTotalPrice Decimal      @map("original_total_price") @db.Decimal(14, 2)
+  discountPercent    Int          @default(0) @map("discount_percent")
+  status             BundleStatus @default(DRAFT)
+  startsAt           DateTime?    @map("starts_at") @db.Timestamptz
+  endsAt             DateTime?    @map("ends_at") @db.Timestamptz
+  sortOrder          Int          @default(0) @map("sort_order")
+  rejectionReason    String?      @map("rejection_reason") @db.Text
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt          DateTime?    @map("deleted_at") @db.Timestamptz
+
+  items BundleItem[]
+
+  @@index([sectionSlug, status, sortOrder], name: "idx_bundle_definitions_section_status")
+  @@index([sellerAccountId, status], name: "idx_bundle_definitions_seller_status")
+  @@index([roomSlug, status], name: "idx_bundle_definitions_room_status")
+  @@map("bundle_definitions")
+}
+
+model BundleItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  bundleId  String   @map("bundle_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  quantity  Int      @default(1)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  bundle  BundleDefinition @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  listing Listing          @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([bundleId, listingId], name: "uq_bundle_items_bundle_listing")
+  @@index([bundleId, sortOrder], name: "idx_bundle_items_bundle_order")
+  @@index([listingId], name: "idx_bundle_items_listing")
+  @@map("bundle_items")
+}
+
+// -------------------------------------------------------------
+// APPLIANCES & DECOR — VERIFIED PRE-OWNED (PHASE 6)
+// -------------------------------------------------------------
+
+enum PreOwnedConditionGrade {
+  NEW
+  USED
+  REFURBISHED
+  EXCELLENT
+}
+
+enum VerificationBadgeStatus {
+  NONE
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum InspectionStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+
+model PreOwnedProductInfo {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  listingId           String                  @unique @map("listing_id") @db.Uuid
+  conditionGrade      PreOwnedConditionGrade  @default(USED) @map("condition_grade")
+  usageDurationMonths Int?                    @map("usage_duration_months")
+  purchaseDate        DateTime?               @map("purchase_date") @db.Timestamptz
+  defectsSummary      String?                 @map("defects_summary") @db.Text
+  verificationStatus  VerificationBadgeStatus @default(NONE) @map("verification_status")
+  createdAt           DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([conditionGrade, verificationStatus], name: "idx_pre_owned_grade_status")
+  @@map("pre_owned_product_info")
+}
+
+model InspectionRecord {
+  id               String           @id @default(uuid()) @db.Uuid
+  listingId        String           @map("listing_id") @db.Uuid
+  inspectorStaffId String?          @map("inspector_staff_id") @db.Uuid
+  status           InspectionStatus @default(PENDING)
+  checklistJson    Json             @default("{}") @map("checklist_json") @db.JsonB
+  documentUrl      String?          @map("document_url") @db.VarChar(600)
+  inspectedAt      DateTime?        @map("inspected_at") @db.Timestamptz
+  notes            String?          @db.Text
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, status], name: "idx_inspection_records_listing_status")
+  @@map("inspection_records")
+}
+
+model WarrantyRecord {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  listingId          String                  @map("listing_id") @db.Uuid
+  providerName       String                  @map("provider_name") @db.VarChar(160)
+  warrantyType       String                  @map("warranty_type") @db.VarChar(80)
+  expiresAt          DateTime                @map("expires_at") @db.Timestamptz
+  documentUrl        String?                 @map("document_url") @db.VarChar(600)
+  verificationStatus VerificationBadgeStatus @default(PENDING) @map("verification_status")
+  verifiedByStaffId  String?                 @map("verified_by_staff_id") @db.Uuid
+  createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, verificationStatus, expiresAt], name: "idx_warranty_records_listing_status")
+  @@map("warranty_records")
 }

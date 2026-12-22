@@ -27,6 +27,12 @@ import {
   UpsertLookDesignDto,
 } from './shop-the-look.service';
 import { RoomsService, UpsertRoomCategoryDto } from './rooms.service';
+import { ReviewBundleDto, SmartBundlesService } from './smart-bundles.service';
+import {
+  PreOwnedService,
+  ReviewInspectionDto,
+  ReviewWarrantyDto,
+} from './pre-owned.service';
 
 @ApiTags('Admin — Electronics & Home Decor')
 @Controller('admin/marketplace/electronics-decor')
@@ -36,6 +42,8 @@ export class AdminElectronicsDecorController {
     private readonly configService: ElectronicsDecorConfigService,
     private readonly shopTheLookService: ShopTheLookService,
     private readonly roomsService: RoomsService,
+    private readonly smartBundlesService: SmartBundlesService,
+    private readonly preOwnedService: PreOwnedService,
   ) {}
 
   @Get('config')
@@ -113,5 +121,51 @@ export class AdminElectronicsDecorController {
     @Body() body: Partial<UpsertRoomCategoryDto>,
   ) {
     return this.roomsService.adminUpdateRoom(id, body);
+  }
+
+  @Get('bundles')
+  @Permissions('settings.read')
+  listBundles(@Query('status') status?: any) {
+    return this.smartBundlesService.adminListBundles(status);
+  }
+
+  @Put('bundles/:id/review')
+  @Permissions('settings.update')
+  reviewBundle(@Param('id') id: string, @Body() body: ReviewBundleDto) {
+    return this.smartBundlesService.adminReviewBundle(id, body);
+  }
+
+  @Post('pre-owned/:listingId/inspection')
+  @Permissions('settings.update')
+  recordInspection(
+    @CurrentStaff() staff: AuthenticatedStaff,
+    @Param('listingId') listingId: string,
+    @Body() body: ReviewInspectionDto,
+  ) {
+    if (!staff?.staffId) {
+      throw new ForbiddenException('Authenticated staff identity is required');
+    }
+    return this.preOwnedService.adminRecordInspection(
+      staff.staffId,
+      listingId,
+      body,
+    );
+  }
+
+  @Post('pre-owned/:listingId/warranty')
+  @Permissions('settings.update')
+  recordWarranty(
+    @CurrentStaff() staff: AuthenticatedStaff,
+    @Param('listingId') listingId: string,
+    @Body() body: ReviewWarrantyDto,
+  ) {
+    if (!staff?.staffId) {
+      throw new ForbiddenException('Authenticated staff identity is required');
+    }
+    return this.preOwnedService.adminRecordWarranty(
+      staff.staffId,
+      listingId,
+      body,
+    );
   }
 }
