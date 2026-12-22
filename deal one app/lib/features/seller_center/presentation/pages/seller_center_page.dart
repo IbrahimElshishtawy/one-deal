@@ -19,6 +19,7 @@ import 'package:market_space/features/seller_center/presentation/widgets/seller_
 import 'package:market_space/features/seller_center/presentation/widgets/seller_dashboard_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_interactions_tab.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
+import 'package:market_space/features/appliances_decor/presentation/widgets/appliances_inventory_tab.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
 import 'package:market_space/features/purchase_requests/presentation/widgets/seller_purchase_requests_tab.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/seller_viewings_tab.dart';
@@ -358,8 +359,20 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (isCommerceSection)
+                  ButtonSegment<int>(
+                    value: 2,
+                    label: Text(
+                      isArabic ? 'المخزون' : 'Inventory',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
-              selected: {_homeSubIndex},
+              selected: {
+                (!isCommerceSection && _homeSubIndex == 2) ? 0 : _homeSubIndex,
+              },
               onSelectionChanged: (s) =>
                   setState(() => _homeSubIndex = s.first),
             ),
@@ -375,7 +388,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
                           onJumpToTab: (idx) =>
                               setState(() => _applyLegacyTabIndex(idx)),
                         ))
-                : const SellerAnalyticsTab(),
+                : (_homeSubIndex == 2 && isCommerceSection)
+                    ? const AppliancesInventoryTab()
+                    : const SellerAnalyticsTab(),
           ),
         ],
       );

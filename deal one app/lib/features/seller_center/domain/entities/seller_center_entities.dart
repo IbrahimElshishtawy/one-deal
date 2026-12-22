@@ -119,6 +119,7 @@ class SellerListingItemEntity {
   final String moderationStatus;
   final String publicationStatus;
   final String availabilityStatus;
+  final int? availableQuantity;
   final bool isAdminSuspended;
   final String? adminSuspensionReason;
   final String? rejectionReason;
@@ -156,6 +157,7 @@ class SellerListingItemEntity {
     required this.moderationStatus,
     required this.publicationStatus,
     required this.availabilityStatus,
+    this.availableQuantity,
     this.isAdminSuspended = false,
     this.adminSuspensionReason,
     this.rejectionReason,
@@ -241,6 +243,9 @@ class SellerListingItemEntity {
       moderationStatus: json['moderationStatus']?.toString() ?? 'approved',
       publicationStatus: json['publicationStatus']?.toString() ?? 'published',
       availabilityStatus: json['availabilityStatus']?.toString() ?? 'available',
+      availableQuantity: (json['availableQuantity'] is num)
+          ? (json['availableQuantity'] as num).toInt()
+          : int.tryParse(json['availableQuantity']?.toString() ?? ''),
       isAdminSuspended: json['isAdminSuspended'] == true,
       adminSuspensionReason: json['adminSuspensionReason']?.toString(),
       rejectionReason: json['rejectionReason']?.toString(),
