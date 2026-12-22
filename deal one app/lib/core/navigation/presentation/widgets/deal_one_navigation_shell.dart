@@ -374,7 +374,7 @@ class _DealOneNavigationShellState
     return switch (int.tryParse(uri.queryParameters['tab'] ?? '')) {
       0 => SectionNavigationRegistry.homeTabId,
       1 => SectionNavigationRegistry.myListingsTabId,
-      6 => SectionNavigationRegistry.ordersTabId,
+      3 || 6 => SectionNavigationRegistry.ordersTabId,
       4 => SectionNavigationRegistry.chatTabId,
       _ => SectionNavigationRegistry.homeTabId,
     };
