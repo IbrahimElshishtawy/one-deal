@@ -26,6 +26,7 @@ import {
   ShopTheLookService,
   UpsertLookDesignDto,
 } from './shop-the-look.service';
+import { RoomsService, UpsertRoomCategoryDto } from './rooms.service';
 
 @ApiTags('Admin — Electronics & Home Decor')
 @Controller('admin/marketplace/electronics-decor')
@@ -34,6 +35,7 @@ export class AdminElectronicsDecorController {
   constructor(
     private readonly configService: ElectronicsDecorConfigService,
     private readonly shopTheLookService: ShopTheLookService,
+    private readonly roomsService: RoomsService,
   ) {}
 
   @Get('config')
@@ -90,5 +92,26 @@ export class AdminElectronicsDecorController {
       throw new ForbiddenException('Authenticated staff identity is required');
     }
     return this.shopTheLookService.adminReviewLook(staff.staffId, id, body);
+  }
+
+  @Get('rooms')
+  @Permissions('settings.read')
+  listRooms() {
+    return this.roomsService.adminListRooms();
+  }
+
+  @Post('rooms')
+  @Permissions('settings.update')
+  createRoom(@Body() body: UpsertRoomCategoryDto) {
+    return this.roomsService.adminCreateRoom(body);
+  }
+
+  @Put('rooms/:id')
+  @Permissions('settings.update')
+  updateRoom(
+    @Param('id') id: string,
+    @Body() body: Partial<UpsertRoomCategoryDto>,
+  ) {
+    return this.roomsService.adminUpdateRoom(id, body);
   }
 }

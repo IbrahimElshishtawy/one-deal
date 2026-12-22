@@ -19,6 +19,9 @@ import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/appliance_product_card.dart';
+import 'package:market_space/features/appliances_decor/rooms/application/providers/rooms_providers.dart';
+import 'package:market_space/features/appliances_decor/rooms/presentation/pages/room_discovery_page.dart';
+import 'package:market_space/features/appliances_decor/rooms/presentation/widgets/shop_by_room_strip.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/application/providers/shop_the_look_providers.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/presentation/widgets/interactive_look_viewer.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
@@ -479,8 +482,38 @@ class _AppliancesDecorHomePageState
           }
           break;
 
-        // Vertical commerce sections wired to real backend APIs in Phases 4-6
         case 'shop_by_room':
+          final rooms = ref.watch(activeRoomsProvider).valueOrNull ?? const [];
+          if (rooms.isNotEmpty) {
+            final visibleRooms = rooms.take(section.maxItems).toList();
+            slivers.add(
+              SliverToBoxAdapter(
+                child: DealOneSectionHeader(
+                  title: title,
+                  actionLabel: isArabic ? 'عرض الكل' : 'View All',
+                  onActionTap: _openSearch,
+                ),
+              ),
+            );
+            slivers.add(
+              SliverToBoxAdapter(
+                child: ShopByRoomStrip(
+                  rooms: visibleRooms,
+                  horizontalPadding: hPad,
+                  onRoomTap: (room) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => RoomDiscoveryPage(room: room),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          }
+          break;
+
+        // Vertical commerce sections wired to real backend APIs in Phases 5-6
         case 'smart_bundles':
         case 'verified_pre_owned':
         case 'todays_deals':

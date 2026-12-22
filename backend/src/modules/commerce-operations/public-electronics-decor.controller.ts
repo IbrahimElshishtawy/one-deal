@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ElectronicsDecorConfigService } from './electronics-decor-config.service';
 import { ShopTheLookService } from './shop-the-look.service';
+import { RoomsService } from './rooms.service';
 
 @ApiTags('Marketplace — Electronics & Home Decor')
 @Controller('marketplace/electronics-decor')
@@ -9,6 +10,7 @@ export class PublicElectronicsDecorController {
   constructor(
     private readonly configService: ElectronicsDecorConfigService,
     private readonly shopTheLookService: ShopTheLookService,
+    private readonly roomsService: RoomsService,
   ) {}
 
   @Get('config')
@@ -18,6 +20,35 @@ export class PublicElectronicsDecorController {
   })
   getPublicConfig() {
     return this.configService.getConfig();
+  }
+
+  @Get('rooms')
+  @ApiOperation({
+    summary: 'List active Shop by Room categories for Appliances & Decor',
+  })
+  listRooms(@Query('limit') limit?: string) {
+    return this.roomsService.listActiveRooms(limit ? Number(limit) : undefined);
+  }
+
+  @Get('rooms/:slug/products')
+  @ApiOperation({
+    summary: 'Get paginated products belonging to a specific room',
+  })
+  getRoomProducts(
+    @Param('slug') slug: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('minPrice') minPrice?: string,
+    @Query('maxPrice') maxPrice?: string,
+    @Query('sortBy') sortBy?: 'newest' | 'price_asc' | 'price_desc',
+  ) {
+    return this.roomsService.getRoomProducts(slug, {
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      sortBy,
+    });
   }
 
   @Get('looks')
