@@ -157,12 +157,14 @@ class MyAdsState {
 
 class MyAdsController extends StateNotifier<MyAdsState> {
   final SellerCenterRepository repository;
+  final String? departmentSlug;
   final int pageSize;
   Timer? _searchDebounce;
   int _loadEpoch = 0;
 
   MyAdsController({
     required this.repository,
+    this.departmentSlug,
     this.pageSize = 20,
     bool autoLoad = true,
   }) : super(const MyAdsState()) {
@@ -171,6 +173,11 @@ class MyAdsController extends StateNotifier<MyAdsState> {
       unawaited(refreshCounts());
     }
   }
+
+  String? get _effectiveCategorySlug =>
+      (state.categorySlug != null && state.categorySlug!.isNotEmpty)
+          ? state.categorySlug
+          : departmentSlug;
 
   @override
   void dispose() {
@@ -184,7 +191,9 @@ class MyAdsController extends StateNotifier<MyAdsState> {
     if (!mounted) return;
     state = state.copyWith(isLoadingCounts: true);
     try {
-      final counts = await repository.getSellerListingsStats();
+      final counts = await repository.getSellerListingsStats(
+        categorySlug: departmentSlug,
+      );
       if (!mounted) return;
       state = state.copyWith(
         counts: counts,
@@ -208,7 +217,7 @@ class MyAdsController extends StateNotifier<MyAdsState> {
       final trimmed = state.searchQuery.trim();
       final result = await repository.getSellerListings(
         status: state.filter.apiValue,
-        categorySlug: state.categorySlug,
+        categorySlug: _effectiveCategorySlug,
         minPrice: state.minPrice,
         maxPrice: state.maxPrice,
         createdFrom: state.createdFrom?.toIso8601String(),
@@ -261,7 +270,7 @@ class MyAdsController extends StateNotifier<MyAdsState> {
       final trimmed = state.searchQuery.trim();
       final result = await repository.getSellerListings(
         status: state.filter.apiValue,
-        categorySlug: state.categorySlug,
+        categorySlug: _effectiveCategorySlug,
         minPrice: state.minPrice,
         maxPrice: state.maxPrice,
         createdFrom: state.createdFrom?.toIso8601String(),
@@ -579,7 +588,8 @@ final myAdsControllerProvider =
     StateNotifierProvider<MyAdsController, MyAdsState>((ref) {
   ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
   final repo = ref.watch(sellerCenterRepositoryProvider);
-  return MyAdsController(repository: repo);
+  final departmentSlug = ref.watch(effectiveSellerDepartmentProvider);
+  return MyAdsController(repository: repo, departmentSlug: departmentSlug);
 });
 
 final sellerListingDetailProvider = FutureProvider.autoDispose

@@ -193,6 +193,23 @@ describe('SellerCenterService (Security, CRM & Analytics)', () => {
           status: SellerDealStatus.NEGOTIATING,
           completedAt: null,
         }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({
+          id: 'deal-1',
+          accountId: sellerAAccountId,
+          listingId: 'listing-a',
+          customerName: 'Mostafa',
+          initialPrice: 2500000,
+          agreedPrice: 2400000,
+          currency: 'EGP',
+          status: SellerDealStatus.COMPLETED,
+          sellerReportedOnly: true,
+          notes: 'Signed off-platform',
+          completedAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          listing: { id: 'listing-a', title: 'Luxury Flat', media: [] },
+        }),
         update: jest.fn().mockResolvedValue({
           id: 'deal-1',
           sellerAccountId: sellerAAccountId,
@@ -305,5 +322,28 @@ describe('SellerCenterService (Security, CRM & Analytics)', () => {
     await expect(
       svc.updateDeal(sellerAUserId, 'missing-id', { notes: 'x' }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('enforces section isolation in resolveDepartmentScope and blocks unapproved sections', async () => {
+    const mockPrisma: any = {
+      sellerCategoryPermission: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce({ id: 'perm-1' })
+          .mockResolvedValueOnce(null),
+      },
+    };
+    const svc = new SellerCenterService(mockPrisma);
+
+    const allowed = await svc.resolveDepartmentScope(
+      [sellerAAccountId],
+      'home-appliances',
+    );
+    expect(allowed.sectionSlug).toBe('home-appliances');
+    expect(allowed.listingCategoryWhere).toBeTruthy();
+
+    await expect(
+      svc.resolveDepartmentScope([sellerAAccountId], 'cars'),
+    ).rejects.toThrow(ForbiddenException);
   });
 });
