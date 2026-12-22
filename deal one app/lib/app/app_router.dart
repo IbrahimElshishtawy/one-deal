@@ -61,6 +61,7 @@ import 'package:market_space/features/seller_center/domain/entities/my_ads_model
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
 import 'package:market_space/core/navigation/domain/category_scope.dart';
 import 'package:market_space/features/favorites/presentation/screens/favorites_screen.dart';
+import 'package:market_space/features/appliances_decor/presentation/screens/appliances_create_product_wizard_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/my_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
@@ -159,11 +160,15 @@ class AppRouter {
               context: context,
               state: state,
               style: CinematicTransitionStyle.verticalLift,
-              child: CreateListingPage(
-                categorySlug: slug,
-                listingKind: kind,
-                initialCopyDraft: copyDraft,
-              ),
+              child: slug == 'home-appliances'
+                  ? AppliancesCreateProductWizardPage(
+                      initialListingKind: kind,
+                    )
+                  : CreateListingPage(
+                      categorySlug: slug,
+                      listingKind: kind,
+                      initialCopyDraft: copyDraft,
+                    ),
             );
           },
         ),

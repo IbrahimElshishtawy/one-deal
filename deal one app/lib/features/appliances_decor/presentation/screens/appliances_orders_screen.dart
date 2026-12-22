@@ -180,7 +180,10 @@ class _AppliancesBuyerOrdersScreenState
                           .toList(),
                     );
                   },
-                  loading: () => const OrdersSkeleton(),
+                  loading: () => const SizedBox(
+              height: 320,
+              child: OrdersSkeleton(),
+            ),
                   error: (err, _) => _ErrorOrdersView(
                     message: err.toString(),
                     onRetry: () => ref.invalidate(
@@ -406,7 +409,10 @@ class _AppliancesSellerOrdersScreenState
                     .toList(),
               );
             },
-            loading: () => const OrdersSkeleton(),
+            loading: () => const SizedBox(
+              height: 320,
+              child: OrdersSkeleton(),
+            ),
             error: (err, _) => _ErrorOrdersView(
               message: err.toString(),
               onRetry: () => ref.invalidate(
