@@ -496,7 +496,7 @@ class SectionNavigationRegistry {
             inactiveIcon: Icons.receipt_long_outlined,
             destination: RouteNames.sellerCenterTabFor(
               sectionSlug: slug,
-              tab: 2,
+              tab: 3,
             ),
             requiredCapability: NavigationCapability.manageAppliancesListings,
             visibilityRule: NavigationVisibilityRule.sellerOnly,
@@ -561,10 +561,7 @@ class SectionNavigationRegistry {
           labelEn: 'My Orders',
           activeIcon: Icons.receipt_long_rounded,
           inactiveIcon: Icons.receipt_long_outlined,
-          destination: RouteNames.activityHubFor(
-            tab: 'orders',
-            categorySlug: slug,
-          ),
+          destination: '${RouteNames.myOrders}?categorySlug=$slug',
           categoryContext: slug,
         ),
         const NavigationItemConfig(

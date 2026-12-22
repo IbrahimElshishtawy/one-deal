@@ -18,6 +18,7 @@ import 'package:market_space/features/seller_center/presentation/widgets/seller_
 import 'package:market_space/features/seller_center/presentation/widgets/seller_crm_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_dashboard_tab.dart';
 import 'package:market_space/features/seller_center/presentation/widgets/seller_interactions_tab.dart';
+import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
 import 'package:market_space/features/purchase_requests/presentation/widgets/seller_purchase_requests_tab.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/seller_viewings_tab.dart';
@@ -61,6 +62,8 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
       case 1:
       case 2:
         _navIndex = 1;
+      case 3:
+        _navIndex = 3;
       case 7:
         _navIndex = 3;
         _requestsSubIndex = 0;
@@ -383,6 +386,9 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
     }
 
     if (_navIndex == 3) {
+      if (activeSectionSlug == kHomeAppliancesDepartmentSlug) {
+        return const AppliancesSellerOrdersScreen(embedded: true);
+      }
       if (isCommerceSection) {
         return SellerOrdersScreen(
           key: ValueKey('seller_orders_$activeSectionSlug'),

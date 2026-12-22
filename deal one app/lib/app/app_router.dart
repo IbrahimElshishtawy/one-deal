@@ -61,6 +61,7 @@ import 'package:market_space/features/seller_center/domain/entities/my_ads_model
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
 import 'package:market_space/core/navigation/domain/category_scope.dart';
 import 'package:market_space/features/favorites/presentation/screens/favorites_screen.dart';
+import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/my_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_orders_page.dart';
@@ -435,11 +436,16 @@ class AppRouter {
           path: RouteNames.myOrders,
           name: RouteNames.myOrdersName,
           parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            child: const MyOrdersScreen(),
-          ),
+          pageBuilder: (context, state) {
+            final categorySlug = state.uri.queryParameters['categorySlug'];
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: categorySlug == kHomeAppliancesDepartmentSlug
+                  ? const AppliancesBuyerOrdersScreen()
+                  : const MyOrdersScreen(),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.sellerOrders,

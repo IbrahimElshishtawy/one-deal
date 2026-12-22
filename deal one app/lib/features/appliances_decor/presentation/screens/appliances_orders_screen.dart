@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/design_system/loading/loading.dart';
+import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
 import 'package:market_space/features/orders/application/providers/orders_providers.dart';
 import 'package:market_space/features/orders/domain/entities/order_entity.dart';
 
@@ -26,31 +29,30 @@ const List<_OrderFilterTab> _buyerFilterTabs = [
 
 const List<_OrderFilterTab> _sellerFilterTabs = [
   _OrderFilterTab('الكل', null),
-  _OrderFilterTab('طلبات جديدة', 'PENDING_SELLER'),
-  _OrderFilterTab('بانتظار التأكيد', 'CONFIRMED'),
-  _OrderFilterTab('جاري التجهيز', 'PROCESSING'),
+  _OrderFilterTab('جديد', 'PENDING_SELLER'),
+  _OrderFilterTab('تم التأكيد', 'CONFIRMED'),
+  _OrderFilterTab('قيد التجهيز', 'PROCESSING'),
   _OrderFilterTab('جاهز للشحن', 'READY_FOR_SHIPMENT'),
   _OrderFilterTab('تم الشحن', 'SHIPPED'),
-  _OrderFilterTab('تم التوصيل', 'DELIVERED'),
-  _OrderFilterTab('مكتمل', 'COMPLETED'),
-  _OrderFilterTab('طلبات الإلغاء', 'CANCELLED'),
-  _OrderFilterTab('طلبات الإرجاع', 'DISPUTED'),
+  _OrderFilterTab('تم التسليم', 'DELIVERED'),
+  _OrderFilterTab('ملغي', 'CANCELLED'),
+  _OrderFilterTab('استرجاع / استبدال', 'DISPUTED'),
 ];
 
 String _statusLabelAr(String status) {
   switch (status) {
     case 'PENDING_SELLER':
-      return 'بانتظار التأكيد';
+      return 'جديد';
     case 'CONFIRMED':
       return 'تم التأكيد';
     case 'PROCESSING':
-      return 'جاري التجهيز';
+      return 'قيد التجهيز';
     case 'READY_FOR_SHIPMENT':
       return 'جاهز للشحن';
     case 'SHIPPED':
       return 'تم الشحن';
     case 'DELIVERED':
-      return 'تم التوصيل';
+      return 'تم التسليم';
     case 'COMPLETED':
       return 'مكتمل';
     case 'CANCELLED':
@@ -58,7 +60,7 @@ String _statusLabelAr(String status) {
     case 'REJECTED':
       return 'مرفوض';
     case 'DISPUTED':
-      return 'مرتجع / نزاع';
+      return 'استرجاع / استبدال';
     default:
       return status;
   }
@@ -107,10 +109,11 @@ class _AppliancesBuyerOrdersScreenState
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0B0F17),
+        backgroundColor: DealOneTokens.pageBgOf(context),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF111827),
           title: const Text('طلبات الأجهزة والديكور'),
+          centerTitle: false,
+          elevation: 0,
         ),
         body: SafeArea(
           child: RefreshIndicator(
@@ -128,12 +131,17 @@ class _AppliancesBuyerOrdersScreenState
               );
             },
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                DealOneBottomNavTokens.safeScrollBottomPadding(context),
+              ),
               children: [
                 statsAsync.when(
                   data: (stats) => _StatsOverviewGrid(stats: stats),
                   loading: () => const SizedBox(
-                    height: 84,
+                    height: 82,
                     child: Center(child: CircularProgressIndicator()),
                   ),
                   error: (_, _) => const SizedBox.shrink(),
@@ -172,10 +180,7 @@ class _AppliancesBuyerOrdersScreenState
                           .toList(),
                     );
                   },
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
+                  loading: () => const OrdersSkeleton(),
                   error: (err, _) => _ErrorOrdersView(
                     message: err.toString(),
                     onRetry: () => ref.invalidate(
@@ -195,9 +200,15 @@ class _AppliancesBuyerOrdersScreenState
   }
 }
 
-/// Dedicated, strictly isolated Seller Orders screen for Home Appliances & Decor.
+/// Dedicated, strictly isolated Seller Orders screen for Home Appliances & Decor,
+/// matching the Deal One Real Estate Seller Orders design system.
 class AppliancesSellerOrdersScreen extends ConsumerStatefulWidget {
-  const AppliancesSellerOrdersScreen({super.key});
+  final bool embedded;
+
+  const AppliancesSellerOrdersScreen({
+    super.key,
+    this.embedded = false,
+  });
 
   @override
   ConsumerState<AppliancesSellerOrdersScreen> createState() =>
@@ -207,12 +218,16 @@ class AppliancesSellerOrdersScreen extends ConsumerStatefulWidget {
 class _AppliancesSellerOrdersScreenState
     extends ConsumerState<AppliancesSellerOrdersScreen> {
   int _selectedTabIndex = 0;
+  String _searchQuery = '';
+  bool _isMutating = false;
 
   Future<void> _transition(
     OrderEntity order,
     String toStatus, {
     String? reason,
   }) async {
+    if (_isMutating) return;
+    setState(() => _isMutating = true);
     try {
       await ref.read(ordersRepositoryProvider).transitionBySeller(
             orderId: order.id,
@@ -240,6 +255,41 @@ class _AppliancesSellerOrdersScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر تحديث الطلب: $e')),
       );
+    } finally {
+      if (mounted) setState(() => _isMutating = false);
+    }
+  }
+
+  Future<void> _confirmReject(OrderEntity order) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('رفض الطلب'),
+        content: TextField(
+          controller: controller,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            hintText: 'اكتب سبب رفض الطلب (إلزامي)...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final text = controller.text.trim();
+              if (text.isNotEmpty) Navigator.of(ctx).pop(text);
+            },
+            child: const Text('تأكيد الرفض'),
+          ),
+        ],
+      ),
+    );
+    if (reason != null && reason.isNotEmpty) {
+      await _transition(order, 'REJECTED', reason: reason);
     }
   }
 
@@ -256,94 +306,135 @@ class _AppliancesSellerOrdersScreenState
       )),
     );
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF0B0F17),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF111827),
-          title: const Text('إدارة طلبات الأجهزة والديكور'),
+    final body = RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(
+          departmentSellerOrderStatsProvider(kHomeAppliancesDepartmentSlug),
+        );
+        ref.invalidate(
+          departmentSellerOrdersProvider((
+            departmentSlug: kHomeAppliancesDepartmentSlug,
+            status: activeStatus,
+          )),
+        );
+      },
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          DealOneBottomNavTokens.safeScrollBottomPadding(context),
         ),
-        body: SafeArea(
-          child: RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(
-                departmentSellerOrderStatsProvider(
-                  kHomeAppliancesDepartmentSlug,
-                ),
+        children: [
+          statsAsync.when(
+            data: (stats) => _StatsOverviewGrid(stats: stats, isSeller: true),
+            loading: () => const SizedBox(
+              height: 82,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (_, _) => const SizedBox.shrink(),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: (v) => setState(() => _searchQuery = v.trim()),
+            decoration: InputDecoration(
+              hintText: 'ابحث برقم الطلب أو اسم المنتج...',
+              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              filled: true,
+              fillColor: DealOneTokens.cardSurfaceOf(context),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: DealOneTokens.cardBorderOf(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: DealOneTokens.cardBorderOf(context)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _FilterChipsBar(
+            tabs: _sellerFilterTabs,
+            selectedIndex: _selectedTabIndex,
+            onSelected: (i) => setState(() => _selectedTabIndex = i),
+          ),
+          const SizedBox(height: 14),
+          ordersAsync.when(
+            data: (orders) {
+              final q = _searchQuery.toLowerCase();
+              final filtered = q.isEmpty
+                  ? orders
+                  : orders.where((o) {
+                      final inNumber = o.orderNumber.toLowerCase().contains(q);
+                      final inItems = o.items.any(
+                        (i) => i.titleSnapshot.toLowerCase().contains(q),
+                      );
+                      return inNumber || inItems;
+                    }).toList();
+
+              if (filtered.isEmpty) {
+                return const _EmptyOrdersView(
+                  message:
+                      'لا توجد طلبات واردة لقسم الأجهزة الكهربائية والديكور حالياً',
+                );
+              }
+              return Column(
+                children: filtered
+                    .map(
+                      (o) => _OrderSummaryCard(
+                        order: o,
+                        isSeller: true,
+                        onSellerTransition: (toStatus) =>
+                            _transition(o, toStatus),
+                        onSellerReject: o.status == 'PENDING_SELLER'
+                            ? () => _confirmReject(o)
+                            : null,
+                        onTapDetails: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => AppliancesOrderDetailScreen(
+                              order: o,
+                              isSeller: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
               );
-              ref.invalidate(
+            },
+            loading: () => const OrdersSkeleton(),
+            error: (err, _) => _ErrorOrdersView(
+              message: err.toString(),
+              onRetry: () => ref.invalidate(
                 departmentSellerOrdersProvider((
                   departmentSlug: kHomeAppliancesDepartmentSlug,
                   status: activeStatus,
                 )),
-              );
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-              children: [
-                statsAsync.when(
-                  data: (stats) => _StatsOverviewGrid(stats: stats),
-                  loading: () => const SizedBox(
-                    height: 84,
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (_, _) => const SizedBox.shrink(),
-                ),
-                const SizedBox(height: 12),
-                _FilterChipsBar(
-                  tabs: _sellerFilterTabs,
-                  selectedIndex: _selectedTabIndex,
-                  onSelected: (i) => setState(() => _selectedTabIndex = i),
-                ),
-                const SizedBox(height: 14),
-                ordersAsync.when(
-                  data: (orders) {
-                    if (orders.isEmpty) {
-                      return const _EmptyOrdersView(
-                        message:
-                            'لا توجد طلبات واردة لقسم الأجهزة الكهربائية والديكور حالياً',
-                      );
-                    }
-                    return Column(
-                      children: orders
-                          .map(
-                            (o) => _OrderSummaryCard(
-                              order: o,
-                              isSeller: true,
-                              onSellerTransition: (toStatus) =>
-                                  _transition(o, toStatus),
-                              onTapDetails: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => AppliancesOrderDetailScreen(
-                                    order: o,
-                                    isSeller: true,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    );
-                  },
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (err, _) => _ErrorOrdersView(
-                    message: err.toString(),
-                    onRetry: () => ref.invalidate(
-                      departmentSellerOrdersProvider((
-                        departmentSlug: kHomeAppliancesDepartmentSlug,
-                        status: activeStatus,
-                      )),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
+        ],
+      ),
+    );
+
+    if (widget.embedded) {
+      return body;
+    }
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: DealOneTokens.pageBgOf(context),
+        appBar: AppBar(
+          title: const Text('الطلبات'),
+          centerTitle: false,
+          elevation: 0,
         ),
+        body: SafeArea(child: body),
       ),
     );
   }
@@ -362,24 +453,72 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeColor = _statusColor(order.status);
+    final surface = DealOneTokens.cardSurfaceOf(context);
+    final border = DealOneTokens.cardBorderOf(context);
+    final textPrimary = DealOneTokens.textPrimaryOf(context);
+    final textSecondary = DealOneTokens.textSecondaryOf(context);
+
+    final steps = [
+      ('تم إنشاء الطلب', true),
+      (
+        'تم تأكيد الطلب',
+        const [
+          'CONFIRMED',
+          'PROCESSING',
+          'READY_FOR_SHIPMENT',
+          'SHIPPED',
+          'DELIVERED',
+          'COMPLETED',
+        ].contains(order.status),
+      ),
+      (
+        'قيد التجهيز',
+        const [
+          'PROCESSING',
+          'READY_FOR_SHIPMENT',
+          'SHIPPED',
+          'DELIVERED',
+          'COMPLETED',
+        ].contains(order.status),
+      ),
+      (
+        'جاهز للشحن',
+        const [
+          'READY_FOR_SHIPMENT',
+          'SHIPPED',
+          'DELIVERED',
+          'COMPLETED',
+        ].contains(order.status),
+      ),
+      (
+        'تم الشحن',
+        const ['SHIPPED', 'DELIVERED', 'COMPLETED'].contains(order.status),
+      ),
+      (
+        'تم التسليم',
+        const ['DELIVERED', 'COMPLETED'].contains(order.status),
+      ),
+    ];
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0B0F17),
+        backgroundColor: DealOneTokens.pageBgOf(context),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF111827),
           title: Text('تفاصيل الطلب #${order.orderNumber}'),
+          elevation: 0,
         ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // A. Order Summary & Payment
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141B29),
+                  color: surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFF1F2937)),
+                  border: Border.all(color: border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,8 +528,8 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
                       children: [
                         Text(
                           '#${order.orderNumber}',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                           ),
@@ -417,35 +556,37 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'حالة الدفع: ${order.paymentStatus} (${order.paymentMethod})',
-                      style: const TextStyle(color: Colors.white70),
+                      'طريقة الدفع: ${order.paymentMethod} • الحالة: ${order.paymentStatus}',
+                      style: TextStyle(color: textSecondary, fontSize: 13),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'المجموع الفرعي: ${order.subtotalAmount} ${order.currency}',
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: textSecondary, fontSize: 13),
                     ),
                     Text(
                       'الشحن: ${order.shippingAmount} ${order.currency}',
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: textSecondary, fontSize: 13),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       'الإجمالي: ${order.totalAmount} ${order.currency}',
                       style: const TextStyle(
                         color: Color(0xFFF59E0B),
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        fontSize: 16,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'المنتجات المطلوبة',
+
+              // B. Products
+              Text(
+                'المنتجات المطلوبة (${order.items.length})',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: textPrimary,
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
                 ),
@@ -456,9 +597,9 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141B29),
+                    color: surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF1F2937)),
+                    border: Border.all(color: border),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -469,16 +610,16 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
                           children: [
                             Text(
                               item.titleSnapshot,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: textPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'الكمية: ${item.quantity}',
-                              style: const TextStyle(
-                                color: Colors.white60,
+                              'الكمية: ${item.quantity} × ${item.unitPriceSnapshot} ${item.currency}',
+                              style: TextStyle(
+                                color: textSecondary,
                                 fontSize: 12,
                               ),
                             ),
@@ -496,6 +637,57 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // F. Order Timeline
+              Text(
+                'مسار الطلب',
+                style: TextStyle(
+                  color: textPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: border),
+                ),
+                child: Column(
+                  children: steps.map((s) {
+                    final (label, reached) = s;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Icon(
+                            reached
+                                ? Icons.check_circle_rounded
+                                : Icons.radio_button_unchecked_rounded,
+                            size: 18,
+                            color: reached
+                                ? const Color(0xFF22C55E)
+                                : textSecondary,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              color: reached ? textPrimary : textSecondary,
+                              fontWeight: reached
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
             ],
           ),
         ),
@@ -506,17 +698,35 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
 
 class _StatsOverviewGrid extends StatelessWidget {
   final DepartmentOrderStats stats;
-  const _StatsOverviewGrid({required this.stats});
+  final bool isSeller;
+  const _StatsOverviewGrid({required this.stats, this.isSeller = false});
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      ('إجمالي الطلبات', stats.total, const Color(0xFFF59E0B)),
-      ('قيد المعالجة', stats.inProgress, const Color(0xFF38BDF8)),
-      ('في الطريق', stats.inTransit, const Color(0xFFA78BFA)),
-      ('مكتملة', stats.completed, const Color(0xFF22C55E)),
-      ('ملغية / مرتجعة', stats.cancelledOrReturned, const Color(0xFFEF4444)),
-    ];
+    final surface = DealOneTokens.cardSurfaceOf(context);
+    final border = DealOneTokens.cardBorderOf(context);
+    final textSecondary = DealOneTokens.textSecondaryOf(context);
+
+    final items = isSeller
+        ? [
+            ('كل الطلبات', stats.total, const Color(0xFFF59E0B)),
+            ('قيد التجهيز', stats.inProgress, const Color(0xFF38BDF8)),
+            ('قيد التوصيل', stats.inTransit, const Color(0xFFA78BFA)),
+            ('طلبات مكتملة', stats.completed, const Color(0xFF22C55E)),
+            (
+              'تحتاج متابعة',
+              stats.cancelledOrReturned,
+              const Color(0xFFEF4444),
+            ),
+          ]
+        : [
+            ('إجمالي الطلبات', stats.total, const Color(0xFFF59E0B)),
+            ('قيد المعالجة', stats.inProgress, const Color(0xFF38BDF8)),
+            ('في الطريق', stats.inTransit, const Color(0xFFA78BFA)),
+            ('مكتملة', stats.completed, const Color(0xFF22C55E)),
+            ('ملغية / مرتجعة', stats.cancelledOrReturned, const Color(0xFFEF4444)),
+          ];
+
     return SizedBox(
       height: 78,
       child: ListView.separated(
@@ -526,12 +736,12 @@ class _StatsOverviewGrid extends StatelessWidget {
         itemBuilder: (_, i) {
           final (label, count, color) = items[i];
           return Container(
-            width: 126,
+            width: 122,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF141B29),
+              color: surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF1F2937)),
+              border: Border.all(color: border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,7 +760,7 @@ class _StatsOverviewGrid extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  style: TextStyle(color: textSecondary, fontSize: 11),
                 ),
               ],
             ),
@@ -575,7 +785,7 @@ class _FilterChipsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: tabs.length,
@@ -585,13 +795,6 @@ class _FilterChipsBar extends StatelessWidget {
           return ChoiceChip(
             label: Text(tabs[i].label),
             selected: selected,
-            selectedColor: const Color(0xFFF59E0B),
-            backgroundColor: const Color(0xFF141B29),
-            labelStyle: TextStyle(
-              color: selected ? Colors.black : Colors.white70,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
             onSelected: (_) => onSelected(i),
           );
         },
@@ -605,12 +808,14 @@ class _OrderSummaryCard extends StatelessWidget {
   final bool isSeller;
   final VoidCallback onTapDetails;
   final ValueChanged<String>? onSellerTransition;
+  final VoidCallback? onSellerReject;
 
   const _OrderSummaryCard({
     required this.order,
     required this.isSeller,
     required this.onTapDetails,
     this.onSellerTransition,
+    this.onSellerReject,
   });
 
   String? _nextSellerStatus(String current) {
@@ -633,13 +838,13 @@ class _OrderSummaryCard extends StatelessWidget {
   String _nextSellerActionLabel(String next) {
     switch (next) {
       case 'CONFIRMED':
-        return 'قبول الطلب';
+        return 'تأكيد الطلب';
       case 'PROCESSING':
         return 'بدء التجهيز';
       case 'READY_FOR_SHIPMENT':
-        return 'جاهز للشحن';
+        return 'تم التجهيز';
       case 'SHIPPED':
-        return 'تأكيد الشحن';
+        return 'تسليم للشحن';
       case 'DELIVERED':
         return 'تأكيد التسليم';
       default:
@@ -650,6 +855,10 @@ class _OrderSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeColor = _statusColor(order.status);
+    final surface = DealOneTokens.cardSurfaceOf(context);
+    final border = DealOneTokens.cardBorderOf(context);
+    final textPrimary = DealOneTokens.textPrimaryOf(context);
+    final textSecondary = DealOneTokens.textSecondaryOf(context);
     final firstItem = order.items.isNotEmpty ? order.items.first : null;
     final nextStatus = isSeller ? _nextSellerStatus(order.status) : null;
 
@@ -657,9 +866,9 @@ class _OrderSummaryCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF141B29),
+        color: surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF1F2937)),
+        border: Border.all(color: border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,8 +878,8 @@ class _OrderSummaryCard extends StatelessWidget {
             children: [
               Text(
                 '#${order.orderNumber}',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: textPrimary,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -697,14 +906,23 @@ class _OrderSummaryCard extends StatelessWidget {
               firstItem.titleSnapshot,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(
+                color: textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
-              'الكمية: ${firstItem.quantity}${order.items.length > 1 ? ' (+${order.items.length - 1} منتجات أخرى)' : ''}',
-              style: const TextStyle(color: Colors.white60, fontSize: 12),
+              'الكمية: ${firstItem.quantity}${order.items.length > 1 ? ' • +${order.items.length - 1} منتجات' : ''}',
+              style: TextStyle(color: textSecondary, fontSize: 12),
             ),
           ],
+          const SizedBox(height: 6),
+          Text(
+            'الدفع: ${order.paymentMethod} (${order.paymentStatus})',
+            style: TextStyle(color: textSecondary, fontSize: 12),
+          ),
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -717,18 +935,20 @@ class _OrderSummaryCard extends StatelessWidget {
                   fontSize: 15,
                 ),
               ),
-              Row(
+              Wrap(
+                spacing: 6,
                 children: [
                   TextButton(
                     onPressed: onTapDetails,
                     child: const Text('عرض التفاصيل'),
                   ),
+                  if (onSellerReject != null)
+                    OutlinedButton(
+                      onPressed: onSellerReject,
+                      child: const Text('رفض'),
+                    ),
                   if (nextStatus != null && onSellerTransition != null)
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF59E0B),
-                        foregroundColor: Colors.black,
-                      ),
+                    FilledButton(
                       onPressed: () => onSellerTransition!(nextStatus),
                       child: Text(_nextSellerActionLabel(nextStatus)),
                     ),
@@ -751,15 +971,15 @@ class _EmptyOrdersView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: const Color(0xFF141B29),
+        color: DealOneTokens.cardSurfaceOf(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF1F2937)),
+        border: Border.all(color: DealOneTokens.cardBorderOf(context)),
       ),
       child: Center(
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: DealOneTokens.textSecondaryOf(context)),
         ),
       ),
     );
@@ -776,7 +996,7 @@ class _ErrorOrdersView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: const Color(0xFF141B29),
+        color: DealOneTokens.cardSurfaceOf(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF7F1D1D)),
       ),
@@ -788,7 +1008,7 @@ class _ErrorOrdersView extends StatelessWidget {
             style: const TextStyle(color: Color(0xFFFCA5A5)),
           ),
           const SizedBox(height: 12),
-          ElevatedButton(
+          FilledButton(
             onPressed: onRetry,
             child: const Text('إعادة المحاولة'),
           ),
