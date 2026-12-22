@@ -221,3 +221,39 @@ class CollectionDetailsPage {
     );
   }
 }
+
+class DailyHighlightsModel {
+  final String dateKey;
+  final List<DiscoveryProductItem> dailyDiscoveries;
+  final List<DiscoveryProductItem> trendingProducts;
+  final List<DiscoveryProductItem> newArrivals;
+
+  const DailyHighlightsModel({
+    this.dateKey = '',
+    this.dailyDiscoveries = const [],
+    this.trendingProducts = const [],
+    this.newArrivals = const [],
+  });
+
+  bool get isEmpty =>
+      dailyDiscoveries.isEmpty &&
+      trendingProducts.isEmpty &&
+      newArrivals.isEmpty;
+
+  factory DailyHighlightsModel.fromJson(Map<String, dynamic> json) {
+    List<DiscoveryProductItem> parseList(dynamic raw) {
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map<String, dynamic>>()
+          .map(DiscoveryProductItem.fromJson)
+          .toList();
+    }
+
+    return DailyHighlightsModel(
+      dateKey: (json['dateKey'] ?? '').toString(),
+      dailyDiscoveries: parseList(json['dailyDiscoveries']),
+      trendingProducts: parseList(json['trendingProducts']),
+      newArrivals: parseList(json['newArrivals']),
+    );
+  }
+}

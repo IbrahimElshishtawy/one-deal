@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/appliances_decor/discovery/data/repositories/appliances_discovery_repository.dart';
 import 'package:market_space/features/appliances_decor/discovery/domain/models/appliances_discovery_models.dart';
@@ -135,12 +136,14 @@ class AppliancesDiscoveryController
   final AppliancesDiscoveryRepository repository;
   final int? governorateId;
   final int? cityId;
+  final List<String> preferredCategories;
   CancelToken? _activeCancelToken;
 
   AppliancesDiscoveryController({
     required this.repository,
     this.governorateId,
     this.cityId,
+    this.preferredCategories = const [],
   }) : super(const AppliancesDiscoveryState(isInitialLoading: true)) {
     loadInitial();
   }
@@ -168,6 +171,7 @@ class AppliancesDiscoveryController
         hasWarranty: state.filter.hasWarranty,
         governorateId: governorateId,
         cityId: cityId,
+        preferredCategories: preferredCategories,
         limit: 20,
         cancelToken: token,
       );
@@ -214,6 +218,7 @@ class AppliancesDiscoveryController
         hasWarranty: nextFilter.hasWarranty,
         governorateId: governorateId,
         cityId: cityId,
+        preferredCategories: preferredCategories,
         limit: 20,
         cancelToken: token,
       );
@@ -306,11 +311,108 @@ final appliancesDiscoveryControllerProvider = StateNotifierProvider<
   final repo = ref.watch(appliancesDiscoveryRepositoryProvider);
   final gov = ref.watch(selectedGovernorateProvider);
   final city = ref.watch(selectedCityProvider);
+  final prefs = ref.watch(discoveryPreferencesProvider);
   return AppliancesDiscoveryController(
     repository: repo,
     governorateId: gov?.id,
     cityId: city?.id,
+    preferredCategories: prefs.personalizationEnabled
+        ? prefs.recentCategorySlugs
+        : const [],
   );
+});
+
+/// Privacy-respecting local interest state for Personalized Discovery.
+class DiscoveryPreferencesState {
+  final bool personalizationEnabled;
+  final List<String> recentCategorySlugs;
+
+  const DiscoveryPreferencesState({
+    this.personalizationEnabled = true,
+    this.recentCategorySlugs = const [],
+  });
+
+  DiscoveryPreferencesState copyWith({
+    bool? personalizationEnabled,
+    List<String>? recentCategorySlugs,
+  }) {
+    return DiscoveryPreferencesState(
+      personalizationEnabled:
+          personalizationEnabled ?? this.personalizationEnabled,
+      recentCategorySlugs: recentCategorySlugs ?? this.recentCategorySlugs,
+    );
+  }
+}
+
+class DiscoveryPreferencesController
+    extends StateNotifier<DiscoveryPreferencesState> {
+  static const _kEnabledKey = 'appliances_discovery_personalization_enabled';
+  static const _kSlugsKey = 'appliances_discovery_recent_categories';
+
+  DiscoveryPreferencesController() : super(const DiscoveryPreferencesState()) {
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final enabled = sp.getBool(_kEnabledKey) ?? true;
+      final slugs = sp.getStringList(_kSlugsKey) ?? const [];
+      if (!mounted) return;
+      state = DiscoveryPreferencesState(
+        personalizationEnabled: enabled,
+        recentCategorySlugs: slugs,
+      );
+    } catch (_) {
+      // Ignore storage errors in test/restricted environments
+    }
+  }
+
+  Future<void> recordCategoryInterest(String slug) async {
+    final normalized = slug.trim().toLowerCase();
+    if (normalized.isEmpty ||
+        normalized == 'all' ||
+        normalized == 'home-appliances' ||
+        !state.personalizationEnabled) {
+      return;
+    }
+    final next = [
+      normalized,
+      ...state.recentCategorySlugs.where((s) => s != normalized),
+    ].take(6).toList();
+    state = state.copyWith(recentCategorySlugs: next);
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setStringList(_kSlugsKey, next);
+    } catch (_) {}
+  }
+
+  Future<void> setPersonalizationEnabled(bool enabled) async {
+    state = state.copyWith(personalizationEnabled: enabled);
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setBool(_kEnabledKey, enabled);
+    } catch (_) {}
+  }
+
+  Future<void> clearInterests() async {
+    state = state.copyWith(recentCategorySlugs: const []);
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.remove(_kSlugsKey);
+    } catch (_) {}
+  }
+}
+
+final discoveryPreferencesProvider = StateNotifierProvider<
+    DiscoveryPreferencesController, DiscoveryPreferencesState>(
+  (ref) => DiscoveryPreferencesController(),
+);
+
+final dailyHighlightsProvider = FutureProvider<DailyHighlightsModel>((ref) {
+  return ref
+      .watch(appliancesDiscoveryRepositoryProvider)
+      .fetchDailyHighlights(limit: 6);
 });
 
 final editorialCollectionsProvider =

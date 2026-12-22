@@ -212,4 +212,51 @@ describe('AppliancesDiscoveryService', () => {
       service.getCollectionDetails('unknown-collection'),
     ).rejects.toThrow(NotFoundException);
   });
+
+  it('returns deduplicated dailyDiscoveries, trendingProducts, and newArrivals', async () => {
+    const prisma = makePrismaMock();
+    prisma.category.findFirst.mockResolvedValue({
+      id: 'cat-root',
+      children: [{ id: 'cat-fridge' }],
+    });
+    prisma.listing.findMany.mockResolvedValue([
+      makeListing({ id: 'd-1', viewsCount: 500, favoritesCount: 30 }),
+      makeListing({ id: 'd-2', viewsCount: 400, favoritesCount: 25 }),
+      makeListing({ id: 'd-3', viewsCount: 300, favoritesCount: 20 }),
+      makeListing({ id: 'd-4', viewsCount: 200, favoritesCount: 15 }),
+      makeListing({ id: 'd-5', viewsCount: 100, favoritesCount: 10 }),
+      makeListing({ id: 'd-6', viewsCount: 50, favoritesCount: 5 }),
+    ]);
+
+    const service = new AppliancesDiscoveryService(
+      prisma as any,
+      makeConfigMock() as any,
+    );
+    const res = await service.getDailyHighlights(2);
+    expect(res.dailyDiscoveries).toHaveLength(2);
+    expect(res.trendingProducts).toHaveLength(2);
+    expect(res.newArrivals).toHaveLength(2);
+
+    const allIds = [
+      ...res.dailyDiscoveries,
+      ...res.trendingProducts,
+      ...res.newArrivals,
+    ].map((i) => i.id);
+    expect(new Set(allIds).size).toBe(6);
+  });
+
+  it('boosts discovery score when preferredCategories matches item category', () => {
+    const service = new AppliancesDiscoveryService(
+      makePrismaMock() as any,
+      makeConfigMock() as any,
+    );
+    const now = new Date('2026-12-23T00:00:00Z');
+    const item = makeListing({ id: 'p-1' });
+    const base = service.computeDiscoveryScore(item, { now });
+    const boosted = service.computeDiscoveryScore(item, {
+      preferredCategories: ['refrigerators'],
+      now,
+    });
+    expect(boosted).toBeGreaterThan(base);
+  });
 });

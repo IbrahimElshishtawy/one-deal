@@ -138,6 +138,7 @@ export class PublicElectronicsDecorController {
     @Query('hasWarranty') hasWarranty?: string,
     @Query('governorateId') governorateId?: string,
     @Query('cityId') cityId?: string,
+    @Query('preferredCategories') preferredCategories?: string,
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,
   ) {
@@ -151,9 +152,23 @@ export class PublicElectronicsDecorController {
       hasWarranty: hasWarranty === 'true',
       governorateId: governorateId ? Number(governorateId) : undefined,
       cityId: cityId ? Number(cityId) : undefined,
+      preferredCategories: preferredCategories
+        ? preferredCategories.split(',').map((s) => s.trim()).filter(Boolean)
+        : undefined,
       cursor,
       limit: limit ? Number(limit) : undefined,
     });
+  }
+
+  @Get('daily-highlights')
+  @ApiOperation({
+    summary:
+      'Get deduplicated Daily Discoveries, Trending Products, and New Arrivals for Appliances & Decor',
+  })
+  getDailyHighlights(@Query('limit') limit?: string) {
+    return this.discoveryService.getDailyHighlights(
+      limit ? Number(limit) : undefined,
+    );
   }
 
   @Get('collections')

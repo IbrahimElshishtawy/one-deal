@@ -1,9 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/appliances_decor/discovery/domain/models/appliances_discovery_models.dart';
+import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/similar_appliances_section.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
@@ -37,6 +39,7 @@ class DiscoveryMasonryProductCard extends StatelessWidget {
     return GestureDetector(
       key: Key('discovery_masonry_card_${listing.id}'),
       onTap: onTap ?? () => context.push(RouteNames.listingDetailFor(listing.id)),
+      onLongPress: () => _showQuickActionsSheet(context, isArabic),
       behavior: HitTestBehavior.opaque,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,6 +244,84 @@ class DiscoveryMasonryProductCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  void _showQuickActionsSheet(BuildContext context, bool isArabic) {
+    final listing = item.listing;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: CommerceDesignTokens.surfaceOf(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.open_in_new_rounded),
+                title: Text(isArabic ? 'عرض تفاصيل المنتج' : 'View Product Details'),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  context.push(RouteNames.listingDetailFor(listing.id));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: Text(isArabic ? 'اكتشف منتجات مشابهة' : 'Discover Similar'),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: CommerceDesignTokens.backgroundOf(context),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                    ),
+                    builder: (_) => DraggableScrollableSheet(
+                      expand: false,
+                      initialChildSize: 0.65,
+                      maxChildSize: 0.9,
+                      builder: (_, scrollCtrl) => SingleChildScrollView(
+                        controller: scrollCtrl,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 24),
+                          child: SimilarAppliancesSection(productId: listing.id),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.share_outlined),
+                title: Text(isArabic ? 'مشاركة المنتج' : 'Share Product'),
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  final text = isArabic
+                      ? '${listing.title} — على Deal One'
+                      : '${listing.title} — on Deal One';
+                  await Clipboard.setData(ClipboardData(text: text));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isArabic
+                              ? 'تم نسخ تفاصيل المنتج للمشاركة'
+                              : 'Product link copied',
+                        ),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

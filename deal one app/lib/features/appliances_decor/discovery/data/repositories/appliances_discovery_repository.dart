@@ -13,10 +13,13 @@ abstract class AppliancesDiscoveryRepository {
     bool hasWarranty = false,
     int? governorateId,
     int? cityId,
+    List<String> preferredCategories = const [],
     String? cursor,
     int limit = 20,
     CancelToken? cancelToken,
   });
+
+  Future<DailyHighlightsModel> fetchDailyHighlights({int limit = 6});
 
   Future<List<EditorialCollectionModel>> fetchEditorialCollections({
     int limit = 10,
@@ -50,6 +53,7 @@ class AppliancesDiscoveryRepositoryImpl implements AppliancesDiscoveryRepository
     bool hasWarranty = false,
     int? governorateId,
     int? cityId,
+    List<String> preferredCategories = const [],
     String? cursor,
     int limit = 20,
     CancelToken? cancelToken,
@@ -67,6 +71,8 @@ class AppliancesDiscoveryRepositoryImpl implements AppliancesDiscoveryRepository
       if (hasWarranty) 'hasWarranty': 'true',
       'governorateId': ?governorateId,
       'cityId': ?cityId,
+      if (preferredCategories.isNotEmpty)
+        'preferredCategories': preferredCategories.join(','),
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
     };
 
@@ -77,6 +83,16 @@ class AppliancesDiscoveryRepositoryImpl implements AppliancesDiscoveryRepository
     );
     final payload = _unwrapMap(response.data);
     return DiscoveryFeedPage.fromJson(payload);
+  }
+
+  @override
+  Future<DailyHighlightsModel> fetchDailyHighlights({int limit = 6}) async {
+    final response = await _apiClient.get(
+      '/marketplace/electronics-decor/daily-highlights',
+      queryParameters: {'limit': limit},
+    );
+    final payload = _unwrapMap(response.data);
+    return DailyHighlightsModel.fromJson(payload);
   }
 
   @override

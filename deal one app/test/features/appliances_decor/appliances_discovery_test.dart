@@ -56,6 +56,7 @@ class _FakeDiscoveryRepository implements AppliancesDiscoveryRepository {
     bool hasWarranty = false,
     int? governorateId,
     int? cityId,
+    List<String> preferredCategories = const [],
     String? cursor,
     int limit = 20,
     CancelToken? cancelToken,
@@ -84,6 +85,16 @@ class _FakeDiscoveryRepository implements AppliancesDiscoveryRepository {
       nextCursor: null,
       hasMore: false,
       totalCandidates: 3,
+    );
+  }
+
+  @override
+  Future<DailyHighlightsModel> fetchDailyHighlights({int limit = 6}) async {
+    return DailyHighlightsModel(
+      dateKey: '2026-12-23',
+      dailyDiscoveries: [_makeProduct('d1', title: 'اكتشاف يومي')],
+      trendingProducts: [_makeProduct('t1', title: 'الأكثر تفاعلاً')],
+      newArrivals: [_makeProduct('n1', title: 'وصل حديثاً')],
     );
   }
 

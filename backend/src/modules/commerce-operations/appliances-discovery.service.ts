@@ -20,6 +20,7 @@ export interface AppliancesDiscoveryQuery {
   hasWarranty?: boolean;
   governorateId?: number;
   cityId?: number;
+  preferredCategories?: string[];
   cursor?: string;
   limit?: number;
 }
@@ -109,18 +110,30 @@ export class AppliancesDiscoveryService {
    */
   computeDiscoveryScore(
     item: any,
-    options: { selectedCategoryId?: string | null; now?: Date } = {},
+    options: {
+      selectedCategoryId?: string | null;
+      preferredCategories?: string[];
+      now?: Date;
+    } = {},
   ): number {
     const now = options.now ?? new Date();
     const attrs = (item.attributes as Record<string, any>) || {};
 
-    // 1. Category relevance (0..20)
+    // 1. Category relevance (0..20) + consented user interest boost (0..12)
     let categoryScore = 0;
     if (
       options.selectedCategoryId &&
       item.categoryId === options.selectedCategoryId
     ) {
       categoryScore = 20;
+    }
+    const itemCatSlug = String(item.category?.slug || '').trim().toLowerCase();
+    if (
+      itemCatSlug &&
+      Array.isArray(options.preferredCategories) &&
+      options.preferredCategories.includes(itemCatSlug)
+    ) {
+      categoryScore += 12;
     }
 
     // 2. Product quality & completeness (0..15)
@@ -453,10 +466,21 @@ export class AppliancesDiscoveryService {
         });
       }
 
+      const preferredCategories = Array.isArray(query.preferredCategories)
+        ? query.preferredCategories
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean)
+            .slice(0, 8)
+        : [];
+
       const scored = filtered
         .map((item) => ({
           item,
-          score: this.computeDiscoveryScore(item, { selectedCategoryId, now }),
+          score: this.computeDiscoveryScore(item, {
+            selectedCategoryId,
+            preferredCategories,
+            now,
+          }),
         }))
         .sort((a, b) => {
           if (b.score !== a.score) return b.score - a.score;
@@ -732,5 +756,121 @@ export class AppliancesDiscoveryService {
         this.mapDiscoveryProduct(entry.item, entry.score, now),
       ),
     };
+  }
+
+  /**
+   * Returns daily engagement highlights strictly isolated to Appliances & Decor:
+   * - dailyDiscoveries: deterministic daily-rotated high-quality picks (seeded by YYYY-MM-DD)
+   * - trendingProducts: ranked by genuine engagement (favorites + views + recency)
+   * - newArrivals: newest published products
+   * Guarantees zero duplicate product IDs across the 3 sections.
+   */
+  async getDailyHighlights(limit = 6) {
+    const safeLimit = Math.min(Math.max(Number(limit) || 6, 2), 12);
+    const now = new Date();
+    const dateKey = now.toISOString().slice(0, 10);
+    const feedVersion =
+      (await this.redis?.get?.<number>('listings:feed:ver')) ?? 1;
+    const cacheKey = `appliances:daily-highlights:v${feedVersion}:${dateKey}:${safeLimit}`;
+
+    const compute = async () => {
+      const appliancesIds = await this.resolveAppliancesCategoryIds();
+      if (appliancesIds.length === 0) {
+        return {
+          dateKey,
+          dailyDiscoveries: [],
+          trendingProducts: [],
+          newArrivals: [],
+        };
+      }
+
+      const candidates = await this.prisma.listing.findMany({
+        where: this.buildBaseVisibilityWhere(appliancesIds),
+        include: this.listingInclude,
+        orderBy: [{ createdAt: 'desc' }],
+        take: 150,
+      });
+
+      const usedIds = new Set<string>();
+
+      // 1. Daily Discoveries: quality items with deterministic daily rotation
+      const qualityPool = candidates
+        .filter((item) => Array.isArray(item.media) && item.media.length > 0)
+        .map((item) => {
+          const baseScore = this.computeDiscoveryScore(item, { now });
+          const dailyHash = crypto
+            .createHash('sha1')
+            .update(`${dateKey}:${item.id}`)
+            .digest()
+            .readUInt16BE(0);
+          const dailyTieBreaker = (dailyHash % 1000) / 100; // 0..9.99
+          return { item, score: baseScore, dailyRank: baseScore * 0.7 + dailyTieBreaker };
+        })
+        .sort((a, b) => b.dailyRank - a.dailyRank);
+
+      const dailyDiscoveries: DiscoveryProductDto[] = [];
+      for (const entry of qualityPool) {
+        if (dailyDiscoveries.length >= safeLimit) break;
+        if (!usedIds.has(entry.item.id)) {
+          usedIds.add(entry.item.id);
+          dailyDiscoveries.push(
+            this.mapDiscoveryProduct(entry.item, entry.score, now),
+          );
+        }
+      }
+
+      // 2. Trending Products: genuine engagement signals only (favorites + views)
+      const trendingPool = candidates
+        .filter((item) => !usedIds.has(item.id))
+        .map((item) => {
+          const favs = item._count?.favorites ?? 0;
+          const views = typeof item.viewsCount === 'number' ? item.viewsCount : 0;
+          const engagement = favs * 3 + views * 0.5;
+          const score = this.computeDiscoveryScore(item, { now });
+          return { item, engagement, score };
+        })
+        .sort((a, b) => {
+          if (b.engagement !== a.engagement) return b.engagement - a.engagement;
+          return b.score - a.score;
+        });
+
+      const trendingProducts: DiscoveryProductDto[] = [];
+      for (const entry of trendingPool) {
+        if (trendingProducts.length >= safeLimit) break;
+        if (!usedIds.has(entry.item.id)) {
+          usedIds.add(entry.item.id);
+          trendingProducts.push(
+            this.mapDiscoveryProduct(entry.item, entry.score, now),
+          );
+        }
+      }
+
+      // 3. New Arrivals: newest published items not already shown above
+      const newArrivals: DiscoveryProductDto[] = [];
+      for (const item of candidates) {
+        if (newArrivals.length >= safeLimit) break;
+        if (!usedIds.has(item.id)) {
+          usedIds.add(item.id);
+          const score = this.computeDiscoveryScore(item, { now });
+          newArrivals.push(this.mapDiscoveryProduct(item, score, now));
+        }
+      }
+
+      return {
+        dateKey,
+        dailyDiscoveries,
+        trendingProducts,
+        newArrivals,
+      };
+    };
+
+    if (this.redis?.getOrSet) {
+      return this.redis.getOrSet(
+        cacheKey,
+        AppliancesDiscoveryService.CACHE_TTL_SECONDS,
+        compute,
+      );
+    }
+    return compute();
   }
 }

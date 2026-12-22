@@ -22,6 +22,7 @@ import 'package:market_space/features/appliances_decor/application/providers/ele
 import 'package:market_space/features/appliances_decor/discovery/application/providers/appliances_discovery_providers.dart';
 import 'package:market_space/features/appliances_decor/discovery/domain/models/appliances_discovery_models.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/pages/editorial_collection_detail_page.dart';
+import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/discovery_highlights_strip.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/discovery_masonry_grid.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/editorial_collections_strip.dart';
 import 'package:market_space/features/appliances_decor/bundles/application/providers/smart_bundles_providers.dart';
@@ -227,6 +228,9 @@ class _AppliancesDecorHomePageState
     discoveryCtrl.applyFilter(
       currentDiscovery.copyWith(subcategorySlug: category.slug),
     );
+    ref
+        .read(discoveryPreferencesProvider.notifier)
+        .recordCategoryInterest(category.slug);
   }
 
   bool _isCategorySelected(
@@ -382,6 +386,24 @@ class _AppliancesDecorHomePageState
                   activeFilterCount: state.filters.activeFilterCount,
                   onSearchTap: _openSearch,
                   onFilterTap: () => _openFilterSheet(state),
+                ),
+              ),
+
+              // Privacy-respecting Personalized Discovery Entry
+              SliverToBoxAdapter(
+                child: Builder(
+                  builder: (context) {
+                    final prefs = ref.watch(discoveryPreferencesProvider);
+                    final prefsCtrl =
+                        ref.read(discoveryPreferencesProvider.notifier);
+                    return PersonalizedDiscoveryBar(
+                      enabled: prefs.personalizationEnabled,
+                      interestsCount: prefs.recentCategorySlugs.length,
+                      horizontalPadding: hPad,
+                      onToggle: prefsCtrl.setPersonalizationEnabled,
+                      onClear: prefsCtrl.clearInterests,
+                    );
+                  },
                 ),
               ),
 
@@ -610,6 +632,7 @@ class _AppliancesDecorHomePageState
           );
           final collections =
               ref.watch(editorialCollectionsProvider).valueOrNull ?? const [];
+          final highlights = ref.watch(dailyHighlightsProvider).valueOrNull;
 
           if (collections.isNotEmpty) {
             slivers.add(
@@ -627,6 +650,46 @@ class _AppliancesDecorHomePageState
                       ),
                     );
                   },
+                ),
+              ),
+            );
+          }
+
+          if (!discoveryState.filter.hasActiveFilters &&
+              highlights != null &&
+              highlights.trendingProducts.isNotEmpty) {
+            slivers.add(
+              SliverToBoxAdapter(
+                child: DiscoveryHighlightsStrip(
+                  stripKey: 'trending_discoveries_strip',
+                  title: isArabic ? 'الأكثر تفاعلاً الآن' : 'Trending Now',
+                  subtitle: isArabic
+                      ? 'منتجات عليها إقبال حقيقي في الأجهزة والديكور'
+                      : 'Genuine trending picks in Appliances & Decor',
+                  icon: Icons.local_fire_department_rounded,
+                  accentColor: const Color(0xFFF59E0B),
+                  items: highlights.trendingProducts,
+                  horizontalPadding: hPad,
+                ),
+              ),
+            );
+          }
+
+          if (!discoveryState.filter.hasActiveFilters &&
+              highlights != null &&
+              highlights.dailyDiscoveries.isNotEmpty) {
+            slivers.add(
+              SliverToBoxAdapter(
+                child: DiscoveryHighlightsStrip(
+                  stripKey: 'daily_discoveries_strip',
+                  title: isArabic ? 'اكتشافات اليوم' : 'Daily Discoveries',
+                  subtitle: isArabic
+                      ? 'اختيارات متجددة يومياً لمنزلك'
+                      : 'Fresh curated picks every day',
+                  icon: Icons.auto_awesome_rounded,
+                  accentColor: const Color(0xFF60A5FA),
+                  items: highlights.dailyDiscoveries,
+                  horizontalPadding: hPad,
                 ),
               ),
             );
