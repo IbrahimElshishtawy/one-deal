@@ -18,6 +18,9 @@ import 'package:market_space/features/activity_hub/domain/entities/cart_item_ent
 import 'package:market_space/features/activity_hub/domain/repositories/cart_repository.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/bundles/application/providers/smart_bundles_providers.dart';
+import 'package:market_space/features/appliances_decor/discovery/application/providers/appliances_discovery_providers.dart';
+import 'package:market_space/features/appliances_decor/discovery/data/repositories/appliances_discovery_repository.dart';
+import 'package:market_space/features/appliances_decor/discovery/domain/models/appliances_discovery_models.dart';
 import 'package:market_space/features/appliances_decor/pre_owned/application/providers/pre_owned_providers.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/appliance_product_card.dart';
@@ -112,6 +115,33 @@ class _FakeSessionNotifier extends SessionNotifier {
 
   @override
   SessionState build() => _initial;
+}
+
+class _FakeDiscoveryRepository implements AppliancesDiscoveryRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _FakeDiscoveryController extends AppliancesDiscoveryController {
+  _FakeDiscoveryController(List<ListingItem> listings)
+    : super(repository: _FakeDiscoveryRepository()) {
+    state = AppliancesDiscoveryState(
+      items: listings.map((l) => DiscoveryProductItem(listing: l)).toList(),
+      isInitialLoading: false,
+      hasMore: false,
+    );
+  }
+
+  @override
+  Future<void> loadInitial({bool forceRefresh = false}) async {}
+
+  @override
+  Future<void> applyFilter(AppliancesDiscoveryFilter nextFilter) async {
+    state = state.copyWith(filter: nextFilter, isFiltering: false);
+  }
+
+  @override
+  Future<void> loadMore() async {}
 }
 
 ListingItem _makeListing({
@@ -510,6 +540,13 @@ void main() {
         publishedLooksProvider(null).overrideWith((ref) async => const []),
         publishedBundlesProvider(null).overrideWith((ref) async => const []),
         preOwnedProductsProvider.overrideWith((ref) async => const []),
+        editorialCollectionsProvider.overrideWith((ref) async => const []),
+        dailyHighlightsProvider.overrideWith(
+          (ref) async => const DailyHighlightsModel(),
+        ),
+        appliancesDiscoveryControllerProvider.overrideWith(
+          (ref) => _FakeDiscoveryController(controller.state.listings),
+        ),
         cartRepositoryProvider.overrideWithValue(_InMemoryCartRepository()),
       ];
     }

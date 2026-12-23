@@ -3,12 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/design_system/deal_one_promo_banner.dart';
-import 'package:market_space/core/design_system/deal_one_search_bar.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:market_space/core/design_system/server_driven_filter_sheet.dart';
 import 'package:market_space/core/home/widgets/recently_viewed_section_widget.dart';
-import 'package:market_space/core/home/widgets/suppliers_strip_section.dart';
 import 'package:market_space/core/marketplace/section_home_controller.dart';
 import 'package:market_space/core/marketplace/section_home_models.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/appliances_drawer.dart';
@@ -16,7 +14,6 @@ import 'package:market_space/core/navigation/presentation/widgets/deal_one_secti
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/discovery/application/providers/appliances_discovery_providers.dart';
@@ -30,15 +27,15 @@ import 'package:market_space/features/appliances_decor/bundles/presentation/widg
 import 'package:market_space/features/appliances_decor/pre_owned/application/providers/pre_owned_providers.dart';
 import 'package:market_space/features/appliances_decor/pre_owned/presentation/widgets/verified_pre_owned_strip.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
+import 'package:market_space/features/appliances_decor/presentation/widgets/immersive_home/appliances_compact_filter_rail.dart';
+import 'package:market_space/features/appliances_decor/presentation/widgets/immersive_home/appliances_immersive_hero_header.dart';
+import 'package:market_space/features/appliances_decor/presentation/widgets/immersive_home/appliances_store_stories_rail.dart';
 import 'package:market_space/features/appliances_decor/rooms/application/providers/rooms_providers.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/pages/room_discovery_page.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/widgets/shop_by_room_strip.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/application/providers/shop_the_look_providers.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/presentation/widgets/interactive_look_viewer.dart';
-import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
-import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
-import 'package:market_space/features/notifications/presentation/providers/user_notifications_providers.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 
@@ -61,6 +58,7 @@ class AppliancesDecorHomePage extends ConsumerStatefulWidget {
 class _AppliancesDecorHomePageState
     extends ConsumerState<AppliancesDecorHomePage> {
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _discoverySectionKey = GlobalKey();
   bool _dismissedPendingOrdersAlert = false;
 
   @override
@@ -95,6 +93,63 @@ class _AppliancesDecorHomePageState
     ref.read(searchActiveQueryDtoProvider.notifier).state =
         const SearchQueryDto(categorySlug: AppliancesDecorHomePage.sectionSlug);
     context.push(RouteNames.search);
+  }
+
+  void _openStore(SectionProviderItem provider) {
+    final query = provider.displayName.trim();
+    ref.read(searchQueryProvider.notifier).state = query;
+    ref.read(searchActiveQueryDtoProvider.notifier).state = SearchQueryDto(
+      query: query,
+      categorySlug: AppliancesDecorHomePage.sectionSlug,
+      verifiedSeller: provider.isVerified ? true : null,
+    );
+    context.push(RouteNames.search);
+  }
+
+  void _scrollToDiscoveryFeed() {
+    final targetContext = _discoverySectionKey.currentContext;
+    if (targetContext != null) {
+      Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+        alignment: 0.06,
+      );
+      return;
+    }
+    if (_scrollController.hasClients) {
+      final targetOffset = (_scrollController.position.maxScrollExtent).clamp(
+        0.0,
+        320.0,
+      );
+      _scrollController.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  String? _resolveHeroImageUrl(SectionHomeFeed? feed) {
+    if (feed == null) return null;
+    for (final promo in feed.promotions) {
+      if (promo.imageUrl.trim().isNotEmpty) {
+        return promo.imageUrl.trim();
+      }
+    }
+    for (final listing in feed.featured) {
+      final url = listing.primaryImageUrl;
+      if (url != null && url.trim().isNotEmpty) {
+        return url.trim();
+      }
+    }
+    for (final listing in feed.latest) {
+      final url = listing.primaryImageUrl;
+      if (url != null && url.trim().isNotEmpty) {
+        return url.trim();
+      }
+    }
+    return null;
   }
 
   SectionFilterConfig _effectiveFilterConfig(SectionFilterConfig? backend) {
@@ -332,31 +387,35 @@ class _AppliancesDecorHomePageState
         sectionId: AppliancesDecorHomePage.sectionSlug,
         activeTabId: 'home',
       ),
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: CommerceDesignTokens.primary,
-          onRefresh: () async {
-            await Future.wait([
-              controller.loadInitial(forceRefresh: true),
-              ref
-                  .read(appliancesDiscoveryControllerProvider.notifier)
-                  .loadInitial(forceRefresh: true),
-            ]);
-          },
-          child: CustomScrollView(
-            key: const PageStorageKey<String>(
-              'appliances_decor_discovery_scroll',
+      body: RefreshIndicator(
+        color: const Color(0xFFF97316),
+        edgeOffset: MediaQuery.paddingOf(context).top + 64,
+        onRefresh: () async {
+          await Future.wait([
+            controller.loadInitial(forceRefresh: true),
+            ref
+                .read(appliancesDiscoveryControllerProvider.notifier)
+                .loadInitial(forceRefresh: true),
+          ]);
+        },
+        child: CustomScrollView(
+          key: const PageStorageKey<String>(
+            'appliances_decor_discovery_scroll',
+          ),
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // 1. Immersive Hero Header (SliverAppBar + FlexibleSpaceBar)
+            AppliancesImmersiveHeroHeader(
+              heroImageUrl: _resolveHeroImageUrl(feed),
+              onExploreTap: _scrollToDiscoveryFeed,
             ),
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              // Clean RTL AppBar (Title + Location | Notifications + Drawer)
-              const SliverToBoxAdapter(child: _AppliancesHomeAppBar()),
 
-              // Seller Pending Orders Alert Strip (Seller mode only, dismissible)
-              if (isSellerMode && !_dismissedPendingOrdersAlert)
-                SliverToBoxAdapter(
+            // Seller Pending Orders Alert Strip (Seller mode only, dismissible)
+            if (isSellerMode && !_dismissedPendingOrdersAlert)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
                   child: _SellerPendingOrdersAlertStrip(
                     onDismiss: () {
                       setState(() => _dismissedPendingOrdersAlert = true);
@@ -369,156 +428,69 @@ class _AppliancesDecorHomePageState
                     ),
                   ),
                 ),
+              ),
 
-              if (isOffline || state.isOfflineFallback)
-                SliverToBoxAdapter(
-                  child: DealOneOfflineBanner(
-                    onRetry: () => controller.loadInitial(forceRefresh: true),
-                  ),
-                ),
-
-              // Smart Search Bar + Filter Trigger
+            if (isOffline || state.isOfflineFallback)
               SliverToBoxAdapter(
-                child: DealOneSearchBar(
-                  hintText: isArabic
-                      ? 'ابحث عن منتج، غرفة، علامة تجارية، أو معرض...'
-                      : 'Search products, rooms, brands, or showrooms...',
-                  activeFilterCount: state.filters.activeFilterCount,
-                  onSearchTap: _openSearch,
-                  onFilterTap: () => _openFilterSheet(state),
+                child: DealOneOfflineBanner(
+                  onRetry: () => controller.loadInitial(forceRefresh: true),
                 ),
               ),
 
-              // Privacy-respecting Personalized Discovery Entry
+            // 2. Story-Style Store Circles ("اكتشف المتاجر")
+            if (remoteConfig.enableVerifiedStoresStrip)
               SliverToBoxAdapter(
-                child: Builder(
-                  builder: (context) {
-                    final prefs = ref.watch(discoveryPreferencesProvider);
-                    final prefsCtrl =
-                        ref.read(discoveryPreferencesProvider.notifier);
-                    return PersonalizedDiscoveryBar(
-                      enabled: prefs.personalizationEnabled,
-                      interestsCount: prefs.recentCategorySlugs.length,
-                      horizontalPadding: hPad,
-                      onToggle: prefsCtrl.setPersonalizationEnabled,
-                      onClear: prefsCtrl.clearInterests,
-                    );
-                  },
+                child: AppliancesStoreStoriesRail(
+                  providers: feed?.providers ?? const [],
+                  isLoading: state.isInitialLoading && feed == null,
+                  error: feed == null ? state.error?.toString() : null,
+                  onRetry: () => controller.loadInitial(forceRefresh: true),
+                  onViewAll: _openSearch,
+                  onStoreTap: _openStore,
                 ),
               ),
 
-              // Interactive Category Selector
-              if (remoteConfig.quickCategories.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 44,
-                    child: ListView.separated(
-                      key: const Key('appliances_category_selector'),
-                      padding: EdgeInsets.symmetric(horizontal: hPad),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: remoteConfig.quickCategories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final qc = remoteConfig.quickCategories[index];
-                        final selected = _isCategorySelected(state.filters, qc);
-                        return ChoiceChip(
-                          key: Key('appliances_category_chip_${qc.id}'),
-                          selected: selected,
-                          label: Text(
-                            isArabic ? qc.titleAr : qc.titleEn,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: selected
-                                  ? Colors.white
-                                  : CommerceDesignTokens.textPrimaryOf(context),
-                            ),
-                          ),
-                          selectedColor: CommerceDesignTokens.primary,
-                          backgroundColor: CommerceDesignTokens.surfaceOf(
-                            context,
-                          ),
-                          onSelected: (_) =>
-                              _selectCategory(controller, state.filters, qc),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-              // Quick Filters Row (جديد / مستعمل / عروض اليوم / بضمان)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 2),
-                  child: SizedBox(
-                    height: 36,
-                    child: ListView(
-                      key: const Key('appliances_quick_filters'),
-                      padding: EdgeInsets.symmetric(horizontal: hPad),
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _QuickFilterPill(
-                          key: const Key('quick_filter_new'),
-                          label: isArabic ? 'جديد' : 'New',
-                          selected: state.filters.condition == 'NEW',
-                          accentColor: const Color(0xFF22C55E),
-                          onTap: () => _toggleConditionQuickFilter(
-                            controller,
-                            state.filters,
-                            'NEW',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _QuickFilterPill(
-                          key: const Key('quick_filter_used'),
-                          label: isArabic ? 'مستعمل' : 'Used',
-                          selected: state.filters.condition == 'USED',
-                          accentColor: const Color(0xFFF59E0B),
-                          onTap: () => _toggleConditionQuickFilter(
-                            controller,
-                            state.filters,
-                            'USED',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _QuickFilterPill(
-                          key: const Key('quick_filter_deals'),
-                          label: isArabic ? 'عروض اليوم' : "Today's Deals",
-                          selected:
-                              state.filters.dynamicFilters['hasDiscount'] ==
-                              true,
-                          accentColor: const Color(0xFF60A5FA),
-                          onTap: () => _toggleDynamicQuickFilter(
-                            controller,
-                            state.filters,
-                            'hasDiscount',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _QuickFilterPill(
-                          key: const Key('quick_filter_warranty'),
-                          label: isArabic ? 'بضمان' : 'With Warranty',
-                          selected:
-                              state.filters.dynamicFilters['hasWarranty'] ==
-                              true,
-                          accentColor: const Color(0xFF60A5FA),
-                          onTap: () => _toggleDynamicQuickFilter(
-                            controller,
-                            state.filters,
-                            'hasWarranty',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            // 3. Compact Search, Orange Filter Button, Category Rail & Quick Filters
+            SliverToBoxAdapter(
+              child: AppliancesCompactFilterRail(
+                filters: state.filters,
+                categories: remoteConfig.quickCategories,
+                isCategorySelected: _isCategorySelected,
+                onSearchTap: _openSearch,
+                onFilterTap: () => _openFilterSheet(state),
+                onCategoryTap: (qc) =>
+                    _selectCategory(controller, state.filters, qc),
+                onConditionToggle: (cond) =>
+                    _toggleConditionQuickFilter(controller, state.filters, cond),
+                onDynamicFilterToggle: (key) =>
+                    _toggleDynamicQuickFilter(controller, state.filters, key),
               ),
+            ),
 
-              const SliverToBoxAdapter(
-                child: SectionMembershipBanner(
-                  sectionSlug: AppliancesDecorHomePage.sectionSlug,
-                ),
+            // Privacy-respecting Personalized Discovery Entry
+            SliverToBoxAdapter(
+              child: Builder(
+                builder: (context) {
+                  final prefs = ref.watch(discoveryPreferencesProvider);
+                  final prefsCtrl = ref.read(
+                    discoveryPreferencesProvider.notifier,
+                  );
+                  return PersonalizedDiscoveryBar(
+                    enabled: prefs.personalizationEnabled,
+                    interestsCount: prefs.recentCategorySlugs.length,
+                    horizontalPadding: hPad,
+                    onToggle: prefsCtrl.setPersonalizationEnabled,
+                    onClear: prefsCtrl.clearInterests,
+                  );
+                },
               ),
+            ),
+
+            const SliverToBoxAdapter(
+              child: SectionMembershipBanner(
+                sectionSlug: AppliancesDecorHomePage.sectionSlug,
+              ),
+            ),
 
               if (state.isInitialLoading && feed == null)
                 const SliverToBoxAdapter(
@@ -553,15 +525,14 @@ class _AppliancesDecorHomePageState
                 ),
               ],
 
-              // Exact safe-area + curved bottom nav clearance (no clipping, no overlap)
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  key: const Key('appliances_bottom_clearance'),
-                  height: CommerceDesignTokens.bottomNavClearance(context),
-                ),
+            // Exact safe-area + curved bottom nav clearance (no clipping, no overlap)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                key: const Key('appliances_bottom_clearance'),
+                height: CommerceDesignTokens.bottomNavClearance(context),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -607,20 +578,8 @@ class _AppliancesDecorHomePageState
 
         case 'verified_stores':
         case 'brands_and_stores':
-          if (feed.providers.isNotEmpty &&
-              remoteConfig.enableVerifiedStoresStrip) {
-            slivers.add(
-              SliverToBoxAdapter(
-                child: SuppliersStripSection(
-                  sectionKey: 'appliances_${section.id}',
-                  title: title,
-                  actionLabel: isArabic ? 'عرض الكل' : 'View All',
-                  providers: feed.providers.take(section.maxItems).toList(),
-                  onActionTap: _openSearch,
-                ),
-              ),
-            );
-          }
+          // Rendered once at the top via AppliancesStoreStoriesRail ("اكتشف المتاجر")
+          // to avoid duplicating store cards in the feed.
           break;
 
         case 'latest_products':
@@ -697,10 +656,13 @@ class _AppliancesDecorHomePageState
 
           slivers.add(
             SliverToBoxAdapter(
-              child: DealOneSectionHeader(
-                title: isArabic ? 'اكتشف منتجات الأجهزة والديكور' : title,
-                actionLabel: isArabic ? 'عرض الكل' : 'View All',
-                onActionTap: _openSearch,
+              child: KeyedSubtree(
+                key: _discoverySectionKey,
+                child: DealOneSectionHeader(
+                  title: isArabic ? 'اكتشف منتجات تستاهل تشوفها' : title,
+                  actionLabel: isArabic ? 'عرض الكل' : 'View All',
+                  onActionTap: _openSearch,
+                ),
               ),
             ),
           );
@@ -956,239 +918,6 @@ class _AppliancesDecorHomePageState
   }
 }
 
-/// Clean RTL AppBar for Appliances & Decor:
-/// - Start (Right in RTL): Section Title + Compact Governorate Location Selector
-/// - End (Left in RTL): Notifications button with unread badge + Drawer menu button
-class _AppliancesHomeAppBar extends ConsumerWidget {
-  const _AppliancesHomeAppBar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isSmall = context.isSmallPhone;
-    final hPad = context.horizontalScreenPadding;
-
-    final session = ref.watch(sessionProvider);
-    final selectedGov = ref.watch(selectedGovernorateProvider);
-    final selectedCity = ref.watch(selectedCityProvider);
-    final locationDetection = ref.watch(deviceLocationDetectionProvider);
-    final unreadCount = session.isAuthenticated
-        ? ref.watch(userNotificationsProvider.select((s) => s.unreadCount))
-        : 0;
-
-    if (!locationDetection.hasAttempted &&
-        !locationDetection.isDetecting &&
-        selectedGov == null) {
-      final locationNotifier = ref.read(
-        deviceLocationDetectionProvider.notifier,
-      );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        locationNotifier.detectIfNeeded(languageCode: isArabic ? 'ar' : 'en');
-      });
-    }
-
-    final locationDisplay = locationDetection.isDetecting
-        ? (isArabic ? 'جاري تحديد الموقع...' : 'Detecting...')
-        : selectedCity != null
-        ? '${isArabic ? selectedGov?.nameAr ?? '' : selectedGov?.nameEn ?? ''} - ${isArabic ? selectedCity.nameAr : selectedCity.nameEn}'
-        : selectedGov != null
-        ? (isArabic ? selectedGov.nameAr : selectedGov.nameEn)
-        : (locationDetection.detectedLabel != null &&
-              locationDetection.detectedLabel!.isNotEmpty)
-        ? locationDetection.detectedLabel!
-        : (isArabic ? 'كل المحافظات' : 'All Governorates');
-
-    return Padding(
-      key: const Key('appliances_home_app_bar'),
-      padding: EdgeInsetsDirectional.fromSTEB(hPad, 12, hPad, 8),
-      child: Row(
-        children: [
-          // Start: Title + Compact Location Selector
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  isArabic ? 'الأجهزة والديكور' : 'Appliances & Decor',
-                  key: const Key('appliances_app_bar_title'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: isSmall ? 17 : 19,
-                    fontWeight: FontWeight.w900,
-                    color: CommerceDesignTokens.textPrimaryOf(context),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                InkWell(
-                  key: const Key('appliances_location_selector'),
-                  onTap: () => showLocationSelectorSheet(context, ref),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: isDark
-                              ? const Color(0xFFF59E0B)
-                              : CommerceDesignTokens.primary,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            locationDisplay,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: CommerceDesignTokens.textSecondaryOf(
-                                context,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 16,
-                          color: CommerceDesignTokens.textSecondaryOf(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-
-          // End: Notifications + Drawer Menu
-          _AppBarIconButton(
-            key: const Key('appliances_notifications_button'),
-            icon: unreadCount > 0
-                ? Icons.notifications_active_rounded
-                : Icons.notifications_none_rounded,
-            tooltip: isArabic ? 'الإشعارات' : 'Notifications',
-            badgeCount: unreadCount,
-            size: isSmall ? 38 : 42,
-            onTap: () => context.push(RouteNames.globalNotifications),
-          ),
-          const SizedBox(width: 8),
-          _AppBarIconButton(
-            key: const Key('appliances_drawer_button'),
-            icon: Icons.menu_rounded,
-            tooltip: isArabic ? 'القائمة' : 'Menu',
-            size: isSmall ? 38 : 42,
-            onTap: () {
-              final scaffold = Scaffold.maybeOf(context);
-              if (scaffold?.hasDrawer == true) {
-                scaffold!.openDrawer();
-              } else if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RouteNames.root);
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AppBarIconButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  final double size;
-  final int badgeCount;
-
-  const _AppBarIconButton({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.size = 42,
-    this.badgeCount = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Tooltip(
-      message: tooltip,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Material(
-            color: isDark ? const Color(0xFF1A1D21) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF2A2F36)
-                        : Colors.black.withValues(alpha: 0.06),
-                  ),
-                ),
-                child: Icon(
-                  icon,
-                  size: 21,
-                  color: isDark ? Colors.white : CommerceDesignTokens.primary,
-                ),
-              ),
-            ),
-          ),
-          if (badgeCount > 0)
-            PositionedDirectional(
-              top: -4,
-              end: -4,
-              child: Container(
-                key: const Key('appliances_notifications_badge'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 5,
-                  vertical: 1.5,
-                ),
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDC2626),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBackground : Colors.white,
-                    width: 1.5,
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    badgeCount > 99 ? '99+' : '$badgeCount',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Dismissible Alert Strip for Sellers when there are pending orders.
 /// Only mounted in Seller Mode so buyer sessions never fetch seller dashboard data.
 class _SellerPendingOrdersAlertStrip extends ConsumerWidget {
@@ -1275,57 +1004,3 @@ class _SellerPendingOrdersAlertStrip extends ConsumerWidget {
   }
 }
 
-class _QuickFilterPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final Color accentColor;
-  final VoidCallback onTap;
-
-  const _QuickFilterPill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.accentColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: selected
-          ? accentColor.withValues(alpha: 0.18)
-          : (isDark ? const Color(0xFF1A1D21) : Colors.white),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected
-                  ? accentColor
-                  : (isDark
-                        ? const Color(0xFF2A2F36)
-                        : CommerceDesignTokens.borderLight),
-            ),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: selected
-                    ? accentColor
-                    : CommerceDesignTokens.textPrimaryOf(context),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
