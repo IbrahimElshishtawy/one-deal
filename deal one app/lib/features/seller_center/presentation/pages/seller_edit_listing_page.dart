@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/appliances_decor/seller_studio/presentation/pages/appliances_edit_product_page.dart';
 import 'package:market_space/features/seller_center/application/providers/my_ads_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/property_workspace_providers.dart';
 import 'package:market_space/features/seller_center/application/providers/seller_center_providers.dart';
@@ -312,6 +313,12 @@ class _SellerEditListingPageState extends ConsumerState<SellerEditListingPage> {
         ),
       ),
       data: (detail) {
+        if (detail.listing.isAppliancesDecor) {
+          return AppliancesEditProductPage(
+            listingId: widget.listingId,
+            submitAfterSave: widget.submitAfterSave,
+          );
+        }
         _populateOnce(detail);
         final images = detail.media
             .where((m) => m.mediaType == 'image' && m.publicUrl.isNotEmpty)

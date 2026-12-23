@@ -204,6 +204,8 @@ class RouteNames {
   static const String sellerVerificationUpgrade =
       '/seller-verification/upgrade';
   static const String sellerCenter = '/seller-center';
+  static const String sellerAllProducts = '/seller-center/all-products';
+  static const String sellerAllProductsName = 'seller_all_products';
   static String sellerCenterTabFor({
     required String sectionSlug,
     required int tab,

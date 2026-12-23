@@ -172,4 +172,119 @@ describe('Department Data Isolation & Seller Permissions', () => {
       }),
     );
   });
+
+  it('restricts account-wide getSellerListings to approved departments only and returns department metadata', async () => {
+    const prisma = createMockPrisma(['real-estate', 'home-appliances']) as any;
+    prisma.sellerCategoryPermission.findMany = jest
+      .fn()
+      .mockResolvedValue([
+        { categorySlug: 'real-estate' },
+        { categorySlug: 'home-appliances' },
+      ]);
+    prisma.listing.count.mockResolvedValue(1);
+    prisma.listing.findMany.mockResolvedValue([
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        title: 'Smart Fridge',
+        description: 'Brand new',
+        price: 18500,
+        currency: 'EGP',
+        listingKind: 'sale',
+        moderationStatus: 'approved',
+        publicationStatus: 'published',
+        availabilityStatus: 'available',
+        availableQuantity: 4,
+        isAdminSuspended: false,
+        categoryId: 'cat-fridge',
+        category: {
+          id: 'cat-fridge',
+          slug: 'refrigerators',
+          nameAr: 'ثلاجات',
+          nameEn: 'Refrigerators',
+          parentId: 'cat-ha',
+          parent: {
+            id: 'cat-ha',
+            slug: 'home-appliances',
+            nameAr: 'الأجهزة والديكور',
+            nameEn: 'Appliances & Decor',
+            parent: null,
+          },
+        },
+        area: null,
+        media: [],
+        viewsCount: 12,
+        contactRevealsCount: 2,
+        _count: { favorites: 1, conversations: 0, bookings: 0, media: 0 },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ]);
+
+    const service = new SellerCenterService(prisma);
+    const result = await service.getSellerListings(userId, {});
+
+    expect(prisma.listing.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([
+            {
+              category: {
+                OR: [
+                  { slug: { in: ['real-estate', 'home-appliances'] } },
+                  { parent: { slug: { in: ['real-estate', 'home-appliances'] } } },
+                  {
+                    parent: {
+                      parent: {
+                        slug: { in: ['real-estate', 'home-appliances'] },
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          ]),
+        }),
+      }),
+    );
+    expect(result.items[0].departmentSlug).toBe('home-appliances');
+    expect(result.items[0].productDomain).toBe('commerce');
+    expect(result.items[0].availableQuantity).toBe(4);
+  });
+
+  it('blocks getSellerListingDetail when seller lacks approved permission for the listing department', async () => {
+    const prisma = createMockPrisma(['real-estate']) as any;
+    prisma.listing.findFirst = jest.fn().mockResolvedValue({
+      id: '22222222-2222-4222-8222-222222222222',
+      title: 'Decor Lamp',
+      price: 900,
+      currency: 'EGP',
+      listingKind: 'sale',
+      moderationStatus: 'approved',
+      publicationStatus: 'published',
+      availabilityStatus: 'available',
+      category: {
+        id: 'cat-lamp',
+        slug: 'lighting',
+        nameAr: 'إضاءة',
+        nameEn: 'Lighting',
+        parent: {
+          id: 'cat-ha',
+          slug: 'home-appliances',
+          nameAr: 'الأجهزة والديكور',
+          nameEn: 'Appliances & Decor',
+          parent: null,
+        },
+      },
+      media: [],
+      _count: { favorites: 0, conversations: 0, bookings: 0, propertyViewings: 0 },
+    });
+
+    const service = new SellerCenterService(prisma);
+    await expect(
+      service.getSellerListingDetail(
+        userId,
+        '22222222-2222-4222-8222-222222222222',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
 });

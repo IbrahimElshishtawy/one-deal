@@ -225,6 +225,14 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
               ),
             ),
             actions: [
+              IconButton(
+                key: const Key('seller_center_all_products_button'),
+                tooltip: isArabic
+                    ? 'جميع منتجاتي (كل الأقسام)'
+                    : 'All My Products',
+                icon: const Icon(Icons.apps_rounded),
+                onPressed: () => context.push(RouteNames.sellerAllProducts),
+              ),
               if (!isCommerceSection)
                 IconButton(
                   key: const Key('seller_center_search_button'),

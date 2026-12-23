@@ -58,6 +58,7 @@ import 'package:market_space/features/live_viewings/presentation/screens/live_pr
 import 'package:market_space/features/live_viewings/presentation/screens/my_viewing_bookings_page.dart';
 import 'package:market_space/features/live_viewings/presentation/screens/viewing_details_page.dart';
 import 'package:market_space/features/seller_center/domain/entities/my_ads_models.dart';
+import 'package:market_space/features/seller_center/presentation/pages/seller_all_products_page.dart';
 import 'package:market_space/features/seller_center/presentation/pages/seller_center_page.dart';
 import 'package:market_space/core/navigation/domain/category_scope.dart';
 import 'package:market_space/features/favorites/presentation/screens/favorites_screen.dart';
@@ -148,7 +149,14 @@ class AppRouter {
           name: RouteNames.createListingName,
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (context, state) {
-            final slug = state.uri.queryParameters['category'] ?? 'real-estate';
+            final rawSlug = state.uri.queryParameters['category'] ??
+                state.uri.queryParameters['categorySlug'] ??
+                'real-estate';
+            final slug = rawSlug.trim().toLowerCase();
+            final isAppliances = slug == 'home-appliances' ||
+                slug == 'home_appliances' ||
+                slug == 'appliances' ||
+                slug == 'decor';
             final kind = state.uri.queryParameters['kind'] ?? 'sale';
             final extraMap = state.extra is Map
                 ? Map<String, dynamic>.from(state.extra as Map)
@@ -160,7 +168,7 @@ class AppRouter {
               context: context,
               state: state,
               style: CinematicTransitionStyle.verticalLift,
-              child: slug == 'home-appliances'
+              child: isAppliances
                   ? AppliancesCreateProductWizardPage(
                       initialListingKind: kind,
                     )
@@ -309,6 +317,16 @@ class AppRouter {
                     );
                   },
                   routes: [
+                    GoRoute(
+                      path: 'all-products',
+                      name: RouteNames.sellerAllProductsName,
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: const SellerAllProductsPage(),
+                          ),
+                    ),
                     listingDetailChildRoute(
                       nameOverride: '${RouteNames.listingDetailName}_seller',
                     ),

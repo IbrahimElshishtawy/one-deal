@@ -7,6 +7,8 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/appliances_decor/discovery/domain/models/appliances_discovery_models.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/similar_appliances_section.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
+import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
+import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
 import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
@@ -95,15 +97,26 @@ class DiscoveryMasonryProductCard extends StatelessWidget {
                     ),
                   ),
 
-                  // Independent Favorite Button
+                  // Independent Favorite + Compare Buttons
                   PositionedDirectional(
                     top: 8,
                     end: 8,
-                    child: FavoriteHeartButton(
-                      listingId: listing.id,
-                      listing: listing,
-                      size: 32,
-                      iconSize: 16,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FavoriteHeartButton(
+                          listingId: listing.id,
+                          listing: listing,
+                          size: 32,
+                          iconSize: 16,
+                        ),
+                        const SizedBox(height: 6),
+                        CompareToggleButton(
+                          candidate: ComparisonCandidate.fromListingItem(listing),
+                          size: 32,
+                          iconSize: 16,
+                        ),
+                      ],
                     ),
                   ),
 

@@ -132,6 +132,10 @@ class SellerListingItemEntity {
   final String? parentCategorySlug;
   final String? parentCategoryNameAr;
   final String? parentCategoryNameEn;
+  final String? departmentSlug;
+  final String? departmentNameAr;
+  final String? departmentNameEn;
+  final String? productDomain;
   final String? cityName;
   final String? governorateName;
   final String? areaName;
@@ -170,6 +174,10 @@ class SellerListingItemEntity {
     this.parentCategorySlug,
     this.parentCategoryNameAr,
     this.parentCategoryNameEn,
+    this.departmentSlug,
+    this.departmentNameAr,
+    this.departmentNameEn,
+    this.productDomain,
     this.cityName,
     this.governorateName,
     this.areaName,
@@ -202,6 +210,43 @@ class SellerListingItemEntity {
   bool get isPublished =>
       _mod == 'approved' && _pub == 'published' && !isAdminSuspended;
   bool get isSoldOrCompleted => _avail == 'sold' || _avail == 'rented';
+
+  String get resolvedDepartmentSlug {
+    final dept = (departmentSlug ?? '').trim().toLowerCase();
+    if (dept.isNotEmpty) return dept;
+    final parent = (parentCategorySlug ?? '').trim().toLowerCase();
+    if (parent.isNotEmpty) return parent;
+    return categorySlug.trim().toLowerCase();
+  }
+
+  bool get isAppliancesDecor =>
+      resolvedDepartmentSlug == 'home-appliances' ||
+      productDomain == 'commerce';
+
+  bool get isRealEstate =>
+      resolvedDepartmentSlug == 'real-estate' ||
+      productDomain == 'real_estate';
+
+  String resolvedDepartmentLabel({required bool isArabic}) {
+    if (isArabic) {
+      if (departmentNameAr != null && departmentNameAr!.trim().isNotEmpty) {
+        return departmentNameAr!.trim();
+      }
+      if (parentCategoryNameAr != null &&
+          parentCategoryNameAr!.trim().isNotEmpty) {
+        return parentCategoryNameAr!.trim();
+      }
+      return categoryNameAr;
+    }
+    if (departmentNameEn != null && departmentNameEn!.trim().isNotEmpty) {
+      return departmentNameEn!.trim();
+    }
+    if (parentCategoryNameEn != null &&
+        parentCategoryNameEn!.trim().isNotEmpty) {
+      return parentCategoryNameEn!.trim();
+    }
+    return categoryNameEn;
+  }
 
   String? get displayLocation {
     final parts = <String>[
@@ -243,6 +288,10 @@ class SellerListingItemEntity {
       moderationStatus: json['moderationStatus']?.toString() ?? 'approved',
       publicationStatus: json['publicationStatus']?.toString() ?? 'published',
       availabilityStatus: json['availabilityStatus']?.toString() ?? 'available',
+      departmentSlug: json['departmentSlug']?.toString(),
+      departmentNameAr: json['departmentNameAr']?.toString(),
+      departmentNameEn: json['departmentNameEn']?.toString(),
+      productDomain: json['productDomain']?.toString(),
       availableQuantity: (json['availableQuantity'] is num)
           ? (json['availableQuantity'] as num).toInt()
           : int.tryParse(json['availableQuantity']?.toString() ?? ''),

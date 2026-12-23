@@ -584,6 +584,17 @@ class MyAdsController extends StateNotifier<MyAdsState> {
   }
 }
 
+/// Strictly department-scoped seller listings controller.
+/// Cache is isolated by `(session.userId, departmentSlug)` so switching
+/// departments can never leak or reuse products from another department.
+/// Pass `null` ONLY for the explicit Unified Account-Wide Products View.
+final myAdsDepartmentControllerProvider = StateNotifierProvider.autoDispose
+    .family<MyAdsController, MyAdsState, String?>((ref, departmentSlug) {
+  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+  final repo = ref.watch(sellerCenterRepositoryProvider);
+  return MyAdsController(repository: repo, departmentSlug: departmentSlug);
+});
+
 final myAdsControllerProvider =
     StateNotifierProvider<MyAdsController, MyAdsState>((ref) {
   ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));

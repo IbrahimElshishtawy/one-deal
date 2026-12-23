@@ -17,6 +17,7 @@ class AppliancesCompactFilterRail extends StatelessWidget {
   final VoidCallback onSearchTap;
   final VoidCallback onFilterTap;
   final ValueChanged<QuickCategoryItemConfig> onCategoryTap;
+  final VoidCallback? onResetQuickFilters;
   final ValueChanged<String> onConditionToggle;
   final ValueChanged<String> onDynamicFilterToggle;
 
@@ -28,203 +29,82 @@ class AppliancesCompactFilterRail extends StatelessWidget {
     required this.onSearchTap,
     required this.onFilterTap,
     required this.onCategoryTap,
+    this.onResetQuickFilters,
     required this.onConditionToggle,
     required this.onDynamicFilterToggle,
   });
 
   static const Color _activeOrange = Color(0xFFF97316);
 
-  List<QuickCategoryItemConfig> _deduplicatedCategories() {
-    final seen = <String>{};
-    final result = <QuickCategoryItemConfig>[];
-    for (final item in categories) {
-      if (!item.enabled) continue;
-      final key = item.slug.trim().isNotEmpty
-          ? item.slug.trim().toLowerCase()
-          : item.id.trim().toLowerCase();
-      if (seen.add(key)) {
-        result.add(item);
-      }
-    }
-    return result;
-  }
-
-  QuickCategoryItemConfig? _resolveSelectedCategory(
-    List<QuickCategoryItemConfig> list,
-  ) {
-    for (final item in list) {
-      if (isCategorySelected(filters, item)) return item;
-    }
-    return list.isNotEmpty ? list.first : null;
-  }
-
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hPad = context.horizontalScreenPadding;
-    final uniqueCategories = _deduplicatedCategories();
-    final selectedCategory = _resolveSelectedCategory(uniqueCategories);
     final activeCount = filters.activeFilterCount;
+    final isAllQuickFilterSelected =
+        filters.condition == null &&
+        filters.dynamicFilters['flashDeal'] != true &&
+        filters.dynamicFilters['hasWarranty'] != true;
 
     return Column(
       key: const Key('appliances_compact_filter_rail'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Row 1: Compact Search Field
+        // Row 1: Primary Search Field + Filter Button (with active count badge)
         Padding(
           padding: EdgeInsetsDirectional.fromSTEB(hPad, 6, hPad, 8),
-          child: Material(
-            color: CommerceDesignTokens.surfaceOf(context),
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              key: const Key('appliances_compact_search_field'),
-              onTap: onSearchTap,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                height: 40,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: CommerceDesignTokens.borderOf(context),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.search_rounded,
-                      size: 18,
-                      color: CommerceDesignTokens.textSecondaryOf(context),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        isArabic
-                            ? 'ابحث عن جهاز، ديكور، ماركة، أو معرض...'
-                            : 'Search appliances, decor, brands...',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: CommerceDesignTokens.textSecondaryOf(context),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-
-        // Row 2: Unified Category Selector Dropdown [ القسم ▼ ] + Filter Button [ الفلاتر ]
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: hPad),
           child: Row(
             children: [
-              // Unified Category Selector Popup Menu
               Expanded(
-                child: PopupMenuButton<QuickCategoryItemConfig>(
-                  key: const Key('appliances_category_selector'),
-                  onSelected: onCategoryTap,
-                  color: isDark ? const Color(0xFF1A1E26) : Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(
-                      color: CommerceDesignTokens.borderOf(context),
-                    ),
-                  ),
-                  itemBuilder: (context) => uniqueCategories.map((qc) {
-                    final selected = isCategorySelected(filters, qc);
-                    return PopupMenuItem<QuickCategoryItemConfig>(
-                      key: Key('appliances_category_option_${qc.id}'),
-                      value: qc,
-                      height: 42,
+                child: Material(
+                  color: CommerceDesignTokens.surfaceOf(context),
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    key: const Key('appliances_compact_search_field'),
+                    onTap: onSearchTap,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: CommerceDesignTokens.borderOf(context),
+                        ),
+                      ),
                       child: Row(
                         children: [
+                          Icon(
+                            Icons.search_rounded,
+                            size: 18,
+                            color: CommerceDesignTokens.textSecondaryOf(context),
+                          ),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              isArabic ? qc.titleAr : qc.titleEn,
+                              isArabic
+                                  ? 'ابحث عن جهاز، ديكور، ماركة، أو معرض...'
+                                  : 'Search appliances, decor, brands...',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: selected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: selected
-                                    ? _activeOrange
-                                    : CommerceDesignTokens.textPrimaryOf(
-                                        context,
-                                      ),
+                                fontSize: 12.5,
+                                color: CommerceDesignTokens.textSecondaryOf(
+                                  context,
+                                ),
                               ),
                             ),
                           ),
-                          if (selected)
-                            const Icon(
-                              Icons.check_rounded,
-                              size: 17,
-                              color: _activeOrange,
-                            ),
                         ],
                       ),
-                    );
-                  }).toList(),
-                  child: Container(
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: CommerceDesignTokens.surfaceOf(context),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color:
-                            (filters.subcategorySlug != null &&
-                                filters.subcategorySlug!.isNotEmpty)
-                            ? _activeOrange
-                            : CommerceDesignTokens.borderOf(context),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.category_outlined,
-                          size: 16,
-                          color: _activeOrange,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            selectedCategory != null
-                                ? (isArabic
-                                      ? selectedCategory.titleAr
-                                      : selectedCategory.titleEn)
-                                : (isArabic ? 'الأقسام' : 'Categories'),
-                            key: const Key('appliances_selected_category_label'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: CommerceDesignTokens.textPrimaryOf(
-                                context,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 18,
-                          color: CommerceDesignTokens.textSecondaryOf(context),
-                        ),
-                      ],
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
 
-              // Compact Deal One Orange Filter Button
+              // Compact Filter Button at the end of Search Row
               Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -236,8 +116,8 @@ class AppliancesCompactFilterRail extends StatelessWidget {
                       onTap: onFilterTap,
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
-                        height: 38,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -301,16 +181,25 @@ class AppliancesCompactFilterRail extends StatelessWidget {
           ),
         ),
 
-        // Row 3: Compact Quick Filters (جديد / مستعمل / عروض اليوم / بضمان)
+        // Row 2: Unified Quick Chips (الكل / جديد / مستعمل / عروض اليوم / بضمان)
         Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 2),
+          padding: const EdgeInsets.only(top: 2, bottom: 4),
           child: SizedBox(
-            height: 30,
+            height: 32,
             child: ListView(
               key: const Key('appliances_quick_filters'),
               padding: EdgeInsets.symmetric(horizontal: hPad),
               scrollDirection: Axis.horizontal,
               children: [
+                _CompactQuickFilterPill(
+                  key: const Key('quick_filter_all'),
+                  label: isArabic ? 'الكل' : 'All',
+                  selected: isAllQuickFilterSelected,
+                  accentColor: _activeOrange,
+                  isDark: isDark,
+                  onTap: () => onResetQuickFilters?.call(),
+                ),
+                const SizedBox(width: 8),
                 _CompactQuickFilterPill(
                   key: const Key('quick_filter_new'),
                   label: isArabic ? 'جديد' : 'New',

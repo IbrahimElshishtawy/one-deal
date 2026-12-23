@@ -65,6 +65,16 @@ class _AppliancesSellerStudioShellState
     _currentIndex = _mapInitialIndex(widget.initialTabIndex);
   }
 
+  @override
+  void didUpdateWidget(covariant AppliancesSellerStudioShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTabIndex != widget.initialTabIndex) {
+      setState(() {
+        _currentIndex = _mapInitialIndex(widget.initialTabIndex);
+      });
+    }
+  }
+
   void _openNotificationsSheet(bool isArabic) {
     showModalBottomSheet<void>(
       context: context,
@@ -142,6 +152,12 @@ class _AppliancesSellerStudioShellState
           ),
         ),
         actions: [
+          IconButton(
+            key: const Key('studio_all_products_button'),
+            tooltip: isArabic ? 'جميع منتجاتي (كل الأقسام)' : 'All My Products',
+            icon: const Icon(Icons.apps_rounded),
+            onPressed: () => context.push(RouteNames.sellerAllProducts),
+          ),
           IconButton(
             key: const Key('studio_buyer_mode_button'),
             tooltip: isArabic ? 'التبديل لوضع المشتري' : 'Switch to Buyer Mode',

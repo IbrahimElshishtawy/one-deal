@@ -479,7 +479,7 @@ class _AppliancesDecorHomePageState
                 ),
               ),
 
-            // 3. Compact Search, Orange Filter Button, Category Rail & Quick Filters
+            // 3. Compact Search + Filter Button & Quick Category Chips
             SliverToBoxAdapter(
               child: AppliancesCompactFilterRail(
                 filters: state.filters,
@@ -489,29 +489,23 @@ class _AppliancesDecorHomePageState
                 onFilterTap: () => _openFilterSheet(state),
                 onCategoryTap: (qc) =>
                     _selectCategory(controller, state.filters, qc),
+                onResetQuickFilters: () {
+                  final nextDynamic = Map<String, dynamic>.from(
+                    state.filters.dynamicFilters,
+                  )
+                    ..remove('flashDeal')
+                    ..remove('hasWarranty');
+                  controller.applyFilters(
+                    state.filters.copyWith(
+                      clearCondition: true,
+                      dynamicFilters: nextDynamic,
+                    ),
+                  );
+                },
                 onConditionToggle: (cond) =>
                     _toggleConditionQuickFilter(controller, state.filters, cond),
                 onDynamicFilterToggle: (key) =>
                     _toggleDynamicQuickFilter(controller, state.filters, key),
-              ),
-            ),
-
-            // Privacy-respecting Personalized Discovery Entry
-            SliverToBoxAdapter(
-              child: Builder(
-                builder: (context) {
-                  final prefs = ref.watch(discoveryPreferencesProvider);
-                  final prefsCtrl = ref.read(
-                    discoveryPreferencesProvider.notifier,
-                  );
-                  return PersonalizedDiscoveryBar(
-                    enabled: prefs.personalizationEnabled,
-                    interestsCount: prefs.recentCategorySlugs.length,
-                    horizontalPadding: hPad,
-                    onToggle: prefsCtrl.setPersonalizationEnabled,
-                    onClear: prefsCtrl.clearInterests,
-                  );
-                },
               ),
             ),
 
@@ -657,26 +651,6 @@ class _AppliancesDecorHomePageState
                   icon: Icons.local_fire_department_rounded,
                   accentColor: const Color(0xFFF59E0B),
                   items: highlights.trendingProducts,
-                  horizontalPadding: hPad,
-                ),
-              ),
-            );
-          }
-
-          if (!discoveryState.filter.hasActiveFilters &&
-              highlights != null &&
-              highlights.dailyDiscoveries.isNotEmpty) {
-            slivers.add(
-              SliverToBoxAdapter(
-                child: DiscoveryHighlightsStrip(
-                  stripKey: 'daily_discoveries_strip',
-                  title: isArabic ? 'اكتشافات اليوم' : 'Daily Discoveries',
-                  subtitle: isArabic
-                      ? 'اختيارات متجددة يومياً لمنزلك'
-                      : 'Fresh curated picks every day',
-                  icon: Icons.auto_awesome_rounded,
-                  accentColor: const Color(0xFF60A5FA),
-                  items: highlights.dailyDiscoveries,
                   horizontalPadding: hPad,
                 ),
               ),

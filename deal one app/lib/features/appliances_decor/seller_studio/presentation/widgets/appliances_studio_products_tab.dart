@@ -43,7 +43,10 @@ class _AppliancesStudioProductsTabState
       Future.microtask(() {
         if (!mounted) return;
         ref
-            .read(myAdsControllerProvider.notifier)
+            .read(
+              myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug)
+                  .notifier,
+            )
             .setFilter(widget.initialFilter!);
       });
     }
@@ -62,7 +65,12 @@ class _AppliancesStudioProductsTabState
     if (!_scrollCtrl.hasClients) return;
     if (_scrollCtrl.position.pixels >=
         _scrollCtrl.position.maxScrollExtent - 320) {
-      ref.read(myAdsControllerProvider.notifier).loadMore();
+      ref
+          .read(
+            myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug)
+                .notifier,
+          )
+          .loadMore();
     }
   }
 
@@ -70,7 +78,12 @@ class _AppliancesStudioProductsTabState
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
-      ref.read(myAdsControllerProvider.notifier).setSearchQuery(value.trim());
+      ref
+          .read(
+            myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug)
+                .notifier,
+          )
+          .setSearchQuery(value.trim());
     });
   }
 
@@ -152,7 +165,12 @@ class _AppliancesStudioProductsTabState
         data: {'price': newPrice, 'availableQuantity': newQty},
       );
       if (!mounted) return;
-      await ref.read(myAdsControllerProvider.notifier).refreshAll();
+      await ref
+          .read(
+            myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug)
+                .notifier,
+          )
+          .refreshAll();
       ref.invalidate(sellerCommerceDashboardProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -205,14 +223,21 @@ class _AppliancesStudioProductsTabState
       ),
     );
     if (ok != true || !mounted) return;
-    await ref.read(myAdsControllerProvider.notifier).deleteAd(item.id);
+    await ref
+        .read(
+          myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug)
+              .notifier,
+        )
+        .deleteAd(item.id);
     ref.invalidate(sellerCommerceDashboardProvider);
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final adsState = ref.watch(myAdsControllerProvider);
+    final adsState = ref.watch(
+      myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug),
+    );
     final config = ref.watch(electronicsDecorConfigProvider).valueOrNull;
     final lowThreshold = config?.lowStockThreshold ?? 5;
 
@@ -269,7 +294,7 @@ class _AppliancesStudioProductsTabState
               FilledButton.icon(
                 key: const Key('studio_add_product_button'),
                 onPressed: () => context.push(
-                  '${RouteNames.createListing}?categorySlug=$kHomeAppliancesDepartmentSlug',
+                  '${RouteNames.createListing}?category=$kHomeAppliancesDepartmentSlug',
                 ),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
@@ -304,7 +329,13 @@ class _AppliancesStudioProductsTabState
                     selected: selected,
                     onSelected: (_) {
                       setState(() => _stockFilter = 'all');
-                      ref.read(myAdsControllerProvider.notifier).setFilter(f);
+                      ref
+                          .read(
+                            myAdsDepartmentControllerProvider(
+                              kHomeAppliancesDepartmentSlug,
+                            ).notifier,
+                          )
+                          .setFilter(f);
                     },
                   ),
                 );
@@ -335,7 +366,7 @@ class _AppliancesStudioProductsTabState
                   ? StudioErrorState(
                       error: adsState.error!,
                       onRetry: () =>
-                          ref.read(myAdsControllerProvider.notifier).refreshAll(),
+                          ref.read(myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug).notifier).refreshAll(),
                     )
                   : filteredItems.isEmpty
                       ? StudioEmptyState(
@@ -353,7 +384,7 @@ class _AppliancesStudioProductsTabState
                         )
                       : RefreshIndicator(
                           onRefresh: () => ref
-                              .read(myAdsControllerProvider.notifier)
+                              .read(myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug).notifier)
                               .refreshAll(),
                           child: ListView.builder(
                             controller: _scrollCtrl,
@@ -393,11 +424,11 @@ class _AppliancesStudioProductsTabState
                                 onTogglePause: () async {
                                   if (item.isPaused) {
                                     await ref
-                                        .read(myAdsControllerProvider.notifier)
+                                        .read(myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug).notifier)
                                         .resumeAd(item.id);
                                   } else {
                                     await ref
-                                        .read(myAdsControllerProvider.notifier)
+                                        .read(myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug).notifier)
                                         .pauseAd(item.id);
                                   }
                                   ref.invalidate(
@@ -406,7 +437,7 @@ class _AppliancesStudioProductsTabState
                                 },
                                 onDuplicate: () async {
                                   await ref
-                                      .read(myAdsControllerProvider.notifier)
+                                      .read(myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug).notifier)
                                       .duplicateAd(item.id);
                                   ref.invalidate(
                                     sellerCommerceDashboardProvider,

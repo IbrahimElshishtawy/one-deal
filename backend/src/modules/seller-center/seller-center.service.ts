@@ -172,6 +172,85 @@ export class SellerCenterService {
   }
 
   /**
+   * Resolves the Prisma filter for account-wide queries, strictly restricting
+   * results to departments where the seller holds an APPROVED SellerCategoryPermission.
+   */
+  async resolveApprovedDepartmentsScope(accountIds: string[]): Promise<{
+    approvedSlugs: string[];
+    listingCategoryWhere: Record<string, any> | null;
+  }> {
+    const permissionDelegate = (this.prisma as any).sellerCategoryPermission;
+    if (!permissionDelegate?.findMany) {
+      return { approvedSlugs: [], listingCategoryWhere: null };
+    }
+
+    const perms = await permissionDelegate.findMany({
+      where: {
+        accountId: { in: accountIds },
+        status: 'APPROVED',
+      },
+      select: { categorySlug: true },
+    });
+
+    const approvedSlugs = Array.from(
+      new Set<string>(
+        (perms ?? [])
+          .map((p: any) => String(p.categorySlug ?? '').trim())
+          .filter((s: string) => s.length > 0),
+      ),
+    );
+
+    if (approvedSlugs.length === 0) {
+      return {
+        approvedSlugs: [],
+        listingCategoryWhere: { id: { in: [] } },
+      };
+    }
+
+    return {
+      approvedSlugs,
+      listingCategoryWhere: {
+        category: {
+          OR: [
+            { slug: { in: approvedSlugs } },
+            { parent: { slug: { in: approvedSlugs } } },
+            { parent: { parent: { slug: { in: approvedSlugs } } } },
+          ],
+        },
+      },
+    };
+  }
+
+  /**
+   * Resolves the authoritative root department from a listing's category tree.
+   */
+  private resolveListingRootDepartment(category: any): {
+    departmentSlug: string;
+    departmentNameAr: string;
+    departmentNameEn: string;
+    productDomain: string;
+  } {
+    const root = category?.parent?.parent ?? category?.parent ?? category;
+    const rawSlug = String(root?.slug ?? '').trim().toLowerCase();
+    const departmentSlug =
+      this.sellerCategoryPermissions?.normalizeSectionSlug(rawSlug) ?? rawSlug;
+    const productDomain =
+      departmentSlug === 'home-appliances'
+        ? 'commerce'
+        : departmentSlug === 'real-estate'
+          ? 'real_estate'
+          : departmentSlug === 'services'
+            ? 'service'
+            : departmentSlug || 'general';
+    return {
+      departmentSlug,
+      departmentNameAr: root?.nameAr ?? '',
+      departmentNameEn: root?.nameEn ?? '',
+      productDomain,
+    };
+  }
+
+  /**
    * Unified Seller Center Dashboard summary backed strictly by real database records.
    * When `query.categorySlug` or `query.section` is provided, strictly isolates all
    * KPIs, listings, favorites, conversations, bookings, and deals to that department.
@@ -421,6 +500,12 @@ export class SellerCenterService {
       if (listingCategoryWhere) {
         where.AND = [...(where.AND ?? []), listingCategoryWhere];
       }
+    } else {
+      const { listingCategoryWhere } =
+        await this.resolveApprovedDepartmentsScope(accountIds);
+      if (listingCategoryWhere) {
+        where.AND = [...(where.AND ?? []), listingCategoryWhere];
+      }
     }
 
     if (query.subcategoryId) {
@@ -509,7 +594,17 @@ export class SellerCenterService {
               nameAr: true,
               nameEn: true,
               parentId: true,
-              parent: { select: { id: true, slug: true, nameAr: true, nameEn: true } },
+              parent: {
+                select: {
+                  id: true,
+                  slug: true,
+                  nameAr: true,
+                  nameEn: true,
+                  parent: {
+                    select: { id: true, slug: true, nameAr: true, nameEn: true },
+                  },
+                },
+              },
             },
           },
           area: {
@@ -549,6 +644,7 @@ export class SellerCenterService {
           l.cityName || l.area?.city?.nameAr || l.area?.nameAr || null;
         const resolvedGov =
           l.governorateName || l.area?.city?.governorate?.nameAr || null;
+        const resolvedDept = this.resolveListingRootDepartment(l.category);
         return {
           id: l.id,
           title: l.title,
@@ -559,10 +655,16 @@ export class SellerCenterService {
           moderationStatus: l.moderationStatus,
           publicationStatus: l.publicationStatus,
           availabilityStatus: l.availabilityStatus,
+          availableQuantity:
+            typeof l.availableQuantity === 'number' ? l.availableQuantity : null,
           isAdminSuspended: Boolean(l.isAdminSuspended),
           adminSuspensionReason: l.adminSuspensionReason ?? null,
           rejectionReason: l.rejectionReason ?? null,
           moderationNotes: l.moderationNotes ?? null,
+          departmentSlug: resolvedDept.departmentSlug,
+          departmentNameAr: resolvedDept.departmentNameAr,
+          departmentNameEn: resolvedDept.departmentNameEn,
+          productDomain: resolvedDept.productDomain,
           categoryId: l.category?.id ?? l.categoryId ?? null,
           categorySlug: l.category?.slug ?? '',
           categoryNameAr: l.category?.nameAr ?? '',
@@ -632,7 +734,15 @@ export class SellerCenterService {
             nameEn: true,
             parentId: true,
             parent: {
-              select: { id: true, slug: true, nameAr: true, nameEn: true },
+              select: {
+                id: true,
+                slug: true,
+                nameAr: true,
+                nameEn: true,
+                parent: {
+                  select: { id: true, slug: true, nameAr: true, nameEn: true },
+                },
+              },
             },
           },
         },
@@ -678,6 +788,11 @@ export class SellerCenterService {
       throw new NotFoundException('Advertisement not found');
     }
 
+    const resolvedDept = this.resolveListingRootDepartment(listing.category);
+    if (resolvedDept.departmentSlug) {
+      await this.resolveDepartmentScope(accountIds, resolvedDept.departmentSlug);
+    }
+
     const historyModel = (this.prisma as any).listingModerationHistory;
     const moderationHistory = historyModel?.findMany
       ? await historyModel.findMany({
@@ -711,6 +826,10 @@ export class SellerCenterService {
       publicationStatus: listing.publicationStatus,
       availabilityStatus: listing.availabilityStatus,
       isAdminSuspended: Boolean(listing.isAdminSuspended),
+      departmentSlug: resolvedDept.departmentSlug,
+      departmentNameAr: resolvedDept.departmentNameAr,
+      departmentNameEn: resolvedDept.departmentNameEn,
+      productDomain: resolvedDept.productDomain,
       adminSuspensionReason: listing.adminSuspensionReason ?? null,
       adminSuspendedAt: listing.adminSuspendedAt ?? null,
       rejectionReason: listing.rejectionReason ?? null,
