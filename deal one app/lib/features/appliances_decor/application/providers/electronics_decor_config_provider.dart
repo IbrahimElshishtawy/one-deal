@@ -387,6 +387,8 @@ class SellerCommerceDashboardData {
   final int ordersTodayCount;
   final double totalSalesEgp;
   final int totalOrdersCount;
+  final double completedSalesEgp;
+  final int completedOrdersCount;
   final int newOrdersCount;
   final int pendingConfirmationCount;
   final int inProgressOrdersCount;
@@ -410,6 +412,8 @@ class SellerCommerceDashboardData {
     required this.ordersTodayCount,
     required this.totalSalesEgp,
     required this.totalOrdersCount,
+    this.completedSalesEgp = 0,
+    this.completedOrdersCount = 0,
     required this.newOrdersCount,
     this.pendingConfirmationCount = 0,
     required this.inProgressOrdersCount,
@@ -438,6 +442,9 @@ class SellerCommerceDashboardData {
       ordersTodayCount: (json['ordersTodayCount'] as num?)?.toInt() ?? 0,
       totalSalesEgp: (json['totalSalesEgp'] as num?)?.toDouble() ?? 0,
       totalOrdersCount: (json['totalOrdersCount'] as num?)?.toInt() ?? 0,
+      completedSalesEgp: (json['completedSalesEgp'] as num?)?.toDouble() ?? 0,
+      completedOrdersCount:
+          (json['completedOrdersCount'] as num?)?.toInt() ?? 0,
       newOrdersCount: (json['newOrdersCount'] as num?)?.toInt() ?? 0,
       pendingConfirmationCount:
           (badges['newOrdersNeedingConfirmation'] as num?)?.toInt() ??

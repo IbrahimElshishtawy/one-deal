@@ -20,6 +20,7 @@ import 'package:market_space/features/seller_center/presentation/widgets/seller_
 import 'package:market_space/features/seller_center/presentation/widgets/seller_interactions_tab.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/appliances_inventory_tab.dart';
+import 'package:market_space/features/appliances_decor/seller_studio/presentation/pages/appliances_seller_studio_shell.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
 import 'package:market_space/features/purchase_requests/presentation/widgets/seller_purchase_requests_tab.dart';
 import 'package:market_space/features/live_viewings/presentation/widgets/seller_viewings_tab.dart';
@@ -190,6 +191,12 @@ class _SellerCenterPageState extends ConsumerState<SellerCenterPage>
         final activeSectionSlug =
             ref.watch(effectiveSellerDepartmentProvider) ?? widget.sectionSlug;
         final isCommerceSection = activeSectionSlug == 'home-appliances';
+        if (isCommerceSection) {
+          return AppliancesSellerStudioShell(
+            initialTabIndex: widget.initialTabIndex,
+            initialAdsFilter: widget.initialAdsFilter,
+          );
+        }
         final commerceData = isCommerceSection
             ? ref.watch(sellerCommerceDashboardProvider).valueOrNull
             : null;

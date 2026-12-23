@@ -137,7 +137,8 @@ describe('ElectronicsDecorSellerService', () => {
     mockPrisma.order.aggregate
       .mockResolvedValueOnce({ _sum: { totalAmount: 3000 }, _count: { id: 2 } })
       .mockResolvedValueOnce({ _sum: { totalAmount: 2000 }, _count: { id: 1 } })
-      .mockResolvedValueOnce({ _sum: { totalAmount: 15000 }, _count: { id: 10 } });
+      .mockResolvedValueOnce({ _sum: { totalAmount: 15000 }, _count: { id: 10 } })
+      .mockResolvedValueOnce({ _sum: { totalAmount: 12000 }, _count: { id: 8 } });
     mockPrisma.order.count
       .mockResolvedValueOnce(3) // pendingConfirmation
       .mockResolvedValueOnce(4) // newOrders
