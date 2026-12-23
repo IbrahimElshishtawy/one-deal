@@ -537,14 +537,18 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '#${order.orderNumber}',
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                        Flexible(
+                          child: Text(
+                            '#${order.orderNumber}',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -905,13 +909,17 @@ class _OrderSummaryCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '#${order.orderNumber}',
-                style: TextStyle(
-                  color: textPrimary,
-                  fontWeight: FontWeight.bold,
+              Flexible(
+                child: Text(
+                  '#${order.orderNumber}',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: textPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -953,37 +961,44 @@ class _OrderSummaryCard extends StatelessWidget {
             style: TextStyle(color: textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${order.totalAmount} ${order.currency}',
-                style: const TextStyle(
-                  color: Color(0xFFF59E0B),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-              Wrap(
-                spacing: 6,
-                children: [
-                  TextButton(
-                    onPressed: onTapDetails,
-                    child: const Text('عرض التفاصيل'),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Text(
+                  '${order.totalAmount} ${order.currency}',
+                  style: const TextStyle(
+                    color: Color(0xFFF59E0B),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
                   ),
-                  if (onSellerReject != null)
-                    OutlinedButton(
-                      onPressed: onSellerReject,
-                      child: const Text('رفض'),
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    TextButton(
+                      onPressed: onTapDetails,
+                      child: const Text('عرض التفاصيل'),
                     ),
-                  if (nextStatus != null && onSellerTransition != null)
-                    FilledButton(
-                      onPressed: () => onSellerTransition!(nextStatus),
-                      child: Text(_nextSellerActionLabel(nextStatus)),
-                    ),
-                ],
-              ),
-            ],
+                    if (onSellerReject != null)
+                      OutlinedButton(
+                        onPressed: onSellerReject,
+                        child: const Text('رفض'),
+                      ),
+                    if (nextStatus != null && onSellerTransition != null)
+                      FilledButton(
+                        onPressed: () => onSellerTransition!(nextStatus),
+                        child: Text(_nextSellerActionLabel(nextStatus)),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
