@@ -1633,8 +1633,9 @@ model SellerBusinessProfile {
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  account       Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account       Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
   conversations Conversation[]
+  planItems     HomeSetupPlanItem[]
 
   @@map("seller_business_profiles")
 }
@@ -3822,7 +3823,8 @@ model BundleDefinition {
   updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt          DateTime?    @map("deleted_at") @db.Timestamptz
 
-  items BundleItem[]
+  items     BundleItem[]
+  planItems HomeSetupPlanItem[]
 
   @@index([sectionSlug, status, sortOrder], name: "idx_bundle_definitions_section_status")
   @@index([sellerAccountId, status], name: "idx_bundle_definitions_seller_status")
@@ -3922,4 +3924,50 @@ model WarrantyRecord {
 
   @@index([listingId, verificationStatus, expiresAt], name: "idx_warranty_records_listing_status")
   @@map("warranty_records")
+}
+
+// -------------------------------------------------------------
+// HOME & LIVING — CUSTOMER-BUILT PACKAGES & HOME SETUP PLANNER (PHASE 3 & 4)
+// -------------------------------------------------------------
+
+model HomeSetupPlan {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  title        String    @db.VarChar(200)
+  planType     String    @default("CUSTOMER_PACKAGE") @map("plan_type") @db.VarChar(30) // CUSTOMER_PACKAGE, HOME_SETUP_PLAN
+  budgetAmount Decimal?  @map("budget_amount") @db.Decimal(14, 2)
+  notes        String?   @db.Text
+  status       String    @default("ACTIVE") @db.VarChar(20) // DRAFT, ACTIVE, ARCHIVED
+  shareToken   String?   @unique @map("share_token") @db.VarChar(64)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
+
+  items HomeSetupPlanItem[]
+
+  @@index([userId, status, createdAt(sort: Desc)], name: "idx_home_setup_plans_user_status")
+  @@map("home_setup_plans")
+}
+
+model HomeSetupPlanItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  planId           String   @map("plan_id") @db.Uuid
+  roomName         String?  @map("room_name") @db.VarChar(100)
+  itemType         String   @default("PRODUCT") @map("item_type") @db.VarChar(20) // PRODUCT, PACKAGE, REQUIREMENT
+  listingId        String?  @map("listing_id") @db.Uuid
+  bundleId         String?  @map("bundle_id") @db.Uuid
+  businessId       String?  @map("business_id") @db.Uuid
+  quantity         Int      @default(1)
+  selectedOptions  Json?    @map("selected_options")
+  requirementTitle String?  @map("requirement_title") @db.VarChar(200)
+  priceSnapshot    Decimal? @map("price_snapshot") @db.Decimal(14, 2)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  plan     HomeSetupPlan          @relation(fields: [planId], references: [id], onDelete: Cascade)
+  bundle   BundleDefinition?      @relation(fields: [bundleId], references: [id], onDelete: SetNull)
+  business SellerBusinessProfile? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@index([planId, roomName], name: "idx_home_setup_plan_items_plan_room")
+  @@index([planId, businessId], name: "idx_home_setup_plan_items_plan_business")
+  @@map("home_setup_plan_items")
 }

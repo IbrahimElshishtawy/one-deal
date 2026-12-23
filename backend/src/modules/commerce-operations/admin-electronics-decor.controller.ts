@@ -210,13 +210,13 @@ export class AdminElectronicsDecorController {
   }
 
   @Get('bundles')
-  @Permissions('settings.read')
+  @AnyPermissions('home_living.read', 'home_living.packages.moderate', 'home_living.manage', 'settings.read')
   listBundles(@Query('status') status?: any) {
     return this.smartBundlesService.adminListBundles(status);
   }
 
   @Put('bundles/:id/review')
-  @Permissions('settings.update')
+  @AnyPermissions('home_living.packages.moderate', 'home_living.manage', 'settings.update')
   reviewBundle(@Param('id') id: string, @Body() body: ReviewBundleDto) {
     return this.smartBundlesService.adminReviewBundle(id, body);
   }

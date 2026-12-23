@@ -2,7 +2,7 @@
 ## Master Implementation Report (Single Source of Truth)
 
 **Last Updated:** 2026-12-23  
-**Current Phase:** Phase 2 — Commerce Communication (`TESTED` — ready for Phase 3)  
+**Current Phase:** Phase 4 — Multi-Store Shopping Planner (`TESTED` — ready for Phase 5)  
 **Git Branch:** `main` (`origin/main`)  
 **Uncommitted User Changes Preserved:** `deal one app/lib/features/appliances_decor/seller_studio/presentation/pages/appliances_seller_studio_shell.dart` (untouched)
 
@@ -103,8 +103,8 @@ Importantly, significant Home & Living (Appliances & Decor) foundations **alread
 | **Phase 0** | Discovery & Architecture Audit + Master Report | `ACCEPTED` | Architecture decisions (AD-01..AD-07) approved by user. |
 | **Phase 1** | Marketplace Foundation (Store Profiles, Products, New/Used, Moderation) | `TESTED` | Backend APIs, `home_living.*` RBAC, Flutter Business models/repo/provider/card, Admin Moderation panel implemented & verified. |
 | **Phase 2** | Commerce Communication (Contextual & General Chat, Structured Messages, Quotations) | `TESTED` | Additive migration (`20261223191000`), PostgreSQL partial unique indexes, `POST /conversations/contextual`, structured message validation, IDOR & anti-system-forgery tests, Flutter repository/provider verified. |
-| **Phase 3** | Packages (Seller Packages CRUD + Customer-Built Packages + Customization) | `NOT_STARTED` | — |
-| **Phase 4** | Multi-Store Shopping Planner (Plans, Rooms, Multi-Store Grouping, Independent Quotes/Orders) | `NOT_STARTED` | — |
+| **Phase 3** | Packages (Seller Packages CRUD + Customer-Built Packages + Customization) | `TESTED` | Reused `BundleDefinition`/`BundleItem` for Seller Packages (+ `home_living.packages.moderate` RBAC); added unified `HomeSetupPlan`/`HomeSetupPlanItem` (`20261223192000`) with server-side pricing, `businessId` grouping, IDOR protection, and Flutter repository/providers. |
+| **Phase 4** | Multi-Store Shopping Planner (Plans, Rooms, Multi-Store Grouping, Independent Quotes/Orders) | `TESTED` | Implemented per-Business `POST /plans/:id/request-quotes` (independent `RfqRequest` per `businessId`), `duplicate`, `archive`, `share` token generation, unit tests (6/6), and Flutter repository methods. |
 | **Phase 5** | Financing Requests (Consent, State Machine, Secure Docs, Admin Workflow) | `NOT_STARTED` | — |
 | **Phase 6** | Reels & Business Locations (Product Reels, Showrooms, Branches, Maps, Appointments) | `NOT_STARTED` | — |
 | **Phase 7** | Seller & Buyer Centers Integration (Real KPIs, Permissions, Navigation) | `NOT_STARTED` | — |
@@ -135,6 +135,11 @@ Importantly, significant Home & Living (Appliances & Decor) foundations **alread
   - `backend/src/modules/chat/chat.controller.ts` — Added `POST /api/v1/conversations/contextual`.
   - `backend/src/modules/chat/contextual-chat.service.spec.ts` — 5 unit tests (general store dedup, self-chat block, ORDER IDOR block, forged system message block, structured payload validation).
   - `deal one app/lib/features/appliances_decor/conversations/data/repositories/home_living_chat_repository.dart` & `application/providers/home_living_chat_provider.dart` — Live Flutter integration for contextual/general store chat.
+- **Phase 3**:
+  - `backend/prisma/schema.prisma` & `backend/prisma/migrations/20261223192000_add_home_setup_plans_and_customer_packages/migration.sql` — Additive `home_setup_plans` & `home_setup_plan_items` tables (reusing `BundleDefinition` for seller packages, grouping by independent `business_id`).
+  - `backend/src/modules/commerce-operations/home-setup-planner.service.ts`, `home-setup-planner.controller.ts`, `home-setup-planner.service.spec.ts` — Customer-Built Package & Planner CRUD, server-side pricing & budget tracking, `businessId` grouping, IDOR protection.
+  - `backend/src/modules/commerce-operations/admin-electronics-decor.controller.ts` — Upgraded `bundles` moderation endpoints to `@AnyPermissions('home_living.packages.moderate', ...)`.
+  - `deal one app/lib/features/appliances_decor/shopping_planner/data/repositories/home_setup_planner_repository.dart` & `application/providers/home_setup_planner_provider.dart` — Live Flutter integration.
 
 ---
 
