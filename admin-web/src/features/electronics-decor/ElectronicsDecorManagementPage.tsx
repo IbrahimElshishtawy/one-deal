@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../core/api/client';
 import { PermissionGate } from '../../core/auth/PermissionGate';
+import { HomeLivingModerationPanel } from './HomeLivingModerationPanel';
 
 interface QuickCategoryConfig {
   id: string;
@@ -1079,6 +1080,8 @@ export function ElectronicsDecorManagementPage() {
           )}
         </>
       )}
+
+      <HomeLivingModerationPanel />
     </div>
   );
 }

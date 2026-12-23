@@ -12,6 +12,8 @@ import { Observable, Subject } from 'rxjs';
 import { PrismaService } from '../../core/database/prisma.service';
 import { RedisService } from '../../core/redis/redis.service';
 import { MobileConfigService } from '../mobile-config/mobile-config.service';
+import { StartContextualConversationDto } from './dto/start-contextual-conversation.dto';
+import { ALLOWED_CLIENT_MESSAGE_TYPES } from './dto/send-message.dto';
 
 @Injectable()
 export class ChatService implements OnModuleDestroy {
@@ -76,6 +78,7 @@ export class ChatService implements OnModuleDestroy {
         listingId,
         buyerUserId,
         sellerAccountId: listing.accountId,
+        contextType: 'LISTING',
       },
       include: {
         listing: { select: { id: true, title: true, price: true } },
@@ -84,6 +87,156 @@ export class ChatService implements OnModuleDestroy {
         },
       },
     });
+  }
+
+  /**
+   * Starts or retrieves a General Store or Context-Aware conversation for a Business.
+   * Prevents duplicate GENERAL_STORE and contextual conversations per (buyer, business, context).
+   */
+  async getOrCreateContextualConversation(
+    buyerUserId: string,
+    dto: StartContextualConversationDto,
+  ) {
+    await this.mobileConfig?.assertFeatureAllowed({
+      emergencySwitch: 'disableChat',
+      featureFlagKey: 'chat_enabled',
+      userId: buyerUserId,
+    });
+
+    const business = await this.prisma.sellerBusinessProfile.findUnique({
+      where: { id: dto.businessId },
+      include: { account: true },
+    });
+
+    if (!business || !business.account.isActive) {
+      throw new NotFoundException('Business profile not found or inactive');
+    }
+
+    if (business.account.ownerUserId === buyerUserId) {
+      throw new BadRequestException(
+        'You cannot start a conversation with your own business',
+      );
+    }
+
+    if (dto.contextType !== 'GENERAL_STORE' && !dto.contextId) {
+      throw new BadRequestException(
+        `contextId is required for contextType ${dto.contextType}`,
+      );
+    }
+
+    // Verify context ownership / existence to prevent IDOR
+    if (dto.contextType === 'PACKAGE' && dto.contextId) {
+      const bundle = await this.prisma.bundleDefinition.findFirst({
+        where: {
+          id: dto.contextId,
+          sellerAccountId: business.accountId,
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (!bundle) {
+        throw new NotFoundException('Package not found for this business');
+      }
+    } else if (dto.contextType === 'ORDER' && dto.contextId) {
+      const order = await this.prisma.order.findUnique({
+        where: { id: dto.contextId },
+        select: { id: true, buyerUserId: true, sellerAccountId: true },
+      });
+      if (!order) {
+        throw new NotFoundException('Order not found');
+      }
+      if (
+        order.buyerUserId !== buyerUserId ||
+        order.sellerAccountId !== business.accountId
+      ) {
+        throw new ForbiddenException(
+          'You are not authorized to open a conversation on this order',
+        );
+      }
+    } else if (dto.contextType === 'QUOTATION' && dto.contextId) {
+      const quotation = await this.prisma.quotation.findUnique({
+        where: { id: dto.contextId },
+        include: { rfq: { select: { userId: true } } },
+      });
+      if (!quotation) {
+        throw new NotFoundException('Quotation not found');
+      }
+      if (
+        quotation.rfq.userId !== buyerUserId ||
+        quotation.supplierAccountId !== business.accountId
+      ) {
+        throw new ForbiddenException(
+          'You are not authorized to open a conversation on this quotation',
+        );
+      }
+    }
+
+    const existing = await this.prisma.conversation.findFirst({
+      where: {
+        buyerUserId,
+        businessId: business.id,
+        contextType: dto.contextType,
+        ...(dto.contextType === 'GENERAL_STORE'
+          ? {}
+          : { contextId: dto.contextId }),
+      },
+      include: {
+        business: {
+          select: { id: true, businessName: true, logoUrl: true },
+        },
+        sellerAccount: {
+          select: { id: true, displayName: true, logoUrl: true },
+        },
+      },
+    });
+
+    if (existing) {
+      return existing;
+    }
+
+    try {
+      return await this.prisma.conversation.create({
+        data: {
+          buyerUserId,
+          businessId: business.id,
+          sellerAccountId: business.accountId,
+          contextType: dto.contextType,
+          contextId:
+            dto.contextType === 'GENERAL_STORE' ? null : (dto.contextId ?? null),
+        },
+        include: {
+          business: {
+            select: { id: true, businessName: true, logoUrl: true },
+          },
+          sellerAccount: {
+            select: { id: true, displayName: true, logoUrl: true },
+          },
+        },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        const raced = await this.prisma.conversation.findFirst({
+          where: {
+            buyerUserId,
+            businessId: business.id,
+            contextType: dto.contextType,
+            ...(dto.contextType === 'GENERAL_STORE'
+              ? {}
+              : { contextId: dto.contextId }),
+          },
+          include: {
+            business: {
+              select: { id: true, businessName: true, logoUrl: true },
+            },
+            sellerAccount: {
+              select: { id: true, displayName: true, logoUrl: true },
+            },
+          },
+        });
+        if (raced) return raced;
+      }
+      throw err;
+    }
   }
 
   /**
@@ -195,7 +348,25 @@ export class ChatService implements OnModuleDestroy {
     senderId: string,
     text: string,
     clientMessageId?: string,
+    messageType = 'text',
+    payload?: Record<string, unknown>,
   ) {
+    if (messageType === 'system') {
+      throw new ForbiddenException('Clients cannot send system messages');
+    }
+    if (
+      !ALLOWED_CLIENT_MESSAGE_TYPES.includes(
+        messageType as (typeof ALLOWED_CLIENT_MESSAGE_TYPES)[number],
+      )
+    ) {
+      throw new BadRequestException(`Unsupported messageType: ${messageType}`);
+    }
+    if (messageType !== 'text' && (!payload || typeof payload !== 'object')) {
+      throw new BadRequestException(
+        `Structured messageType ${messageType} requires a valid payload object`,
+      );
+    }
+
     const conversation = await this.prisma.conversation.findUnique({
       where: { id: conversationId },
       include: { sellerAccount: true },
@@ -248,6 +419,8 @@ export class ChatService implements OnModuleDestroy {
             ...(normalizedClientMessageId
               ? { clientMessageId: normalizedClientMessageId }
               : {}),
+            messageType,
+            ...(payload ? { payload: payload as any } : {}),
             body: text,
           },
           include: {

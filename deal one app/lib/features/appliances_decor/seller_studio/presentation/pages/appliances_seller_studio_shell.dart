@@ -2,11 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
-import 'package:market_space/core/navigation/presentation/widgets/deal_one_curved_nav_bar.dart';
+import 'package:market_space/core/navigation/config/navigation_item_config.dart';
+import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
 import 'package:market_space/features/appliances_decor/seller_studio/presentation/widgets/appliances_studio_more_tab.dart';
 import 'package:market_space/features/appliances_decor/seller_studio/presentation/widgets/appliances_studio_overview_tab.dart';
@@ -118,22 +119,53 @@ class _AppliancesSellerStudioShellState
     );
   }
 
+  String get _activeSectionTabId => switch (_currentIndex) {
+    0 => SectionNavigationRegistry.homeTabId,
+    1 => SectionNavigationRegistry.myListingsTabId,
+    2 => SectionNavigationRegistry.ordersTabId,
+    _ => SectionNavigationRegistry.chatTabId,
+  };
+
+  void _handleSectionNavTap(NavigationItemConfig item) {
+    if (item.id == SectionNavigationRegistry.homeTabId) {
+      context.go(RouteNames.homeAppliances);
+      return;
+    }
+    if (item.id == SectionNavigationRegistry.addListingTabId) {
+      context.push(RouteNames.createListingFor('home-appliances'));
+      return;
+    }
+    if (item.id == SectionNavigationRegistry.myListingsTabId) {
+      setState(() => _currentIndex = 1);
+      return;
+    }
+    if (item.id == SectionNavigationRegistry.ordersTabId) {
+      setState(() => _currentIndex = 2);
+      return;
+    }
+    if (item.id == SectionNavigationRegistry.chatTabId) {
+      setState(() => _currentIndex = 3);
+      return;
+    }
+    if (item.destination.isNotEmpty) {
+      context.go(item.destination);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final commerceData = ref.watch(sellerCommerceDashboardProvider).valueOrNull;
-    final pendingOrdersBadge = commerceData?.pendingConfirmationCount ?? 0;
-    final hasOutOfStockAlert = commerceData?.hasOutOfStockProducts ?? false;
     final insideGlobalShell = DealOneNavigationShellScope.isInsideShell(context);
 
     final title = switch (_currentIndex) {
       0 => isArabic ? 'استوديو البائع' : 'Seller Studio',
       1 => isArabic ? 'منتجاتي' : 'My Products',
       2 => isArabic ? 'الطلبات' : 'Orders',
-      _ => isArabic ? 'المزيد والمتجر' : 'More & Store',
+      _ => isArabic ? 'المحادثات والمتجر' : 'Chats & Store',
     };
 
     return Scaffold(
+      key: const Key('appliances_seller_studio_shell'),
       backgroundColor: DealOneTokens.pageBgOf(context),
       extendBody: !insideGlobalShell,
       appBar: AppBar(
@@ -141,22 +173,7 @@ class _AppliancesSellerStudioShellState
         foregroundColor: DealOneTokens.textPrimaryOf(context),
         iconTheme: IconThemeData(color: DealOneTokens.textPrimaryOf(context)),
         elevation: 0,
-        leading: insideGlobalShell
-            ? null
-            : IconButton(
-                key: const Key('studio_back_to_section_button'),
-                tooltip: isArabic
-                    ? 'العودة لقسم الأجهزة والديكور'
-                    : 'Back to Appliances & Decor',
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () {
-                  if (GoRouter.maybeOf(context)?.canPop() ?? false) {
-                    context.pop();
-                  } else {
-                    context.go(RouteNames.homeAppliances);
-                  }
-                },
-              ),
+        automaticallyImplyLeading: false,
         title: Text(
           title,
           style: TextStyle(
@@ -191,38 +208,10 @@ class _AppliancesSellerStudioShellState
       ),
       bottomNavigationBar: insideGlobalShell
           ? null
-          : DealOneCurvedNavBar(
-              barKey: const Key('appliances_studio_bottom_nav'),
-              activeIndex: _currentIndex,
-              onItemTap: (idx) => setState(() => _currentIndex = idx),
-              items: [
-                DealOneCurvedNavItem(
-                  id: 'studio_overview',
-                  label: isArabic ? 'الرئيسية' : 'Overview',
-                  icon: Icons.dashboard_outlined,
-                  activeIcon: Icons.dashboard_rounded,
-                ),
-                DealOneCurvedNavItem(
-                  id: 'studio_products',
-                  label: isArabic ? 'منتجاتي' : 'Products',
-                  icon: Icons.inventory_2_outlined,
-                  activeIcon: Icons.inventory_2_rounded,
-                  badgeCount: hasOutOfStockAlert ? 1 : 0,
-                ),
-                DealOneCurvedNavItem(
-                  id: 'studio_orders',
-                  label: isArabic ? 'الطلبات' : 'Orders',
-                  icon: Icons.local_shipping_outlined,
-                  activeIcon: Icons.local_shipping_rounded,
-                  badgeCount: pendingOrdersBadge,
-                ),
-                DealOneCurvedNavItem(
-                  id: 'studio_more',
-                  label: isArabic ? 'المزيد' : 'More',
-                  icon: Icons.storefront_outlined,
-                  activeIcon: Icons.storefront_rounded,
-                ),
-              ],
+          : DealOneSectionBottomNav(
+              sectionId: 'home-appliances',
+              activeTabId: _activeSectionTabId,
+              onItemTap: _handleSectionNavTap,
             ),
       body: Column(
         children: [

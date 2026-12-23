@@ -1,11 +1,28 @@
 import {
+  IsIn,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   MinLength,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export const ALLOWED_CLIENT_MESSAGE_TYPES = [
+  'text',
+  'image',
+  'video',
+  'product_card',
+  'package_card',
+  'shopping_plan_ref',
+  'quotation',
+  'counter_offer',
+  'appointment',
+  'location',
+] as const;
+
+export type ClientMessageType = (typeof ALLOWED_CLIENT_MESSAGE_TYPES)[number];
 
 export class SendMessageDto {
   @ApiProperty({ example: 'السلام عليكم، هل السعر قابل للتفاوض؟' })
@@ -25,4 +42,20 @@ export class SendMessageDto {
   @MinLength(1)
   @MaxLength(100)
   clientMessageId?: string;
+
+  @ApiPropertyOptional({
+    enum: ALLOWED_CLIENT_MESSAGE_TYPES,
+    default: 'text',
+    description: 'Structured message type (system messages are forbidden from clients)',
+  })
+  @IsOptional()
+  @IsIn(ALLOWED_CLIENT_MESSAGE_TYPES)
+  messageType?: ClientMessageType;
+
+  @ApiPropertyOptional({
+    description: 'Validated JSON payload for structured commerce messages',
+  })
+  @IsOptional()
+  @IsObject()
+  payload?: Record<string, unknown>;
 }

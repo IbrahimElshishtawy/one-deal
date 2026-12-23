@@ -6,6 +6,7 @@ import { RoomsService } from './rooms.service';
 import { SmartBundlesService } from './smart-bundles.service';
 import { PreOwnedService } from './pre-owned.service';
 import { AppliancesDiscoveryService } from './appliances-discovery.service';
+import { HomeLivingMarketplaceService } from './home-living-marketplace.service';
 
 @ApiTags('Marketplace — Electronics & Home Decor')
 @Controller('marketplace/electronics-decor')
@@ -17,6 +18,7 @@ export class PublicElectronicsDecorController {
     private readonly smartBundlesService: SmartBundlesService,
     private readonly preOwnedService: PreOwnedService,
     private readonly discoveryService: AppliancesDiscoveryService,
+    private readonly marketplaceService: HomeLivingMarketplaceService,
   ) {}
 
   @Get('config')
@@ -210,5 +212,58 @@ export class PublicElectronicsDecorController {
       id,
       limit ? Number(limit) : undefined,
     );
+  }
+
+  @Get('businesses')
+  @ApiOperation({
+    summary: 'List Home & Living Business Profiles with pagination and filters',
+  })
+  listBusinesses(
+    @Query('q') q?: string,
+    @Query('city') city?: string,
+    @Query('businessType') businessType?: string,
+    @Query('verifiedOnly') verifiedOnly?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.marketplaceService.listPublicBusinesses({
+      q,
+      city,
+      businessType,
+      verifiedOnly: verifiedOnly === 'true',
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+  }
+
+  @Get('businesses/:businessId')
+  @ApiOperation({
+    summary: 'Get public Home & Living Business Profile by businessId',
+  })
+  getBusinessProfile(@Param('businessId') businessId: string) {
+    return this.marketplaceService.getPublicBusinessProfile(businessId);
+  }
+
+  @Get('businesses/:businessId/products')
+  @ApiOperation({
+    summary: 'List paginated active products for a Home & Living Business',
+  })
+  listBusinessProducts(
+    @Param('businessId') businessId: string,
+    @Query('condition') condition?: 'new' | 'used',
+    @Query('minPrice') minPrice?: string,
+    @Query('maxPrice') maxPrice?: string,
+    @Query('sortBy') sortBy?: 'newest' | 'price_asc' | 'price_desc',
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.marketplaceService.listBusinessProducts(businessId, {
+      condition,
+      minPrice: minPrice ? Number(minPrice) : undefined,
+      maxPrice: maxPrice ? Number(maxPrice) : undefined,
+      sortBy,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 }

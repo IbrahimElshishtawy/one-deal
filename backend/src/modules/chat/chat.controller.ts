@@ -22,6 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { ChatService } from './chat.service';
 import { StartConversationDto } from './dto/start-conversation.dto';
+import { StartContextualConversationDto } from './dto/start-contextual-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
@@ -69,6 +70,23 @@ export class ChatController {
     return this.chatService.getOrCreateConversation(dto.listingId, user.id);
   }
 
+  @Post('contextual')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary:
+      'Start or retrieve a General Store or Context-Aware conversation for a Business',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Contextual or general store conversation started or retrieved',
+  })
+  async startContextualConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: StartContextualConversationDto,
+  ) {
+    return this.chatService.getOrCreateContextualConversation(user.id, dto);
+  }
+
   @Get(':id/messages')
   @ApiOperation({ summary: 'Get paginated message history for a conversation' })
   @ApiResponse({ status: 200, description: 'Messages returned' })
@@ -109,6 +127,8 @@ export class ChatController {
       user.id,
       dto.text,
       clientMessageId,
+      dto.messageType ?? 'text',
+      dto.payload,
     );
   }
 }

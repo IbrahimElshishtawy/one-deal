@@ -916,7 +916,10 @@ model Report {
 
 model Conversation {
   id              String   @id @default(uuid()) @db.Uuid
-  listingId       String   @map("listing_id") @db.Uuid
+  listingId       String?  @map("listing_id") @db.Uuid
+  businessId      String?  @map("business_id") @db.Uuid
+  contextType     String   @default("LISTING") @map("context_type") @db.VarChar(30) // LISTING, GENERAL_STORE, PACKAGE, SHOPPING_PLAN, QUOTATION, FINANCING, ORDER, APPOINTMENT
+  contextId       String?  @map("context_id") @db.Uuid
   buyerUserId     String   @map("buyer_user_id") @db.Uuid
   sellerAccountId String   @map("seller_account_id") @db.Uuid
   status          String   @default("open") @db.VarChar(20) // open, closed, archived
@@ -924,14 +927,16 @@ model Conversation {
   lastMessageAt   DateTime @default(now()) @map("last_message_at") @db.Timestamptz
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  listing       Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  buyer         User      @relation("BuyerConversations", fields: [buyerUserId], references: [id], onDelete: Restrict)
-  sellerAccount Account   @relation("SellerConversations", fields: [sellerAccountId], references: [id], onDelete: Restrict)
+  listing       Listing?               @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  business      SellerBusinessProfile? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  buyer         User                   @relation("BuyerConversations", fields: [buyerUserId], references: [id], onDelete: Restrict)
+  sellerAccount Account                @relation("SellerConversations", fields: [sellerAccountId], references: [id], onDelete: Restrict)
   messages      Message[]
 
   @@unique([listingId, buyerUserId], name: "uq_conversation_pair")
   @@index([buyerUserId, lastMessageAt(sort: Desc)])
   @@index([sellerAccountId, lastMessageAt(sort: Desc)])
+  @@index([businessId, contextType, lastMessageAt(sort: Desc)], name: "idx_conversations_business_context")
   @@map("conversations")
 }
 
@@ -940,6 +945,8 @@ model Message {
   conversationId  String    @map("conversation_id") @db.Uuid
   senderUserId    String    @map("sender_user_id") @db.Uuid
   clientMessageId String?   @map("client_message_id") @db.VarChar(100)
+  messageType     String    @default("text") @map("message_type") @db.VarChar(30) // text, image, video, product_card, package_card, shopping_plan_ref, quotation, counter_offer, appointment, location, order_update, financing_status, system
+  payload         Json?
   body            String    @db.Text
   status          String    @default("sent") @db.VarChar(20) // sent, delivered, read
   sentAt          DateTime  @default(now()) @map("sent_at") @db.Timestamptz
@@ -1626,7 +1633,8 @@ model SellerBusinessProfile {
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account       Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
 
   @@map("seller_business_profiles")
 }
