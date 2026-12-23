@@ -145,6 +145,14 @@ export class ElectronicsDecorConfigService {
       {
         ...current,
         ...patch,
+        heroBanner: {
+          ...current.heroBanner,
+          ...(patch.heroBanner ?? {}),
+        },
+        storeStories: {
+          ...current.storeStories,
+          ...(patch.storeStories ?? {}),
+        },
         productPolicies: {
           ...current.productPolicies,
           ...(patch.productPolicies ?? {}),
@@ -239,6 +247,27 @@ export class ElectronicsDecorConfigService {
         'minImages must be >= 1 and maxImages must be between minImages and 20',
       );
     }
+
+    const hero = cfg.heroBanner;
+    if (hero.imageUrl && hero.imageUrl.trim().length > 0) {
+      const trimmed = hero.imageUrl.trim();
+      if (
+        !trimmed.startsWith('https://') &&
+        !trimmed.startsWith('http://') &&
+        !trimmed.startsWith('/')
+      ) {
+        throw new BadRequestException(
+          'heroBanner.imageUrl must be a valid http(s) URL or relative path',
+        );
+      }
+    }
+
+    const stories = cfg.storeStories;
+    if (stories.maxItems < 1 || stories.maxItems > 30) {
+      throw new BadRequestException(
+        'storeStories.maxItems must be between 1 and 30',
+      );
+    }
   }
 
   private mergeWithDefaults(
@@ -252,6 +281,26 @@ export class ElectronicsDecorConfigService {
     return {
       version: typeof raw.version === 'number' ? raw.version : base.version,
       sectionSlug: raw.sectionSlug || base.sectionSlug,
+      defaultCategorySlug:
+        raw.defaultCategorySlug || base.defaultCategorySlug,
+      heroBanner: {
+        ...base.heroBanner,
+        ...(raw.heroBanner ?? {}),
+      },
+      storeStories: {
+        ...base.storeStories,
+        ...(raw.storeStories ?? {}),
+        pinnedStoreIds: Array.isArray(raw.storeStories?.pinnedStoreIds)
+          ? raw.storeStories.pinnedStoreIds.filter(
+              (id): id is string => typeof id === 'string' && id.length > 0,
+            )
+          : base.storeStories.pinnedStoreIds,
+        hiddenStoreIds: Array.isArray(raw.storeStories?.hiddenStoreIds)
+          ? raw.storeStories.hiddenStoreIds.filter(
+              (id): id is string => typeof id === 'string' && id.length > 0,
+            )
+          : base.storeStories.hiddenStoreIds,
+      },
       quickCategories:
         Array.isArray(raw.quickCategories) && raw.quickCategories.length > 0
           ? [...raw.quickCategories].sort((a, b) => a.sortOrder - b.sortOrder)
@@ -274,6 +323,39 @@ export class ElectronicsDecorConfigService {
       },
       updatedAt,
     };
+  }
+
+  async getAdminStores() {
+    const accounts = await this.prisma.account.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
+        accountType: { in: ['store', 'company', 'showroom', 'merchant'] },
+      },
+      select: {
+        id: true,
+        displayName: true,
+        slug: true,
+        accountType: true,
+        logoUrl: true,
+        verificationStatus: true,
+        _count: {
+          select: { listings: true },
+        },
+      },
+      orderBy: [{ verificationStatus: 'desc' }, { createdAt: 'desc' }],
+      take: 60,
+    });
+
+    return accounts.map((acc) => ({
+      id: acc.id,
+      displayName: acc.displayName,
+      slug: acc.slug,
+      accountType: acc.accountType,
+      logoUrl: acc.logoUrl,
+      isVerified: acc.verificationStatus === 'verified',
+      listingsCount: acc._count.listings,
+    }));
   }
 
   private async getSectionCategoryIds(): Promise<string[]> {

@@ -6,26 +6,27 @@ import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/notifications/presentation/providers/user_notifications_providers.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 
-/// Premium Dark Immersive Hero Header for Appliances & Decor.
-/// - Uses [SliverAppBar] with [FlexibleSpaceBar] so the hero image collapses
-///   smoothly on scroll and the AppBar transitions from transparent to solid dark.
-/// - Preserves RTL layout, Status Bar / SafeArea insets, Governorate location
-///   selector, Notifications badge, and Drawer menu trigger.
-/// - Uses only real project media URLs when provided, with a rich dark editorial
-///   fallback gradient when no remote hero image is available.
+/// Compact Premium Dark Immersive Hero Header for Appliances & Decor.
+/// - Controlled via Backend [HeroBannerConfig] (image, badge, title, subtitle, enabled).
+/// - Compact expanded height (184/198dp) with smooth collapse to pinned dark AppBar.
+/// - No large general discovery CTA button; instead provides a compact Discovery
+///   icon button next to Notifications in the AppBar.
 class AppliancesImmersiveHeroHeader extends ConsumerWidget {
-  final String? heroImageUrl;
+  final HeroBannerConfig heroConfig;
+  final String? fallbackHeroImageUrl;
   final VoidCallback onExploreTap;
 
   const AppliancesImmersiveHeroHeader({
     super.key,
-    this.heroImageUrl,
+    this.heroConfig = const HeroBannerConfig(),
+    this.fallbackHeroImageUrl,
     required this.onExploreTap,
   });
 
@@ -69,9 +70,14 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
         ? locationDetection.detectedLabel!
         : (isArabic ? 'كل المحافظات' : 'All Governorates');
 
-    final expandedHeight = isSmall ? 248.0 : 272.0;
-    const toolbarHeight = 64.0;
+    const toolbarHeight = 58.0;
+    final expandedHeight = heroConfig.enabled
+        ? (isSmall ? 182.0 : 196.0)
+        : toolbarHeight;
     final bgColor = CommerceDesignTokens.backgroundOf(context);
+    final effectiveImageUrl = heroConfig.imageUrl.trim().isNotEmpty
+        ? heroConfig.imageUrl.trim()
+        : fallbackHeroImageUrl;
 
     return SliverAppBar(
       key: const Key('appliances_immersive_hero_sliver'),
@@ -90,45 +96,50 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
           final maxExtent = expandedHeight + topPadding;
           final currentExtent = constraints.biggest.height;
           final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
-          final collapseT = (1.0 - ((currentExtent - minExtent) / range)).clamp(
-            0.0,
-            1.0,
-          );
-          final heroContentOpacity = (1.0 - (collapseT * 1.65)).clamp(0.0, 1.0);
-          final appBarBgOpacity = ((collapseT - 0.55) / 0.45).clamp(0.0, 1.0);
+          final collapseT = heroConfig.enabled
+              ? (1.0 - ((currentExtent - minExtent) / range)).clamp(0.0, 1.0)
+              : 1.0;
+          final heroContentOpacity = heroConfig.enabled
+              ? (1.0 - (collapseT * 1.7)).clamp(0.0, 1.0)
+              : 0.0;
+          final appBarBgOpacity = heroConfig.enabled
+              ? ((collapseT - 0.5) / 0.5).clamp(0.0, 1.0)
+              : 1.0;
 
           return Stack(
             fit: StackFit.expand,
             children: [
               // 1. Full-bleed Hero Image or Dark Editorial Backdrop
-              _HeroBackdrop(
-                imageUrl: heroImageUrl,
-                backgroundColor: bgColor,
-              ),
+              if (heroConfig.enabled)
+                _HeroBackdrop(
+                  imageUrl: effectiveImageUrl,
+                  backgroundColor: bgColor,
+                ),
 
-              // 2. Gradient Overlay (top scrim -> transparent -> deep dark bottom)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0.0, 0.38, 0.78, 1.0],
-                    colors: [
-                      Colors.black.withValues(alpha: 0.62),
-                      Colors.black.withValues(alpha: 0.24),
-                      _darkPinnedSurface.withValues(alpha: 0.86),
-                      bgColor,
-                    ],
+              // 2. Gradient Overlay
+              if (heroConfig.enabled)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.42, 0.80, 1.0],
+                      colors: [
+                        Colors.black.withValues(alpha: 0.62),
+                        Colors.black.withValues(alpha: 0.25),
+                        _darkPinnedSurface.withValues(alpha: 0.88),
+                        bgColor,
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              // 3. Editorial Hero Content (fades smoothly on scroll)
+              // 3. Compact Editorial Hero Content (NO large general discovery CTA)
               if (heroContentOpacity > 0.01)
                 PositionedDirectional(
                   start: hPad,
                   end: hPad,
-                  bottom: 18,
+                  bottom: 12,
                   child: IgnorePointer(
                     ignoring: heroContentOpacity < 0.25,
                     child: Opacity(
@@ -138,87 +149,62 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _accentOrange.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: _accentOrange.withValues(alpha: 0.55),
+                          if ((isArabic
+                                  ? heroConfig.badgeAr
+                                  : heroConfig.badgeEn)
+                              .trim()
+                              .isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _accentOrange.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: _accentOrange.withValues(alpha: 0.50),
+                                ),
+                              ),
+                              child: Text(
+                                isArabic
+                                    ? heroConfig.badgeAr
+                                    : heroConfig.badgeEn,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFFFDBA74),
+                                ),
                               ),
                             ),
-                            child: Text(
-                              isArabic
-                                  ? 'تجربة تسوق متكاملة للمنزل'
-                                  : 'Curated Home & Decor',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFFFDBA74),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Text(
                             isArabic
-                                ? 'جدّد بيتك بأحدث الأجهزة والديكور'
-                                : 'Elevate Your Home & Living',
+                                ? heroConfig.titleAr
+                                : heroConfig.titleEn,
                             key: const Key('appliances_hero_headline'),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: isSmall ? 20 : 23,
+                              fontSize: isSmall ? 17.5 : 19.5,
                               fontWeight: FontWeight.w900,
                               height: 1.2,
                               color: Colors.white,
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 3),
                           Text(
                             isArabic
-                                ? 'تشكيلة مختارة من المعارض الموثقة بأفضل العروض اليومية'
-                                : 'Handpicked appliances & decor from verified showrooms',
-                            maxLines: 2,
+                                ? heroConfig.subtitleAr
+                                : heroConfig.subtitleEn,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.5,
-                              height: 1.35,
+                              fontSize: 11.5,
+                              height: 1.3,
                               color: Colors.white.withValues(alpha: 0.80),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton.icon(
-                            key: const Key('appliances_hero_cta'),
-                            onPressed: onExploreTap,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _accentOrange,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                              minimumSize: const Size(0, 40),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              textStyle: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            icon: const Icon(
-                              Icons.explore_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              isArabic
-                                  ? 'استكشف المنتجات'
-                                  : 'Explore Products',
                             ),
                           ),
                         ],
@@ -227,7 +213,7 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                   ),
                 ),
 
-              // 4. Pinned Top AppBar (transparent over hero -> solid dark when collapsed)
+              // 4. Pinned Top AppBar (Title+Location | Compact Discovery + Notifications + Drawer)
               Positioned(
                 top: 0,
                 left: 0,
@@ -236,9 +222,9 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                   key: const Key('appliances_home_app_bar'),
                   padding: EdgeInsetsDirectional.fromSTEB(
                     hPad,
-                    topPadding + 8,
+                    topPadding + 6,
                     hPad,
-                    8,
+                    6,
                   ),
                   decoration: BoxDecoration(
                     color: _darkPinnedSurface.withValues(
@@ -254,7 +240,7 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      // Start (Right in RTL): Title + Location Selector
+                      // Start (Right in RTL): Title + Compact Location Selector
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,12 +254,11 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: isSmall ? 16.5 : 18.5,
+                                fontSize: isSmall ? 15.5 : 17,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white,
                               ),
                             ),
-                            const SizedBox(height: 1),
                             InkWell(
                               key: const Key('appliances_location_selector'),
                               onTap: () =>
@@ -281,24 +266,24 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(8),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  vertical: 2,
+                                  vertical: 1.5,
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Icon(
                                       Icons.location_on_outlined,
-                                      size: 13.5,
+                                      size: 13,
                                       color: Color(0xFFF59E0B),
                                     ),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(width: 3),
                                     Flexible(
                                       child: Text(
                                         locationDisplay,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                           color: Colors.white.withValues(
                                             alpha: 0.82,
@@ -309,7 +294,7 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                                     const SizedBox(width: 2),
                                     Icon(
                                       Icons.keyboard_arrow_down_rounded,
-                                      size: 15,
+                                      size: 14,
                                       color: Colors.white.withValues(
                                         alpha: 0.75,
                                       ),
@@ -321,9 +306,17 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
 
-                      // End (Left in RTL): Notifications + Drawer
+                      // End (Left in RTL): Compact Discovery + Notifications + Drawer
+                      _HeroAppBarIconButton(
+                        key: const Key('appliances_discovery_button'),
+                        icon: Icons.explore_outlined,
+                        tooltip: isArabic ? 'اكتشف المنتجات' : 'Discover',
+                        size: 36,
+                        onTap: onExploreTap,
+                      ),
+                      const SizedBox(width: 6),
                       _HeroAppBarIconButton(
                         key: const Key('appliances_notifications_button'),
                         icon: unreadCount > 0
@@ -331,16 +324,16 @@ class AppliancesImmersiveHeroHeader extends ConsumerWidget {
                             : Icons.notifications_none_rounded,
                         tooltip: isArabic ? 'الإشعارات' : 'Notifications',
                         badgeCount: unreadCount,
-                        size: isSmall ? 38 : 40,
+                        size: 36,
                         onTap: () =>
                             context.push(RouteNames.globalNotifications),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       _HeroAppBarIconButton(
                         key: const Key('appliances_drawer_button'),
                         icon: Icons.menu_rounded,
                         tooltip: isArabic ? 'القائمة' : 'Menu',
-                        size: isSmall ? 38 : 40,
+                        size: 36,
                         onTap: () {
                           final scaffold = Scaffold.maybeOf(context);
                           if (scaffold?.hasDrawer == true) {
@@ -385,7 +378,6 @@ class _HeroBackdrop extends StatelessWidget {
       );
     }
 
-    // Premium Dark editorial ambient fallback when no remote image is present
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -402,11 +394,11 @@ class _HeroBackdrop extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           PositionedDirectional(
-            top: -40,
-            end: -30,
+            top: -36,
+            end: -24,
             child: Container(
-              width: 180,
-              height: 180,
+              width: 148,
+              height: 148,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: const Color(0xFFF97316).withValues(alpha: 0.14),
@@ -414,11 +406,11 @@ class _HeroBackdrop extends StatelessWidget {
             ),
           ),
           PositionedDirectional(
-            bottom: 20,
-            start: -40,
+            bottom: 14,
+            start: -32,
             child: Container(
-              width: 160,
-              height: 160,
+              width: 132,
+              height: 132,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: const Color(0xFF38BDF8).withValues(alpha: 0.08),
@@ -443,7 +435,7 @@ class _HeroAppBarIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.size = 40,
+    this.size = 36,
     this.badgeCount = 0,
   });
 
@@ -456,20 +448,20 @@ class _HeroAppBarIconButton extends StatelessWidget {
         children: [
           Material(
             color: Colors.black.withValues(alpha: 0.36),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             child: InkWell(
               onTap: onTap,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               child: Container(
                 width: size,
                 height: size,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.16),
                   ),
                 ),
-                child: Icon(icon, size: 20, color: Colors.white),
+                child: Icon(icon, size: 18.5, color: Colors.white),
               ),
             ),
           ),
@@ -480,10 +472,10 @@ class _HeroAppBarIconButton extends StatelessWidget {
               child: Container(
                 key: const Key('appliances_notifications_badge'),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 5,
-                  vertical: 1.5,
+                  horizontal: 4.5,
+                  vertical: 1,
                 ),
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                 decoration: BoxDecoration(
                   color: const Color(0xFFDC2626),
                   borderRadius: BorderRadius.circular(999),
@@ -497,7 +489,7 @@ class _HeroAppBarIconButton extends StatelessWidget {
                     badgeCount > 99 ? '99+' : '$badgeCount',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 9.5,
+                      fontSize: 9,
                       fontWeight: FontWeight.w800,
                       height: 1.1,
                     ),

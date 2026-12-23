@@ -608,9 +608,11 @@ void main() {
           findsNothing,
         );
 
-        // Tap category chip -> applies filter directly to controller
+        // Open Unified Category Selector dropdown -> select screens -> applies filter
+        await tester.tap(find.byKey(const Key('appliances_category_selector')));
+        await tester.pumpAndSettle();
         await tester.tap(
-          find.byKey(const Key('appliances_category_chip_screens')),
+          find.byKey(const Key('appliances_category_option_screens')),
         );
         await tester.pumpAndSettle();
         expect(fakeController.lastAppliedFilter?.subcategorySlug, 'tvs-screens');

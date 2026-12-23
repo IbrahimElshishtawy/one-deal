@@ -71,6 +71,12 @@ export class AdminElectronicsDecorController {
     return this.configService.getAdminOverview();
   }
 
+  @Get('stores')
+  @Permissions('settings.read')
+  getStores() {
+    return this.configService.getAdminStores();
+  }
+
   @Get('looks')
   @Permissions('settings.read')
   listLooks(@Query('status') status?: LookDesignStatus) {

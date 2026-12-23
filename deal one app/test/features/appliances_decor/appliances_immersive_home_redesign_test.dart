@@ -320,8 +320,11 @@ void main() {
           ),
         );
 
+        expect(
+          find.byKey(const Key('appliances_selected_category_label')),
+          findsOneWidget,
+        );
         expect(find.text('أجهزة المطبخ'), findsOneWidget);
-        expect(find.text('أجهزة المطبخ مكرر'), findsNothing);
         expect(
           find.byKey(const Key('appliances_filter_count_badge')),
           findsOneWidget,
@@ -333,10 +336,15 @@ void main() {
         await tester.tap(
           find.byKey(const Key('appliances_compact_filter_button')),
         );
+        // Open Unified Category Selector popup menu
+        await tester.tap(find.byKey(const Key('appliances_category_selector')));
+        await tester.pumpAndSettle();
+        // Deduplicated: duplicate slug item should not appear
+        expect(find.text('أجهزة المطبخ مكرر'), findsNothing);
         await tester.tap(
-          find.byKey(const Key('appliances_category_chip_kitchen')),
+          find.byKey(const Key('appliances_category_option_kitchen')),
         );
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(searchTapped, isTrue);
         expect(filterTapped, isTrue);
@@ -435,12 +443,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Immersive Hero Header present
+        // 1. Compact Immersive Hero Header present; NO large CTA; compact discovery icon present
         expect(
           find.byKey(const Key('appliances_immersive_hero_sliver')),
           findsOneWidget,
         );
-        expect(find.byKey(const Key('appliances_hero_cta')), findsOneWidget);
+        expect(find.byKey(const Key('appliances_hero_cta')), findsNothing);
+        expect(
+          find.byKey(const Key('appliances_discovery_button')),
+          findsOneWidget,
+        );
 
         // 2. Store Stories Rail present
         expect(

@@ -60,9 +60,32 @@ export interface ElectronicsDecorFeatureFlags {
   enableVerifiedStoresStrip: boolean;
 }
 
+export interface HeroBannerConfig {
+  enabled: boolean;
+  imageUrl: string;
+  badgeAr: string;
+  badgeEn: string;
+  titleAr: string;
+  titleEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+}
+
+export interface StoreStoriesConfig {
+  enabled: boolean;
+  titleAr: string;
+  titleEn: string;
+  pinnedStoreIds: string[];
+  hiddenStoreIds: string[];
+  maxItems: number;
+}
+
 export interface ElectronicsDecorConfig {
   version: number;
   sectionSlug: string;
+  defaultCategorySlug: string;
+  heroBanner: HeroBannerConfig;
+  storeStories: StoreStoriesConfig;
   quickCategories: QuickCategoryConfig[];
   homeSections: HomeSectionConfig[];
   productPolicies: ProductPoliciesConfig;
@@ -77,6 +100,25 @@ export const ELECTRONICS_DECOR_SETTING_KEY =
 export const DEFAULT_ELECTRONICS_DECOR_CONFIG: ElectronicsDecorConfig = {
   version: 1,
   sectionSlug: 'home-appliances',
+  defaultCategorySlug: 'home-appliances',
+  heroBanner: {
+    enabled: true,
+    imageUrl: '',
+    badgeAr: 'تجربة تسوق متكاملة للمنزل',
+    badgeEn: 'Curated Home & Decor',
+    titleAr: 'جدّد بيتك بأحدث الأجهزة والديكور',
+    titleEn: 'Elevate Your Home & Living',
+    subtitleAr: 'تشكيلة مختارة من المعارض الموثقة بأفضل العروض اليومية',
+    subtitleEn: 'Handpicked appliances & decor from verified showrooms',
+  },
+  storeStories: {
+    enabled: true,
+    titleAr: 'اكتشف المتاجر',
+    titleEn: 'Discover Stores',
+    pinnedStoreIds: [],
+    hiddenStoreIds: [],
+    maxItems: 12,
+  },
   quickCategories: [
     {
       id: 'all',

@@ -130,6 +130,26 @@ class _AppliancesDecorHomePageState
     }
   }
 
+  List<SectionProviderItem> _resolveStoreStories(
+    List<SectionProviderItem> raw,
+    StoreStoriesConfig storiesConfig,
+  ) {
+    final hidden = storiesConfig.hiddenStoreIds.toSet();
+    final visible = raw.where((p) => !hidden.contains(p.id)).toList();
+    if (storiesConfig.pinnedStoreIds.isNotEmpty) {
+      final orderMap = <String, int>{};
+      for (var i = 0; i < storiesConfig.pinnedStoreIds.length; i++) {
+        orderMap[storiesConfig.pinnedStoreIds[i]] = i;
+      }
+      visible.sort((a, b) {
+        final oa = orderMap[a.id] ?? 9999;
+        final ob = orderMap[b.id] ?? 9999;
+        return oa.compareTo(ob);
+      });
+    }
+    return visible.take(storiesConfig.maxItems).toList();
+  }
+
   String? _resolveHeroImageUrl(SectionHomeFeed? feed) {
     if (feed == null) return null;
     for (final promo in feed.promotions) {
@@ -391,6 +411,7 @@ class _AppliancesDecorHomePageState
         color: const Color(0xFFF97316),
         edgeOffset: MediaQuery.paddingOf(context).top + 64,
         onRefresh: () async {
+          ref.invalidate(electronicsDecorConfigProvider);
           await Future.wait([
             controller.loadInitial(forceRefresh: true),
             ref
@@ -405,9 +426,10 @@ class _AppliancesDecorHomePageState
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            // 1. Immersive Hero Header (SliverAppBar + FlexibleSpaceBar)
+            // 1. Compact Immersive Hero Header (Admin-controlled via HeroBannerConfig)
             AppliancesImmersiveHeroHeader(
-              heroImageUrl: _resolveHeroImageUrl(feed),
+              heroConfig: remoteConfig.heroBanner,
+              fallbackHeroImageUrl: _resolveHeroImageUrl(feed),
               onExploreTap: _scrollToDiscoveryFeed,
             ),
 
@@ -437,11 +459,18 @@ class _AppliancesDecorHomePageState
                 ),
               ),
 
-            // 2. Story-Style Store Circles ("اكتشف المتاجر")
-            if (remoteConfig.enableVerifiedStoresStrip)
+            // 2. Compact Story-Style Store Circles ("اكتشف المتاجر")
+            if (remoteConfig.enableVerifiedStoresStrip &&
+                remoteConfig.storeStories.enabled)
               SliverToBoxAdapter(
                 child: AppliancesStoreStoriesRail(
-                  providers: feed?.providers ?? const [],
+                  title: isArabic
+                      ? remoteConfig.storeStories.titleAr
+                      : remoteConfig.storeStories.titleEn,
+                  providers: _resolveStoreStories(
+                    feed?.providers ?? const [],
+                    remoteConfig.storeStories,
+                  ),
                   isLoading: state.isInitialLoading && feed == null,
                   error: feed == null ? state.error?.toString() : null,
                   onRetry: () => controller.loadInitial(forceRefresh: true),

@@ -24,9 +24,42 @@ interface HomeSectionConfig {
   maxItems: number;
 }
 
+interface HeroBannerConfig {
+  enabled: boolean;
+  imageUrl: string;
+  badgeAr: string;
+  badgeEn: string;
+  titleAr: string;
+  titleEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+}
+
+interface StoreStoriesConfig {
+  enabled: boolean;
+  titleAr: string;
+  titleEn: string;
+  pinnedStoreIds: string[];
+  hiddenStoreIds: string[];
+  maxItems: number;
+}
+
+interface AdminStoreItem {
+  id: string;
+  displayName: string;
+  slug: string;
+  accountType: string;
+  logoUrl: string | null;
+  isVerified: boolean;
+  listingsCount: number;
+}
+
 interface ElectronicsDecorConfig {
   version: number;
   sectionSlug: string;
+  defaultCategorySlug: string;
+  heroBanner: HeroBannerConfig;
+  storeStories: StoreStoriesConfig;
   quickCategories: QuickCategoryConfig[];
   homeSections: HomeSectionConfig[];
   productPolicies: {
@@ -79,11 +112,11 @@ interface AuditEntry {
   diffPayload?: Record<string, unknown> | null;
 }
 
-type TabKey = 'home' | 'policies' | 'commercial' | 'features' | 'audit';
+type TabKey = 'immersive' | 'home' | 'policies' | 'commercial' | 'features' | 'audit';
 
 export function ElectronicsDecorManagementPage() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [activeTab, setActiveTab] = useState<TabKey>('immersive');
   const [draft, setDraft] = useState<ElectronicsDecorConfig | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -92,6 +125,14 @@ export function ElectronicsDecorManagementPage() {
     queryFn: () =>
       apiClient.get<OverviewData>(
         '/admin/marketplace/electronics-decor/overview',
+      ),
+  });
+
+  const storesQuery = useQuery({
+    queryKey: ['admin-electronics-decor-stores'],
+    queryFn: () =>
+      apiClient.get<AdminStoreItem[]>(
+        '/admin/marketplace/electronics-decor/stores',
       ),
   });
 
@@ -249,6 +290,7 @@ export function ElectronicsDecorManagementPage() {
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
         {(
           [
+            ['immersive', 'Immersive Hero & Store Stories'],
             ['home', 'Home Control & Quick Categories'],
             ['policies', 'Product Policies'],
             ['commercial', 'Commercial Settings'],
@@ -277,6 +319,390 @@ export function ElectronicsDecorManagementPage() {
         </div>
       ) : (
         <>
+          {activeTab === 'immersive' && (
+            <div className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-2">
+                {/* Hero Management */}
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-base font-semibold">
+                      Immersive Hero Header
+                    </h2>
+                    <label className="flex items-center gap-2 text-xs font-medium">
+                      <input
+                        type="checkbox"
+                        checked={draft.heroBanner.enabled}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            heroBanner: {
+                              ...draft.heroBanner,
+                              enabled: e.target.checked,
+                            },
+                          })
+                        }
+                      />
+                      Enabled
+                    </label>
+                  </div>
+                  <div className="space-y-3 text-sm">
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-500">
+                        Hero Image URL (optional — falls back to feed promo/listing image)
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.heroBanner.imageUrl}
+                        placeholder="https://..."
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            heroBanner: {
+                              ...draft.heroBanner,
+                              imageUrl: e.target.value,
+                            },
+                          })
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-500">
+                          Title (AR)
+                        </label>
+                        <input
+                          type="text"
+                          dir="rtl"
+                          value={draft.heroBanner.titleAr}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              heroBanner: {
+                                ...draft.heroBanner,
+                                titleAr: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-500">
+                          Title (EN)
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.heroBanner.titleEn}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              heroBanner: {
+                                ...draft.heroBanner,
+                                titleEn: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-500">
+                          Subtitle (AR)
+                        </label>
+                        <input
+                          type="text"
+                          dir="rtl"
+                          value={draft.heroBanner.subtitleAr}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              heroBanner: {
+                                ...draft.heroBanner,
+                                subtitleAr: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-500">
+                          Subtitle (EN)
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.heroBanner.subtitleEn}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              heroBanner: {
+                                ...draft.heroBanner,
+                                subtitleEn: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-slate-500">
+                        Default Selected Category (Unified Selector)
+                      </label>
+                      <select
+                        value={draft.defaultCategorySlug}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            defaultCategorySlug: e.target.value,
+                          })
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
+                      >
+                        {draft.quickCategories.map((c) => (
+                          <option key={c.id} value={c.slug}>
+                            {c.titleAr} ({c.slug})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Dark Mobile Preview */}
+                <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <h2 className="mb-3 text-base font-semibold">
+                    Live Mobile Preview (Dark RTL)
+                  </h2>
+                  <div
+                    dir="rtl"
+                    className="relative overflow-hidden rounded-2xl border border-slate-800 bg-[#12151B] p-4 text-white"
+                    style={{ minHeight: 190 }}
+                  >
+                    {draft.heroBanner.imageUrl && (
+                      <img
+                        src={draft.heroBanner.imageUrl}
+                        alt="Hero preview"
+                        className="absolute inset-0 h-full w-full object-cover opacity-45"
+                      />
+                    )}
+                    <div className="relative z-10 flex h-full flex-col justify-between gap-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-sm font-extrabold">
+                            الأجهزة والديكور
+                          </div>
+                          <div className="text-[11px] text-slate-300">
+                            كل المحافظات ▾
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-lg bg-black/40 px-2 py-1 text-xs">
+                            🧭
+                          </span>
+                          <span className="rounded-lg bg-black/40 px-2 py-1 text-xs">
+                            🔔
+                          </span>
+                          <span className="rounded-lg bg-black/40 px-2 py-1 text-xs">
+                            ☰
+                          </span>
+                        </div>
+                      </div>
+                      {draft.heroBanner.enabled ? (
+                        <div>
+                          <span className="inline-block rounded-full border border-orange-500/50 bg-orange-500/20 px-2.5 py-0.5 text-[10px] font-bold text-orange-300">
+                            {draft.heroBanner.badgeAr}
+                          </span>
+                          <div className="mt-1.5 text-lg font-black leading-snug">
+                            {draft.heroBanner.titleAr}
+                          </div>
+                          <div className="mt-0.5 text-xs text-slate-300">
+                            {draft.heroBanner.subtitleAr}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-xs text-amber-300">
+                          Hero Banner is currently disabled.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Store Stories Management */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold">
+                      Store Stories Rail (“اكتشف المتاجر”)
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Pin or hide real stores. Verified status is read-only from
+                      Backend Seller Verification and cannot be edited here.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs font-medium">
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={draft.storeStories.enabled}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            storeStories: {
+                              ...draft.storeStories,
+                              enabled: e.target.checked,
+                            },
+                          })
+                        }
+                      />
+                      Show Store Stories
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      Max Items:
+                      <input
+                        type="number"
+                        min={1}
+                        max={30}
+                        value={draft.storeStories.maxItems}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            storeStories: {
+                              ...draft.storeStories,
+                              maxItems: Number(e.target.value) || 12,
+                            },
+                          })
+                        }
+                        className="w-16 rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {storesQuery.isLoading ? (
+                  <div className="py-6 text-center text-xs text-slate-500">
+                    Loading real stores from backend...
+                  </div>
+                ) : (storesQuery.data ?? []).length === 0 ? (
+                  <div className="py-6 text-center text-xs text-slate-500">
+                    No active store accounts found in backend.
+                  </div>
+                ) : (
+                  <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+                    {(storesQuery.data ?? []).map((store) => {
+                      const isPinned = draft.storeStories.pinnedStoreIds.includes(
+                        store.id,
+                      );
+                      const isHidden = draft.storeStories.hiddenStoreIds.includes(
+                        store.id,
+                      );
+                      return (
+                        <div
+                          key={store.id}
+                          className={`flex items-center justify-between rounded-lg border p-2.5 text-xs ${
+                            isHidden
+                              ? 'border-rose-500/30 bg-rose-500/5 opacity-70'
+                              : isPinned
+                                ? 'border-orange-500/50 bg-orange-500/5'
+                                : 'border-slate-200 dark:border-slate-800'
+                          }`}
+                        >
+                          <div className="min-w-0 pr-2">
+                            <div className="flex items-center gap-1 font-semibold">
+                              <span className="truncate">
+                                {store.displayName}
+                              </span>
+                              {store.isVerified && (
+                                <span
+                                  title="Backend Verified"
+                                  className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-500"
+                                >
+                                  Verified
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {store.accountType} · {store.listingsCount} items
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const pinned = isPinned
+                                  ? draft.storeStories.pinnedStoreIds.filter(
+                                      (id) => id !== store.id,
+                                    )
+                                  : [
+                                      ...draft.storeStories.pinnedStoreIds,
+                                      store.id,
+                                    ];
+                                setDraft({
+                                  ...draft,
+                                  storeStories: {
+                                    ...draft.storeStories,
+                                    pinnedStoreIds: pinned,
+                                    hiddenStoreIds:
+                                      draft.storeStories.hiddenStoreIds.filter(
+                                        (id) => id !== store.id,
+                                      ),
+                                  },
+                                });
+                              }}
+                              className={`rounded px-2 py-1 font-semibold ${
+                                isPinned
+                                  ? 'bg-orange-500 text-white'
+                                  : 'border border-slate-300 dark:border-slate-700'
+                              }`}
+                            >
+                              {isPinned ? 'Pinned' : 'Pin'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const hidden = isHidden
+                                  ? draft.storeStories.hiddenStoreIds.filter(
+                                      (id) => id !== store.id,
+                                    )
+                                  : [
+                                      ...draft.storeStories.hiddenStoreIds,
+                                      store.id,
+                                    ];
+                                setDraft({
+                                  ...draft,
+                                  storeStories: {
+                                    ...draft.storeStories,
+                                    hiddenStoreIds: hidden,
+                                    pinnedStoreIds:
+                                      draft.storeStories.pinnedStoreIds.filter(
+                                        (id) => id !== store.id,
+                                      ),
+                                  },
+                                });
+                              }}
+                              className={`rounded px-2 py-1 font-semibold ${
+                                isHidden
+                                  ? 'bg-rose-600 text-white'
+                                  : 'border border-slate-300 dark:border-slate-700'
+                              }`}
+                            >
+                              {isHidden ? 'Hidden' : 'Hide'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {activeTab === 'home' && (
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">

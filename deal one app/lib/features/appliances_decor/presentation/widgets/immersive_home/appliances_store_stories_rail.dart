@@ -14,6 +14,7 @@ import 'package:market_space/shared/widgets/app_network_image.dart';
 /// - Handles loading, empty, error, and retry states cleanly.
 class AppliancesStoreStoriesRail extends StatelessWidget {
   final List<SectionProviderItem> providers;
+  final String? title;
   final bool isLoading;
   final String? error;
   final VoidCallback? onRetry;
@@ -24,6 +25,7 @@ class AppliancesStoreStoriesRail extends StatelessWidget {
     super.key,
     required this.providers,
     required this.onStoreTap,
+    this.title,
     this.isLoading = false,
     this.error,
     this.onRetry,
@@ -40,7 +42,9 @@ class AppliancesStoreStoriesRail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         DealOneSectionHeader(
-          title: isArabic ? 'اكتشف المتاجر' : 'Discover Stores',
+          title: (title != null && title!.trim().isNotEmpty)
+              ? title!
+              : (isArabic ? 'اكتشف المتاجر' : 'Discover Stores'),
           actionLabel: providers.isNotEmpty
               ? (isArabic ? 'عرض الكل' : 'View All')
               : null,
@@ -61,13 +65,13 @@ class AppliancesStoreStoriesRail extends StatelessWidget {
           )
         else
           SizedBox(
-            height: 108,
+            height: 88,
             child: ListView.separated(
               key: const Key('appliances_store_stories_list'),
               padding: EdgeInsets.symmetric(horizontal: hPad),
               scrollDirection: Axis.horizontal,
               itemCount: providers.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (context, index) {
                 final provider = providers[index];
                 return _StoreStoryItem(
@@ -96,11 +100,11 @@ class _StoreStoryItem extends StatelessWidget {
         provider.logoUrl != null && provider.logoUrl!.trim().isNotEmpty;
 
     return SizedBox(
-      width: 78,
+      width: 68,
       child: InkWell(
         key: Key('store_story_item_${provider.id}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -108,9 +112,9 @@ class _StoreStoryItem extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 66,
-                  height: 66,
-                  padding: const EdgeInsets.all(2.5),
+                  width: 54,
+                  height: 54,
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: isFeaturedRing
@@ -131,7 +135,7 @@ class _StoreStoryItem extends StatelessWidget {
                           ),
                   ),
                   child: Container(
-                    padding: const EdgeInsets.all(2),
+                    padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: CommerceDesignTokens.backgroundOf(context),
@@ -141,8 +145,8 @@ class _StoreStoryItem extends StatelessWidget {
                           ? AppNetworkImage(
                               imageUrl: provider.logoUrl!,
                               fit: BoxFit.cover,
-                              width: 56,
-                              height: 56,
+                              width: 46,
+                              height: 46,
                             )
                           : Container(
                               color: isDark
@@ -150,7 +154,7 @@ class _StoreStoryItem extends StatelessWidget {
                                   : CommerceDesignTokens.surfaceMutedLight,
                               child: Icon(
                                 Icons.storefront_rounded,
-                                size: 26,
+                                size: 22,
                                 color: isDark
                                     ? Colors.white70
                                     : CommerceDesignTokens.primary,
@@ -161,12 +165,12 @@ class _StoreStoryItem extends StatelessWidget {
                 ),
                 if (provider.isVerified)
                   PositionedDirectional(
-                    bottom: 0,
-                    end: 0,
+                    bottom: -1,
+                    end: -1,
                     child: Container(
                       key: Key('store_story_verified_${provider.id}'),
-                      width: 20,
-                      height: 20,
+                      width: 17,
+                      height: 17,
                       decoration: BoxDecoration(
                         color: CommerceDesignTokens.backgroundOf(context),
                         shape: BoxShape.circle,
@@ -174,7 +178,7 @@ class _StoreStoryItem extends StatelessWidget {
                       child: const Center(
                         child: Icon(
                           Icons.verified_rounded,
-                          size: 16,
+                          size: 14,
                           color: Color(0xFF38BDF8),
                         ),
                       ),
@@ -182,14 +186,14 @@ class _StoreStoryItem extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Text(
               provider.displayName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w700,
                 color: CommerceDesignTokens.textPrimaryOf(context),
               ),

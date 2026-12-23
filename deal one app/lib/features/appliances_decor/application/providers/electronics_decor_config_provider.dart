@@ -65,7 +65,88 @@ class HomeSectionItemConfig {
   }
 }
 
+class HeroBannerConfig {
+  final bool enabled;
+  final String imageUrl;
+  final String badgeAr;
+  final String badgeEn;
+  final String titleAr;
+  final String titleEn;
+  final String subtitleAr;
+  final String subtitleEn;
+
+  const HeroBannerConfig({
+    this.enabled = true,
+    this.imageUrl = '',
+    this.badgeAr = 'تجربة تسوق متكاملة للمنزل',
+    this.badgeEn = 'Curated Home & Decor',
+    this.titleAr = 'جدّد بيتك بأحدث الأجهزة والديكور',
+    this.titleEn = 'Elevate Your Home & Living',
+    this.subtitleAr = 'تشكيلة مختارة من المعارض الموثقة بأفضل العروض اليومية',
+    this.subtitleEn = 'Handpicked appliances & decor from verified showrooms',
+  });
+
+  factory HeroBannerConfig.fromJson(Map<String, dynamic> json) {
+    return HeroBannerConfig(
+      enabled: json['enabled'] != false,
+      imageUrl: (json['imageUrl'] ?? '').toString(),
+      badgeAr:
+          (json['badgeAr'] ?? 'تجربة تسوق متكاملة للمنزل').toString(),
+      badgeEn: (json['badgeEn'] ?? 'Curated Home & Decor').toString(),
+      titleAr:
+          (json['titleAr'] ?? 'جدّد بيتك بأحدث الأجهزة والديكور').toString(),
+      titleEn: (json['titleEn'] ?? 'Elevate Your Home & Living').toString(),
+      subtitleAr:
+          (json['subtitleAr'] ??
+                  'تشكيلة مختارة من المعارض الموثقة بأفضل العروض اليومية')
+              .toString(),
+      subtitleEn:
+          (json['subtitleEn'] ??
+                  'Handpicked appliances & decor from verified showrooms')
+              .toString(),
+    );
+  }
+}
+
+class StoreStoriesConfig {
+  final bool enabled;
+  final String titleAr;
+  final String titleEn;
+  final List<String> pinnedStoreIds;
+  final List<String> hiddenStoreIds;
+  final int maxItems;
+
+  const StoreStoriesConfig({
+    this.enabled = true,
+    this.titleAr = 'اكتشف المتاجر',
+    this.titleEn = 'Discover Stores',
+    this.pinnedStoreIds = const [],
+    this.hiddenStoreIds = const [],
+    this.maxItems = 12,
+  });
+
+  factory StoreStoriesConfig.fromJson(Map<String, dynamic> json) {
+    return StoreStoriesConfig(
+      enabled: json['enabled'] != false,
+      titleAr: (json['titleAr'] ?? 'اكتشف المتاجر').toString(),
+      titleEn: (json['titleEn'] ?? 'Discover Stores').toString(),
+      pinnedStoreIds: (json['pinnedStoreIds'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      hiddenStoreIds: (json['hiddenStoreIds'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      maxItems: (json['maxItems'] as num?)?.toInt() ?? 12,
+    );
+  }
+}
+
 class ElectronicsDecorRemoteConfig {
+  final String defaultCategorySlug;
+  final HeroBannerConfig heroBanner;
+  final StoreStoriesConfig storeStories;
   final List<QuickCategoryItemConfig> quickCategories;
   final List<HomeSectionItemConfig> homeSections;
   final int maxDiscountPercent;
@@ -76,6 +157,9 @@ class ElectronicsDecorRemoteConfig {
   final bool enableProductComparison;
 
   const ElectronicsDecorRemoteConfig({
+    this.defaultCategorySlug = 'home-appliances',
+    this.heroBanner = const HeroBannerConfig(),
+    this.storeStories = const StoreStoriesConfig(),
     required this.quickCategories,
     required this.homeSections,
     required this.maxDiscountPercent,
@@ -248,8 +332,18 @@ class ElectronicsDecorRemoteConfig {
     final policies =
         (json['productPolicies'] as Map<String, dynamic>?) ?? const {};
     final flags = (json['featureFlags'] as Map<String, dynamic>?) ?? const {};
+    final heroJson = json['heroBanner'] as Map<String, dynamic>?;
+    final storiesJson = json['storeStories'] as Map<String, dynamic>?;
 
     return ElectronicsDecorRemoteConfig(
+      defaultCategorySlug:
+          (json['defaultCategorySlug'] ?? 'home-appliances').toString(),
+      heroBanner: heroJson != null
+          ? HeroBannerConfig.fromJson(heroJson)
+          : const HeroBannerConfig(),
+      storeStories: storiesJson != null
+          ? StoreStoriesConfig.fromJson(storiesJson)
+          : const StoreStoriesConfig(),
       quickCategories: qcList,
       homeSections: hsList,
       maxDiscountPercent:
