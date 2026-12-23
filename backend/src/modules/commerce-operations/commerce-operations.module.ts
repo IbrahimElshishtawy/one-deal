@@ -16,6 +16,16 @@ import { AppliancesDiscoveryService } from './appliances-discovery.service';
 import { HomeLivingMarketplaceService } from './home-living-marketplace.service';
 import { HomeSetupPlannerService } from './home-setup-planner.service';
 import { HomeSetupPlannerController } from './home-setup-planner.controller';
+import { FinancingRequestsService } from './financing-requests.service';
+import {
+  AdminFinancingController,
+  BuyerFinancingController,
+} from './financing-requests.controller';
+import { ReelsAndShowroomsService } from './reels-and-showrooms.service';
+import {
+  AdminReelsController,
+  ReelsAndShowroomsController,
+} from './reels-and-showrooms.controller';
 import { AdminElectronicsDecorController } from './admin-electronics-decor.controller';
 import { PublicElectronicsDecorController } from './public-electronics-decor.controller';
 
@@ -28,6 +38,10 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     AdminElectronicsDecorController,
     PublicElectronicsDecorController,
     HomeSetupPlannerController,
+    BuyerFinancingController,
+    AdminFinancingController,
+    ReelsAndShowroomsController,
+    AdminReelsController,
   ],
   providers: [
     CommerceOperationsService,
@@ -40,6 +54,8 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     AppliancesDiscoveryService,
     HomeLivingMarketplaceService,
     HomeSetupPlannerService,
+    FinancingRequestsService,
+    ReelsAndShowroomsService,
   ],
   exports: [
     CommerceOperationsService,
@@ -52,6 +68,8 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     AppliancesDiscoveryService,
     HomeLivingMarketplaceService,
     HomeSetupPlannerService,
+    FinancingRequestsService,
+    ReelsAndShowroomsService,
   ],
 })
 export class CommerceOperationsModule {}

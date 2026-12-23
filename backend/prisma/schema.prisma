@@ -3971,3 +3971,90 @@ model HomeSetupPlanItem {
   @@index([planId, businessId], name: "idx_home_setup_plan_items_plan_business")
   @@map("home_setup_plan_items")
 }
+
+// -------------------------------------------------------------
+// HOME & LIVING — FINANCING REQUESTS WORKFLOW (PHASE 5)
+// -------------------------------------------------------------
+
+model FinancingRequest {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  businessId        String?   @map("business_id") @db.Uuid
+  contextType       String    @map("context_type") @db.VarChar(30) // PRODUCT, PACKAGE, SHOPPING_PLAN, QUOTATION
+  contextId         String    @map("context_id") @db.Uuid
+  requestedAmount   Decimal   @map("requested_amount") @db.Decimal(14, 2)
+  tenorMonths       Int       @default(12) @map("tenor_months")
+  consentAccepted   Boolean   @default(false) @map("consent_accepted")
+  consentAcceptedAt DateTime? @map("consent_accepted_at") @db.Timestamptz
+  integrationMode   String    @default("INTERNAL_WORKFLOW") @map("integration_mode") @db.VarChar(30)
+  status            String    @default("DRAFT") @db.VarChar(30) // DRAFT, SUBMITTED, UNDER_REVIEW, ADDITIONAL_INFO_REQUIRED, OFFER_AVAILABLE, APPROVED, REJECTED, CANCELLED, COMPLETED
+  notes             String?   @db.Text
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  statusHistory FinancingStatusHistory[]
+
+  @@index([userId, status, createdAt(sort: Desc)], name: "idx_financing_requests_user_status")
+  @@index([status, createdAt(sort: Desc)], name: "idx_financing_requests_status_created")
+  @@map("financing_requests")
+}
+
+model FinancingStatusHistory {
+  id             String   @id @default(uuid()) @db.Uuid
+  requestId      String   @map("request_id") @db.Uuid
+  previousStatus String?  @map("previous_status") @db.VarChar(30)
+  newStatus      String   @map("new_status") @db.VarChar(30)
+  actorType      String   @map("actor_type") @db.VarChar(20) // buyer, finance_staff, system
+  actorId        String?  @map("actor_id") @db.Uuid
+  reason         String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  request FinancingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt(sort: Desc)], name: "idx_financing_history_request_created")
+  @@map("financing_status_history")
+}
+
+// -------------------------------------------------------------
+// HOME & LIVING — PRODUCT REELS & SHOWROOM APPOINTMENTS (PHASE 6)
+// -------------------------------------------------------------
+
+model ProductReel {
+  id              String    @id @default(uuid()) @db.Uuid
+  businessId      String    @map("business_id") @db.Uuid
+  reelType        String    @default("PRODUCT_SHOWCASE") @map("reel_type") @db.VarChar(30)
+  title           String    @db.VarChar(200)
+  description     String?   @db.Text
+  videoUrl        String    @map("video_url") @db.VarChar(600)
+  coverImageUrl   String?   @map("cover_image_url") @db.VarChar(600)
+  linkedListingId String?   @map("linked_listing_id") @db.Uuid
+  linkedBundleId  String?   @map("linked_bundle_id") @db.Uuid
+  linkedBranchId  String?   @map("linked_branch_id") @db.Uuid
+  status          String    @default("PENDING_REVIEW") @db.VarChar(25) // PENDING_REVIEW, PUBLISHED, REJECTED, SUSPENDED, UNPUBLISHED
+  rejectionReason String?   @map("rejection_reason") @db.Text
+  viewsCount      Int       @default(0) @map("views_count")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+
+  @@index([status, createdAt(sort: Desc)], name: "idx_product_reels_status_created")
+  @@index([businessId, status], name: "idx_product_reels_business_status")
+  @@map("product_reels")
+}
+
+model ShowroomAppointment {
+  id           String   @id @default(uuid()) @db.Uuid
+  buyerUserId  String   @map("buyer_user_id") @db.Uuid
+  businessId   String   @map("business_id") @db.Uuid
+  branchId     String   @map("branch_id") @db.Uuid
+  scheduledAt  DateTime @map("scheduled_at") @db.Timestamptz
+  notes        String?  @db.Text
+  status       String   @default("REQUESTED") @db.VarChar(20) // REQUESTED, CONFIRMED, CANCELLED, COMPLETED
+  cancelReason String?  @map("cancel_reason") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([buyerUserId, scheduledAt(sort: Desc)], name: "idx_showroom_appointments_buyer")
+  @@index([businessId, branchId, scheduledAt], name: "idx_showroom_appointments_branch")
+  @@map("showroom_appointments")
+}
