@@ -892,4 +892,351 @@ export class HomeService {
         ];
     }
   }
+
+  private resolveDepartmentDomain(slug: string): string {
+    switch (slug.trim().toLowerCase()) {
+      case 'home-appliances':
+        return 'commerce';
+      case 'real-estate':
+        return 'real_estate';
+      case 'services':
+        return 'service';
+      default:
+        return slug.trim().toLowerCase() || 'general';
+    }
+  }
+
+  /**
+   * Global Stores Directory ("كل المتاجر — Deal One Stores").
+   * Dynamically discovers all active root departments from the database and
+   * returns real, department-isolated stores with published listings in each.
+   */
+  async getGlobalStoresDirectory(
+    opts: { q?: string; limitPerDepartment?: number } = {},
+  ) {
+    const limitPerDept = Math.min(Math.max(1, opts.limitPerDepartment ?? 6), 20);
+    const queryText = opts.q?.trim() ?? '';
+
+    const rootCategories = await this.prisma.category.findMany({
+      where: {
+        parentId: null,
+        isActive: true,
+      },
+      orderBy: { sortOrder: 'asc' },
+      select: {
+        id: true,
+        slug: true,
+        nameAr: true,
+        nameEn: true,
+        iconUrl: true,
+      },
+    });
+
+    const departments = await Promise.all(
+      rootCategories.map(async (cat: any) => {
+        const slug = String(cat.slug ?? '').trim().toLowerCase();
+        const deptMatchesQuery =
+          queryText.length > 0 &&
+          (String(cat.nameAr ?? '').toLowerCase().includes(queryText.toLowerCase()) ||
+            String(cat.nameEn ?? '').toLowerCase().includes(queryText.toLowerCase()) ||
+            slug.includes(queryText.toLowerCase()));
+
+        const storePage = await this.getSectionStores(slug, {
+          q: deptMatchesQuery ? undefined : queryText,
+          sort: 'products_desc',
+          page: 1,
+          limit: limitPerDept,
+        });
+
+        const domain = this.resolveDepartmentDomain(slug);
+        return {
+          id: cat.id,
+          slug,
+          nameAr: cat.nameAr,
+          nameEn: cat.nameEn,
+          iconUrl: cat.iconUrl ?? null,
+          domain,
+          totalStores: storePage.meta.total,
+          stores: storePage.items.map((s) => ({
+            ...s,
+            departmentSlug: slug,
+            domain,
+          })),
+        };
+      }),
+    );
+
+    const visibleDepartments = departments.filter((d) => d.totalStores > 0);
+    return {
+      query: queryText || null,
+      departments: visibleDepartments,
+    };
+  }
+
+  /**
+   * Returns paginated, department-isolated stores that have real published
+   * listings in `sectionSlug`. Never returns stores from other departments or
+   * fabricated ratings/counts.
+   */
+  async getSectionStores(
+    sectionSlug: string,
+    opts: { q?: string; sort?: string; page?: number; limit?: number } = {},
+  ) {
+    const slug = sectionSlug.trim().toLowerCase();
+    const page = Math.max(1, opts.page ?? 1);
+    const limit = Math.min(Math.max(1, opts.limit ?? 20), 50);
+    const skip = (page - 1) * limit;
+
+    const publishedSectionListingWhere: any = {
+      deletedAt: null,
+      publicationStatus: 'published',
+      moderationStatus: 'approved',
+      isAdminSuspended: false,
+      category: {
+        OR: [
+          { slug },
+          { parent: { slug } },
+          { parent: { parent: { slug } } },
+        ],
+      },
+    };
+
+    const accountWhere: any = {
+      isActive: true,
+      deletedAt: null,
+      listings: {
+        some: publishedSectionListingWhere,
+      },
+      ...(opts.q && opts.q.trim().length > 0
+        ? {
+            OR: [
+              { displayName: { contains: opts.q.trim(), mode: 'insensitive' } },
+              { bio: { contains: opts.q.trim(), mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, accounts] = await Promise.all([
+      this.prisma.account.count({ where: accountWhere }),
+      this.prisma.account.findMany({
+        where: accountWhere,
+        skip,
+        take: limit,
+        orderBy:
+          opts.sort === 'newest'
+            ? { createdAt: 'desc' }
+            : { verificationStatus: 'asc' },
+        select: {
+          id: true,
+          displayName: true,
+          slug: true,
+          bio: true,
+          logoUrl: true,
+          bannerUrl: true,
+          verificationStatus: true,
+          verificationTier: true,
+          _count: {
+            select: {
+              listings: {
+                where: publishedSectionListingWhere,
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const items = accounts.map((acc: any) => ({
+      id: acc.id,
+      displayName: acc.displayName,
+      slug: acc.slug,
+      description: acc.bio ?? null,
+      logoUrl: acc.logoUrl ?? null,
+      bannerUrl: acc.bannerUrl ?? null,
+      isVerified: acc.verificationStatus === 'approved',
+      verificationTier: acc.verificationTier ?? 'NONE',
+      listingsCount: acc._count?.listings ?? 0,
+      avgRating: null as number | null,
+      reviewsCount: 0,
+    }));
+
+    if (opts.sort === 'products_desc') {
+      items.sort((a, b) => b.listingsCount - a.listingsCount);
+    }
+
+    return {
+      sectionSlug: slug,
+      items,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  /**
+   * Returns a store's public profile and its published products STRICTLY
+   * isolated to `sectionSlug`. Never exposes drafts, rejected items, or
+   * listings from other departments (e.g. Real Estate).
+   */
+  async getSectionStoreProfile(
+    sectionSlug: string,
+    accountId: string,
+    opts: {
+      q?: string;
+      sort?: string;
+      page?: number;
+      limit?: number;
+      minPrice?: number;
+      maxPrice?: number;
+      condition?: string;
+      subcategorySlug?: string;
+    } = {},
+  ) {
+    const slug = sectionSlug.trim().toLowerCase();
+    const page = Math.max(1, opts.page ?? 1);
+    const limit = Math.min(Math.max(1, opts.limit ?? 20), 50);
+    const skip = (page - 1) * limit;
+
+    const account = await this.prisma.account.findFirst({
+      where: {
+        id: accountId,
+        isActive: true,
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        displayName: true,
+        slug: true,
+        bio: true,
+        logoUrl: true,
+        bannerUrl: true,
+        verificationStatus: true,
+        verificationTier: true,
+      },
+    });
+
+    if (!account) {
+      throw new NotFoundException('Store not found');
+    }
+
+    const baseListingWhere: any = {
+      accountId: account.id,
+      deletedAt: null,
+      publicationStatus: 'published',
+      moderationStatus: 'approved',
+      isAdminSuspended: false,
+      category: {
+        OR: [
+          { slug },
+          { parent: { slug } },
+          { parent: { parent: { slug } } },
+        ],
+      },
+    };
+
+    const listingWhere: any = {
+      ...baseListingWhere,
+      ...(opts.subcategorySlug && opts.subcategorySlug.trim().length > 0
+        ? {
+            AND: [
+              {
+                category: {
+                  OR: [
+                    { slug: opts.subcategorySlug.trim() },
+                    { parent: { slug: opts.subcategorySlug.trim() } },
+                  ],
+                },
+              },
+            ],
+          }
+        : {}),
+      ...(opts.minPrice !== undefined || opts.maxPrice !== undefined
+        ? {
+            price: {
+              ...(opts.minPrice !== undefined ? { gte: opts.minPrice } : {}),
+              ...(opts.maxPrice !== undefined ? { lte: opts.maxPrice } : {}),
+            },
+          }
+        : {}),
+      ...(opts.q && opts.q.trim().length > 0
+        ? {
+            OR: [
+              { title: { contains: opts.q.trim(), mode: 'insensitive' } },
+              { description: { contains: opts.q.trim(), mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    const orderBy: any =
+      opts.sort === 'price_asc'
+        ? { price: 'asc' }
+        : opts.sort === 'price_desc'
+          ? { price: 'desc' }
+          : { createdAt: 'desc' };
+
+    const [totalInSection, totalFiltered, listings] = await Promise.all([
+      this.prisma.listing.count({ where: baseListingWhere }),
+      this.prisma.listing.count({ where: listingWhere }),
+      this.prisma.listing.findMany({
+        where: listingWhere,
+        skip,
+        take: limit,
+        orderBy,
+        include: {
+          category: {
+            select: { id: true, slug: true, nameAr: true, nameEn: true },
+          },
+          media: {
+            take: 1,
+            orderBy: { sortOrder: 'asc' },
+            select: { publicUrl: true },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      sectionSlug: slug,
+      store: {
+        id: account.id,
+        displayName: account.displayName,
+        slug: account.slug,
+        description: account.bio ?? null,
+        logoUrl: account.logoUrl ?? null,
+        bannerUrl: account.bannerUrl ?? null,
+        isVerified: account.verificationStatus === 'approved',
+        verificationTier: account.verificationTier ?? 'NONE',
+        listingsCount: totalInSection,
+        avgRating: null as number | null,
+        reviewsCount: 0,
+      },
+      items: listings.map((l: any) => ({
+        id: l.id,
+        title: l.title,
+        description: l.description ?? null,
+        price: Number(l.price),
+        currency: l.currency,
+        listingKind: l.listingKind,
+        availabilityStatus: l.availabilityStatus,
+        availableQuantity:
+          typeof l.availableQuantity === 'number' ? l.availableQuantity : null,
+        categorySlug: l.category?.slug ?? slug,
+        categoryNameAr: l.category?.nameAr ?? '',
+        categoryNameEn: l.category?.nameEn ?? '',
+        thumbnailUrl: l.media?.[0]?.publicUrl ?? null,
+        createdAt: l.createdAt,
+      })),
+      meta: {
+        total: totalFiltered,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(totalFiltered / limit)),
+      },
+    };
+  }
 }

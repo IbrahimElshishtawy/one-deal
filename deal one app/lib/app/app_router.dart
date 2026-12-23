@@ -11,7 +11,9 @@ import 'package:market_space/features/activity_hub/domain/entities/activity_hub_
 import 'package:market_space/features/activity_hub/presentation/pages/activity_hub_page.dart';
 import 'package:market_space/features/buyer_journey/presentation/pages/buyer_journey_center_page.dart';
 import 'package:market_space/features/comparison/presentation/screens/product_comparison_screen.dart';
+import 'package:market_space/features/appliances_decor/presentation/pages/appliances_all_stores_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
+import 'package:market_space/features/appliances_decor/presentation/pages/appliances_store_profile_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/category_landing_page.dart';
 import 'package:market_space/features/auth/domain/entities/auth_session.dart';
 import 'package:market_space/features/auth/presentation/pages/login/login_page.dart';
@@ -64,6 +66,7 @@ import 'package:market_space/core/navigation/domain/category_scope.dart';
 import 'package:market_space/features/favorites/presentation/screens/favorites_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_create_product_wizard_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
+import 'package:market_space/features/appliances_decor/seller_studio/presentation/pages/appliances_seller_studio_shell.dart';
 import 'package:market_space/features/orders/presentation/screens/my_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
 import 'package:market_space/features/real_estate/presentation/pages/real_estate_orders_page.dart';
@@ -107,6 +110,9 @@ import 'package:market_space/features/settings/presentation/pages/settings_page.
 import 'package:market_space/features/settings/presentation/pages/submit_complaint_page.dart';
 import 'package:market_space/features/settings/presentation/pages/support_request_details_page.dart';
 import 'package:market_space/features/settings/presentation/pages/support_ticket_page.dart';
+import 'package:market_space/features/stores/presentation/pages/department_store_profile_page.dart';
+import 'package:market_space/features/stores/presentation/pages/department_stores_page.dart';
+import 'package:market_space/features/stores/presentation/pages/global_stores_directory_page.dart';
 
 class AppRouter {
   static GoRouter createRouter({
@@ -498,6 +504,77 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: const AppliancesDecorHomePage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesSellerStudio,
+          name: RouteNames.appliancesSellerStudioName,
+          pageBuilder: (context, state) {
+            final tab =
+                int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: AppliancesSellerStudioShell(initialTabIndex: tab),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.appliancesAllStores,
+          name: RouteNames.appliancesAllStoresName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AppliancesAllStoresPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesStoreProfile,
+          name: RouteNames.appliancesStoreProfileName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: AppliancesStoreProfilePage(
+                  accountId: state.pathParameters['accountId'] ?? '',
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.globalStores,
+          name: RouteNames.globalStoresName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const GlobalStoresDirectoryPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.departmentStores,
+          name: RouteNames.departmentStoresName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: DepartmentStoresPage(
+                  sectionSlug: state.pathParameters['sectionSlug'] ?? '',
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.departmentStoreProfile,
+          name: RouteNames.departmentStoreProfileName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: DepartmentStoreProfilePage(
+                  sectionSlug: state.pathParameters['sectionSlug'] ?? '',
+                  accountId: state.pathParameters['accountId'] ?? '',
+                ),
               ),
         ),
         GoRoute(

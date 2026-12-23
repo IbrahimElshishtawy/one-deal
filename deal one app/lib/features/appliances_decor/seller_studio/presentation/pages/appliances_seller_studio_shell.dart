@@ -141,9 +141,22 @@ class _AppliancesSellerStudioShellState
         foregroundColor: DealOneTokens.textPrimaryOf(context),
         iconTheme: IconThemeData(color: DealOneTokens.textPrimaryOf(context)),
         elevation: 0,
-        automaticallyImplyLeading:
-            GoRouter.maybeOf(context)?.canPop() ??
-            Navigator.of(context).canPop(),
+        leading: insideGlobalShell
+            ? null
+            : IconButton(
+                key: const Key('studio_back_to_section_button'),
+                tooltip: isArabic
+                    ? 'العودة لقسم الأجهزة والديكور'
+                    : 'Back to Appliances & Decor',
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () {
+                  if (GoRouter.maybeOf(context)?.canPop() ?? false) {
+                    context.pop();
+                  } else {
+                    context.go(RouteNames.homeAppliances);
+                  }
+                },
+              ),
         title: Text(
           title,
           style: TextStyle(

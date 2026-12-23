@@ -5,13 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_promo_banner.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/loading/loading.dart';
-import 'package:market_space/core/design_system/server_driven_filter_sheet.dart';
 import 'package:market_space/core/home/widgets/recently_viewed_section_widget.dart';
 import 'package:market_space/core/marketplace/section_home_controller.dart';
 import 'package:market_space/core/marketplace/section_home_models.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/appliances_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
-import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
@@ -27,9 +25,10 @@ import 'package:market_space/features/appliances_decor/bundles/presentation/widg
 import 'package:market_space/features/appliances_decor/pre_owned/application/providers/pre_owned_providers.dart';
 import 'package:market_space/features/appliances_decor/pre_owned/presentation/widgets/verified_pre_owned_strip.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
+import 'package:market_space/features/appliances_decor/presentation/widgets/appliances_advanced_filter_sheet.dart';
+import 'package:market_space/features/appliances_decor/presentation/widgets/appliances_stores_discovery_section.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/immersive_home/appliances_compact_filter_rail.dart';
 import 'package:market_space/features/appliances_decor/presentation/widgets/immersive_home/appliances_immersive_hero_header.dart';
-import 'package:market_space/features/appliances_decor/presentation/widgets/immersive_home/appliances_store_stories_rail.dart';
 import 'package:market_space/features/appliances_decor/rooms/application/providers/rooms_providers.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/pages/room_discovery_page.dart';
 import 'package:market_space/features/appliances_decor/rooms/presentation/widgets/shop_by_room_strip.dart';
@@ -59,7 +58,6 @@ class _AppliancesDecorHomePageState
     extends ConsumerState<AppliancesDecorHomePage> {
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _discoverySectionKey = GlobalKey();
-  bool _dismissedPendingOrdersAlert = false;
 
   @override
   void initState() {
@@ -96,14 +94,7 @@ class _AppliancesDecorHomePageState
   }
 
   void _openStore(SectionProviderItem provider) {
-    final query = provider.displayName.trim();
-    ref.read(searchQueryProvider.notifier).state = query;
-    ref.read(searchActiveQueryDtoProvider.notifier).state = SearchQueryDto(
-      query: query,
-      categorySlug: AppliancesDecorHomePage.sectionSlug,
-      verifiedSeller: provider.isVerified ? true : null,
-    );
-    context.push(RouteNames.search);
+    context.push(RouteNames.appliancesStoreProfileFor(provider.id));
   }
 
   void _scrollToDiscoveryFeed() {
@@ -239,11 +230,14 @@ class _AppliancesDecorHomePageState
   }
 
   Future<void> _openFilterSheet(SectionHomeState state) async {
-    final filterConfig = _effectiveFilterConfig(state.feed?.filterConfig);
-    final result = await showServerDrivenFilterSheet(
-      context: context,
-      filterConfig: filterConfig,
-      currentFilters: state.filters,
+    final remoteConfig =
+        ref.read(electronicsDecorConfigProvider).valueOrNull ??
+        ElectronicsDecorRemoteConfig.fallback;
+    final result = await AppliancesAdvancedFilterSheet.show(
+      context,
+      initialFilters: state.filters,
+      subcategories: remoteConfig.quickCategories,
+      stores: state.feed?.providers ?? const [],
     );
     if (result != null && mounted) {
       await Future.wait([
@@ -387,12 +381,6 @@ class _AppliancesDecorHomePageState
     );
     final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
 
-    final capabilities = ref.watch(accountCapabilitiesProvider);
-    final modeOverride = ref.watch(appliancesModeOverrideProvider);
-    final isSellerMode =
-        capabilities.canManageAppliancesListings &&
-        modeOverride != RealEstateUserMode.buyer;
-
     final remoteConfig =
         ref.watch(electronicsDecorConfigProvider).valueOrNull ??
         ElectronicsDecorRemoteConfig.fallback;
@@ -433,25 +421,6 @@ class _AppliancesDecorHomePageState
               onExploreTap: _scrollToDiscoveryFeed,
             ),
 
-            // Seller Pending Orders Alert Strip (Seller mode only, dismissible)
-            if (isSellerMode && !_dismissedPendingOrdersAlert)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: _SellerPendingOrdersAlertStrip(
-                    onDismiss: () {
-                      setState(() => _dismissedPendingOrdersAlert = true);
-                    },
-                    onOpenOrders: () => context.push(
-                      RouteNames.sellerCenterTabFor(
-                        sectionSlug: AppliancesDecorHomePage.sectionSlug,
-                        tab: 3,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
             if (isOffline || state.isOfflineFallback)
               SliverToBoxAdapter(
                 child: DealOneOfflineBanner(
@@ -459,22 +428,20 @@ class _AppliancesDecorHomePageState
                 ),
               ),
 
-            // 2. Compact Story-Style Store Circles ("اكتشف المتاجر")
+            // 2. New Store Discovery Section ("متاجر الأجهزة والديكور")
             if (remoteConfig.enableVerifiedStoresStrip &&
                 remoteConfig.storeStories.enabled)
               SliverToBoxAdapter(
-                child: AppliancesStoreStoriesRail(
-                  title: isArabic
-                      ? remoteConfig.storeStories.titleAr
-                      : remoteConfig.storeStories.titleEn,
-                  providers: _resolveStoreStories(
+                child: AppliancesStoresDiscoverySection(
+                  stores: _resolveStoreStories(
                     feed?.providers ?? const [],
                     remoteConfig.storeStories,
                   ),
                   isLoading: state.isInitialLoading && feed == null,
                   error: feed == null ? state.error?.toString() : null,
                   onRetry: () => controller.loadInitial(forceRefresh: true),
-                  onViewAll: _openSearch,
+                  onAllStoresTap: () =>
+                      context.push(RouteNames.appliancesAllStores),
                   onStoreTap: _openStore,
                 ),
               ),

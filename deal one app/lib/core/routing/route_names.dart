@@ -18,6 +18,31 @@ class RouteNames {
           : '/sections/$sectionSlug/orders';
   static const String homeServices = '/home-services';
   static const String homeAppliances = '/home-appliances';
+  static const String appliancesSellerStudio = '/home-appliances/seller-studio';
+  static const String appliancesSellerStudioName = 'appliances_seller_studio';
+  static String appliancesSellerStudioTab(int tab) =>
+      '$appliancesSellerStudio?tab=$tab';
+  static const String appliancesAllStores = '/home-appliances/stores';
+  static const String appliancesAllStoresName = 'appliances_all_stores';
+  static const String appliancesStoreProfile =
+      '/home-appliances/stores/:accountId';
+  static const String appliancesStoreProfileName = 'appliances_store_profile';
+  static String appliancesStoreProfileFor(String accountId) =>
+      '/home-appliances/stores/$accountId';
+
+  static const String globalStores = '/stores';
+  static const String globalStoresName = 'global_stores';
+  static const String departmentStores = '/stores/:sectionSlug';
+  static const String departmentStoresName = 'department_stores';
+  static String departmentStoresFor(String sectionSlug) =>
+      '/stores/$sectionSlug';
+  static const String departmentStoreProfile =
+      '/stores/:sectionSlug/:accountId';
+  static const String departmentStoreProfileName = 'department_store_profile';
+  static String departmentStoreProfileFor(
+    String sectionSlug,
+    String accountId,
+  ) => '/stores/$sectionSlug/$accountId';
   static const String applianceCategoryListing = '/home-appliances/category';
   static const String buildingMaterials = '/building-materials';
   static const String steelRebarListing = '/building-materials/steel-rebar';
