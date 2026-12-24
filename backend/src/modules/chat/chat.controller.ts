@@ -21,6 +21,11 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ChatService } from './chat.service';
+import {
+  ChatTransactionConversionService,
+  StartTransactionFromChatDto,
+} from './chat-transaction-conversion.service';
+import { RateLimit, RateLimitGuard } from '../../core/guards/rate-limit.guard';
 import { StartConversationDto } from './dto/start-conversation.dto';
 import { StartContextualConversationDto } from './dto/start-contextual-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
@@ -35,7 +40,10 @@ import {
 @UseGuards(JwtAuthGuard)
 @Controller('conversations')
 export class ChatController {
-  constructor(private readonly chatService: ChatService) {}
+  constructor(
+    private readonly chatService: ChatService,
+    private readonly conversionService: ChatTransactionConversionService,
+  ) {}
 
   @Sse('stream')
   @ApiOperation({
@@ -129,6 +137,27 @@ export class ChatController {
       clientMessageId,
       dto.messageType ?? 'text',
       dto.payload,
+    );
+  }
+
+  @Post(':id/start-transaction')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 60)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Convert an existing conversation into a formal CommerceTransaction',
+  })
+  async startTransaction(
+    @Param('id', ParseUUIDPipe) conversationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: StartTransactionFromChatDto,
+    @Headers('idempotency-key') idempotencyKeyHeader?: string,
+  ) {
+    return this.conversionService.startTransactionFromConversation(
+      user.id,
+      conversationId,
+      dto,
+      idempotencyKeyHeader,
     );
   }
 }

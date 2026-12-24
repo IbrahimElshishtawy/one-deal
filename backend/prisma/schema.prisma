@@ -124,6 +124,13 @@ model User {
 
   @@index([isDemo])
   @@index([sellerStatus])
+  buyerRequests           BuyerRequest[]           @relation("UserBuyerRequests")
+  buyerOffers             Offer[]                  @relation("BuyerOffers")
+  proposedOffers          Offer[]                  @relation("ProposerOffers")
+  negotiationThreads      NegotiationThread[]      @relation("BuyerNegotiationThreads")
+  negotiationMessages     NegotiationMessage[]     @relation("NegotiationMessageSender")
+  transactionParticipants TransactionParticipant[] @relation("UserTransactionParticipants")
+
   @@map("users")
 }
 
@@ -279,6 +286,10 @@ model Account {
   @@index([verificationStatus, isActive])
   @@index([verificationStatus, verificationTier, isActive])
   @@index([verificationExpiresAt])
+  sellerOffers            Offer[]                  @relation("SellerAccountOffers")
+  negotiationThreads      NegotiationThread[]      @relation("SellerNegotiationThreads")
+  transactionParticipants TransactionParticipant[] @relation("AccountTransactionParticipants")
+
   @@map("accounts")
 }
 
@@ -639,6 +650,8 @@ model Category {
   @@index([parentId])
   @@index([parentId, isActive, sortOrder], name: "idx_categories_parent_active_sort")
   @@index([showOnHome, isActive, sortOrder], name: "idx_categories_home_active_sort")
+  buyerRequests BuyerRequest[]
+
   @@map("categories")
 }
 
@@ -763,6 +776,8 @@ model Listing {
   @@index([physicalLocation], type: Gist, name: "idx_listings_physical_loc")
   @@index([displayLocation], type: Gist, name: "idx_listings_display_loc")
   @@index([attributes], type: Gin, name: "idx_listings_attributes_gin")
+  buyerRequests BuyerRequest[]
+
   @@map("listings")
 }
 
@@ -920,8 +935,9 @@ model Conversation {
   businessId      String?  @map("business_id") @db.Uuid
   contextType     String   @default("LISTING") @map("context_type") @db.VarChar(30) // LISTING, GENERAL_STORE, PACKAGE, SHOPPING_PLAN, QUOTATION, FINANCING, ORDER, APPOINTMENT
   contextId       String?  @map("context_id") @db.Uuid
-  buyerUserId     String   @map("buyer_user_id") @db.Uuid
-  sellerAccountId String   @map("seller_account_id") @db.Uuid
+  buyerUserId         String   @map("buyer_user_id") @db.Uuid
+  sellerAccountId     String   @map("seller_account_id") @db.Uuid
+  activeTransactionId String?  @unique @map("active_transaction_id") @db.Uuid
   status          String   @default("open") @db.VarChar(20) // open, closed, archived
   lastMessageText String?  @map("last_message_text") @db.VarChar(500)
   lastMessageAt   DateTime @default(now()) @map("last_message_at") @db.Timestamptz
@@ -931,7 +947,9 @@ model Conversation {
   business      SellerBusinessProfile? @relation(fields: [businessId], references: [id], onDelete: SetNull)
   buyer         User                   @relation("BuyerConversations", fields: [buyerUserId], references: [id], onDelete: Restrict)
   sellerAccount Account                @relation("SellerConversations", fields: [sellerAccountId], references: [id], onDelete: Restrict)
-  messages      Message[]
+  messages           Message[]
+  activeTransaction  CommerceTransaction? @relation("ConversationActiveTransaction", fields: [activeTransactionId], references: [id], onDelete: SetNull)
+  negotiationThreads NegotiationThread[]
 
   @@unique([listingId, buyerUserId], name: "uq_conversation_pair")
   @@index([buyerUserId, lastMessageAt(sort: Desc)])
@@ -1733,6 +1751,8 @@ model Section {
   applications  MembershipApplication[]
 
   @@index([isActive, sortOrder])
+  buyerRequests BuyerRequest[]
+
   @@map("sections")
 }
 
@@ -3612,13 +3632,35 @@ model CommerceTransaction {
   completedAt        DateTime? @map("completed_at") @db.Timestamptz
   cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz
   cancellationReason String?   @map("cancellation_reason") @db.Text
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  // Unified Transaction Center Phase 1 Workflow Foundation fields (nullable, additive)
+  sectionSlug       String?                   @map("section_slug") @db.VarChar(60)
+  workflowVersionId String?                   @map("workflow_version_id") @db.Uuid
+  currentStepKey    String?                   @map("current_step_key") @db.VarChar(80)
+  stepDueAt         DateTime?                 @map("step_due_at") @db.Timestamptz
+  policyVersionId   String?                   @map("policy_version_id") @db.Uuid
+  buyerRequestId    String?                   @map("buyer_request_id") @db.Uuid
+  acceptedOfferId   String?                   @unique @map("accepted_offer_id") @db.Uuid
+  mainStatus        UnifiedTransactionStatus? @map("main_status")
+  offerStatus       OfferStatus?              @map("offer_status")
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  workflowVersion    WorkflowVersion?          @relation(fields: [workflowVersionId], references: [id], onDelete: SetNull)
+  policyVersion      TransactionPolicyVersion? @relation(fields: [policyVersionId], references: [id], onDelete: SetNull)
+  buyerRequest       BuyerRequest?             @relation(fields: [buyerRequestId], references: [id], onDelete: SetNull)
+  activeConversation Conversation?             @relation("ConversationActiveTransaction")
+  participants       TransactionParticipant[]
+  events             TransactionEvent[]
+  offers             Offer[]                   @relation("TransactionOffers")
+  negotiationThreads NegotiationThread[]
 
   @@index([sellerAccountId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_seller_status_updated")
   @@index([buyerUserId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_buyer_status_updated")
   @@index([listingId, currentStatus], name: "idx_commerce_tx_listing_status")
   @@index([transactionType, currentStatus, createdAt(sort: Desc)], name: "idx_commerce_tx_type_status_created")
+  @@index([sectionSlug, mainStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_section_main_status")
+  @@index([buyerRequestId], name: "idx_commerce_tx_buyer_request")
+  @@index([conversationId], name: "idx_commerce_tx_conversation")
   @@map("commerce_transactions")
 }
 
@@ -4057,4 +4099,428 @@ model ShowroomAppointment {
   @@index([buyerUserId, scheduledAt(sort: Desc)], name: "idx_showroom_appointments_buyer")
   @@index([businessId, branchId, scheduledAt], name: "idx_showroom_appointments_branch")
   @@map("showroom_appointments")
+}
+
+// =============================================================
+// UNIFIED TRANSACTION CENTER — PHASE 1 WORKFLOW FOUNDATION
+// =============================================================
+
+enum UnifiedTransactionStatus {
+  INITIATED
+  NEGOTIATING
+  OFFER_PENDING
+  AGREEMENT_PENDING
+  CONFIRMED
+  PAYMENT_PENDING
+  IN_PROGRESS
+  AWAITING_ACCEPTANCE
+  COMPLETED
+  CANCELLED
+  DISPUTED
+  EXPIRED
+}
+
+enum WorkflowVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PolicyType {
+  CANCELLATION
+  REFUND
+  NEGOTIATION
+  PAYMENT
+  BUYER_REQUEST
+}
+
+model WorkflowDefinition {
+  id              String   @id @default(uuid()) @db.Uuid
+  code            String   @unique @db.VarChar(80)
+  sectionSlug     String   @map("section_slug") @db.VarChar(60)
+  transactionType String   @map("transaction_type") @db.VarChar(50)
+  nameEn          String   @map("name_en") @db.VarChar(160)
+  nameAr          String   @map("name_ar") @db.VarChar(160)
+  descriptionEn   String?  @map("description_en") @db.Text
+  descriptionAr   String?  @map("description_ar") @db.Text
+  isEnabled       Boolean  @default(true) @map("is_enabled")
+  activeVersionId String?  @unique @map("active_version_id") @db.Uuid
+  createdById     String?  @map("created_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  activeVersion WorkflowVersion?  @relation("WorkflowActiveVersion", fields: [activeVersionId], references: [id], onDelete: SetNull)
+  versions      WorkflowVersion[] @relation("WorkflowDefinitionVersions")
+
+  @@index([sectionSlug, isEnabled], name: "idx_workflow_def_section_enabled")
+  @@map("workflow_definitions")
+}
+
+model WorkflowVersion {
+  id                   String                @id @default(uuid()) @db.Uuid
+  workflowDefinitionId String                @map("workflow_definition_id") @db.Uuid
+  versionNumber        Int                   @map("version_number")
+  status               WorkflowVersionStatus @default(DRAFT)
+  changelog            String?               @db.Text
+  publishedAt          DateTime?             @map("published_at") @db.Timestamptz
+  publishedById        String?               @map("published_by_id") @db.Uuid
+  createdById          String?               @map("created_by_id") @db.Uuid
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  definition   WorkflowDefinition    @relation("WorkflowDefinitionVersions", fields: [workflowDefinitionId], references: [id], onDelete: Cascade)
+  activeFor    WorkflowDefinition?   @relation("WorkflowActiveVersion")
+  steps        WorkflowStep[]
+  transitions  WorkflowTransition[]
+  transactions CommerceTransaction[]
+
+  @@unique([workflowDefinitionId, versionNumber], name: "uq_workflow_version_number")
+  @@index([workflowDefinitionId, status], name: "idx_workflow_version_def_status")
+  @@map("workflow_versions")
+}
+
+model WorkflowStep {
+  id                String                   @id @default(uuid()) @db.Uuid
+  workflowVersionId String                   @map("workflow_version_id") @db.Uuid
+  stepKey           String                   @map("step_key") @db.VarChar(80)
+  nameEn            String                   @map("name_en") @db.VarChar(160)
+  nameAr            String                   @map("name_ar") @db.VarChar(160)
+  descriptionEn     String?                  @map("description_en") @db.Text
+  descriptionAr     String?                  @map("description_ar") @db.Text
+  sortOrder         Int                      @map("sort_order")
+  mappedMainStatus  UnifiedTransactionStatus @map("mapped_main_status")
+  isMandatory       Boolean                  @default(true) @map("is_mandatory")
+  isTerminal        Boolean                  @default(false) @map("is_terminal")
+  allowCancellation Boolean                  @default(true) @map("allow_cancellation")
+  responsibleRoles  Json                     @default("[]") @map("responsible_roles")
+  requiredAction    String?                  @map("required_action") @db.VarChar(80)
+  requiredDocuments Json                     @default("[]") @map("required_documents")
+  approvalsRequired Json                     @default("[]") @map("approvals_required")
+  slaHours          Int?                     @map("sla_hours")
+  config            Json?
+
+  workflowVersion WorkflowVersion @relation(fields: [workflowVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowVersionId, stepKey], name: "uq_workflow_step_key")
+  @@index([workflowVersionId, sortOrder], name: "idx_workflow_step_order")
+  @@map("workflow_steps")
+}
+
+model WorkflowTransition {
+  id                String @id @default(uuid()) @db.Uuid
+  workflowVersionId String @map("workflow_version_id") @db.Uuid
+  fromStepKey       String @map("from_step_key") @db.VarChar(80)
+  toStepKey         String @map("to_step_key") @db.VarChar(80)
+  actionKey         String @map("action_key") @db.VarChar(80)
+  labelEn           String @map("label_en") @db.VarChar(120)
+  labelAr           String @map("label_ar") @db.VarChar(120)
+  allowedRoles      Json   @default("[]") @map("allowed_roles")
+  conditions        Json?
+  notifyEvents      Json   @default("[]") @map("notify_events")
+
+  workflowVersion WorkflowVersion @relation(fields: [workflowVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowVersionId, fromStepKey, actionKey], name: "uq_workflow_transition_action")
+  @@index([workflowVersionId, fromStepKey], name: "idx_workflow_transition_from")
+  @@map("workflow_transitions")
+}
+
+model TransactionStatusConfig {
+  id             String                   @id @default(uuid()) @db.Uuid
+  statusKey      UnifiedTransactionStatus @unique @map("status_key")
+  labelEn        String                   @map("label_en") @db.VarChar(100)
+  labelAr        String                   @map("label_ar") @db.VarChar(100)
+  isTerminal     Boolean                  @default(false) @map("is_terminal")
+  allowedDomains Json                     @default("[]") @map("allowed_domains")
+  allowedRoles   Json                     @default("[]") @map("allowed_roles")
+  notifyTemplate String?                  @map("notify_template") @db.VarChar(80)
+  updatedById    String?                  @map("updated_by_id") @db.Uuid
+  updatedAt      DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("transaction_status_configs")
+}
+
+model TransactionPolicy {
+  id              String     @id @default(uuid()) @db.Uuid
+  code            String     @unique @db.VarChar(80)
+  policyType      PolicyType @map("policy_type")
+  sectionSlug     String?    @map("section_slug") @db.VarChar(60)
+  transactionType String?    @map("transaction_type") @db.VarChar(50)
+  nameEn          String     @map("name_en") @db.VarChar(160)
+  nameAr          String     @map("name_ar") @db.VarChar(160)
+  isEnabled       Boolean    @default(true) @map("is_enabled")
+  activeVersionId String?    @unique @map("active_version_id") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  activeVersion TransactionPolicyVersion?  @relation("PolicyActiveVersion", fields: [activeVersionId], references: [id], onDelete: SetNull)
+  versions      TransactionPolicyVersion[] @relation("PolicyVersions")
+
+  @@index([policyType, sectionSlug, isEnabled], name: "idx_tx_policy_type_section")
+  @@map("transaction_policies")
+}
+
+model TransactionPolicyVersion {
+  id            String                @id @default(uuid()) @db.Uuid
+  policyId      String                @map("policy_id") @db.Uuid
+  versionNumber Int                   @map("version_number")
+  status        WorkflowVersionStatus @default(DRAFT)
+  rules         Json
+  changelog     String?               @db.Text
+  publishedAt   DateTime?             @map("published_at") @db.Timestamptz
+  publishedById String?               @map("published_by_id") @db.Uuid
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz
+
+  policy       TransactionPolicy     @relation("PolicyVersions", fields: [policyId], references: [id], onDelete: Cascade)
+  activeFor    TransactionPolicy?    @relation("PolicyActiveVersion")
+  transactions CommerceTransaction[]
+
+  @@unique([policyId, versionNumber], name: "uq_tx_policy_version_number")
+  @@map("transaction_policy_versions")
+}
+
+model TransactionGlobalSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique @db.VarChar(100)
+  value       Json
+  description String?  @db.Text
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("transaction_global_settings")
+}
+
+
+// =============================================================
+// UNIFIED TRANSACTION CENTER — PHASE 2 (BUYER REQUESTS, OFFERS, NEGOTIATIONS)
+// =============================================================
+
+enum BuyerRequestStatus {
+  DRAFT
+  PUBLISHED
+  RECEIVING_OFFERS
+  NEGOTIATING
+  AWARDED
+  CLOSED
+  CANCELLED
+  EXPIRED
+}
+
+enum BuyerRequestAcceptanceMode {
+  EXCLUSIVE
+  MULTI_SUPPLIER
+}
+
+enum OfferStatus {
+  DRAFT
+  SUBMITTED
+  COUNTERED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+model BuyerRequest {
+  id               String                     @id @default(uuid()) @db.Uuid
+  reference        String                     @unique @db.VarChar(40)
+  buyerUserId      String                     @map("buyer_user_id") @db.Uuid
+  sectionSlug      String                     @map("section_slug") @db.VarChar(60)
+  sectionId        String?                    @map("section_id") @db.Uuid
+  categoryId       String?                    @map("category_id") @db.Uuid
+  listingId        String?                    @map("listing_id") @db.Uuid
+  title            String                     @db.VarChar(200)
+  description      String                     @db.Text
+  budgetMin        Decimal?                   @map("budget_min") @db.Decimal(14, 2)
+  budgetMax        Decimal?                   @map("budget_max") @db.Decimal(14, 2)
+  currency         String                     @default("EGP") @db.VarChar(3)
+  locationText     String?                    @map("location_text") @db.Text
+  requiredByDate   DateTime?                  @map("required_by_date") @db.Timestamptz
+  visibility       String                     @default("PUBLIC") @db.VarChar(20) // PUBLIC, INVITE_ONLY
+  acceptanceMode   BuyerRequestAcceptanceMode @default(EXCLUSIVE) @map("acceptance_mode")
+  status           BuyerRequestStatus         @default(PUBLISHED)
+  acceptedOfferId  String?                    @unique @map("accepted_offer_id") @db.Uuid
+  idempotencyKey   String?                    @map("idempotency_key") @db.VarChar(120)
+  cancellationReason String?                  @map("cancellation_reason") @db.Text
+  expiresAt        DateTime?                  @map("expires_at") @db.Timestamptz
+  publishedAt      DateTime?                  @map("published_at") @db.Timestamptz
+  domainAttributes Json?                      @map("domain_attributes")
+  version          Int                        @default(1)
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  buyer              User                  @relation("UserBuyerRequests", fields: [buyerUserId], references: [id], onDelete: Restrict)
+  section            Section?              @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  category           Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  listing            Listing?              @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  items              BuyerRequestItem[]
+  offers             Offer[]
+  negotiationThreads NegotiationThread[]
+  transactions       CommerceTransaction[]
+
+  @@unique([buyerUserId, idempotencyKey], name: "uq_buyer_request_idempotency")
+  @@index([sectionSlug, status, createdAt(sort: Desc)], name: "idx_buyer_req_section_status")
+  @@index([buyerUserId, status, createdAt(sort: Desc)], name: "idx_buyer_req_buyer_status")
+  @@index([status, expiresAt], name: "idx_buyer_req_status_expires")
+  @@map("buyer_requests")
+}
+
+model BuyerRequestItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  buyerRequestId String   @map("buyer_request_id") @db.Uuid
+  name           String   @db.VarChar(200)
+  specification  String?  @db.Text
+  quantity       Decimal  @default(1) @db.Decimal(12, 3)
+  unit           String   @default("unit") @db.VarChar(40)
+  attributes     Json?
+  sortOrder      Int      @default(0) @map("sort_order")
+
+  buyerRequest BuyerRequest @relation(fields: [buyerRequestId], references: [id], onDelete: Cascade)
+
+  @@index([buyerRequestId], name: "idx_buyer_req_item_req")
+  @@map("buyer_request_items")
+}
+
+model Offer {
+  id              String      @id @default(uuid()) @db.Uuid
+  reference       String      @unique @db.VarChar(40)
+  buyerRequestId  String?     @map("buyer_request_id") @db.Uuid
+  transactionId   String?     @map("transaction_id") @db.Uuid
+  parentOfferId   String?     @map("parent_offer_id") @db.Uuid
+  offerVersion    Int         @default(1) @map("offer_version")
+  sellerAccountId String      @map("seller_account_id") @db.Uuid
+  buyerUserId     String      @map("buyer_user_id") @db.Uuid
+  proposerRole    String      @map("proposer_role") @db.VarChar(20) // SELLER, BUYER
+  proposerUserId  String      @map("proposer_user_id") @db.Uuid
+  subtotalAmount  Decimal     @map("subtotal_amount") @db.Decimal(14, 2)
+  deliveryFee     Decimal     @default(0) @map("delivery_fee") @db.Decimal(12, 2)
+  totalAmount     Decimal     @map("total_amount") @db.Decimal(14, 2)
+  currency        String      @default("EGP") @db.VarChar(3)
+  estimatedDays   Int?        @map("estimated_days")
+  terms           String?     @db.Text
+  notes           String?     @db.Text
+  status          OfferStatus @default(SUBMITTED)
+  rejectionReason String?     @map("rejection_reason") @db.Text
+  validUntil      DateTime?   @map("valid_until") @db.Timestamptz
+  idempotencyKey  String?     @map("idempotency_key") @db.VarChar(120)
+  version         Int         @default(1)
+  respondedAt     DateTime?   @map("responded_at") @db.Timestamptz
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  buyerRequest        BuyerRequest?        @relation(fields: [buyerRequestId], references: [id], onDelete: SetNull)
+  transaction         CommerceTransaction? @relation("TransactionOffers", fields: [transactionId], references: [id], onDelete: SetNull)
+  parentOffer         Offer?               @relation("OfferVersionChain", fields: [parentOfferId], references: [id], onDelete: SetNull)
+  counterOffers       Offer[]              @relation("OfferVersionChain")
+  sellerAccount       Account              @relation("SellerAccountOffers", fields: [sellerAccountId], references: [id], onDelete: Restrict)
+  buyer               User                 @relation("BuyerOffers", fields: [buyerUserId], references: [id], onDelete: Restrict)
+  proposer            User                 @relation("ProposerOffers", fields: [proposerUserId], references: [id], onDelete: Restrict)
+  items               OfferItem[]
+  negotiationMessages NegotiationMessage[]
+
+  @@unique([proposerUserId, idempotencyKey], name: "uq_offer_proposer_idempotency")
+  @@index([buyerRequestId, sellerAccountId, status], name: "idx_offer_req_seller_status")
+  @@index([transactionId, status, createdAt(sort: Desc)], name: "idx_offer_tx_status")
+  @@index([sellerAccountId, status, createdAt(sort: Desc)], name: "idx_offer_seller_status")
+  @@map("offers")
+}
+
+model OfferItem {
+  id        String  @id @default(uuid()) @db.Uuid
+  offerId   String  @map("offer_id") @db.Uuid
+  name      String  @db.VarChar(200)
+  quantity  Decimal @default(1) @db.Decimal(12, 3)
+  unit      String  @default("unit") @db.VarChar(40)
+  unitPrice Decimal @map("unit_price") @db.Decimal(14, 2)
+  lineTotal Decimal @map("line_total") @db.Decimal(14, 2)
+  notes     String? @db.Text
+
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([offerId], name: "idx_offer_item_offer")
+  @@map("offer_items")
+}
+
+model NegotiationThread {
+  id              String   @id @default(uuid()) @db.Uuid
+  transactionId   String?  @map("transaction_id") @db.Uuid
+  buyerRequestId  String?  @map("buyer_request_id") @db.Uuid
+  conversationId  String?  @map("conversation_id") @db.Uuid
+  buyerUserId     String   @map("buyer_user_id") @db.Uuid
+  sellerAccountId String   @map("seller_account_id") @db.Uuid
+  status          String   @default("OPEN") @db.VarChar(20) // OPEN, CLOSED
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  transaction   CommerceTransaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  buyerRequest  BuyerRequest?        @relation(fields: [buyerRequestId], references: [id], onDelete: SetNull)
+  conversation  Conversation?        @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  buyer         User                 @relation("BuyerNegotiationThreads", fields: [buyerUserId], references: [id], onDelete: Restrict)
+  sellerAccount Account              @relation("SellerNegotiationThreads", fields: [sellerAccountId], references: [id], onDelete: Restrict)
+  messages      NegotiationMessage[]
+
+  @@unique([buyerRequestId, sellerAccountId], name: "uq_neg_thread_req_seller")
+  @@index([buyerUserId, updatedAt(sort: Desc)], name: "idx_neg_thread_buyer_updated")
+  @@index([sellerAccountId, updatedAt(sort: Desc)], name: "idx_neg_thread_seller_updated")
+  @@index([transactionId], name: "idx_neg_thread_tx")
+  @@map("negotiation_threads")
+}
+
+model NegotiationMessage {
+  id              String   @id @default(uuid()) @db.Uuid
+  threadId        String   @map("thread_id") @db.Uuid
+  senderRole      String   @map("sender_role") @db.VarChar(20) // BUYER, SELLER, SYSTEM
+  senderUserId    String?  @map("sender_user_id") @db.Uuid
+  clientMessageId String?  @map("client_message_id") @db.VarChar(100)
+  messageType     String   @default("TEXT") @map("message_type") @db.VarChar(30) // TEXT, OFFER_CARD, COUNTER_OFFER, SYSTEM
+  offerId         String?  @map("offer_id") @db.Uuid
+  body            String   @db.Text
+  payload         Json?
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  thread NegotiationThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender User?             @relation("NegotiationMessageSender", fields: [senderUserId], references: [id], onDelete: SetNull)
+  offer  Offer?            @relation(fields: [offerId], references: [id], onDelete: SetNull)
+
+  @@unique([threadId, senderUserId, clientMessageId], name: "uq_neg_msg_idempotency")
+  @@index([threadId, createdAt], name: "idx_neg_msg_thread_created")
+  @@map("negotiation_messages")
+}
+
+model TransactionParticipant {
+  id            String   @id @default(uuid()) @db.Uuid
+  transactionId String   @map("transaction_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  accountId     String?  @map("account_id") @db.Uuid
+  role          String   @db.VarChar(30) // BUYER, SELLER, ADMIN_OBSERVER
+  joinedAt      DateTime @default(now()) @map("joined_at") @db.Timestamptz
+
+  transaction CommerceTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user        User                @relation("UserTransactionParticipants", fields: [userId], references: [id], onDelete: Restrict)
+  account     Account?            @relation("AccountTransactionParticipants", fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@unique([transactionId, role, userId], name: "uq_tx_participant_user")
+  @@index([userId, role], name: "idx_tx_participant_user_role")
+  @@index([accountId, role], name: "idx_tx_participant_account_role")
+  @@map("transaction_participants")
+}
+
+model TransactionEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  transactionId String   @map("transaction_id") @db.Uuid
+  eventType     String   @map("event_type") @db.VarChar(80)
+  actorType     String   @map("actor_type") @db.VarChar(30) // BUYER, SELLER, ADMIN, SYSTEM
+  actorId       String?  @map("actor_id") @db.Uuid
+  fromStepKey   String?  @map("from_step_key") @db.VarChar(80)
+  toStepKey     String?  @map("to_step_key") @db.VarChar(80)
+  fromStatus    String?  @map("from_status") @db.VarChar(40)
+  toStatus      String?  @map("to_status") @db.VarChar(40)
+  summary       String?  @db.Text
+  payload       Json?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  transaction CommerceTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId, createdAt(sort: Desc)], name: "idx_tx_event_tx_created")
+  @@map("transaction_events")
 }

@@ -26,6 +26,11 @@ import {
   AdminReelsController,
   ReelsAndShowroomsController,
 } from './reels-and-showrooms.controller';
+import { HomeLivingCentersService } from './home-living-centers.service';
+import {
+  AdminEcosystemOverviewController,
+  HomeLivingCentersController,
+} from './home-living-centers.controller';
 import { AdminElectronicsDecorController } from './admin-electronics-decor.controller';
 import { PublicElectronicsDecorController } from './public-electronics-decor.controller';
 
@@ -42,6 +47,8 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     AdminFinancingController,
     ReelsAndShowroomsController,
     AdminReelsController,
+    HomeLivingCentersController,
+    AdminEcosystemOverviewController,
   ],
   providers: [
     CommerceOperationsService,
@@ -56,6 +63,7 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     HomeSetupPlannerService,
     FinancingRequestsService,
     ReelsAndShowroomsService,
+    HomeLivingCentersService,
   ],
   exports: [
     CommerceOperationsService,
@@ -70,6 +78,7 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     HomeSetupPlannerService,
     FinancingRequestsService,
     ReelsAndShowroomsService,
+    HomeLivingCentersService,
   ],
 })
 export class CommerceOperationsModule {}
