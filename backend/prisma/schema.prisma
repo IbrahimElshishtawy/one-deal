@@ -130,6 +130,7 @@ model User {
   negotiationThreads      NegotiationThread[]      @relation("BuyerNegotiationThreads")
   negotiationMessages     NegotiationMessage[]     @relation("NegotiationMessageSender")
   transactionParticipants TransactionParticipant[] @relation("UserTransactionParticipants")
+  agreementAcceptances    AgreementAcceptance[]    @relation("UserAgreementAcceptances")
 
   @@map("users")
 }
@@ -3653,6 +3654,8 @@ model CommerceTransaction {
   events             TransactionEvent[]
   offers             Offer[]                   @relation("TransactionOffers")
   negotiationThreads NegotiationThread[]
+  agreement          TransactionAgreement?
+  paymentIntents     TransactionPaymentIntent[]
 
   @@index([sellerAccountId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_seller_status_updated")
   @@index([buyerUserId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_buyer_status_updated")
@@ -4523,4 +4526,179 @@ model TransactionEvent {
 
   @@index([transactionId, createdAt(sort: Desc)], name: "idx_tx_event_tx_created")
   @@map("transaction_events")
+}
+
+
+// =============================================================
+// UNIFIED TRANSACTION CENTER — PHASE 3.1 (AGREEMENTS)
+// =============================================================
+
+enum AgreementStatus {
+  DRAFT
+  PENDING_ACCEPTANCE
+  REVISED
+  CONFIRMED
+  VOIDED
+}
+
+model TransactionAgreement {
+  id                   String          @id @default(uuid()) @db.Uuid
+  transactionId        String          @unique @map("transaction_id") @db.Uuid
+  status               AgreementStatus @default(PENDING_ACCEPTANCE)
+  currentVersionNumber Int             @default(1) @map("current_version_number")
+  currency             String          @default("EGP") @db.VarChar(3)
+  totalAmount          Decimal         @map("total_amount") @db.Decimal(14, 2)
+  finalizedSnapshot    Json?           @map("finalized_snapshot")
+  confirmedAt          DateTime?       @map("confirmed_at") @db.Timestamptz
+  version              Int             @default(1)
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  transaction CommerceTransaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  versions    AgreementVersion[]
+  acceptances AgreementAcceptance[]
+
+  @@index([status, updatedAt(sort: Desc)], name: "idx_tx_agreement_status_updated")
+  @@map("transaction_agreements")
+}
+
+model AgreementVersion {
+  id                  String   @id @default(uuid()) @db.Uuid
+  agreementId         String   @map("agreement_id") @db.Uuid
+  versionNumber       Int      @map("version_number")
+  createdByRole       String   @map("created_by_role") @db.VarChar(20) // BUYER, SELLER, SYSTEM
+  createdByUserId     String?  @map("created_by_user_id") @db.Uuid
+  currency            String   @default("EGP") @db.VarChar(3)
+  totalAmount         Decimal  @map("total_amount") @db.Decimal(14, 2)
+  itemsSnapshot       Json     @map("items_snapshot")
+  paymentTerms        String?  @map("payment_terms") @db.Text
+  deliveryTerms       String?  @map("delivery_terms") @db.Text
+  cancellationTerms   String?  @map("cancellation_terms") @db.Text
+  additionalTerms     String?  @map("additional_terms") @db.Text
+  revisionReason      String?  @map("revision_reason") @db.Text
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  agreement TransactionAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+
+  @@unique([agreementId, versionNumber], name: "uq_agreement_version_no")
+  @@index([agreementId, createdAt(sort: Desc)], name: "idx_agreement_version_created")
+  @@map("agreement_versions")
+}
+
+model AgreementAcceptance {
+  id            String   @id @default(uuid()) @db.Uuid
+  agreementId   String   @map("agreement_id") @db.Uuid
+  versionNumber Int      @map("version_number")
+  actorRole     String   @map("actor_role") @db.VarChar(20) // BUYER, SELLER
+  actorUserId   String   @map("actor_user_id") @db.Uuid
+  ipAddress     String?  @map("ip_address") @db.VarChar(64)
+  acceptedAt    DateTime @default(now()) @map("accepted_at") @db.Timestamptz
+
+  agreement TransactionAgreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  actor     User                 @relation("UserAgreementAcceptances", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@unique([agreementId, versionNumber, actorRole], name: "uq_agreement_acceptance_role")
+  @@index([agreementId, versionNumber], name: "idx_agreement_acceptance_ver")
+  @@map("agreement_acceptances")
+}
+
+
+// =============================================================
+// UNIFIED TRANSACTION CENTER — PHASE 3.2 (PAYMENTS & REFUNDS)
+// =============================================================
+
+enum PaymentIntentStatus {
+  CREATED
+  REQUIRES_ACTION
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum TransactionRefundStatus {
+  REQUESTED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+model TransactionPaymentIntent {
+  id                String              @id @default(uuid()) @db.Uuid
+  transactionId     String              @map("transaction_id") @db.Uuid
+  provider          String              @default("mock") @db.VarChar(40)
+  providerIntentId  String?             @unique @map("provider_intent_id") @db.VarChar(140)
+  paymentMode       String              @default("IN_APP") @map("payment_mode") @db.VarChar(20) // IN_APP, EXTERNAL
+  amount            Decimal             @db.Decimal(14, 2)
+  currency          String              @default("EGP") @db.VarChar(3)
+  status            PaymentIntentStatus @default(CREATED)
+  idempotencyKey    String              @map("idempotency_key") @db.VarChar(120)
+  expiresAt         DateTime?           @map("expires_at") @db.Timestamptz
+  succeededAt       DateTime?           @map("succeeded_at") @db.Timestamptz
+  failedAt          DateTime?           @map("failed_at") @db.Timestamptz
+  failureReason     String?             @map("failure_reason") @db.Text
+  version           Int                 @default(1)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  transaction CommerceTransaction         @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  attempts    TransactionPaymentAttempt[]
+  refunds     TransactionRefund[]
+
+  @@unique([transactionId, idempotencyKey], name: "uq_tx_pay_intent_idempotency")
+  @@index([transactionId, status, createdAt(sort: Desc)], name: "idx_tx_pay_intent_tx_status")
+  @@map("transaction_payment_intents")
+}
+
+model TransactionPaymentAttempt {
+  id                String   @id @default(uuid()) @db.Uuid
+  paymentIntentId   String   @map("payment_intent_id") @db.Uuid
+  provider          String   @db.VarChar(40)
+  providerReference String?  @map("provider_reference") @db.VarChar(140)
+  status            String   @db.VarChar(30) // INITIATED, SUCCEEDED, FAILED
+  errorCode         String?  @map("error_code") @db.VarChar(60)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  paymentIntent TransactionPaymentIntent @relation(fields: [paymentIntentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentIntentId, createdAt(sort: Desc)], name: "idx_tx_pay_attempt_intent")
+  @@map("transaction_payment_attempts")
+}
+
+model PaymentWebhookEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  provider        String   @db.VarChar(40)
+  providerEventId String   @map("provider_event_id") @db.VarChar(140)
+  eventType       String   @map("event_type") @db.VarChar(80)
+  paymentIntentId String?  @map("payment_intent_id") @db.Uuid
+  payload         Json
+  processedAt     DateTime @default(now()) @map("processed_at") @db.Timestamptz
+
+  @@unique([provider, providerEventId], name: "uq_payment_webhook_provider_event")
+  @@index([paymentIntentId], name: "idx_payment_webhook_intent")
+  @@map("payment_webhook_events")
+}
+
+model TransactionRefund {
+  id               String                  @id @default(uuid()) @db.Uuid
+  paymentIntentId  String                  @map("payment_intent_id") @db.Uuid
+  amount           Decimal                 @db.Decimal(14, 2)
+  currency         String                  @default("EGP") @db.VarChar(3)
+  reason           String                  @db.Text
+  status           TransactionRefundStatus @default(REQUESTED)
+  idempotencyKey   String                  @map("idempotency_key") @db.VarChar(120)
+  requestedById    String                  @map("requested_by_id") @db.Uuid
+  providerRefundId String?                 @map("provider_refund_id") @db.VarChar(140)
+  processedAt      DateTime?               @map("processed_at") @db.Timestamptz
+  version          Int                     @default(1)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  paymentIntent TransactionPaymentIntent @relation(fields: [paymentIntentId], references: [id], onDelete: Cascade)
+
+  @@unique([paymentIntentId, idempotencyKey], name: "uq_tx_refund_idempotency")
+  @@index([paymentIntentId, status], name: "idx_tx_refund_intent_status")
+  @@map("transaction_refunds")
 }
