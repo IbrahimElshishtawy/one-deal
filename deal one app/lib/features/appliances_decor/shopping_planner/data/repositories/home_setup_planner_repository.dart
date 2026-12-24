@@ -39,7 +39,10 @@ class HomeSetupPlannerRepository {
     final list = raw is List
         ? raw
         : (raw is Map && raw['data'] is List ? raw['data'] as List : const []);
-    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   Future<Map<String, dynamic>> getPlanDetails(String planId) async {

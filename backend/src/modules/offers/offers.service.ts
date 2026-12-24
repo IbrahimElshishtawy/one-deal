@@ -20,6 +20,9 @@ import {
   RejectOfferDto,
 } from './dto/offer.dto';
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class OffersService {
   constructor(
@@ -43,15 +46,68 @@ export class OffersService {
     return Boolean(member);
   }
 
-  private async resolveSellerAccountId(userId: string): Promise<string> {
-    const member = await this.prisma.accountMember.findFirst({
+  // H1: Explicit multi-account resolution (never arbitrarily pick with findFirst)
+  private async resolveSellerAccountId(
+    userId: string,
+    requestedAccountId?: string,
+  ): Promise<string> {
+    if (requestedAccountId) {
+      const trimmed = requestedAccountId.trim();
+      if (!UUID_REGEX.test(trimmed)) {
+        throw new BadRequestException('Invalid x-account-id header');
+      }
+      const member = await this.prisma.accountMember.findFirst({
+        where: { userId, accountId: trimmed },
+        select: { accountId: true },
+      });
+      if (!member) {
+        throw new ForbiddenException(
+          'User is not an active member of the specified seller account',
+        );
+      }
+      return member.accountId;
+    }
+
+    const memberships = await this.prisma.accountMember.findMany({
       where: { userId },
       select: { accountId: true },
+      take: 2,
     });
-    if (!member) {
+    if (memberships.length === 0) {
       throw new ForbiddenException('User is not a member of any seller account');
     }
-    return member.accountId;
+    if (memberships.length > 1) {
+      throw new BadRequestException(
+        'Multiple seller accounts found; specify x-account-id header',
+      );
+    }
+    return memberships[0].accountId;
+  }
+
+  // H2: Authoritative SectionMembership eligibility check
+  private async assertSectionMembership(
+    userId: string,
+    sellerAccountId: string,
+    sectionSlug: string,
+  ): Promise<void> {
+    const now = new Date();
+    const membership = await this.prisma.sectionMembership.findFirst({
+      where: {
+        status: 'APPROVED',
+        suspendedAt: null,
+        section: { slug: sectionSlug },
+        AND: [
+          { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+          { OR: [{ accountId: sellerAccountId }, { userId }] },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!membership) {
+      throw new ForbiddenException(
+        `Seller account does not have an active SectionMembership for section "${sectionSlug}"`,
+      );
+    }
   }
 
   async submitSellerOffer(
@@ -59,8 +115,12 @@ export class OffersService {
     buyerRequestId: string,
     dto: CreateOfferDto,
     idempotencyKey?: string,
+    requestedAccountId?: string,
   ) {
-    const sellerAccountId = await this.resolveSellerAccountId(userId);
+    const sellerAccountId = await this.resolveSellerAccountId(
+      userId,
+      requestedAccountId,
+    );
 
     if (idempotencyKey) {
       const existing = await this.prisma.offer.findUnique({
@@ -92,6 +152,26 @@ export class OffersService {
       throw new ConflictException(
         `Buyer request is not accepting offers (status: ${request.status})`,
       );
+    }
+    // H3: Reject expired buyer requests
+    if (request.expiresAt && request.expiresAt.getTime() <= Date.now()) {
+      throw new ConflictException('Buyer request has expired');
+    }
+    // H2: Verify SectionMembership eligibility
+    await this.assertSectionMembership(
+      userId,
+      sellerAccountId,
+      request.sectionSlug,
+    );
+    // H4: Enforce INVITE_ONLY visibility
+    if (request.visibility === 'INVITE_ONLY') {
+      const attrs = request.domainAttributes as Record<string, unknown> | null;
+      const invited = attrs?.invitedSellerAccountIds;
+      if (!Array.isArray(invited) || !invited.includes(sellerAccountId)) {
+        throw new ForbiddenException(
+          'This buyer request is invite-only and your seller account is not invited',
+        );
+      }
     }
 
     const deliveryFee = dto.deliveryFee ?? 0;
@@ -405,6 +485,10 @@ export class OffersService {
           where: { id: offer.buyerRequestId },
         });
         if (!req) throw new NotFoundException('Buyer request not found');
+        // H3: Check request expiration inside transaction
+        if (req.expiresAt && req.expiresAt.getTime() <= Date.now()) {
+          throw new ConflictException('Associated buyer request has expired');
+        }
         sectionSlug = req.sectionSlug;
         listingId = req.listingId;
 
@@ -491,6 +575,18 @@ export class OffersService {
         where: { id: offer.id },
         data: { transactionId: transaction.id },
       });
+
+      // M1: Link NegotiationThread to the newly created CommerceTransaction atomically
+      if (offer.buyerRequestId) {
+        await tx.negotiationThread.updateMany({
+          where: {
+            buyerRequestId: offer.buyerRequestId,
+            sellerAccountId: offer.sellerAccountId,
+            transactionId: null,
+          },
+          data: { transactionId: transaction.id },
+        });
+      }
 
       await tx.transactionParticipant.createMany({
         data: [

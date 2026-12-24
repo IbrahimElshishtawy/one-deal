@@ -90,4 +90,34 @@ describe('BuyerRequestsService', () => {
       service.cancel('buyer-1', 'br-1', { reason: 'Changed my mind' }),
     ).rejects.toThrow(ConflictException);
   });
+
+  it('H1: rejects multi-account seller when x-account-id header is omitted', async () => {
+    prisma.accountMember.findMany = jest
+      .fn()
+      .mockResolvedValue([{ accountId: 'acc-1' }, { accountId: 'acc-2' }]);
+
+    await expect(service.resolveSellerAccountId('seller-1')).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('H4: blocks non-invited seller from viewing INVITE_ONLY request', async () => {
+    prisma.accountMember.findMany = jest
+      .fn()
+      .mockResolvedValue([{ accountId: 'acc-uninvited' }]);
+    prisma.buyerRequest.findUnique.mockResolvedValue({
+      id: 'br-invite',
+      sectionSlug: 'cars',
+      status: BuyerRequestStatus.PUBLISHED,
+      visibility: 'INVITE_ONLY',
+      domainAttributes: { invitedSellerAccountIds: ['acc-invited'] },
+    });
+    prisma.sectionMembership = {
+      findMany: jest.fn().mockResolvedValue([{ section: { slug: 'cars' } }]),
+    };
+
+    await expect(
+      service.getByIdForSeller('seller-1', 'br-invite'),
+    ).rejects.toThrow(ForbiddenException);
+  });
 });

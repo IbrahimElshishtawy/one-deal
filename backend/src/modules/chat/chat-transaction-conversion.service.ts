@@ -120,6 +120,20 @@ export class ChatTransactionConversionService {
         data: { activeTransactionId: transaction.id },
       });
       if (convLock.count === 0) {
+        // M2: Re-read winning transaction; if same idempotencyKey, converge idempotently
+        const updatedConv = await tx.conversation.findUnique({
+          where: { id: conversation.id },
+          select: { activeTransactionId: true },
+        });
+        if (updatedConv?.activeTransactionId && idempotencyKey) {
+          const winner = await tx.commerceTransaction.findUnique({
+            where: { id: updatedConv.activeTransactionId },
+          });
+          if (winner && winner.idempotencyKey === idempotencyKey) {
+            await tx.commerceTransaction.delete({ where: { id: transaction.id } });
+            return { transaction: winner, idempotent: true };
+          }
+        }
         throw new ConflictException(
           'Concurrent transaction creation detected for this conversation',
         );

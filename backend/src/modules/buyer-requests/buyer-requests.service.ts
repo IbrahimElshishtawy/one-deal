@@ -19,6 +19,9 @@ import {
   UpdateBuyerRequestDto,
 } from './dto/buyer-request.dto';
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class BuyerRequestsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -39,6 +42,42 @@ export class BuyerRequestsService {
       dto.budgetMin > dto.budgetMax
     ) {
       throw new BadRequestException('budgetMin cannot exceed budgetMax');
+    }
+
+    // M3: Validate referenced foreign keys before DB insert
+    if (dto.sectionId) {
+      const section = await this.prisma.section.findUnique({
+        where: { id: dto.sectionId },
+        select: { id: true, slug: true },
+      });
+      if (!section) {
+        throw new NotFoundException('Referenced section not found');
+      }
+      if (section.slug !== dto.sectionSlug.trim()) {
+        throw new BadRequestException(
+          'sectionSlug does not match referenced sectionId',
+        );
+      }
+    }
+
+    if (dto.categoryId) {
+      const category = await this.prisma.category.findUnique({
+        where: { id: dto.categoryId },
+        select: { id: true },
+      });
+      if (!category) {
+        throw new NotFoundException('Referenced category not found');
+      }
+    }
+
+    if (dto.listingId) {
+      const listing = await this.prisma.listing.findUnique({
+        where: { id: dto.listingId },
+        select: { id: true },
+      });
+      if (!listing) {
+        throw new NotFoundException('Referenced listing not found');
+      }
     }
 
     const status =
@@ -260,22 +299,110 @@ export class BuyerRequestsService {
     return this.getByIdForBuyer(buyerUserId, requestId);
   }
 
-  async resolveSellerAccountId(userId: string): Promise<string> {
-    const member = await this.prisma.accountMember.findFirst({
+  // H1: Explicit multi-account resolution (never arbitrarily pick with findFirst)
+  async resolveSellerAccountId(
+    userId: string,
+    requestedAccountId?: string,
+  ): Promise<string> {
+    if (requestedAccountId) {
+      const trimmed = requestedAccountId.trim();
+      if (!UUID_REGEX.test(trimmed)) {
+        throw new BadRequestException('Invalid x-account-id header');
+      }
+      const member = await this.prisma.accountMember.findFirst({
+        where: { userId, accountId: trimmed },
+        select: { accountId: true },
+      });
+      if (!member) {
+        throw new ForbiddenException(
+          'User is not an active member of the specified seller account',
+        );
+      }
+      return member.accountId;
+    }
+
+    const memberships = await this.prisma.accountMember.findMany({
       where: { userId },
       select: { accountId: true },
+      take: 2,
     });
-    if (!member) {
+    if (memberships.length === 0) {
       throw new ForbiddenException('User is not a member of any seller account');
     }
-    return member.accountId;
+    if (memberships.length > 1) {
+      throw new BadRequestException(
+        'Multiple seller accounts found; specify x-account-id header',
+      );
+    }
+    return memberships[0].accountId;
   }
 
-  async listForSeller(userId: string, query: ListBuyerRequestsQueryDto) {
-    const sellerAccountId = await this.resolveSellerAccountId(userId);
+  // H2: Authoritative SectionMembership eligibility check
+  async getApprovedSectionSlugs(
+    userId: string,
+    sellerAccountId: string,
+  ): Promise<string[]> {
+    const now = new Date();
+    const memberships = await this.prisma.sectionMembership.findMany({
+      where: {
+        status: 'APPROVED',
+        suspendedAt: null,
+        AND: [
+          { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+          { OR: [{ accountId: sellerAccountId }, { userId }] },
+        ],
+      },
+      include: { section: { select: { slug: true } } },
+    });
+
+    return Array.from(
+      new Set(
+        memberships
+          .map((m) => m.section?.slug)
+          .filter((slug): slug is string => Boolean(slug)),
+      ),
+    );
+  }
+
+  // H4: Invite-only authorization check
+  private isInvitedSeller(
+    domainAttributes: Prisma.JsonValue | null,
+    sellerAccountId: string,
+  ): boolean {
+    if (!domainAttributes || typeof domainAttributes !== 'object') return false;
+    const invited = (domainAttributes as Record<string, unknown>)
+      .invitedSellerAccountIds;
+    return Array.isArray(invited) && invited.includes(sellerAccountId);
+  }
+
+  async listForSeller(
+    userId: string,
+    query: ListBuyerRequestsQueryDto,
+    requestedAccountId?: string,
+  ) {
+    const sellerAccountId = await this.resolveSellerAccountId(
+      userId,
+      requestedAccountId,
+    );
+    const approvedSlugs = await this.getApprovedSectionSlugs(
+      userId,
+      sellerAccountId,
+    );
+    if (approvedSlugs.length === 0) {
+      return { data: [], meta: { limit: 20, nextCursor: null, hasMore: false } };
+    }
+
+    if (query.sectionSlug && !approvedSlugs.includes(query.sectionSlug)) {
+      throw new ForbiddenException(
+        `Seller account is not approved for section "${query.sectionSlug}"`,
+      );
+    }
+
     const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+    const now = new Date();
 
     const where: Prisma.BuyerRequestWhereInput = {
+      visibility: 'PUBLIC', // H4: Never expose INVITE_ONLY in public listings
       status: {
         in: [
           BuyerRequestStatus.PUBLISHED,
@@ -284,7 +411,10 @@ export class BuyerRequestsService {
         ],
       },
       buyerUserId: { not: userId },
-      ...(query.sectionSlug ? { sectionSlug: query.sectionSlug } : {}),
+      sectionSlug: query.sectionSlug
+        ? query.sectionSlug
+        : { in: approvedSlugs },
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
     };
 
     const items = await this.prisma.buyerRequest.findMany({
@@ -309,8 +439,15 @@ export class BuyerRequestsService {
     return { data, meta: { limit, nextCursor, hasMore } };
   }
 
-  async getByIdForSeller(userId: string, requestId: string) {
-    const sellerAccountId = await this.resolveSellerAccountId(userId);
+  async getByIdForSeller(
+    userId: string,
+    requestId: string,
+    requestedAccountId?: string,
+  ) {
+    const sellerAccountId = await this.resolveSellerAccountId(
+      userId,
+      requestedAccountId,
+    );
     const req = await this.prisma.buyerRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -327,6 +464,28 @@ export class BuyerRequestsService {
     if (req.status === BuyerRequestStatus.DRAFT) {
       throw new ForbiddenException('Draft buyer requests are not visible to sellers');
     }
+
+    // H2: Verify SectionMembership eligibility
+    const approvedSlugs = await this.getApprovedSectionSlugs(
+      userId,
+      sellerAccountId,
+    );
+    if (!approvedSlugs.includes(req.sectionSlug)) {
+      throw new ForbiddenException(
+        'Seller account does not have an active SectionMembership for this section',
+      );
+    }
+
+    // H4: Enforce INVITE_ONLY visibility
+    if (
+      req.visibility === 'INVITE_ONLY' &&
+      !this.isInvitedSeller(req.domainAttributes, sellerAccountId)
+    ) {
+      throw new ForbiddenException(
+        'This buyer request is invite-only and your seller account is not invited',
+      );
+    }
+
     return req;
   }
 }

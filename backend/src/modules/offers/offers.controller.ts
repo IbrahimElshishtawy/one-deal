@@ -45,12 +45,14 @@ export class OffersController {
     @Param('id', ParseUUIDPipe) buyerRequestId: string,
     @Body() dto: CreateOfferDto,
     @Headers('idempotency-key') idempotencyKey?: string,
+    @Headers('x-account-id') accountId?: string,
   ) {
     return this.service.submitSellerOffer(
       user.id,
       buyerRequestId,
       dto,
       idempotencyKey,
+      accountId,
     );
   }
 

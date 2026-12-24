@@ -147,4 +147,31 @@ describe('OffersService (Security & Concurrency)', () => {
       }),
     );
   });
+
+  it('H3: rejects offer acceptance when associated BuyerRequest has expired', async () => {
+    prisma.offer.findUnique.mockResolvedValue({
+      id: 'off-1',
+      reference: 'OF-1',
+      buyerRequestId: 'br-expired',
+      buyerUserId: 'buyer-1',
+      sellerAccountId: 'acc-1',
+      proposerRole: 'SELLER',
+      proposerUserId: 'seller-1',
+      totalAmount: 500,
+      status: OfferStatus.SUBMITTED,
+      version: 1,
+    });
+    prisma.offer.updateMany.mockResolvedValueOnce({ count: 1 });
+    prisma.buyerRequest.findUnique.mockResolvedValue({
+      id: 'br-expired',
+      sectionSlug: 'cars',
+      expiresAt: new Date(Date.now() - 60_000),
+      acceptanceMode: BuyerRequestAcceptanceMode.EXCLUSIVE,
+      version: 1,
+    });
+
+    await expect(service.acceptOffer('buyer-1', 'off-1')).rejects.toThrow(
+      ConflictException,
+    );
+  });
 });

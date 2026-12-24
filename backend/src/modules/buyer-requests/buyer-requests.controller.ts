@@ -99,8 +99,9 @@ export class BuyerRequestsController {
   listForSeller(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: ListBuyerRequestsQueryDto,
+    @Headers('x-account-id') accountId?: string,
   ) {
-    return this.service.listForSeller(user.id, query);
+    return this.service.listForSeller(user.id, query, accountId);
   }
 
   @Get('seller/buyer-requests/:id')
@@ -109,7 +110,8 @@ export class BuyerRequestsController {
   getByIdForSeller(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
+    @Headers('x-account-id') accountId?: string,
   ) {
-    return this.service.getByIdForSeller(user.id, id);
+    return this.service.getByIdForSeller(user.id, id, accountId);
   }
 }
