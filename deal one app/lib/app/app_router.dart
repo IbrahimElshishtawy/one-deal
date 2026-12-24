@@ -113,6 +113,11 @@ import 'package:market_space/features/settings/presentation/pages/support_ticket
 import 'package:market_space/features/stores/presentation/pages/department_store_profile_page.dart';
 import 'package:market_space/features/stores/presentation/pages/department_stores_page.dart';
 import 'package:market_space/features/stores/presentation/pages/global_stores_directory_page.dart';
+import 'package:market_space/features/transactions/domain/entities/transaction_center_entities.dart';
+import 'package:market_space/features/transactions/presentation/screens/buyer_transaction_center_screen.dart';
+import 'package:market_space/features/transactions/presentation/screens/request_offers_screen.dart';
+import 'package:market_space/features/transactions/presentation/screens/seller_transaction_center_screen.dart';
+import 'package:market_space/features/transactions/presentation/screens/transaction_detail_screen.dart';
 
 class AppRouter {
   static GoRouter createRouter({
@@ -1581,6 +1586,71 @@ class AppRouter {
                 style: CinematicTransitionStyle.glide,
                 child: const ProductComparisonScreen(),
               ),
+        ),
+        GoRoute(
+          path: RouteNames.buyerTransactionCenter,
+          name: RouteNames.buyerTransactionCenterName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const BuyerTransactionCenterScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.sellerTransactionCenter,
+          name: RouteNames.sellerTransactionCenterName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: SellerTransactionCenterScreen(
+                  sectionSlug: state.uri.queryParameters['section'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.requestOffers,
+          name: RouteNames.requestOffersName,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            if (extra is BuyerRequestEntity) {
+              return AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: RequestOffersScreen(request: extra),
+              );
+            }
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: const BuyerTransactionCenterScreen(),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.transactionDetail,
+          name: RouteNames.transactionDetailName,
+          pageBuilder: (context, state) {
+            final id = state.pathParameters['transactionId'] ?? '';
+            final q = state.uri.queryParameters;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: TransactionDetailScreen(
+                transactionId: id,
+                sectionSlug: q['section'] ?? 'home-appliances',
+                currentStepKey: q['step'] ?? 'INITIATED',
+                mainStatus: q['status'] ?? 'OPEN',
+                fulfillmentId: q['fulfillmentId'],
+              ),
+            );
+          },
         ),
       ],
       errorBuilder: (context, state) => Scaffold(

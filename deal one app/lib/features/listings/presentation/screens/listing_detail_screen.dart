@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -700,7 +701,22 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        onPressed: () {},
+                        onPressed: () async {
+                          final uri = Uri(scheme: 'tel', path: contactResult.phone);
+                          if (await canLaunchUrl(uri)) {
+                            await launchUrl(uri);
+                          } else if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تعذر فتح تطبيق الاتصال للرقم ${contactResult.phone}'
+                                      : 'Unable to open dialer for ${contactResult.phone}',
+                                ),
+                              ),
+                            );
+                          }
+                        },
                       ),
                     ),
                     if (contactResult.whatsappUrl != null) ...[
@@ -711,7 +727,25 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                           foregroundColor: Colors.white,
                         ),
                         icon: const Icon(Icons.chat),
-                        onPressed: () {},
+                        onPressed: () async {
+                          final uri = Uri.tryParse(contactResult.whatsappUrl!);
+                          if (uri != null && await canLaunchUrl(uri)) {
+                            await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          } else if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isArabic
+                                      ? 'تعذر فتح واتساب'
+                                      : 'Unable to open WhatsApp',
+                                ),
+                              ),
+                            );
+                          }
+                        },
                       ),
                     ],
                   ],

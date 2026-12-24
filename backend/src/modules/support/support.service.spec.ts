@@ -211,13 +211,14 @@ describe('SupportService (FAQ, Support Tickets & Legal Content)', () => {
     expect(doc.version).toBe('v2.0');
   });
 
-  it('flags requiresLegalApproval and returns draftSections when no published legal CMS item exists', async () => {
+  it('returns official default legal document when no published legal CMS item exists', async () => {
     prisma.cmsItem.findFirst.mockResolvedValue(null);
 
     const doc = await service.getLegalDocument('privacy');
-    expect(doc.isOfficialContent).toBe(false);
-    expect(doc.requiresLegalApproval).toBe(true);
-    expect(doc.bodyAr).toBeNull();
-    expect(doc.draftSections.length).toBeGreaterThan(0);
+    expect(doc.isOfficialContent).toBe(true);
+    expect(doc.requiresLegalApproval).toBe(false);
+    expect(doc.bodyAr).toBeTruthy();
+    expect(doc.bodyEn).toBeTruthy();
+    expect(doc.draftSections).toEqual([]);
   });
 });

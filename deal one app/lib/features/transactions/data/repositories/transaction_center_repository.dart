@@ -30,7 +30,7 @@ class TransactionCenterRepository {
       '/workflows/active',
       queryParameters: {
         'sectionSlug': sectionSlug,
-        if (transactionType != null) 'transactionType': transactionType,
+        'transactionType': ?transactionType,
       },
     );
     return WorkflowVersionEntity.fromJson(_unwrapObject(res.data));
@@ -53,9 +53,9 @@ class TransactionCenterRepository {
         'title': title.trim(),
         'description': description.trim(),
         'acceptanceMode': acceptanceMode,
-        if (budgetMin != null) 'budgetMin': budgetMin,
-        if (budgetMax != null) 'budgetMax': budgetMax,
-        if (listingId != null) 'listingId': listingId,
+        'budgetMin': ?budgetMin,
+        'budgetMax': ?budgetMax,
+        'listingId': ?listingId,
       },
       options: Options(headers: {'idempotency-key': idempotencyKey}),
     );
@@ -116,13 +116,13 @@ class TransactionCenterRepository {
       data: {
         'subtotalAmount': subtotalAmount,
         'deliveryFee': deliveryFee,
-        if (estimatedDays != null) 'estimatedDays': estimatedDays,
+        'estimatedDays': ?estimatedDays,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },
       options: Options(
         headers: {
           'idempotency-key': idempotencyKey,
-          if (accountId != null) 'x-account-id': accountId,
+          'x-account-id': ?accountId,
         },
       ),
     );

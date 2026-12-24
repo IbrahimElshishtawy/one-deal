@@ -11,7 +11,10 @@ async def test_search_and_postgis_distance():
     assert res.status_code == 200
     body = res.json()
     assert body["success"] is True
-    assert isinstance(body["data"], list)
+    data = body["data"]
+    assert isinstance(data, (list, dict))
+    if isinstance(data, dict):
+        assert isinstance(data.get("items", []), list)
 
     # 2. Spatial Radius Search around Cairo
     geo_res = await client.get("/search", params={

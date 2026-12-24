@@ -400,4 +400,16 @@ class RouteNames {
   static const String myOrdersName = 'my_orders';
   static const String sellerOrders = '/seller/orders';
   static const String sellerOrdersName = 'seller_orders';
+
+  // Unified Transaction Center Routes
+  static const String buyerTransactionCenter = '/transactions/buyer';
+  static const String buyerTransactionCenterName = 'buyer_transaction_center';
+  static const String sellerTransactionCenter = '/transactions/seller';
+  static const String sellerTransactionCenterName = 'seller_transaction_center';
+  static const String transactionDetail = '/transactions/:transactionId';
+  static const String transactionDetailName = 'transaction_detail';
+  static String transactionDetailFor(String transactionId) =>
+      '/transactions/$transactionId';
+  static const String requestOffers = '/transactions/requests/:requestId/offers';
+  static const String requestOffersName = 'request_offers';
 }
