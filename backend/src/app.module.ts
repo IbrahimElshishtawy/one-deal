@@ -57,6 +57,7 @@ import { OffersModule } from './modules/offers/offers.module';
 import { NegotiationsModule } from './modules/negotiations/negotiations.module';
 import { AgreementsModule } from './modules/agreements/agreements.module';
 import { TransactionPaymentsModule } from './modules/transaction-payments/transaction-payments.module';
+import { FulfillmentModule } from './modules/fulfillment/fulfillment.module';
 
 import { RedisModule } from './core/redis/redis.module';
 import { MetricsModule } from './core/metrics/metrics.module';
@@ -125,6 +126,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     NegotiationsModule,
     AgreementsModule,
     TransactionPaymentsModule,
+    FulfillmentModule,
     ...(isPaymentsEnabled ? [PaymentsModule] : []),
   ],
   controllers: [HealthController],
