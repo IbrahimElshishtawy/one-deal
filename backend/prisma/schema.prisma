@@ -3656,6 +3656,7 @@ model CommerceTransaction {
   negotiationThreads NegotiationThread[]
   agreement          TransactionAgreement?
   paymentIntents     TransactionPaymentIntent[]
+  fulfillments       TransactionFulfillment[]
 
   @@index([sellerAccountId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_seller_status_updated")
   @@index([buyerUserId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_buyer_status_updated")
@@ -4701,4 +4702,93 @@ model TransactionRefund {
   @@unique([paymentIntentId, idempotencyKey], name: "uq_tx_refund_idempotency")
   @@index([paymentIntentId, status], name: "idx_tx_refund_intent_status")
   @@map("transaction_refunds")
+}
+
+
+// =============================================================
+// UNIFIED TRANSACTION CENTER — PHASE 3.3 (FULFILLMENT & SHIPPING)
+// =============================================================
+
+enum TransactionFulfillmentStatus {
+  PENDING
+  PREPARING
+  READY_FOR_PICKUP
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+  RETURNED
+}
+
+model TransactionFulfillment {
+  id                      String                       @id @default(uuid()) @db.Uuid
+  transactionId           String                       @map("transaction_id") @db.Uuid
+  fulfillmentType         String                       @default("SHIPPING") @map("fulfillment_type") @db.VarChar(30) // SHIPPING, PICKUP, SERVICE_HANDOVER, PARTIAL_SUPPLY
+  status                  TransactionFulfillmentStatus @default(PENDING)
+  shippingAddressSnapshot Json?                        @map("shipping_address_snapshot")
+  estimatedDeliveryDate   DateTime?                    @map("estimated_delivery_date") @db.Timestamptz
+  deliveredAt             DateTime?                    @map("delivered_at") @db.Timestamptz
+  buyerConfirmedAt        DateTime?                    @map("buyer_confirmed_at") @db.Timestamptz
+  buyerConfirmedByUserId  String?                      @map("buyer_confirmed_by_user_id") @db.Uuid
+  notes                   String?                      @db.Text
+  version                 Int                          @default(1)
+  createdAt               DateTime                     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  transaction CommerceTransaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  shipments   TransactionShipment[]
+
+  @@index([transactionId, status], name: "idx_tx_fulfillment_tx_status")
+  @@map("transaction_fulfillments")
+}
+
+model TransactionShipment {
+  id             String                       @id @default(uuid()) @db.Uuid
+  fulfillmentId  String                       @map("fulfillment_id") @db.Uuid
+  carrierName    String?                      @map("carrier_name") @db.VarChar(100)
+  trackingNumber String?                      @map("tracking_number") @db.VarChar(120)
+  status         TransactionFulfillmentStatus @default(PREPARING)
+  shippedAt      DateTime?                    @map("shipped_at") @db.Timestamptz
+  deliveredAt    DateTime?                    @map("delivered_at") @db.Timestamptz
+  version        Int                          @default(1)
+  createdAt      DateTime                     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  fulfillment TransactionFulfillment     @relation(fields: [fulfillmentId], references: [id], onDelete: Cascade)
+  items       TransactionShipmentItem[]
+  events      TransactionShipmentEvent[]
+
+  @@index([fulfillmentId, status], name: "idx_tx_shipment_fulfillment_status")
+  @@map("transaction_shipments")
+}
+
+model TransactionShipmentItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  shipmentId String  @map("shipment_id") @db.Uuid
+  name       String  @db.VarChar(200)
+  quantity   Decimal @db.Decimal(12, 3)
+  unit       String  @default("unit") @db.VarChar(40)
+
+  shipment TransactionShipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId], name: "idx_tx_shipment_item_shipment")
+  @@map("transaction_shipment_items")
+}
+
+model TransactionShipmentEvent {
+  id              String                       @id @default(uuid()) @db.Uuid
+  shipmentId      String                       @map("shipment_id") @db.Uuid
+  status          TransactionFulfillmentStatus
+  location        String?                      @db.VarChar(200)
+  description     String?                      @db.Text
+  externalEventId String?                      @map("external_event_id") @db.VarChar(140)
+  occurredAt      DateTime                     @default(now()) @map("occurred_at") @db.Timestamptz
+
+  shipment TransactionShipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([shipmentId, externalEventId], name: "uq_tx_shipment_ext_event")
+  @@index([shipmentId, occurredAt(sort: Desc)], name: "idx_tx_shipment_event_time")
+  @@map("transaction_shipment_events")
 }
