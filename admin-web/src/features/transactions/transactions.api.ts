@@ -103,4 +103,16 @@ export const transactionsApi = {
   upsertStatusConfig: (
     payload: Omit<TransactionStatusConfigDto, 'id'> & { reason: string },
   ) => apiClient.put('/admin/transactions/statuses', payload),
+
+  assignDispute: (disputeId: string, staffId: string) =>
+    apiClient.post(`/admin/disputes/${disputeId}/assign`, { staffId }),
+
+  resolveDispute: (
+    disputeId: string,
+    payload: {
+      decision: 'FAVOR_BUYER' | 'FAVOR_SELLER' | 'SPLIT' | 'NO_ACTION';
+      resolutionNotes: string;
+      refundRecommended?: boolean;
+    },
+  ) => apiClient.post(`/admin/disputes/${disputeId}/resolve`, payload),
 };

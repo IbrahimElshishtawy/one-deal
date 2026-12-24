@@ -18,6 +18,9 @@ import { CommerceOperationsPage } from './features/commerce-operations/CommerceO
 import { TransactionControlCenterPage } from './features/transactions/TransactionControlCenterPage';
 import { TransactionWorkflowsPage } from './features/transactions/TransactionWorkflowsPage';
 import { TransactionStatusesPage } from './features/transactions/TransactionStatusesPage';
+import { TransactionAgreementsPage } from './features/transactions/TransactionAgreementsPage';
+import { TransactionPaymentsPage } from './features/transactions/TransactionPaymentsPage';
+import { DisputeResolutionQueuePage } from './features/transactions/DisputeResolutionQueuePage';
 import { ElectronicsDecorManagementPage } from './features/electronics-decor/ElectronicsDecorManagementPage';
 import { PropertyOperationsPage } from './features/property-operations/PropertyOperationsPage';
 import { ViewingsPage } from './features/viewings/ViewingsPage';
@@ -206,6 +209,30 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="transactions.workflow.read">
               <TransactionStatusesPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/transactions/agreements"
+          element={
+            <PagePermissionGuard permission="transactions.read">
+              <TransactionAgreementsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/transactions/payments"
+          element={
+            <PagePermissionGuard permission="transactions.read">
+              <TransactionPaymentsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/transactions/disputes"
+          element={
+            <PagePermissionGuard permission="transactions.read">
+              <DisputeResolutionQueuePage />
             </PagePermissionGuard>
           }
         />

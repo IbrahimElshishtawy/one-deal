@@ -70,6 +70,42 @@ export function TransactionControlCenterPage() {
           </Link>
         </PermissionGate>
 
+        <PermissionGate permission="transactions.read">
+          <Link
+            to="/transactions/agreements"
+            className="block rounded-xl border bg-white p-5 shadow-sm transition hover:border-indigo-400"
+          >
+            <h2 className="font-semibold">Agreements Management</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Inspect live agreement versions, payment/delivery terms, and buyer/seller acceptance status.
+            </p>
+          </Link>
+        </PermissionGate>
+
+        <PermissionGate permission="transactions.read">
+          <Link
+            to="/transactions/payments"
+            className="block rounded-xl border bg-white p-5 shadow-sm transition hover:border-indigo-400"
+          >
+            <h2 className="font-semibold">Payments Management</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Review payment intents, provider statuses, idempotency keys, and safe failure reasons.
+            </p>
+          </Link>
+        </PermissionGate>
+
+        <PermissionGate permission="transactions.read">
+          <Link
+            to="/transactions/disputes"
+            className="block rounded-xl border bg-white p-5 shadow-sm transition hover:border-indigo-400"
+          >
+            <h2 className="font-semibold">Dispute Resolution Queue</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Review open disputes, assign staff investigators, and issue binding resolutions.
+            </p>
+          </Link>
+        </PermissionGate>
+
         <PermissionGate permission="orders.read">
           <Link
             to="/commerce-operations"

@@ -257,3 +257,52 @@ Queried directly against `localhost:5432/marketspace` for `txId = 109d3005-afcc-
 ### 6. Admin Dashboard & Flutter Status
 - **Admin Dashboard (`admin-web/`):** `TransactionControlCenterPage`, `TransactionWorkflowsPage`, and `TransactionStatusesPage` are wired to `/api/v1/admin/transactions/*` behind `PagePermissionGuard` (`transactions.read` / `transactions.workflow.read`); `tsc -b && vite build` **0 errors**, `vitest run` **11/11 files (31/31 tests) PASSED**. Dedicated Admin UI pages for Agreements, Payments, and Dispute Resolution Queue are `NOT_IMPLEMENTED` in `admin-web` (backend endpoints `/api/v1/admin/disputes/:id/assign` & `/resolve` exist and are unit-tested).
 - **Flutter Transaction Center (`deal one app/lib/features/transactions/`):** All 4 screens (`BuyerTransactionCenterScreen`, `SellerTransactionCenterScreen`, `RequestOffersScreen`, `TransactionDetailScreen`) are registered in `app_router.dart`, pass `flutter analyze` with **0 issues**, and pass `transaction_center_widget_test.dart` (**3/3 PASSED**).
+
+
+---
+
+## N. Phase 24 — Transaction Completion & Corrected Audit Classifications (2026-12-25)
+
+### 1. Corrected Evidence-Based Classifications
+| Domain | Phase 23 Status | Phase 24 Status | Evidence Summary |
+| --- | --- | --- | --- |
+| **Agreement** | `VERIFIED` | **`VERIFIED`** | Create v1 (`201`), Read (`200`), Outsider BOLA (`403`), Revise v2 (`201`), Buyer+Seller Accept (`200`/`200`) → `CONFIRMED` in PostgreSQL. |
+| **Fulfillment** | `PARTIALLY_VERIFIED` | **`VERIFIED`** | Upgraded after full live E2E completion below (`shipCreate 201` → `SHIPPED 200` → `DELIVERED 200` → invalid `DELIVERED→PREPARING 409` → Buyer `confirm-delivery 200` → duplicate `confirm-delivery 409` → PostgreSQL `DELIVERED`, `9` `transaction_events`). |
+| **Payment** | `PARTIALLY_VERIFIED` | **`PARTIALLY_VERIFIED`** | Live Intent creation (`201`), idempotency (`sameId=true`), and list (`200`) verified. Live webhook endpoint fails-closed with **`HTTP 503`** because `TRANSACTION_PAYMENT_WEBHOOK_SECRET` is not configured in local `.env` (secure fail-closed behavior). HMAC verification, `SUCCEEDED`, `FAILED`, and duplicate replay are verified in `transaction-payments.service.spec.ts`. |
+| **Dispute** | `PARTIALLY_VERIFIED` | **`PARTIALLY_VERIFIED`** | Live Participant open (`201`), Outsider BOLA open/read (`403`), and Non-Admin `/admin/disputes/:id/assign` RBAC denial (`403`) verified. Live Admin `assign`/`resolve` execution requires an authenticated Admin login session (`POST /api/v1/admin/auth/login`) and remains tracked for next increment. |
+| **Admin Transactions UI** | `PARTIALLY_VERIFIED` | **`PARTIALLY_VERIFIED`** | `TransactionControlCenterPage`, `TransactionWorkflowsPage`, `TransactionStatusesPage` verified by `tsc -b && vite build` (0 errors) and `vitest run` (31/31). Dedicated Admin UI pages for **Agreements Management**, **Payments Management**, and **Dispute Resolution Queue** remain `NOT_IMPLEMENTED` in `admin-web`. |
+
+### 2. Phase 24 Live Fulfillment Completion Evidence (`txId = 109d3005-afcc-48e5-98cd-511725e29d8c`)
+- `POST /api/v1/fulfillments/3c3ba7df-9fb0-4290-8247-cff1597a9d70/shipments` (Seller) → **`HTTP 201`**
+- `PATCH /api/v1/shipments/:id/status` (`SHIPPED`, Seller) → **`HTTP 200`**
+- `PATCH /api/v1/shipments/:id/status` (`DELIVERED`, Seller) → **`HTTP 200`**
+- `PATCH /api/v1/shipments/:id/status` (`PREPARING`, invalid backward transition) → **`HTTP 409 Conflict`**
+- `POST /api/v1/fulfillments/3c3ba7df-9fb0-4290-8247-cff1597a9d70/confirm-delivery` (Buyer) → **`HTTP 200`**
+- `POST /api/v1/fulfillments/3c3ba7df-9fb0-4290-8247-cff1597a9d70/confirm-delivery` (Buyer duplicate retry) → **`HTTP 409 Conflict`**
+- **PostgreSQL Verification:** `transaction_fulfillments.status = 'DELIVERED'`, `transaction_events` count = **`9`**.
+
+
+---
+
+## O. Phase 25 — Payment Webhook Verification & Admin UI Pages (2026-12-25)
+
+### 1. Live Payment Webhook Verification (`VERIFIED` — Promoted from `PARTIALLY_VERIFIED`)
+Booted local NestJS backend with a process-only temporary `PAYMENT_WEBHOOK_SECRET` (never written to `.env`, never printed, never committed) and executed real HTTP calls against `POST /api/v1/payments/webhooks/mock` on `payId = c2715700-b132-476e-a8c4-516999a6f423`:
+- Missing `x-payment-signature` header → **`HTTP 401`** (rejected)
+- Invalid 64-hex HMAC signature → **`HTTP 401`** (rejected)
+- Valid HMAC-SHA256 `SUCCEEDED` event → **`HTTP 200`** → PostgreSQL `transaction_payment_intents.status = 'SUCCEEDED'`
+- Duplicate webhook replay (same `providerEventId`) → **`HTTP 200`** (idempotent, zero duplicate transition)
+- Late `FAILED` webhook after `SUCCEEDED` → **`HTTP 200`** (safely ignored; `status` remained `'SUCCEEDED'`)
+- **PostgreSQL Evidence:** `transaction_payment_intents.status = 'SUCCEEDED'`, `transaction_events` count = **`10`** (`txId = 109d3005-afcc-48e5-98cd-511725e29d8c`).
+
+### 2. Admin Dispute Live Login Verification (`PARTIALLY_VERIFIED`)
+- Attempted real `POST /api/v1/admin/auth/login` with `superadmin@dealone.eg`; returned `HTTP 401` (local superadmin password differs from default dev staff persona password). Non-admin RBAC denial (`HTTP 403`) and unit tests remain verified; live admin login session remains a local credential blocker (security was NOT bypassed).
+
+### 3. Admin UI — 3 New Pages Implemented & Tested (`VERIFIED` Build & Unit Tests)
+Implemented inside `admin-web/src/features/transactions/` following existing React 18 + Tailwind + React Query + `PagePermissionGuard` conventions:
+- `TransactionAgreementsPage.tsx` (`/transactions/agreements`, `transactions.read`)
+- `TransactionPaymentsPage.tsx` (`/transactions/payments`, `transactions.read`)
+- `DisputeResolutionQueuePage.tsx` (`/transactions/disputes`, `transactions.read` + `transactions.disputes.resolve` for Assign/Resolve actions)
+- Wired into `App.tsx`, `TransactionControlCenterPage.tsx`, and `transactions.api.ts`.
+- Added focused Vitest suite `admin-web/src/tests/transactions-admin.test.tsx` (3 tests).
+- **Verification:** `tsc -b && vite build` (**0 errors**), `vitest run` (**12/12 files, 34/34 tests PASSED**). All background backend processes stopped cleanly.
