@@ -3657,6 +3657,7 @@ model CommerceTransaction {
   agreement          TransactionAgreement?
   paymentIntents     TransactionPaymentIntent[]
   fulfillments       TransactionFulfillment[]
+  disputes           TransactionDispute[]
 
   @@index([sellerAccountId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_seller_status_updated")
   @@index([buyerUserId, currentStatus, updatedAt(sort: Desc)], name: "idx_commerce_tx_buyer_status_updated")
@@ -4791,4 +4792,79 @@ model TransactionShipmentEvent {
   @@unique([shipmentId, externalEventId], name: "uq_tx_shipment_ext_event")
   @@index([shipmentId, occurredAt(sort: Desc)], name: "idx_tx_shipment_event_time")
   @@map("transaction_shipment_events")
+}
+
+
+// =============================================================
+// UNIFIED TRANSACTION CENTER — PHASE 3.4 (DISPUTES & RESOLUTION)
+// =============================================================
+
+enum TransactionDisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  WAITING_FOR_BUYER
+  WAITING_FOR_SELLER
+  ESCALATED
+  RESOLVED
+  REJECTED
+  CLOSED
+}
+
+model TransactionDispute {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  reference           String                   @unique @db.VarChar(40)
+  transactionId       String                   @map("transaction_id") @db.Uuid
+  openedByRole        String                   @map("opened_by_role") @db.VarChar(20) // BUYER, SELLER
+  openedByUserId      String                   @map("opened_by_user_id") @db.Uuid
+  category            String                   @db.VarChar(50) // NON_DELIVERY, QUALITY, PAYMENT, CANCELLATION, OTHER
+  reason              String                   @db.Text
+  status              TransactionDisputeStatus @default(OPEN)
+  assignedStaffId     String?                  @map("assigned_staff_id") @db.Uuid
+  resolutionDecision  String?                  @map("resolution_decision") @db.VarChar(40) // FAVOR_BUYER, FAVOR_SELLER, SPLIT, NO_ACTION
+  resolutionNotes     String?                  @map("resolution_notes") @db.Text
+  refundRecommended   Boolean                  @default(false) @map("refund_recommended")
+  resolvedByStaffId   String?                  @map("resolved_by_staff_id") @db.Uuid
+  resolvedAt          DateTime?                @map("resolved_at") @db.Timestamptz
+  version             Int                      @default(1)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  transaction CommerceTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  evidences   DisputeEvidence[]
+  messages    DisputeMessage[]
+
+  @@index([transactionId, status], name: "idx_tx_dispute_tx_status")
+  @@index([status, createdAt(sort: Desc)], name: "idx_tx_dispute_status_created")
+  @@map("transaction_disputes")
+}
+
+model DisputeEvidence {
+  id               String   @id @default(uuid()) @db.Uuid
+  disputeId        String   @map("dispute_id") @db.Uuid
+  uploadedByRole   String   @map("uploaded_by_role") @db.VarChar(20)
+  uploadedByUserId String   @map("uploaded_by_user_id") @db.Uuid
+  mediaKey         String   @map("media_key") @db.VarChar(300)
+  mimeType         String?  @map("mime_type") @db.VarChar(80)
+  description      String?  @db.Text
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  dispute TransactionDispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@index([disputeId, createdAt], name: "idx_dispute_evidence_dispute")
+  @@map("dispute_evidences")
+}
+
+model DisputeMessage {
+  id           String   @id @default(uuid()) @db.Uuid
+  disputeId    String   @map("dispute_id") @db.Uuid
+  senderRole   String   @map("sender_role") @db.VarChar(20) // BUYER, SELLER, ADMIN
+  senderUserId String   @map("sender_user_id") @db.Uuid
+  body         String   @db.Text
+  isInternal   Boolean  @default(false) @map("is_internal")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  dispute TransactionDispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@index([disputeId, createdAt], name: "idx_dispute_msg_dispute")
+  @@map("dispute_messages")
 }
