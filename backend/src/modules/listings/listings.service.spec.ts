@@ -298,4 +298,78 @@ describe('Listings Service & Lifecycle (Milestone 3)', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
+
+  describe('Phase 3A.1: getMapListings Raw SQL & PostGIS', () => {
+    it('rejects invalid bounding box coordinates (minLat > maxLat)', async () => {
+      await expect(
+        service.getMapListings({
+          minLat: 31.0,
+          maxLat: 29.0,
+          minLng: 31.0,
+          maxLng: 32.0,
+          zoom: 12,
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('uses full_address (not address_text) and parameterized q against SQL injection', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([]);
+      const injection = "'; DROP TABLE listings; --";
+
+      const res = await service.getMapListings({
+        minLat: 29.9,
+        maxLat: 30.2,
+        minLng: 31.1,
+        maxLng: 31.4,
+        zoom: 12,
+        q: injection,
+        minPrice: 100000,
+        maxPrice: 5000000,
+        listingKind: 'sale',
+        page: 1,
+        limit: 50,
+      });
+
+      expect(res.data).toEqual([]);
+      expect(res.meta.clustered).toBe(true);
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const allArgs = mockPrisma.$queryRaw.mock.calls[0];
+      const serialized = JSON.stringify(allArgs);
+      expect(serialized).toContain('full_address');
+      expect(serialized).not.toContain('address_text');
+      const templateStrings = Array.isArray(allArgs[0])
+        ? allArgs[0].join(' ')
+        : String(allArgs[0]?.sql ?? '');
+      expect(templateStrings).not.toContain('DROP TABLE');
+    });
+
+    it('returns unclustered markers when zoom >= 14 using full_address', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          title: 'Maadi Apartment',
+          price: 2500000,
+          currency: 'EGP',
+          listingKind: 'sale',
+          latitude: 29.96,
+          longitude: 31.25,
+          address: 'Maadi, Cairo',
+          thumbnailKey: 'listings/img1.jpg',
+        },
+      ]);
+
+      const res = await service.getMapListings({
+        minLat: 29.9,
+        maxLat: 30.2,
+        minLng: 31.1,
+        maxLng: 31.4,
+        zoom: 15,
+      });
+
+      expect(res.meta.clustered).toBe(false);
+      expect(res.data).toHaveLength(1);
+      expect(res.data[0].address).toBe('Maadi, Cairo');
+      expect(res.data[0].thumbnailUrl).toBe('listings/img1.jpg');
+    });
+  });
 });

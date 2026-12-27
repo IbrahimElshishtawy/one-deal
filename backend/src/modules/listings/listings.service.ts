@@ -1674,6 +1674,7 @@ export class ListingsService {
     const conditions: Prisma.Sql[] = [
       Prisma.sql`l.publication_status = 'published'`,
       Prisma.sql`l.moderation_status = 'approved'`,
+      Prisma.sql`l.deleted_at IS NULL`,
       Prisma.sql`l.display_location && ST_MakeEnvelope(${minLng}, ${minLat}, ${maxLng}, ${maxLat}, 4326)`,
     ];
 
@@ -1694,7 +1695,7 @@ export class ListingsService {
     if (q && q.trim().length > 0) {
       const pattern = `%${q.trim()}%`;
       conditions.push(
-        Prisma.sql`(l.title ILIKE ${pattern} OR l.address_text ILIKE ${pattern})`,
+        Prisma.sql`(l.title ILIKE ${pattern} OR l.full_address ILIKE ${pattern})`,
       );
     }
 
@@ -1719,7 +1720,7 @@ export class ListingsService {
           CASE WHEN COUNT(*) = 1 THEN MAX(l.price)::float ELSE NULL END AS price,
           CASE WHEN COUNT(*) = 1 THEN MAX(l.currency) ELSE NULL END AS currency,
           CASE WHEN COUNT(*) = 1 THEN MAX(l.listing_kind) ELSE NULL END AS "listingKind",
-          CASE WHEN COUNT(*) = 1 THEN MAX(l.address_text) ELSE NULL END AS address
+          CASE WHEN COUNT(*) = 1 THEN MAX(l.full_address) ELSE NULL END AS address
         FROM listings l
         WHERE ${whereSql}
         GROUP BY ST_SnapToGrid(l.display_location, ${gridSize})
@@ -1753,7 +1754,7 @@ export class ListingsService {
           l.listing_kind AS "listingKind",
           ST_Y(l.display_location)::float AS latitude,
           ST_X(l.display_location)::float AS longitude,
-          l.address_text AS address,
+          l.full_address AS address,
           (SELECT m.storage_key FROM listing_media m WHERE m.listing_id = l.id ORDER BY m.sort_order ASC LIMIT 1) AS "thumbnailKey"
         FROM listings l
         WHERE ${whereSql}
