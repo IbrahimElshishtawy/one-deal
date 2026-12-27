@@ -1,30 +1,32 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
-import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
-import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
+import 'package:market_space/core/navigation/domain/account_capabilities.dart';
+import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
-import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
-import 'package:market_space/features/listings/presentation/widgets/floating_bottom_nav.dart';
+import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
-import 'package:market_space/features/main_hub/domain/entities/home_cms_config.dart';
-import 'package:market_space/features/main_hub/presentation/providers/home_cms_providers.dart';
-import 'package:market_space/features/main_hub/presentation/providers/main_hub_providers.dart';
-import 'package:market_space/features/main_hub/presentation/widgets/home_widgets/home_widget_registry.dart';
-import 'package:market_space/features/main_hub/presentation/widgets/main_hub_categories_grid.dart';
+import 'package:market_space/features/main_hub/domain/entities/main_home_entities.dart';
+import 'package:market_space/features/main_hub/presentation/providers/main_home_providers.dart';
+import 'package:market_space/features/main_hub/presentation/theme/main_home_dark_tokens.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/global_filter_bottom_sheet.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/latest_global_listings_grid.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/main_home_hero_sliver_app_bar.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/main_home_search_and_filter_row.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/main_home_shimmer.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/main_sections_grid.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/seller_verification_banner.dart';
+import 'package:market_space/features/notifications/presentation/providers/user_notifications_providers.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
-import 'package:market_space/shared/widgets/app_loading_indicator.dart';
 
-/// Home 1 — Main Hub.
-/// Dynamically driven by the published backend Home Widget Builder configuration
-/// (`GET /api/v1/home/config`). Every section is rendered as an independent widget
-/// with its own visibility, ordering, layout, and limits. Reservations are excluded.
+/// Flagship Main Super-App Home Screen ("الصفحة الرئيسية الأم" — Deal One).
+///
+/// Hosted directly inside `DealOneNavigationShell` (`StatefulShellRoute` Branch 0)
+/// with NO duplicate `BottomNavigationBar` so the existing floating dark pill bar
+/// (`المفضلة`, `الطلبات`, center `الرئيسية`, `الشات`, `القائمة`) remains completely intact.
 class MainHubPage extends ConsumerStatefulWidget {
   const MainHubPage({super.key});
 
@@ -50,189 +52,219 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    final pos = _scrollController.position;
-    if (pos.pixels >= pos.maxScrollExtent - 320) {
-      ref.read(paginatedLatestListingsProvider.notifier).loadMore();
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 320) {
+      ref.read(globalListingsProvider.notifier).loadMore();
     }
   }
 
-  Future<void> _refreshAll() async {
-    await Future.wait([
-      ref.read(homeCmsConfigProvider.notifier).refresh(),
-      ref
-          .read(mainHubControllerProvider.notifier)
-          .loadInitial(forceRefresh: true),
-      ref.read(paginatedLatestListingsProvider.notifier).loadInitial(),
-    ]);
+  Future<void> _onRefresh() async {
+    ref.invalidate(mainHomeFeedProvider);
+    ref.invalidate(globalListingsProvider);
+    await ref.read(mainHomeFeedProvider.future).catchError(
+      (_) => const MainHomeFeed(
+        banners: [],
+        sections: [],
+        verificationBanner: VerificationBannerConfig(),
+        latestListings: [],
+      ),
+    );
   }
 
-  void _openSearch({String? categorySlug, bool openFilters = false}) {
+  void _openGlobalSearch({String? sectionSlug}) {
     final gov = ref.read(selectedGovernorateProvider);
     final city = ref.read(selectedCityProvider);
     ref.read(searchQueryProvider.notifier).state = '';
     ref.read(searchActiveQueryDtoProvider.notifier).state = SearchQueryDto(
-      categorySlug: categorySlug,
+      categorySlug: sectionSlug,
       governorateId: gov?.id,
       cityId: city?.id,
     );
-    context.push(
-      openFilters ? '${RouteNames.search}?filters=1' : RouteNames.search,
+    context.push(RouteNames.search);
+  }
+
+  Future<void> _openFilterSheet(List<SuperAppSection> sections) async {
+    final current = ref.read(globalFilterProvider);
+    final updated = await showGlobalFilterBottomSheet(
+      context,
+      currentFilters: current,
+      sections: sections,
     );
-  }
-
-  void _openSectionHome(String slug) {
-    final route = sectionRouteForSlug(slug);
-    if (route == RouteNames.search) {
-      _openSearch(categorySlug: slug);
-    } else {
-      context.push(route);
+    if (updated != null && mounted) {
+      ref.read(globalFilterProvider.notifier).updateFilters(updated);
     }
   }
 
-  void _handleShortcutTap(HomeShortcutModel shortcut) {
-    if (shortcut.destinationType == 'section' &&
-        shortcut.destinationSlug != null &&
-        shortcut.destinationSlug!.isNotEmpty) {
-      _openSectionHome(shortcut.destinationSlug!);
-      return;
-    }
-    if (shortcut.destinationType == 'search') {
-      _openSearch(categorySlug: shortcut.destinationSlug);
-      return;
-    }
-    final route = shortcut.destinationRoute.trim();
-    if (route.startsWith('/')) {
-      context.push(route);
-    } else {
-      _openSearch(categorySlug: shortcut.destinationSlug);
-    }
-  }
-
-  void _handleBannerTap(HomePromoBannerModel banner) {
-    if (banner.ctaCategorySlug != null && banner.ctaCategorySlug!.isNotEmpty) {
-      _openSectionHome(banner.ctaCategorySlug!);
-      return;
-    }
-    final route = banner.ctaRoute.trim();
-    if (route.startsWith('/')) {
-      context.push(route);
-    } else {
-      _openSearch();
-    }
+  void _openListingDetail(GlobalListingItem item) {
+    context.push('/listings/${item.id}');
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<int>(activeTabReselectedProvider, (_, _) {
-      if (!mounted || !_scrollController.hasClients) return;
-      if (DealOneNavigationShellScope.maybeOf(context)?.activeIndex == 0 &&
-          _scrollController.offset > 0) {
-        _scrollController.animateTo(
-          0,
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    });
-
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hubState = ref.watch(mainHubControllerProvider);
-    final latestState = ref.watch(paginatedLatestListingsProvider);
-    final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
-    final cmsConfig = ref.watch(homeCmsConfigProvider).valueOrNull ??
-        HomeCmsConfigModel.fallbackDefault();
-
-    final feed = hubState.feed;
-    final insideShell = DealOneNavigationShellScope.isInsideShell(context);
-
-    final slivers = <Widget>[];
-    var insertedOfflineBanner = false;
-
-    for (final widgetConfig in cmsConfig.orderedWidgets) {
-      slivers.addAll(
-        HomeWidgetRegistry.buildSliversForWidget(
-          context: context,
-          ref: ref,
-          widgetConfig: widgetConfig,
-          cmsConfig: cmsConfig,
-          feed: feed,
-          isHubLoading: hubState.isInitialLoading,
-          hubError: hubState.error,
-          latestState: latestState,
-          isArabic: isArabic,
-          onRefreshAll: _refreshAll,
-          onOpenSearch: _openSearch,
-          onOpenSectionHome: _openSectionHome,
-          onShortcutTap: _handleShortcutTap,
-          onBannerTap: _handleBannerTap,
-        ),
-      );
-
-      // Show offline banner right below the header when disconnected
-      if (!insertedOfflineBanner &&
-          widgetConfig.widgetKey == 'header' &&
-          (isOffline || hubState.isOfflineFallback)) {
-        insertedOfflineBanner = true;
-        slivers.add(
-          SliverToBoxAdapter(
-            child: DealOneOfflineBanner(onRetry: _refreshAll),
-          ),
-        );
-      }
-    }
-
-    // Initial loading / fatal error fallback when no cached feed exists yet
-    if (hubState.isInitialLoading && feed == null) {
-      slivers.add(
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 64),
-            child: AppLoadingIndicator(),
-          ),
-        ),
-      );
-    } else if (hubState.error != null && feed == null) {
-      slivers.add(
-        SliverToBoxAdapter(
-          child: DealOneSectionErrorCard(
-            error: hubState.error!,
-            onRetry: _refreshAll,
-          ),
-        ),
-      );
-    }
-
-    slivers.add(
-      SliverToBoxAdapter(
-        child: SizedBox(
-          height: CommerceDesignTokens.bottomNavClearance(context),
-        ),
-      ),
+    final session = ref.watch(sessionProvider);
+    final selectedGov = ref.watch(selectedGovernorateProvider);
+    final selectedCity = ref.watch(selectedCityProvider);
+    final unreadNotifications = session.isAuthenticated
+        ? ref.watch(userNotificationsProvider.select((s) => s.unreadCount))
+        : 0;
+    final capabilities = ref.watch(accountCapabilitiesProvider);
+    final isAlreadyVerifiedSeller = capabilities.hasCapability(
+      NavigationCapability.verifiedSeller,
     );
 
-    return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.darkBackground
-          : DealOneDesignColors.canvasLight,
-      extendBody: !insideShell,
-      drawer: insideShell
-          ? null
-          : const DealOneNavigationDrawer(activeCategorySlug: 'deal_one'),
-      bottomNavigationBar: insideShell
-          ? null
-          : const DealOneFloatingBottomNav(activeIndex: 0),
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: DealOneDesignColors.navy,
-          onRefresh: _refreshAll,
-          child: CustomScrollView(
-            key: const PageStorageKey<String>('main_hub_scroll'),
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: slivers,
-          ),
+    final locationLabel = selectedCity != null
+        ? '${selectedGov?.nameAr ?? ''} - ${selectedCity.nameAr}'
+        : (selectedGov?.nameAr ?? 'الغربية');
+
+    final homeFeedAsync = ref.watch(mainHomeFeedProvider);
+    final filters = ref.watch(globalFilterProvider);
+    final listingsAsync = ref.watch(globalListingsProvider);
+
+    final bottomClearance = MediaQuery.paddingOf(context).bottom + 100;
+    final banners = homeFeedAsync.valueOrNull?.banners ?? const [];
+    final sections = homeFeedAsync.valueOrNull?.sections ?? const [];
+
+    return ColoredBox(
+      color: MainHomeDarkTokens.canvas,
+      child: RefreshIndicator(
+        color: MainHomeDarkTokens.amber,
+        backgroundColor: MainHomeDarkTokens.surface,
+        onRefresh: _onRefresh,
+        child: CustomScrollView(
+          key: const PageStorageKey<String>('main_hub_scroll'),
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Module 1: Immersive Full-Bleed Hero SliverAppBar (no avatar)
+            MainHomeHeroSliverAppBar(
+              banners: banners,
+              locationLabel: locationLabel,
+              unreadNotificationsCount: unreadNotifications,
+              onLocationTap: () => showLocationSelectorSheet(context, ref),
+              onNotificationsTap: () =>
+                  context.push(RouteNames.globalNotifications),
+              onBannerCtaTap: (banner) => context.push(banner.targetRoute),
+            ),
+
+            // Core Feed Body
+            ...homeFeedAsync.when(
+              loading: () => const [
+                SliverToBoxAdapter(child: MainHomeShimmerSkeleton()),
+              ],
+              error: (err, _) => [
+                SliverToBoxAdapter(
+                  child: MainHomeErrorStateView(
+                    message: err.toString(),
+                    onRetry: () {
+                      ref.invalidate(mainHomeFeedProvider);
+                      ref.invalidate(globalListingsProvider);
+                    },
+                  ),
+                ),
+              ],
+              data: (feed) => [
+                // Module 2: Global Search & Filter Row
+                SliverToBoxAdapter(
+                  child: MainHomeSearchAndFilterRow(
+                    initialQuery: filters.searchQuery,
+                    activeFilterCount: filters.activeFilterCount,
+                    onSearchChanged: (q) => ref
+                        .read(globalFilterProvider.notifier)
+                        .setSearchQuery(q),
+                    onFilterTap: () => _openFilterSheet(sections),
+                  ),
+                ),
+
+                // Module 3: 6 Main Super-App Sections Grid ("الأقسام الرئيسية")
+                SliverToBoxAdapter(
+                  child: MainSectionsGrid(
+                    sections: sections,
+                    onSectionTap: (section) => context.push(section.route),
+                    onViewAllTap: () => _openGlobalSearch(),
+                  ),
+                ),
+
+                // Module 4: Seller Verification CTA Banner (auto-hides if verified)
+                if (!isAlreadyVerifiedSeller)
+                  SliverToBoxAdapter(
+                    child: SellerVerificationBanner(
+                      config: feed.verificationBanner,
+                      onTap: () => context.push(RouteNames.sellerVerification),
+                    ),
+                  ),
+
+                // Module 5: Latest Global Listings Header + 2-Column Grid
+                SliverToBoxAdapter(
+                  child: LatestGlobalListingsHeader(
+                    onFilterTap: () => _openFilterSheet(sections),
+                  ),
+                ),
+
+                ...listingsAsync.when(
+                  loading: () => const [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: GlobalListingsGridShimmer(),
+                      ),
+                    ),
+                  ],
+                  error: (err, _) => [
+                    SliverToBoxAdapter(
+                      child: MainHomeErrorStateView(
+                        message: err.toString(),
+                        onRetry: () => ref.invalidate(globalListingsProvider),
+                      ),
+                    ),
+                  ],
+                  data: (pageState) {
+                    if (pageState.items.isEmpty) {
+                      return [
+                        SliverToBoxAdapter(
+                          child: MainHomeEmptyStateView(
+                            title: 'لا توجد إعلانات مطابقة للبحث حالياً',
+                            subtitle:
+                                'جرّب تعديل الفلاتر أو استكشف أحد الأقسام الرئيسية',
+                            onResetFilters: filters.hasActiveFilters
+                                ? () => ref
+                                      .read(globalFilterProvider.notifier)
+                                      .clearAll()
+                                : null,
+                          ),
+                        ),
+                      ];
+                    }
+                    return [
+                      LatestGlobalListingsSliverGrid(
+                        items: pageState.items,
+                        onItemTap: _openListingDetail,
+                        onQuickActionTap: _openListingDetail,
+                      ),
+                      if (pageState.isLoadingMore)
+                        const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: MainHomeDarkTokens.amber,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ];
+                  },
+                ),
+              ],
+            ),
+
+            // Proper bottom clearance so nothing is obscured by the floating nav bar
+            SliverToBoxAdapter(child: SizedBox(height: bottomClearance)),
+          ],
         ),
       ),
     );
