@@ -2,8 +2,8 @@ import {
   Inject,
   Injectable,
   Logger,
+  OnApplicationBootstrap,
   OnModuleDestroy,
-  OnModuleInit,
   Optional,
   forwardRef,
 } from '@nestjs/common';
@@ -62,7 +62,9 @@ export function sanitizeBullMqJobId(idempotencyKey: string): string {
  * - For OTP jobs, refuses to deliver if the OTP challenge expired or was already consumed.
  */
 @Injectable()
-export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
+export class WhatsAppQueueProcessor
+  implements OnApplicationBootstrap, OnModuleDestroy
+{
   private readonly logger = new Logger(WhatsAppQueueProcessor.name);
   private queue: Queue<WhatsAppQueueJobData> | null = null;
   private worker: Worker<WhatsAppQueueJobData> | null = null;
@@ -85,7 +87,7 @@ export class WhatsAppQueueProcessor implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  async onModuleInit(): Promise<void> {
+  async onApplicationBootstrap(): Promise<void> {
     const nodeEnv = this.configService?.get<string>('NODE_ENV', 'development');
     if (nodeEnv === 'test') {
       return;
