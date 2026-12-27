@@ -774,9 +774,6 @@ export class ListingsService {
     id: string,
     viewer?: { userId?: string; ip?: string; userAgent?: string },
   ) {
-    // Deduplicated daily view tracking: runs even on cache hits
-    this.recordDeduplicatedView(id, viewer).catch(() => {});
-
     const cacheKey = `listing:detail:v1:${id}`;
     const compute = async () => {
       const listing = await this.prisma.listing.findUnique({
@@ -876,15 +873,21 @@ export class ListingsService {
       };
     };
 
+    let result: any;
     if (this.redis?.getOrSet) {
-      return this.redis.getOrSet(cacheKey, 60, compute);
+      result = await this.redis.getOrSet(cacheKey, 60, compute);
+    } else {
+      const cached = await this.redis?.get?.<any>(cacheKey);
+      if (cached) {
+        result = cached;
+      } else {
+        result = await compute();
+        await this.redis?.set?.(cacheKey, result, 60);
+      }
     }
-    const cached = await this.redis?.get?.<any>(cacheKey);
-    if (cached) {
-      return cached;
-    }
-    const result = await compute();
-    await this.redis?.set?.(cacheKey, result, 60);
+
+    // Deduplicated daily view tracking: runs only after listing existence is verified (including cache hits)
+    this.recordDeduplicatedView(id, viewer).catch(() => {});
     return result;
   }
 

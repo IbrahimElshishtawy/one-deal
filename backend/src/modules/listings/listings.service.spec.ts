@@ -4,7 +4,11 @@ import {
   ForbiddenException,
   BadRequestException,
   HttpException,
+  NotFoundException,
+  ValidationPipe,
 } from '@nestjs/common';
+import { FilterListingsDto } from './dto/filter-listings.dto';
+import { MapListingsQueryDto } from './dto/map-listings-query.dto';
 import { PublicationStatus } from '../../core/enums/domain.enums';
 import { ListingsService } from './listings.service';
 import { PrismaService } from '../../core/database/prisma.service';
@@ -26,6 +30,7 @@ describe('Listings Service & Lifecycle (Milestone 3)', () => {
       update: jest.fn(),
     },
     listingMedia: { createMany: jest.fn() },
+    listingViewEvent: { createMany: jest.fn() },
     account: { findFirst: jest.fn() },
     dailyQuota: { findUnique: jest.fn(), upsert: jest.fn() },
     $transaction: jest.fn((callback: (tx: any) => any) => callback(mockPrisma)),
@@ -198,6 +203,99 @@ describe('Listings Service & Lifecycle (Milestone 3)', () => {
       await expect(
         service.recordContactAction('listing-10', '192.168.1.99'),
       ).rejects.toThrow(HttpException);
+    });
+  });
+
+  describe('Phase 3A: getListingById View Tracking & DTO Validation', () => {
+    it('throws NotFoundException (404) and never creates ListingViewEvent when listing does not exist', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.getListingById('00000000-0000-4000-8000-000000000000', {
+          ip: '127.0.0.1',
+          userAgent: 'jest',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      await new Promise((r) => setImmediate(r));
+      expect(mockPrisma.listingViewEvent.createMany).not.toHaveBeenCalled();
+      expect(mockPrisma.listing.update).not.toHaveBeenCalled();
+    });
+
+    it('returns listing details and records deduplicated ListingViewEvent for existing published listing', async () => {
+      const validListing = {
+        id: '11111111-1111-4111-8111-111111111111',
+        title: 'Test Apartment',
+        price: 1500000,
+        currency: 'EGP',
+        publicationStatus: 'published',
+        deletedAt: null,
+        attributes: { condition: 'NEW' },
+        promotedUntil: null,
+        media: [],
+        category: { id: 'cat-1', nameAr: 'عقارات', nameEn: 'Real Estate', slug: 'real-estate' },
+        area: null,
+        account: null,
+        _count: { favorites: 2 },
+      };
+      mockPrisma.listing.findUnique.mockResolvedValueOnce(validListing);
+      mockPrisma.listingViewEvent.createMany.mockResolvedValueOnce({ count: 1 });
+      mockPrisma.listing.update.mockResolvedValueOnce({ id: validListing.id });
+
+      const result = await service.getListingById(validListing.id, {
+        ip: '127.0.0.1',
+        userAgent: 'jest',
+      });
+
+      expect(result.id).toBe(validListing.id);
+      expect(result.favoritesCount).toBe(2);
+      await new Promise((r) => setImmediate(r));
+      expect(mockPrisma.listingViewEvent.createMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('FilterListingsDto accepts cursor pagination and rejects unknown query params under forbidNonWhitelisted', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      });
+
+      const valid = await pipe.transform(
+        { limit: '10', cursor: '2026-12-27T12:00:00.000Z' },
+        { type: 'query', metatype: FilterListingsDto },
+      );
+      expect(valid.limit).toBe(10);
+
+      await expect(
+        pipe.transform(
+          { page: '1', limit: '10' },
+          { type: 'query', metatype: FilterListingsDto },
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('MapListingsQueryDto accepts valid geo bounding-box params and rejects unknown params', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      });
+
+      const valid = await pipe.transform(
+        { minLat: '29.9', maxLat: '30.2', minLng: '31.1', maxLng: '31.4', zoom: '12' },
+        { type: 'query', metatype: MapListingsQueryDto },
+      );
+      expect(valid.minLat).toBe(29.9);
+      expect(valid.zoom).toBe(12);
+
+      await expect(
+        pipe.transform(
+          { lat: '30.0444', lng: '31.2357', radiusKm: '10' },
+          { type: 'query', metatype: MapListingsQueryDto },
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });
