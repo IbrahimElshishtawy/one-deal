@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../core/api/client';
 import { StatCard, StatusBadge, Button, Select } from '../../components/ui';
+import { RealEstateOffersAdminPanel } from './RealEstateOffersAdminPanel';
 
 interface WorkflowStats {
   totalViewings: number;
@@ -326,6 +327,9 @@ export const RealEstateOperationsPage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Purchase & Rental Offers Management */}
+      <RealEstateOffersAdminPanel />
     </div>
   );
 };

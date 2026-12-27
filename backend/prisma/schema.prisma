@@ -3556,6 +3556,26 @@ enum RealEstateWorkflowType {
 enum RealEstatePaymentMethod {
   CASH
   INSTALLMENT
+  FINANCING
+}
+
+enum RealEstatePaymentFrequency {
+  ONE_TIME
+  MONTHLY
+  QUARTERLY
+  SEMI_ANNUAL
+  ANNUAL
+}
+
+enum RealEstateRentalPeriodType {
+  MONTHLY
+  YEARLY
+  FIXED_TERM
+}
+
+enum RealEstateOfferType {
+  PURCHASE
+  RENTAL
 }
 
 enum RealEstateOfferStatus {
@@ -3578,17 +3598,22 @@ model RealEstateWorkflowSession {
   idempotencyKey     String?                @map("idempotency_key") @db.VarChar(120)
   bookingId          String?                @map("booking_id") @db.Uuid
   viewingBookingId   String?                @map("viewing_booking_id") @db.Uuid
-  purchaseRequestId  String?                @map("purchase_request_id") @db.Uuid
-  sellerDealId       String?                @map("seller_deal_id") @db.Uuid
-  cancellationReason String?                @map("cancellation_reason") @db.Text
-  metadata           Json?                  @db.JsonB
-  version            Int                    @default(1)
-  expiresAt          DateTime?              @map("expires_at") @db.Timestamptz
-  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt          DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  purchaseRequestId     String?                @map("purchase_request_id") @db.Uuid
+  sellerDealId          String?                @map("seller_deal_id") @db.Uuid
+  offerType             RealEstateOfferType?   @map("offer_type")
+  negotiationThreadId   String?                @map("negotiation_thread_id") @db.Uuid
+  commerceTransactionId String?                @unique @map("commerce_transaction_id") @db.Uuid
+  cancellationReason    String?                @map("cancellation_reason") @db.Text
+  metadata              Json?                  @db.JsonB
+  version               Int                    @default(1)
+  expiresAt             DateTime?              @map("expires_at") @db.Timestamptz
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   transitions    RealEstateWorkflowTransition[]
   offers         RealEstateOffer[]
+  purchaseOffers RealEstatePurchaseOffer[]
+  rentalOffers   RealEstateRentalOffer[]
   rentalRequest  RealEstateRentalRequest?
   projectInquiry RealEstateProjectInquiry?
 
@@ -3660,6 +3685,116 @@ model RealEstateRentalRequest {
 
   @@index([status, moveInDate], name: "idx_re_rental_requests_status_move_in")
   @@map("real_estate_rental_requests")
+}
+
+model RealEstatePurchaseOffer {
+  id                String                      @id @default(uuid()) @db.Uuid
+  workflowId        String                      @map("workflow_id") @db.Uuid
+  listingId         String                      @map("listing_id") @db.Uuid
+  buyerUserId       String                      @map("buyer_user_id") @db.Uuid
+  sellerAccountId   String                      @map("seller_account_id") @db.Uuid
+  parentOfferId     String?                     @map("parent_offer_id") @db.Uuid
+  versionNumber     Int                         @default(1) @map("version_number")
+  offeredByUserId   String                      @map("offered_by_user_id") @db.Uuid
+  offeredByRole     String                      @map("offered_by_role") @db.VarChar(20) // BUYER, SELLER, BROKER
+  listedPrice       Decimal                     @map("listed_price") @db.Decimal(14, 2)
+  proposedPrice     Decimal                     @map("proposed_price") @db.Decimal(14, 2)
+  currency          String                      @default("EGP") @db.VarChar(3)
+  paymentMethod     RealEstatePaymentMethod     @default(CASH) @map("payment_method")
+  downPayment       Decimal?                    @map("down_payment") @db.Decimal(14, 2)
+  remainingAmount   Decimal?                    @map("remaining_amount") @db.Decimal(14, 2)
+  installmentCount  Int?                        @map("installment_count")
+  installmentAmount Decimal?                    @map("installment_amount") @db.Decimal(14, 2)
+  paymentFrequency  RealEstatePaymentFrequency? @map("payment_frequency")
+  paymentStartDate  DateTime?                   @map("payment_start_date") @db.Date
+  handoverDate      DateTime?                   @map("handover_date") @db.Date
+  inspectionTerms   String?                     @map("inspection_terms") @db.Text
+  specialTerms      String?                     @map("special_terms") @db.Text
+  buyerNotes        String?                     @map("buyer_notes") @db.Text
+  status            RealEstateOfferStatus       @default(PENDING)
+  expiresAt         DateTime                    @map("expires_at") @db.Timestamptz
+  buyerConfirmedAt  DateTime?                   @map("buyer_confirmed_at") @db.Timestamptz
+  sellerConfirmedAt DateTime?                   @map("seller_confirmed_at") @db.Timestamptz
+  respondedAt       DateTime?                   @map("responded_at") @db.Timestamptz
+  rejectionReason   String?                     @map("rejection_reason") @db.Text
+  idempotencyKey    String?                     @map("idempotency_key") @db.VarChar(120)
+  createdAt         DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  workflow RealEstateWorkflowSession @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([offeredByUserId, idempotencyKey], name: "uq_re_purchase_offer_idempotency")
+  @@index([workflowId, versionNumber(sort: Desc)], name: "idx_re_purchase_offers_workflow_version")
+  @@index([listingId, status], name: "idx_re_purchase_offers_listing_status")
+  @@index([buyerUserId, status, createdAt(sort: Desc)], name: "idx_re_purchase_offers_buyer_status")
+  @@index([sellerAccountId, status, createdAt(sort: Desc)], name: "idx_re_purchase_offers_seller_status")
+  @@index([status, expiresAt], name: "idx_re_purchase_offers_status_expires")
+  @@map("real_estate_purchase_offers")
+}
+
+model RealEstateRentalOffer {
+  id                        String                      @id @default(uuid()) @db.Uuid
+  workflowId                String                      @map("workflow_id") @db.Uuid
+  listingId                 String                      @map("listing_id") @db.Uuid
+  buyerUserId               String                      @map("buyer_user_id") @db.Uuid
+  sellerAccountId           String                      @map("seller_account_id") @db.Uuid
+  parentOfferId             String?                     @map("parent_offer_id") @db.Uuid
+  versionNumber             Int                         @default(1) @map("version_number")
+  offeredByUserId           String                      @map("offered_by_user_id") @db.Uuid
+  offeredByRole             String                      @map("offered_by_role") @db.VarChar(20) // BUYER, SELLER, BROKER
+  rentalPeriodType          RealEstateRentalPeriodType  @default(MONTHLY) @map("rental_period_type")
+  listedRent                Decimal?                    @map("listed_rent") @db.Decimal(14, 2)
+  proposedRent              Decimal                     @map("proposed_rent") @db.Decimal(14, 2)
+  currency                  String                      @default("EGP") @db.VarChar(3)
+  securityDeposit           Decimal                     @default(0) @map("security_deposit") @db.Decimal(14, 2)
+  advancePayment            Decimal?                    @map("advance_payment") @db.Decimal(14, 2)
+  paymentFrequency          RealEstatePaymentFrequency  @default(MONTHLY) @map("payment_frequency")
+  leaseDurationMonths       Int                         @map("lease_duration_months")
+  leaseStartDate            DateTime                    @map("lease_start_date") @db.Date
+  leaseEndDate              DateTime?                   @map("lease_end_date") @db.Date
+  renewalTerms              String?                     @map("renewal_terms") @db.Text
+  rentEscalationTerms       String?                     @map("rent_escalation_terms") @db.Text
+  terminationTerms          String?                     @map("termination_terms") @db.Text
+  handoverDate              DateTime?                   @map("handover_date") @db.Date
+  maintenanceResponsibility String?                     @map("maintenance_responsibility") @db.Text
+  utilitiesResponsibility   String?                     @map("utilities_responsibility") @db.Text
+  specialTerms              String?                     @map("special_terms") @db.Text
+  notes                     String?                     @db.Text
+  status                    RealEstateOfferStatus       @default(PENDING)
+  expiresAt                 DateTime                    @map("expires_at") @db.Timestamptz
+  buyerConfirmedAt          DateTime?                   @map("buyer_confirmed_at") @db.Timestamptz
+  sellerConfirmedAt         DateTime?                   @map("seller_confirmed_at") @db.Timestamptz
+  respondedAt               DateTime?                   @map("responded_at") @db.Timestamptz
+  rejectionReason           String?                     @map("rejection_reason") @db.Text
+  idempotencyKey            String?                     @map("idempotency_key") @db.VarChar(120)
+  createdAt                 DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  workflow RealEstateWorkflowSession @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([offeredByUserId, idempotencyKey], name: "uq_re_rental_offer_idempotency")
+  @@index([workflowId, versionNumber(sort: Desc)], name: "idx_re_rental_offers_workflow_version")
+  @@index([listingId, status], name: "idx_re_rental_offers_listing_status")
+  @@index([buyerUserId, status, createdAt(sort: Desc)], name: "idx_re_rental_offers_buyer_status")
+  @@index([sellerAccountId, status, createdAt(sort: Desc)], name: "idx_re_rental_offers_seller_status")
+  @@index([status, expiresAt], name: "idx_re_rental_offers_status_expires")
+  @@map("real_estate_rental_offers")
+}
+
+model RealEstateOfferPolicy {
+  id                        String   @id @default(uuid()) @db.Uuid
+  policyKey                 String   @unique @default("DEFAULT") @map("policy_key") @db.VarChar(40)
+  defaultExpiryHours        Int      @default(72) @map("default_expiry_hours")
+  minExpiryHours            Int      @default(12) @map("min_expiry_hours")
+  maxExpiryHours            Int      @default(336) @map("max_expiry_hours")
+  maxCounterRounds          Int      @default(10) @map("max_counter_rounds")
+  maxActiveOffersPerListing Int      @default(25) @map("max_active_offers_per_listing")
+  allowSimultaneousOffers   Boolean  @default(true) @map("allow_simultaneous_offers")
+  updatedByAdminId          String?  @map("updated_by_admin_id") @db.Uuid
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("real_estate_offer_policies")
 }
 
 model RealEstateProjectInquiry {

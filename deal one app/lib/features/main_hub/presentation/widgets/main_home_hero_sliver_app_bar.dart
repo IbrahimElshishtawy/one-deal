@@ -194,66 +194,29 @@ class _MainHomeHeroSliverAppBarState extends State<MainHomeHeroSliverAppBar> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Material(
-                            color: MainHomeDarkTokens.amber,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () => widget.onBannerCtaTap(activeBanner),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 9,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      activeBanner.ctaLabel,
-                                      style: const TextStyle(
-                                        color: Color(0xFF111317),
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 16,
-                                      color: Color(0xFF111317),
-                                    ),
-                                  ],
-                                ),
+                      if (banners.length > 1) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: List.generate(banners.length, (i) {
+                            final isActive = i == _currentPage;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              margin: const EdgeInsetsDirectional.only(
+                                start: 5,
                               ),
-                            ),
-                          ),
-                          const Spacer(),
-                          if (banners.length > 1)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: List.generate(banners.length, (i) {
-                                final isActive = i == _currentPage;
-                                return AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  margin: const EdgeInsetsDirectional.only(
-                                    start: 5,
-                                  ),
-                                  width: isActive ? 20 : 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: isActive
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.35),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                );
-                              }),
-                            ),
-                        ],
-                      ),
+                              width: isActive ? 20 : 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
                     ],
                   ),
                 ),

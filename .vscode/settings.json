@@ -39,6 +39,7 @@
   "typescript.tsserver.maxTsServerMemory": 1024,
   "cSpell.enabled": false,
   "java.autobuild.enabled": false,
+  "dart.flutterSdkPath": "/home/ibrahim-elshishtawy/snap/flutter/common/flutter",
   "dart.analysisExcludedFolders": [
     "backend",
     "admin-web",
