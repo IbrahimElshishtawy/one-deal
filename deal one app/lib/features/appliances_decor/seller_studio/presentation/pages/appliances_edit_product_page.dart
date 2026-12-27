@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/design_system/loading/deal_one_shimmer.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
@@ -618,7 +619,57 @@ class _AppliancesEditProductPageState
         ),
       ),
       body: detailAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => DealOneShimmer(
+          baseColor: const Color(0xFF23272D),
+          highlightColor: const Color(0xFF323841),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              ...List.generate(
+                3,
+                (_) => Container(
+                  height: 54,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF262B31),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 116,
+                child: Row(
+                  children: List.generate(
+                    3,
+                    (_) => Expanded(
+                      child: Container(
+                        margin: const EdgeInsetsDirectional.only(end: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF262B31),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              ...List.generate(
+                3,
+                (_) => Container(
+                  height: 54,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF262B31),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         error: (err, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

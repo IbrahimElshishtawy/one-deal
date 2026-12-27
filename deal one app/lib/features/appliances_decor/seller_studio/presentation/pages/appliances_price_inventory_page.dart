@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
+import 'package:market_space/core/design_system/loading/deal_one_shimmer.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
@@ -752,7 +753,54 @@ class _AppliancesPriceInventoryPageState
         ],
       ),
       body: summaryAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => DealOneShimmer(
+          baseColor: const Color(0xFF23272D),
+          highlightColor: const Color(0xFF323841),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  mainAxisExtent: 78,
+                ),
+                itemCount: 5,
+                itemBuilder: (_, _) => Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF262B31),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Container(
+                height: 18,
+                width: 110,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF262B31),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...List.generate(
+                5,
+                (_) => Container(
+                  height: 74,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF262B31),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         error: (err, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -780,13 +828,15 @@ class _AppliancesPriceInventoryPageState
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
               children: [
                 // ── Dashboard KPIs ───────────────────────────────────
-                GridView.count(
-                  crossAxisCount: 3,
+                GridView(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    mainAxisExtent: 78,
+                  ),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 1.35,
                   children: [
                     _kpiCard(
                       isArabic ? 'إجمالي المنتجات' : 'Total',

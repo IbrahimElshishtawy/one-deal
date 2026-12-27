@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
 import 'package:market_space/core/theme/app_colors.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
+import 'package:market_space/core/widgets/cards/deal_one_listing_card_skeleton.dart';
 import 'package:market_space/features/categories/domain/entities/category_entity.dart';
 import 'package:market_space/features/categories/presentation/providers/categories_providers.dart';
 import 'package:market_space/features/filters/presentation/providers/filter_providers.dart';
@@ -635,8 +636,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ],
                 );
               },
-              loading: () =>
-                  const Center(child: CircularProgressIndicator.adaptive()),
+              loading: () => GridView.builder(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: context.responsiveProductGridDelegate(
+                  baseMainAxisExtent: 292,
+                ),
+                itemCount: 6,
+                itemBuilder: (_, _) => const DealOneListingCardSkeleton(),
+              ),
               error: (err, _) {
                 final presented = ErrorPresenter.present(
                   err,
@@ -697,7 +708,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final slivers = <Widget>[];
     const chunkSize = 6;
     final gridDelegate = context.responsiveProductGridDelegate(
-      baseMainAxisExtent: 276,
+      baseMainAxisExtent: 292,
     );
 
     int cursor = 0;
