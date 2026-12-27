@@ -155,22 +155,25 @@ class _WelcomeEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              isArabic ? 'مرحباً بك في ديل ون' : 'Welcome to Deal One',
+              isArabic
+                  ? 'لا توجد بيانات متاحة حالياً'
+                  : 'No content available right now',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             ElevatedButton(
-              onPressed: () => context.go(RouteNames.root),
-              child: Text(isArabic ? 'تصفح كزائر' : 'Browse as Guest'),
+              key: const Key('welcome_empty_retry_button'),
+              onPressed: onRefresh,
+              child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
             ),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: onRefresh,
-              child: Text(isArabic ? 'تحديث' : 'Refresh'),
+              onPressed: () => context.go(RouteNames.root),
+              child: Text(isArabic ? 'المتابعة كزائر' : 'Continue as Guest'),
             ),
           ],
         ),

@@ -14,6 +14,14 @@ class WelcomeCtaButtonsWidget extends StatelessWidget {
     required this.isArabic,
   });
 
+  String? _pickLocalized(Map<String, dynamic> content, String arKey, String enKey) {
+    final first = (isArabic ? content[arKey] : content[enKey])?.toString().trim();
+    if (first != null && first.isNotEmpty) return first;
+    final second = (isArabic ? content[enKey] : content[arKey])?.toString().trim();
+    if (second != null && second.isNotEmpty) return second;
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final content = component.contentConfig;
@@ -28,24 +36,18 @@ class WelcomeCtaButtonsWidget extends StatelessWidget {
     final showLogin = content['showLogin'] as bool? ?? true;
     final showGuest = content['showGuest'] as bool? ?? true;
 
-    final registerLabel = (isArabic
-            ? content['registerLabelAr']
-            : content['registerLabelEn'])
-        ?.toString() ??
-        (isArabic ? 'إنشاء حساب جديد' : 'Create Account');
-    final loginLabel =
-        (isArabic ? content['loginLabelAr'] : content['loginLabelEn'])
-            ?.toString() ??
-        (isArabic ? 'تسجيل الدخول' : 'Sign In');
-    final guestLabel =
-        (isArabic ? content['guestLabelAr'] : content['guestLabelEn'])
-            ?.toString() ??
-        (isArabic ? 'تصفح كزائر' : 'Browse as Guest');
+    final registerLabel = _pickLocalized(content, 'registerLabelAr', 'registerLabelEn');
+    final loginLabel = _pickLocalized(content, 'loginLabelAr', 'loginLabelEn');
+    final guestLabel = _pickLocalized(content, 'guestLabelAr', 'guestLabelEn');
 
     final registerRoute =
         content['registerRoute']?.toString() ?? RouteNames.signUp;
     final loginRoute = content['loginRoute']?.toString() ?? RouteNames.login;
     final guestRoute = content['guestRoute']?.toString() ?? RouteNames.root;
+
+    final hasRegister = showRegister && registerLabel != null;
+    final hasLogin = showLogin && loginLabel != null;
+    final hasGuest = showGuest && guestLabel != null;
 
     return Container(
       key: Key('welcome_component_${component.stableKey}'),
@@ -79,8 +81,8 @@ class WelcomeCtaButtonsWidget extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          if (showRegister)
+          if (hasRegister || hasLogin || hasGuest) const SizedBox(height: 14),
+          if (hasRegister)
             ElevatedButton(
               key: const Key('welcome_cta_register'),
               onPressed: () => handleWelcomeNavigation(
@@ -104,8 +106,8 @@ class WelcomeCtaButtonsWidget extends StatelessWidget {
                 ),
               ),
             ),
-          if (showLogin) ...[
-            const SizedBox(height: 10),
+          if (hasLogin) ...[
+            if (hasRegister) const SizedBox(height: 10),
             OutlinedButton(
               key: const Key('welcome_cta_login'),
               onPressed: () => handleWelcomeNavigation(
@@ -127,8 +129,8 @@ class WelcomeCtaButtonsWidget extends StatelessWidget {
               ),
             ),
           ],
-          if (showGuest) ...[
-            const SizedBox(height: 8),
+          if (hasGuest) ...[
+            if (hasRegister || hasLogin) const SizedBox(height: 8),
             TextButton(
               key: const Key('welcome_cta_guest'),
               onPressed: () => handleWelcomeNavigation(

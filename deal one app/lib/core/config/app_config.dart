@@ -5,6 +5,8 @@ import 'package:market_space/core/config/environment.dart';
 class AppConfig {
   static const String defaultProductionApiBaseUrl =
       'https://one-deal-cjjt-production.up.railway.app/api/v1';
+  static const String defaultStagingApiBaseUrl =
+      'http://191.45.18.113/api/v1';
   static const String defaultLocalDevApiBaseUrl =
       'http://127.0.0.1:3000/api/v1';
 
@@ -37,7 +39,7 @@ class AppConfig {
   factory AppConfig.development() {
     return const AppConfig(
       environment: AppEnvironment.development,
-      apiBaseUrl: defaultLocalDevApiBaseUrl,
+      apiBaseUrl: defaultStagingApiBaseUrl,
       connectTimeout: Duration(seconds: 15),
       receiveTimeout: Duration(seconds: 15),
       enableLogging: true,
@@ -51,7 +53,7 @@ class AppConfig {
   factory AppConfig.staging() {
     return const AppConfig(
       environment: AppEnvironment.staging,
-      apiBaseUrl: defaultProductionApiBaseUrl,
+      apiBaseUrl: defaultStagingApiBaseUrl,
       connectTimeout: Duration(seconds: 15),
       receiveTimeout: Duration(seconds: 15),
       enableLogging: true,

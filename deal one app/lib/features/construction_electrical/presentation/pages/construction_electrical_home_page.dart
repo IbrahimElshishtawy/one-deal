@@ -1,32 +1,39 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:market_space/core/design_system/loading/loading.dart';
-import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/design_system/deal_one_header.dart';
-import 'package:market_space/core/design_system/deal_one_promo_banner.dart';
-import 'package:market_space/core/design_system/deal_one_search_bar.dart';
-import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
-import 'package:market_space/core/design_system/server_driven_filter_sheet.dart';
-import 'package:market_space/core/home/widgets/suppliers_strip_section.dart';
-import 'package:market_space/core/marketplace/section_home_controller.dart';
-import 'package:market_space/core/providers/core_providers.dart';
-import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/building_materials_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
+import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
+import 'package:market_space/features/construction_electrical/domain/entities/materials_home_entities.dart';
+import 'package:market_space/features/construction_electrical/domain/repositories/building_materials_repository.dart';
+import 'package:market_space/features/construction_electrical/presentation/providers/materials_home_providers.dart';
+import 'package:market_space/features/construction_electrical/presentation/theme/materials_dark_tokens.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/market_price_ticker_bar.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/materials_categories_grid.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/materials_filter_bottom_sheet.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/materials_hero_sliver_app_bar.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/materials_home_shimmer.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/materials_search_and_filter_row.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/most_requested_materials_grid.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/rfq_quick_action_banner.dart';
+import 'package:market_space/features/construction_electrical/presentation/widgets/verified_suppliers_rail.dart';
+import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
+import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
+import 'package:market_space/features/notifications/presentation/providers/user_notifications_providers.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
-import 'package:market_space/features/construction_electrical/presentation/widgets/construction_material_card.dart';
 
-/// Home 5 — Construction & Electrical Materials.
-/// Independent section home matching `Home 5 - Construction and Electrical Materials.png`.
+/// Production Buyer Home Screen for Building Materials & Infrastructure
+/// ("مواد البناء والتأسيس") — Dark Mode, Arabic RTL.
+///
+/// Built with Feature-First Clean Architecture + SOLID + Riverpod:
+/// every visual section lives in its own decoupled widget under `presentation/widgets/`.
 class ConstructionElectricalHomePage extends ConsumerStatefulWidget {
-  static const String sectionSlug = 'building-materials';
+  static const String sectionSlug = BuildingMaterialsRepository.sectionSlug;
 
   const ConstructionElectricalHomePage({super.key});
 
@@ -37,8 +44,8 @@ class ConstructionElectricalHomePage extends ConsumerStatefulWidget {
 
 class _ConstructionElectricalHomePageState
     extends ConsumerState<ConstructionElectricalHomePage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
-  int _activeSegment = 0; // 0 = Building Materials, 1 = Electrical & Plumbing
 
   @override
   void initState() {
@@ -56,421 +63,319 @@ class _ConstructionElectricalHomePageState
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 340) {
-      ref
-          .read(
-            sectionHomeControllerProvider(
-              ConstructionElectricalHomePage.sectionSlug,
-            ).notifier,
-          )
-          .loadMore();
+        _scrollController.position.maxScrollExtent - 320) {
+      ref.read(materialsProductsProvider.notifier).loadMore();
     }
   }
 
-  Future<void> _openFilterSheet(SectionHomeState state) async {
-    final feed = state.feed;
-    if (feed == null) return;
-    final updated = await showServerDrivenFilterSheet(
-      context: context,
-      filterConfig: feed.filterConfig,
-      currentFilters: state.filters,
-    );
-    if (updated != null && mounted) {
-      await ref
-          .read(
-            sectionHomeControllerProvider(
-              ConstructionElectricalHomePage.sectionSlug,
-            ).notifier,
-          )
-          .applyFilters(updated);
-    }
+  Future<void> _onRefresh() async {
+    ref.invalidate(materialsHomeFeedProvider);
+    ref.invalidate(marketPriceTickerProvider);
+    ref.invalidate(materialsProductsProvider);
+    await Future.wait([
+      ref.read(materialsHomeFeedProvider.future).catchError((_) => const MaterialsHomeFeed(
+        banners: [],
+        categories: [],
+        suppliers: [],
+        mostRequested: [],
+      )),
+      ref.read(marketPriceTickerProvider.future).catchError((_) => const <MarketPriceTickerItem>[]),
+    ]);
   }
 
-  void _openSearch() {
-    ref.read(searchQueryProvider.notifier).state = '';
+  void _openRfqFlow() {
     ref
-        .read(searchActiveQueryDtoProvider.notifier)
-        .state = const SearchQueryDto(
-      categorySlug: ConstructionElectricalHomePage.sectionSlug,
+        .read(activityHubControllerProvider.notifier)
+        .selectTab(ActivityHubTab.rfq);
+    context.go(
+      RouteNames.activityHubFor(
+        tab: 'rfq',
+        categorySlug: ConstructionElectricalHomePage.sectionSlug,
+      ),
+    );
+  }
+
+  void _openSearch({String? categorySlug}) {
+    ref.read(searchQueryProvider.notifier).state = '';
+    ref.read(searchActiveQueryDtoProvider.notifier).state = SearchQueryDto(
+      categorySlug: categorySlug ?? ConstructionElectricalHomePage.sectionSlug,
     );
     context.push(RouteNames.search);
   }
 
+  Future<void> _openFilterSheet(List<MaterialCategory> categories) async {
+    final current = ref.read(materialsFilterProvider);
+    final updated = await showMaterialsFilterBottomSheet(
+      context,
+      currentFilters: current,
+      categories: categories,
+    );
+    if (updated != null && mounted) {
+      ref.read(materialsFilterProvider.notifier).updateFilters(updated);
+    }
+  }
+
+  Future<void> _openLocationSelector() async {
+    await showLocationSelectorSheet(context);
+  }
+
+  void _handleBannerCta(HeroPromoBanner banner) {
+    if (banner.targetRoute == 'rfq') {
+      _openRfqFlow();
+      return;
+    }
+    if (banner.targetRoute != null && banner.targetRoute!.startsWith('/')) {
+      context.push(banner.targetRoute!);
+      return;
+    }
+    _openSearch(categorySlug: banner.targetCategorySlug);
+  }
+
+  void _handleQuickAdd(MaterialProduct product) {
+    ref.read(materialsQuickAddProvider.notifier).increment(product.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: MaterialsDarkTokens.surfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+          content: Text(
+            'تمت إضافة "${product.title}" إلى قائمة المقايسة',
+            style: const TextStyle(
+              color: MaterialsDarkTokens.textPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+            ),
+          ),
+          action: SnackBarAction(
+            label: 'طلب مقايسة',
+            textColor: MaterialsDarkTokens.amber,
+            onPressed: _openRfqFlow,
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hPad = context.horizontalScreenPadding;
-    final state = ref.watch(
-      sectionHomeControllerProvider(ConstructionElectricalHomePage.sectionSlug),
-    );
-    final controller = ref.read(
-      sectionHomeControllerProvider(ConstructionElectricalHomePage.sectionSlug)
-          .notifier,
-    );
-    final isOffline = ref.watch(isOfflineProvider).valueOrNull ?? false;
-    final feed = state.feed;
+    final session = ref.watch(sessionProvider);
+    final selectedGov = ref.watch(selectedGovernorateProvider);
+    final selectedCity = ref.watch(selectedCityProvider);
+    final unreadNotifications = session.isAuthenticated
+        ? ref.watch(userNotificationsProvider.select((s) => s.unreadCount))
+        : 0;
 
-    final allSubs = feed?.section.subcategories ?? const [];
-    final segmentSubs = _activeSegment == 0
-        ? allSubs
-              .where(
-                (c) => !c.slug.contains('electr') && !c.slug.contains('plumb'),
-              )
-              .toList()
-        : allSubs
-              .where(
-                (c) => c.slug.contains('electr') || c.slug.contains('plumb'),
-              )
-              .toList();
-    final visibleSubs = segmentSubs.isNotEmpty ? segmentSubs : allSubs;
+    final locationLabel = selectedCity != null
+        ? '${selectedGov?.nameAr ?? ''} - ${selectedCity.nameAr}'
+        : (selectedGov?.nameAr ?? 'الغربية');
+
+    final homeFeedAsync = ref.watch(materialsHomeFeedProvider);
+    final tickerAsync = ref.watch(marketPriceTickerProvider);
+    final filters = ref.watch(materialsFilterProvider);
+    final productsAsync = ref.watch(materialsProductsProvider);
+    final quickAddQuantities = ref.watch(materialsQuickAddProvider);
+
+    final bottomClearance = MediaQuery.paddingOf(context).bottom + 100;
+    final banners = homeFeedAsync.valueOrNull?.banners ?? const [];
+    final categories = homeFeedAsync.valueOrNull?.categories ?? const [];
+    final suppliers = homeFeedAsync.valueOrNull?.suppliers ?? const [];
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.darkBackground
-          : DealOneDesignColors.canvasLight,
+      key: _scaffoldKey,
+      backgroundColor: MaterialsDarkTokens.canvas,
       extendBody: true,
       drawer: const BuildingMaterialsDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
         sectionId: ConstructionElectricalHomePage.sectionSlug,
         activeTabId: 'home',
       ),
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: DealOneDesignColors.navy,
-          onRefresh: () => controller.loadInitial(forceRefresh: true),
-          child: CustomScrollView(
-            key: const PageStorageKey<String>('construction_home_scroll'),
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: DealOneHomeHeader(
-                  showBackToHub: true,
-                  sectionBadge: isArabic ? 'مواد بناء وكهرباء' : 'Materials',
-                ),
-              ),
-              if (isOffline || state.isOfflineFallback)
-                SliverToBoxAdapter(
-                  child: DealOneOfflineBanner(
-                    onRetry: () => controller.loadInitial(forceRefresh: true),
-                  ),
-                ),
-              SliverToBoxAdapter(
-                child: DealOneSearchBar(
-                  hintText: isArabic
-                      ? 'أبحث عن مواد البناء، أسمنت، حديد، طوب...'
-                      : 'Search cement, rebar, bricks, cables...',
-                  activeFilterCount: state.filters.activeFilterCount,
-                  onSearchTap: _openSearch,
-                  onFilterTap: () => _openFilterSheet(state),
-                ),
-              ),
-              const SliverToBoxAdapter(
-                child: SectionMembershipBanner(
-                  sectionSlug: ConstructionElectricalHomePage.sectionSlug,
-                ),
-              ),
-              if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(child: DealOneSectionLoading())
-              else if (state.error != null && feed == null)
-                SliverToBoxAdapter(
-                  child: DealOneSectionErrorCard(
-                    error: state.error!,
-                    onRetry: () => controller.loadInitial(forceRefresh: true),
-                  ),
-                )
-              else if (feed != null) ...[
-                SliverToBoxAdapter(
-                  child: DealOnePromoBannerCarousel(
-                    promotions: feed.promotions,
-                    onActionTap: (_) => _openSearch(),
-                  ),
-                ),
+      body: RefreshIndicator(
+        color: MaterialsDarkTokens.amber,
+        backgroundColor: MaterialsDarkTokens.surface,
+        onRefresh: _onRefresh,
+        child: CustomScrollView(
+          key: const PageStorageKey<String>('construction_home_scroll'),
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Module 1: Immersive Full-Bleed Hero SliverAppBar
+            MaterialsHeroSliverAppBar(
+              banners: banners,
+              locationLabel: locationLabel,
+              unreadNotificationsCount: unreadNotifications,
+              onLocationTap: _openLocationSelector,
+              onNotificationsTap: () => context.push(RouteNames.notifications),
+              onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
+              onBannerCtaTap: _handleBannerCta,
+            ),
 
-                // Segmented Toggle (`مواد البناء` | `الكهرباء والتأسيس`)
+            // Module 2: Live Daily Market Prices Ticker Strip (independent state)
+            SliverToBoxAdapter(
+              child: tickerAsync.when(
+                data: (items) => MarketPriceTickerBar(
+                  items: items,
+                  onItemTap: (item) => showMarketPricesDetailSheet(
+                    context,
+                    items: items,
+                    onCategoryFilterSelected: (slug) => ref
+                        .read(materialsFilterProvider.notifier)
+                        .setCategory(slug),
+                  ),
+                ),
+                loading: () => const SizedBox(
+                  height: 36,
+                  child: MaterialsShimmerBox(height: 36, borderRadius: 0),
+                ),
+                error: (_, _) => const SizedBox.shrink(),
+              ),
+            ),
+
+            // Core Feed Body (Loading / Error / Data)
+            ...homeFeedAsync.when(
+              loading: () => const [
+                SliverToBoxAdapter(child: MaterialsHomeShimmerSkeleton()),
+              ],
+              error: (err, _) => [
                 SliverToBoxAdapter(
-                  child: DealOneSegmentedToggle(
-                    firstLabel: isArabic ? 'مواد البناء' : 'Building Materials',
-                    secondLabel: isArabic
-                        ? 'الكهرباء والتأسيس'
-                        : 'Electrical & MEP',
-                    selectedIndex: _activeSegment,
-                    onChanged: (idx) {
-                      setState(() => _activeSegment = idx);
-                      if (idx == 1) {
-                        final elecSub = allSubs
-                            .where((s) => s.slug.contains('electr'))
-                            .firstOrNull;
-                        if (elecSub != null) {
-                          controller.applyFilters(
-                            state.filters.copyWith(
-                              subcategorySlug: elecSub.slug,
-                            ),
-                          );
-                        }
-                      } else {
-                        controller.applyFilters(
-                          state.filters.copyWith(clearSubcategory: true),
-                        );
-                      }
+                  child: MaterialsErrorStateView(
+                    message: err.toString(),
+                    onRetry: () {
+                      ref.invalidate(materialsHomeFeedProvider);
+                      ref.invalidate(materialsProductsProvider);
                     },
                   ),
                 ),
-
-                // Responsive Subcategories Grid
-                if (visibleSubs.isNotEmpty)
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: hPad),
-                    sliver: SliverGrid(
-                      gridDelegate: context.responsiveCategoryGridDelegate(
-                        baseMainAxisExtent: 48,
-                        extraExtentPerTextScaleUnit: 28,
-                      ),
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final sub = visibleSubs[index];
-                        final selected =
-                            state.filters.subcategorySlug == sub.slug;
-                        return Material(
-                          color: selected
-                              ? DealOneDesignColors.navy
-                              : (isDark ? AppColors.darkSurface : Colors.white),
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
-                            onTap: () => controller.applyFilters(
-                              selected
-                                  ? state.filters.copyWith(
-                                      clearSubcategory: true,
-                                    )
-                                  : state.filters.copyWith(
-                                      subcategorySlug: sub.slug,
-                                    ),
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: selected
-                                      ? DealOneDesignColors.navy
-                                      : (isDark
-                                            ? AppColors.darkBorder
-                                            : Colors.black.withValues(
-                                                alpha: 0.06,
-                                              )),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.construction_rounded,
-                                    size: 18,
-                                    color: selected
-                                        ? Colors.white
-                                        : (isDark
-                                              ? Colors.white70
-                                              : DealOneDesignColors.navy),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      isArabic ? sub.nameAr : sub.nameEn,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: selected
-                                            ? Colors.white
-                                            : (isDark
-                                                  ? AppColors.darkTextPrimary
-                                                  : DealOneDesignColors.navy),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }, childCount: visibleSubs.length),
-                    ),
-                  ),
-
-                // Most Requested Raw Materials Grid
+              ],
+              data: (feed) => [
+                // Module 3: Search & Filter Row
                 SliverToBoxAdapter(
-                  child: DealOneSectionHeader(
-                    title: isArabic
-                        ? 'الخامات الأكثر طلباً'
-                        : 'Most Requested Materials',
-                    actionLabel: isArabic ? 'عرض الكل' : 'View All',
-                    onActionTap: _openSearch,
+                  child: MaterialsSearchAndFilterRow(
+                    initialQuery: filters.searchQuery,
+                    activeFilterCount: filters.activeFilterCount,
+                    onSearchChanged: (q) => ref
+                        .read(materialsFilterProvider.notifier)
+                        .setSearchQuery(q),
+                    onFilterTap: () => _openFilterSheet(categories),
                   ),
                 ),
-                if (state.isFiltering)
-                  const SliverToBoxAdapter(
-                    child: ProductGridSkeleton(
-                      itemCount: 4,
-                      shrinkWrap: true,
-                      padding: EdgeInsets.all(16),
-                    ),
-                  )
-                else if (state.listings.isEmpty)
-                  SliverToBoxAdapter(
-                    child: DealOneSectionEmptyCard(
-                      message: isArabic
-                          ? 'لا توجد مواد بناء مطابقة حالياً'
-                          : 'No matching building materials found',
-                      actionLabel: state.filters.hasActiveFilters
-                          ? (isArabic ? 'مسح الفلاتر' : 'Clear Filters')
-                          : null,
-                      onAction: state.filters.hasActiveFilters
-                          ? () => controller.clearFilters()
-                          : null,
-                    ),
-                  )
-                else ...[
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: hPad),
-                    sliver: SliverGrid(
-                      gridDelegate: context.responsiveProductGridDelegate(
-                        baseMainAxisExtent: 254,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) => ConstructionMaterialCard(
-                          item: state.listings[index],
-                        ),
-                        childCount: state.listings.length,
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Center(
-                        child: state.isLoadingMore
-                            ? const CircularProgressIndicator.adaptive()
-                            : state.hasMore
-                            ? OutlinedButton.icon(
-                                onPressed: controller.loadMore,
-                                icon: const Icon(Icons.expand_more_rounded),
-                                label: Text(
-                                  isArabic ? 'عرض المزيد' : 'Load More',
-                                ),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                ],
 
-                if (feed.providers.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: SuppliersStripSection(
-                      sectionKey: 'building_materials_suppliers',
-                      title: isArabic
-                          ? 'موردون بالقرب منك'
-                          : 'Nearby Suppliers',
-                      actionLabel: isArabic ? 'عرض الكل' : 'View All',
-                      providers: feed.providers,
-                      onActionTap: _openSearch,
-                    ),
-                  ),
-
-                // Bottom Contractor Bulk Order RFQ Banner (matching PNG)
+                // Module 4: RFQ Quick Action Banner
                 SliverToBoxAdapter(
-                  child: Container(
-                    margin: EdgeInsetsDirectional.fromSTEB(hPad, 8, hPad, 8),
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: DealOneDesignColors.navy,
-                      borderRadius: BorderRadius.circular(18),
+                  child: RfqQuickActionBanner(onRequestQuoteTap: _openRfqFlow),
+                ),
+
+                // Module 5: Building Materials Categories 2x3 Grid
+                SliverToBoxAdapter(
+                  child: MaterialsCategoriesGrid(
+                    categories: categories,
+                    selectedCategorySlug: filters.categorySlug,
+                    onCategoryTap: (cat) => ref
+                        .read(materialsFilterProvider.notifier)
+                        .setCategory(cat.slug),
+                    onViewAllTap: () => context.push(
+                      RouteNames.sectionCategoriesFor(
+                        ConstructionElectricalHomePage.sectionSlug,
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        Text(
-                          isArabic
-                              ? 'طلبيات المشاريع والمقاولات الخاصة'
-                              : 'Project & Contractor Bulk Orders',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                  ),
+                ),
+
+                // Module 6: Verified Suppliers & Warehouses Horizontal Rail
+                SliverToBoxAdapter(
+                  child: VerifiedSuppliersRail(
+                    suppliers: suppliers,
+                    onAllSuppliersTap: () => context.push(
+                      RouteNames.departmentStoresFor(
+                        ConstructionElectricalHomePage.sectionSlug,
+                      ),
+                    ),
+                    onSupplierTap: (supplier) => context.push(
+                      RouteNames.departmentStoreProfileFor(
+                        ConstructionElectricalHomePage.sectionSlug,
+                        supplier.id,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Module 7: Most Requested Materials Header + 2-Column Grid
+                SliverToBoxAdapter(
+                  child: MostRequestedMaterialsSectionHeader(
+                    onViewAllTap: () => _openSearch(
+                      categorySlug: filters.categorySlug,
+                    ),
+                  ),
+                ),
+
+                ...productsAsync.when(
+                  loading: () => const [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: MaterialsProductsGridShimmer(),
+                      ),
+                    ),
+                  ],
+                  error: (err, _) => [
+                    SliverToBoxAdapter(
+                      child: MaterialsErrorStateView(
+                        message: err.toString(),
+                        onRetry: () => ref.invalidate(materialsProductsProvider),
+                      ),
+                    ),
+                  ],
+                  data: (pageState) {
+                    if (pageState.items.isEmpty) {
+                      return [
+                        SliverToBoxAdapter(
+                          child: MaterialsEmptyStateView(
+                            title: 'لا توجد خامات مطابقة للبحث حالياً',
+                            subtitle:
+                                'جرّب تعديل الفلاتر أو اطلب عرض سعر مباشر من الموردين',
+                            onResetFilters: filters.hasActiveFilters
+                                ? () => ref
+                                      .read(materialsFilterProvider.notifier)
+                                      .clearAll()
+                                : null,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          isArabic
-                              ? 'احصل على أسعار تنافسية، توريد مباشر للموقع، وجدول دفعات مخصص لمشروعك'
-                              : 'Competitive wholesale rates with direct site delivery',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 42),
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: DealOneDesignColors.navy,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              onPressed: () {
-                                ref
-                                    .read(
-                                      activityHubControllerProvider.notifier,
-                                    )
-                                    .selectTab(ActivityHubTab.rfq);
-                                context.go(
-                                  RouteNames.activityHubFor(
-                                    tab: 'rfq',
-                                    categorySlug: ConstructionElectricalHomePage
-                                        .sectionSlug,
-                                  ),
-                                );
-                              },
-                              icon: const Icon(
-                                Icons.description_outlined,
-                                size: 18,
-                              ),
-                              label: Text(
-                                isArabic
-                                    ? 'اطلب مقايسة مخصصة'
-                                    : 'Request Custom Quote',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
+                      ];
+                    }
+                    return [
+                      MostRequestedMaterialsSliverGrid(
+                        products: pageState.items,
+                        quickAddQuantities: quickAddQuantities,
+                        onProductTap: (product) =>
+                            context.push('/listings/${product.id}'),
+                        onQuickAddTap: _handleQuickAdd,
+                      ),
+                      if (pageState.isLoadingMore)
+                        const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: MaterialsDarkTokens.amber,
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                    ];
+                  },
                 ),
               ],
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
-            ],
-          ),
+            ),
+
+            // Proper bottom clearance so nothing is obscured by the floating nav bar
+            SliverToBoxAdapter(child: SizedBox(height: bottomClearance)),
+          ],
         ),
       ),
     );

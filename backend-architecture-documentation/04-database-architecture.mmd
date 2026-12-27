@@ -1,0 +1,37 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0B1120', 'primaryColor': '#1E293B', 'lineColor': '#94A3B8', 'textColor': '#F8FAFC'}}}%%
+erDiagram
+    GOVERNORATE ||--o{ CITY : has
+    CITY ||--o{ AREA : has
+    AREA ||--o{ LISTING : "centroid (PostGIS 4326)"
+
+    USER ||--o{ ACCOUNT : owns
+    USER ||--o{ SESSION : has
+    USER ||--o{ FAVORITE : saves
+    USER ||--o{ NOTIFICATION : receives
+
+    ACCOUNT ||--o{ LISTING : publishes
+    ACCOUNT ||--o{ BRANCH : operates
+    ACCOUNT ||--o{ SECTION_MEMBERSHIP : joins
+    SECTION ||--o{ SECTION_MEMBERSHIP : defines
+
+    CATEGORY ||--o{ CATEGORY : "parent/children"
+    CATEGORY ||--o{ LISTING : classifies
+
+    LISTING ||--o{ LISTING_MEDIA : has
+    LISTING ||--o{ LISTING_VIEW_EVENT : tracks
+    LISTING ||--o{ CONVERSATION : discusses
+    LISTING ||--o{ BUYER_REQUEST : receives
+
+    CONVERSATION ||--o{ MESSAGE : contains
+    BUYER_REQUEST ||--o{ OFFER : receives
+    OFFER ||--o{ NEGOTIATION : negotiates
+    OFFER ||--o| TRANSACTION : converts_to
+
+    TRANSACTION ||--o| AGREEMENT : has
+    TRANSACTION ||--o{ TRANSACTION_PAYMENT : settles
+    TRANSACTION ||--o{ FULFILLMENT : fulfills
+    TRANSACTION ||--o{ DISPUTE : escalates
+
+    STAFF_ROLE ||--o{ STAFF_USER : assigns
+    STAFF_USER ||--o{ STAFF_SESSION : authenticates
+    STAFF_USER ||--o{ ADMIN_AUDIT_LOG : records

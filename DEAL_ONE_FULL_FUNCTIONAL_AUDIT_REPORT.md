@@ -306,3 +306,37 @@ Implemented inside `admin-web/src/features/transactions/` following existing Rea
 - Wired into `App.tsx`, `TransactionControlCenterPage.tsx`, and `transactions.api.ts`.
 - Added focused Vitest suite `admin-web/src/tests/transactions-admin.test.tsx` (3 tests).
 - **Verification:** `tsc -b && vite build` (**0 errors**), `vitest run` (**12/12 files, 34/34 tests PASSED**). All background backend processes stopped cleanly.
+
+
+---
+
+## P. Phase 26 — Authenticated Admin Dispute E2E & Full Lifecycle Closure (2026-12-25)
+
+### 1. Local Admin Authentication & RBAC Sync
+- Ran idempotent `npm run prisma:seed:admin` on local `marketspace` (synced `super_admin` to `101` permissions including all `13` `transactions.*` keys; existing `superadmin@dealone.eg` password was NOT modified).
+- Created narrowly scoped local-only QA staff account (`disputes.qa@dealone.eg`, guarded against `NODE_ENV=production`) and authenticated both `analyst@dealone.eg` (unauthorized) and `disputes.qa@dealone.eg` (authorized) through the real **`POST /api/v1/admin/auth/login`** endpoint (**HTTP 200** for both).
+
+### 2. Live Authenticated Admin Dispute E2E (`VERIFIED` — Promoted from `PARTIALLY_VERIFIED`)
+Executed against `dispId = ae881cbb-d70f-41a1-9475-641fbe9ba850` on `txId = 109d3005-afcc-48e5-98cd-511725e29d8c`:
+- Unauthorized staff (`analyst@dealone.eg`) `POST /api/v1/admin/disputes/:id/assign` → **`HTTP 403 Forbidden`**
+- Invalid resolution payload (`decision: "INVALID"`) → **`HTTP 400 VALIDATION_FAILED`**
+- Authorized Admin `POST /api/v1/admin/disputes/:id/resolve` (`decision: "FAVOR_BUYER"`) → **`HTTP 200 OK`**
+- Duplicate resolution retry → **`HTTP 409 Conflict`**
+- Live Admin APIs with real admin token: `GET /api/v1/admin/transactions/workflows` → **`HTTP 200`**, `GET /api/v1/admin/transactions/statuses` → **`HTTP 200`**
+- **PostgreSQL Final State:**
+  - `transaction_disputes.status` = **`RESOLVED`**
+  - `transaction_disputes.resolutionDecision` = **`FAVOR_BUYER`**
+  - `transaction_disputes.resolvedByStaffId` = **`1d73d1e2-c65c-4805-b983-c9750411d12c`**
+  - `transaction_events` count = **`11`** immutable audit events
+
+### 3. Final End-to-End Platform Classification Summary
+| Domain | Final Status |
+| --- | --- |
+| **Workflows (All 6 Domains)** | **`VERIFIED`** |
+| **Buyer Requests, Offers, Counter-Offers & Transaction Creation** | **`VERIFIED`** |
+| **Agreements (Create, Revise, Dual-Accept, BOLA)** | **`VERIFIED`** |
+| **Payments (Intent, Idempotency, HMAC Webhooks, Replay Safety — Mock Adapter)** | **`VERIFIED`** *(Live Gateway Credentials Externally `BLOCKED`)* |
+| **Fulfillment & Shipments (Create, Ship, Deliver, Confirm, Duplicate/Backward Guard)** | **`VERIFIED`** |
+| **Disputes (Open, BOLA, RBAC, Admin Login, Resolve, Duplicate Guard)** | **`VERIFIED`** |
+| **Admin Dashboard (`admin-web`) Build, Vitest (34/34) & 3 New Pages** | **`VERIFIED`** |
+| **Backend Jest (123/123 Suites, 858/858 Tests) & Pytest Security (20/20)** | **`VERIFIED`** |

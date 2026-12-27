@@ -1,0 +1,63 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0B1120', 'primaryColor': '#1E293B', 'primaryBorderColor': '#38BDF8', 'lineColor': '#94A3B8', 'textColor': '#F8FAFC'}}}%%
+flowchart TB
+    subgraph Clients["Client Layer"]
+        FLUTTER["Flutter Mobile App<br/>Riverpod + Dio + GoRouter<br/>(deal one app/)"]
+        ADMIN["Admin Web SPA<br/>React 18 + Vite + React Query<br/>(admin-web/)"]
+    end
+
+    subgraph Edge["Edge & Reverse Proxy Layer"]
+        NGINX["Nginx Reverse Proxy<br/>Port 80 (443 TLS Ready)<br/>X-Forwarded-For = $remote_addr<br/>client_max_body_size 10m"]
+    end
+
+    subgraph Runtime["Docker Internal Network (Staging VPS)"]
+        API["NestJS 10 + Fastify API<br/>127.0.0.1:3000<br/>ENABLE_WORKERS=false<br/>ENABLE_WHATSAPP_WORKER=false"]
+        GENW["General BullMQ Worker<br/>Internal :3001<br/>ENABLE_WORKERS=true"]
+        WAW["WhatsApp Session Worker (1 Replica)<br/>Internal :3002<br/>ENABLE_WHATSAPP_WORKER=true"]
+    end
+
+    subgraph Data["Data & Messaging Layer (Internal Only — No Public Ports)"]
+        PG[("PostgreSQL 16 + PostGIS 3.4<br/>Internal :5432<br/>181 Prisma Models / 61 Migrations")]
+        RC[("Redis Cache (7.2)<br/>Internal :6379<br/>allkeys-lru / 256MB")]
+        RQ[("Redis Queue (7.2)<br/>Internal :6380<br/>AOF + noeviction / 512MB")]
+        VOL[("Persistent Volume<br/>/app/public/uploads")]
+    end
+
+    subgraph External["External Integrations (Optional / Feature-Flagged)"]
+        R2["Cloudflare R2 / Stream<br/>(Media & Video)"]
+        MAIL["Resend API<br/>(Transactional Email)"]
+        WAEXT["WhatsApp Web (Baileys QR)<br/>or Meta Cloud API"]
+        SMS["SMS Misr / FCM / Paymob V2"]
+    end
+
+    FLUTTER -->|"HTTP/JSON /api/v1"| NGINX
+    ADMIN -->|"HTTP/JSON /api/v1"| NGINX
+    NGINX -->|"HTTP 1.1 Proxy"| API
+
+    API -->|"Prisma ORM"| PG
+    API -->|"ioredis (Cache/RateLimit)"| RC
+    API -->|"BullMQ Producer"| RQ
+    API -->|"Static /uploads/"| VOL
+
+    GENW -->|"Prisma ORM"| PG
+    GENW -->|"ioredis"| RC
+    GENW -->|"BullMQ Consumer"| RQ
+
+    WAW -->|"Prisma ORM"| PG
+    WAW -->|"BullMQ Consumer<br/>whatsapp-messages / whatsapp-control"| RQ
+    WAW -->|"WebSocket Lease"| WAEXT
+
+    API -.->|"Optional"| R2
+    API -.->|"Optional"| MAIL
+    GENW -.->|"Optional"| SMS
+
+    classDef client fill:#1E3A8A,stroke:#60A5FA,color:#EFF6FF
+    classDef edge fill:#312E81,stroke:#818CF8,color:#EEF2FF
+    classDef runtime fill:#064E3B,stroke:#34D399,color:#ECFDF5
+    classDef data fill:#7C2D12,stroke:#FB923C,color:#FFF7ED
+    classDef ext fill:#3F3F46,stroke:#A1A1AA,color:#FAFAFA
+
+    class FLUTTER,ADMIN client
+    class NGINX edge
+    class API,GENW,WAW runtime
+    class PG,RC,RQ,VOL data
+    class R2,MAIL,WAEXT,SMS ext

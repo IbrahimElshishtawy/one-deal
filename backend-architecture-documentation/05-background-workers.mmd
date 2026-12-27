@@ -1,0 +1,51 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0B1120', 'primaryColor': '#1E293B', 'lineColor': '#94A3B8', 'textColor': '#F8FAFC'}}}%%
+flowchart LR
+    subgraph Producers["Job Producers"]
+        API["NestJS API Container<br/>ENABLE_WORKERS=false<br/>ENABLE_WHATSAPP_WORKER=false"]
+        CRON["BullMQ Repeatable Scheduler<br/>(WorkerService)"]
+    end
+
+    subgraph RedisQ["Redis Queue (:6380 — AOF + noeviction)"]
+        Q_IMG["marketspace-image-optimization"]
+        Q_WA_MSG["whatsapp-messages"]
+        Q_WA_CTL["whatsapp-control"]
+        Q_GEN["Repeatable / General Queues:<br/>listing-expiry | media-cleanup<br/>notification | outbox-publisher<br/>payment-reconciliation | rfq-expiry<br/>seller-verification | viewing-reminders<br/>comparison-events-retention"]
+    end
+
+    subgraph Workers["Worker Containers"]
+        GENW["general_worker (:3001)<br/>ENABLE_WORKERS=true<br/>- ImageOptimizationQueueService<br/>- 9 Domain Processors"]
+        WAW["whatsapp_worker (:3002, 1 Replica)<br/>ENABLE_WHATSAPP_WORKER=true<br/>- WhatsAppQueueProcessor<br/>- Baileys QR WebSocket Lease"]
+    end
+
+    subgraph Targets["Effects & External Targets"]
+        PG[("PostgreSQL 16<br/>State Updates & Outbox")]
+        STORAGE[("Uploads Volume / R2<br/>Sharp WebP Variants")]
+        WAEXT["WhatsApp Web / Meta API<br/>OTP & Notifications"]
+        FCM["FCM / Resend Email"]
+    end
+
+    API -->|"Media Upload"| Q_IMG
+    API -->|"OTP / Direct Msg"| Q_WA_MSG
+    API -->|"QR / Reconnect / Disconnect"| Q_WA_CTL
+    CRON --> Q_GEN
+
+    Q_IMG --> GENW
+    Q_GEN --> GENW
+    Q_WA_MSG --> WAW
+    Q_WA_CTL --> WAW
+
+    GENW --> PG
+    GENW --> STORAGE
+    GENW --> FCM
+    WAW --> PG
+    WAW --> WAEXT
+
+    classDef prod fill:#1E3A8A,stroke:#60A5FA,color:#EFF6FF
+    classDef q fill:#7C2D12,stroke:#FB923C,color:#FFF7ED
+    classDef wrk fill:#064E3B,stroke:#34D399,color:#ECFDF5
+    classDef tgt fill:#312E81,stroke:#818CF8,color:#EEF2FF
+
+    class API,CRON prod
+    class Q_IMG,Q_WA_MSG,Q_WA_CTL,Q_GEN q
+    class GENW,WAW wrk
+    class PG,STORAGE,WAEXT,FCM tgt

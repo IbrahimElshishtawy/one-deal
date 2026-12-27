@@ -1,0 +1,88 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0B1120', 'primaryColor': '#1E293B', 'lineColor': '#94A3B8', 'textColor': '#F8FAFC'}}}%%
+flowchart LR
+    APP["AppModule<br/>(backend/src/app.module.ts)<br/>59 Modules | 93 Controllers | 111 Services"]
+
+    subgraph Core["Global Core Modules"]
+        CFG["ConfigModule (Zod validateEnv)"]
+        PRISMA["PrismaModule"]
+        REDIS["RedisModule (Cache + Queue)"]
+        METRICS["MetricsModule"]
+        WORKERS["WorkerModule"]
+    end
+
+    subgraph Identity["Identity, Auth & Governance"]
+        AUTH["AuthModule"]
+        USERS["UsersModule"]
+        ACCTS["AccountsModule"]
+        SECMEM["SectionMembershipsModule"]
+        ADMAUTH["AdminAuthModule (RBAC)"]
+        STAFF["StaffModule"]
+        AUTHPOL["AuthPolicyModule"]
+    end
+
+    subgraph Marketplace["Marketplace & Discovery"]
+        CATS["CategoriesModule"]
+        LOCS["LocationsModule"]
+        LIST["ListingsModule"]
+        SEARCH["SearchModule"]
+        FILTERS["FiltersModule"]
+        HOME["HomeModule"]
+        FAVS["FavoritesModule"]
+        MEDIA["MediaModule"]
+        VIDEO["VideoModule"]
+    end
+
+    subgraph Transactions["Transactions, Chat & Commerce"]
+        CHAT["ChatModule"]
+        BREQ["BuyerRequestsModule"]
+        OFFERS["OffersModule"]
+        NEGO["NegotiationsModule"]
+        AGREE["AgreementsModule"]
+        TPAY["TransactionPaymentsModule"]
+        FULF["FulfillmentModule"]
+        DISP["DisputesModule"]
+        WORKFLOW["WorkflowsModule"]
+        CART["CartModule"]
+        ORDERS["OrdersModule"]
+        COMMOPS["CommerceOperationsModule"]
+        PREQ["PurchaseRequestsModule"]
+        RFQ["RfqModule"]
+    end
+
+    subgraph Verticals["Real Estate, Seller & Ops"]
+        REWF["RealEstateWorkflowModule"]
+        VIEW["ViewingsModule"]
+        BOOK["BookingsModule"]
+        SELLER["SellerCenterModule"]
+        BIZ["BusinessCenterModule"]
+        ADMOPS["AdminOperationsModule"]
+        MOD["ModerationModule"]
+        SUPP["SupportModule"]
+        CMS["Onboarding / Welcome / Home CMS"]
+        WA["WhatsAppModule"]
+        NOTIF["NotificationsModule"]
+        EMAIL["EmailModule"]
+        PAYV2["PaymentsModule (ENABLE_V2_PAYMENTS)"]
+    end
+
+    APP --> Core
+    APP --> Identity
+    APP --> Marketplace
+    APP --> Transactions
+    APP --> Verticals
+
+    Marketplace --> Core
+    Transactions --> Core
+    Identity --> Core
+    Verticals --> Core
+    LIST --> SEARCH
+    LIST --> ACCTS
+    CHAT --> WORKFLOW
+    WA -.->|"forwardRef"| WA
+
+    classDef root fill:#1D4ED8,stroke:#93C5FD,color:#FFFFFF
+    classDef core fill:#7C2D12,stroke:#FB923C,color:#FFF7ED
+    classDef mod fill:#1E293B,stroke:#38BDF8,color:#F8FAFC
+    class APP root
+    class CFG,PRISMA,REDIS,METRICS,WORKERS core
+    class AUTH,USERS,ACCTS,SECMEM,ADMAUTH,STAFF,AUTHPOL,CATS,LOCS,LIST,SEARCH,FILTERS,HOME,FAVS,MEDIA,VIDEO,CHAT,BREQ,OFFERS,NEGO,AGREE,TPAY,FULF,DISP,WORKFLOW,CART,ORDERS,COMMOPS,PREQ,RFQ,REWF,VIEW,BOOK,SELLER,BIZ,ADMOPS,MOD,SUPP,CMS,WA,NOTIF,EMAIL,PAYV2 mod

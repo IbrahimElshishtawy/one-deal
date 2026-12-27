@@ -28,12 +28,15 @@ class WelcomeHeaderWidget extends StatelessWidget {
       component.styleConfig['accentColor'],
       const Color(0xFF4285F4),
     );
-    final title = component.title(isArabic: isArabic) ?? 'Deal One';
+    final title = component.title(isArabic: isArabic);
     final subtitle = component.subtitle(isArabic: isArabic);
     final cta = component.ctaLabel(isArabic: isArabic);
     final showLogo = component.contentConfig['showLogo'] as bool? ?? true;
     final showSkip = component.contentConfig['showSkip'] as bool? ?? true;
     final logoUrl = component.primaryImageUrl;
+    final skipTarget =
+        component.contentConfig['skipTarget']?.toString() ??
+        component.navigationTarget;
 
     return Container(
       key: Key('welcome_component_${component.stableKey}'),
@@ -44,34 +47,44 @@ class WelcomeHeaderWidget extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (showLogo)
+          if (showLogo && logoUrl != null && logoUrl.isNotEmpty) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: logoUrl != null
-                  ? AppNetworkImage(
-                      imageUrl: logoUrl,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                      errorWidget: _FallbackLogo(accentColor: accentColor),
-                    )
-                  : _FallbackLogo(accentColor: accentColor),
+              child: AppNetworkImage(
+                imageUrl: logoUrl,
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+                errorWidget: Container(
+                  width: 40,
+                  height: 40,
+                  color: accentColor.withValues(alpha: 0.2),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: textColor.withValues(alpha: 0.7),
+                    size: 20,
+                  ),
+                ),
+              ),
             ),
-          if (showLogo) const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                if (title != null && title.isNotEmpty)
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                if (subtitle != null)
+                if (subtitle != null && subtitle.isNotEmpty)
                   Text(
                     subtitle,
                     style: TextStyle(
@@ -82,15 +95,16 @@ class WelcomeHeaderWidget extends StatelessWidget {
               ],
             ),
           ),
-          if (showSkip && cta != null)
+          if (showSkip &&
+              cta != null &&
+              cta.isNotEmpty &&
+              skipTarget != null &&
+              skipTarget.isNotEmpty)
             TextButton(
               onPressed: () => handleWelcomeNavigation(
                 context,
                 navigationType: component.navigationType,
-                navigationTarget:
-                    component.contentConfig['skipTarget']?.toString() ??
-                        component.navigationTarget ??
-                        '/',
+                navigationTarget: skipTarget,
               ),
               style: TextButton.styleFrom(
                 backgroundColor: Colors.white.withValues(alpha: 0.14),
@@ -102,29 +116,6 @@ class WelcomeHeaderWidget extends StatelessWidget {
               child: Text(cta, style: const TextStyle(fontSize: 13)),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _FallbackLogo extends StatelessWidget {
-  final Color accentColor;
-  const _FallbackLogo({required this.accentColor});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      color: accentColor,
-      alignment: Alignment.center,
-      child: const Text(
-        'D1',
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w900,
-          fontSize: 16,
-        ),
       ),
     );
   }

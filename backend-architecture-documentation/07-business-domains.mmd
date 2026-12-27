@@ -1,0 +1,39 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0B1120', 'primaryColor': '#1E293B', 'lineColor': '#94A3B8', 'textColor': '#F8FAFC'}}}%%
+flowchart LR
+    subgraph Sections["6 Commercial Sections (Shared Taxonomy & Listings Core)"]
+        S1["Real Estate<br/>+ RealEstateWorkflow<br/>+ Viewings + PostGIS Map"]
+        S2["Appliances & Decor<br/>+ Home Setup Plans<br/>+ Cart & Orders"]
+        S3["Services<br/>+ Bookings + RFQ"]
+        S4["Building Materials<br/>+ RFQ + Bulk Orders"]
+        S5["Cars<br/>+ Dynamic Vehicle Filters"]
+        S6["Fashion<br/>+ Size/Color Filters"]
+    end
+
+    subgraph SharedCore["Shared Marketplace Core"]
+        LISTINGS["ListingsModule + SearchModule<br/>+ FiltersModule + MediaModule"]
+        SECMEM["SectionMembershipsModule<br/>(Seller Capabilities per Section)"]
+    end
+
+    subgraph DealFlow["Unified Transaction & Chat Flow"]
+        CHAT["ChatModule<br/>Contextual Conversations"]
+        BREQ["BuyerRequestsModule"]
+        OFFER["OffersModule & NegotiationsModule"]
+        TX["WorkflowsModule (Transaction Center)<br/>Agreements -> TransactionPayments<br/>-> Fulfillment -> Disputes"]
+        ORD["OrdersModule & CommerceOperations"]
+    end
+
+    S1 & S2 & S3 & S4 & S5 & S6 --> LISTINGS
+    SECMEM --> LISTINGS
+    LISTINGS --> CHAT
+    LISTINGS --> BREQ
+    CHAT -->|"Convert to Deal"| TX
+    BREQ --> OFFER --> TX
+    LISTINGS --> ORD
+
+    classDef sec fill:#1E3A8A,stroke:#60A5FA,color:#EFF6FF
+    classDef core fill:#064E3B,stroke:#34D399,color:#ECFDF5
+    classDef tx fill:#7C2D12,stroke:#FB923C,color:#FFF7ED
+
+    class S1,S2,S3,S4,S5,S6 sec
+    class LISTINGS,SECMEM core
+    class CHAT,BREQ,OFFER,TX,ORD tx

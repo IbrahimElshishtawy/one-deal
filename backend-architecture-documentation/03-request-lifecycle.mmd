@@ -1,0 +1,38 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0B1120', 'primaryColor': '#1E293B', 'lineColor': '#94A3B8', 'textColor': '#F8FAFC'}}}%%
+sequenceDiagram
+    autonumber
+    participant C as Client (Flutter / Admin)
+    participant N as Nginx (:80)
+    participant F as Fastify Adapter (main.ts)
+    participant M as RequestIdMiddleware
+    participant G as Guards (JWT / Admin / RBAC / Seller)
+    participant P as ValidationPipe (whitelist + forbidNonWhitelisted)
+    participant I as Interceptors (Metrics -> Logging -> Transform)
+    participant CTRL as NestJS Controller (/api/v1/*)
+    participant SVC as Domain Service
+    participant DB as Prisma (PG 16) / Redis Cache / BullMQ
+    participant ERR as HttpExceptionFilter
+
+    C->>N: HTTP Request + Authorization / Origin
+    N->>F: Proxy to 127.0.0.1:3000<br/>X-Forwarded-For = $remote_addr
+    F->>F: Cookie + Compress + Helmet + CORS (TRUST_PROXY=1)
+    F->>M: Attach X-Request-Id / X-Trace-Id
+    M->>G: Authenticate & Enforce RBAC / Ownership
+    alt Unauthorized / Forbidden
+        G-->>ERR: 401 / 403 Exception
+        ERR-->>C: { success: false, error: { code, message, trace_id } }
+    end
+    G->>P: Validate & Transform DTO
+    alt Invalid DTO / Unknown Param
+        P-->>ERR: 400 VALIDATION_FAILED
+        ERR-->>C: Standardized Error JSON
+    end
+    P->>I: Enter Interceptors
+    I->>CTRL: Invoke Route Handler
+    CTRL->>SVC: Execute Business Logic
+    SVC->>DB: Prisma Query / Redis Cache / BullMQ Job
+    DB-->>SVC: Result
+    SVC-->>CTRL: Domain Payload
+    CTRL-->>I: Wrap via TransformInterceptor<br/>{ success: true, data, meta }
+    I-->>N: JSON Response + Security Headers + X-Trace-Id
+    N-->>C: HTTP Response

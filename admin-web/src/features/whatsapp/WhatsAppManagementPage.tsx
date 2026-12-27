@@ -288,6 +288,11 @@ export function WhatsAppManagementPage() {
     setBannerSuccess(msg);
   };
 
+  const [localQr, setLocalQr] = useState<{
+    qrCodeDataUrl: string;
+    qrExpiresAt: string | null;
+  } | null>(null);
+
   // Mutations
   const requestQrMutation = useMutation({
     mutationFn: () =>
@@ -303,10 +308,15 @@ export function WhatsAppManagementPage() {
         setBannerSuccess(null);
         setBannerError(data.lastError);
       } else if (data?.status === 'CONNECTED') {
+        setLocalQr(null);
         showSuccess(
           isAr ? 'جهاز واتساب متصل بالفعل.' : 'WhatsApp device is already connected.',
         );
       } else if (data?.qrCodeDataUrl) {
+        setLocalQr({
+          qrCodeDataUrl: data.qrCodeDataUrl,
+          qrExpiresAt: data.qrExpiresAt ?? null,
+        });
         showSuccess(
           isAr
             ? 'تم إنشاء رمز QR للربط. امسحه عبر تطبيق واتساب خلال المهلة المحددة.'
@@ -894,10 +904,10 @@ export function WhatsAppManagementPage() {
                 <StatusBadge status={conn?.status ?? 'DISCONNECTED'} />
               </div>
 
-              {conn?.qrCodeDataUrl && !isQrExpired ? (
+              {(conn?.qrCodeDataUrl || (!isConnected && localQr?.qrCodeDataUrl)) && !isQrExpired ? (
                 <div className="flex flex-col items-center gap-3 rounded-xl border bg-white p-5 text-center">
                   <img
-                    src={conn.qrCodeDataUrl}
+                    src={conn?.qrCodeDataUrl || localQr?.qrCodeDataUrl || ''}
                     alt="WhatsApp Pairing QR Code"
                     className="h-64 w-64 rounded-lg border p-2"
                   />

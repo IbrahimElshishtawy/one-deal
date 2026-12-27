@@ -1,0 +1,38 @@
+%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0B1120', 'primaryColor': '#1E293B', 'lineColor': '#94A3B8', 'textColor': '#F8FAFC'}}}%%
+flowchart TB
+    subgraph UserAuth["Marketplace User Auth (/api/v1/auth/*)"]
+        U_OTP["OTP Flow<br/>POST /auth/otp/send & /verify"]
+        U_PWD["Password Flow (Argon2)<br/>POST /auth/password/login"]
+        U_JWT["JWT Access (15m) + Refresh (30d)<br/>JWT_ACCESS_SECRET / JWT_REFRESH_SECRET"]
+        U_GUARD["JwtAuthGuard + SellerAuthorizationGuard<br/>+ Resource Ownership Checks (BOLA/IDOR)"]
+    end
+
+    subgraph AdminAuth["Enterprise Admin Auth (/api/v1/admin/auth/*)"]
+        A_LOGIN["Staff Login (Argon2 + Optional MFA)<br/>POST /admin/auth/login"]
+        A_JWT["Admin JWT Access (15m)<br/>ADMIN_JWT_ACCESS_SECRET<br/>+ HttpOnly Cookie (dealone_admin_rt)"]
+        A_RBAC["AdminJwtAuthGuard + PermissionsGuard<br/>14 StaffRoles (super_admin: 101 perms)"]
+    end
+
+    subgraph EdgeSec["Edge & Rate Limiting"]
+        RL["Redis Rate Limiter<br/>Login: 5/15m | Refresh: 20/15m | OTP: 10/15m<br/>Real IP via Nginx ($remote_addr) + TRUST_PROXY=1"]
+        HELMET["Helmet CSP/Frame/Referrer<br/>+ Strict CORS Allowlist<br/>+ dev-guest Blocked in Prod (403)"]
+        AUDIT["SecurityAuditService<br/>Structured Logs (No Secrets)"]
+    end
+
+    EdgeSec --> UserAuth
+    EdgeSec --> AdminAuth
+    U_OTP --> U_JWT
+    U_PWD --> U_JWT
+    U_JWT --> U_GUARD
+    A_LOGIN --> A_JWT
+    A_JWT --> A_RBAC
+    U_GUARD --> AUDIT
+    A_RBAC --> AUDIT
+
+    classDef user fill:#1E3A8A,stroke:#60A5FA,color:#EFF6FF
+    classDef admin fill:#581C87,stroke:#C084FC,color:#FAF5FF
+    classDef sec fill:#064E3B,stroke:#34D399,color:#ECFDF5
+
+    class U_OTP,U_PWD,U_JWT,U_GUARD user
+    class A_LOGIN,A_JWT,A_RBAC admin
+    class RL,HELMET,AUDIT sec

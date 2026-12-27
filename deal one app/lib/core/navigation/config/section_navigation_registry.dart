@@ -345,8 +345,9 @@ class SectionNavigationRegistry {
     );
   }
 
-  /// C. Building Materials & Electricity:
-  /// 1. Home | 2. Categories | 3. Map | 4. Price Requests | 5. My Products (activated) / Favorites (buyer)
+  /// C. Building Materials & Infrastructure ("مواد البناء والتأسيس"):
+  /// Buyer RTL 5-slot order:
+  /// 1. الرئيسية (Home) | 2. الأقسام (Categories) | 3. + طلب مقايسة (Center RFQ) | 4. طلباتي (Orders/RFQ) | 5. المحادثات (Chat)
   static SectionNavigationConfig _buildBuildingMaterialsConfig(
     AccountCapabilities capabilities,
   ) {
@@ -355,26 +356,8 @@ class SectionNavigationRegistry {
 
     return SectionNavigationConfig(
       sectionId: slug,
-      sectionName: 'مواد البناء والكهرباء',
+      sectionName: 'مواد البناء والتأسيس',
       items: [
-        NavigationItemConfig(
-          id: categoriesTabId,
-          label: 'الأقسام',
-          labelEn: 'Categories',
-          activeIcon: Icons.grid_view_rounded,
-          inactiveIcon: Icons.grid_view_outlined,
-          destination: RouteNames.sectionCategoriesFor(slug),
-          categoryContext: slug,
-        ),
-        NavigationItemConfig(
-          id: mapTabId,
-          label: 'الخريطة',
-          labelEn: 'Map',
-          activeIcon: Icons.map_rounded,
-          inactiveIcon: Icons.map_outlined,
-          destination: RouteNames.categoryMapFor(slug),
-          categoryContext: slug,
-        ),
         const NavigationItemConfig(
           id: homeTabId,
           label: 'الرئيسية',
@@ -385,33 +368,49 @@ class SectionNavigationRegistry {
           categoryContext: slug,
         ),
         NavigationItemConfig(
+          id: categoriesTabId,
+          label: 'الأقسام',
+          labelEn: 'Categories',
+          activeIcon: Icons.grid_view_rounded,
+          inactiveIcon: Icons.grid_view_outlined,
+          destination: RouteNames.sectionCategoriesFor(slug),
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
           id: priceRequestsTabId,
-          label: 'طلبات الأسعار',
-          labelEn: 'Price Requests',
-          activeIcon: Icons.request_quote_rounded,
-          inactiveIcon: Icons.request_quote_outlined,
+          label: 'طلب مقايسة',
+          labelEn: 'Request Quote',
+          activeIcon: Icons.add_rounded,
+          inactiveIcon: Icons.add_rounded,
           destination: RouteNames.activityHubFor(
             tab: 'rfq',
             categorySlug: slug,
           ),
           categoryContext: slug,
         ),
-        if (isActivated)
-          NavigationItemConfig(
-            id: myProductsTabId,
-            label: 'منتجاتي',
-            labelEn: 'My Products',
-            activeIcon: Icons.inventory_2_rounded,
-            inactiveIcon: Icons.inventory_2_outlined,
-            destination: RouteNames.sellerManagementFor(slug, 'products'),
-            requiredCapability:
-                NavigationCapability.manageBuildingMaterialsProducts,
-            visibilityRule: NavigationVisibilityRule.sellerOnly,
-            categoryContext: slug,
-            requiresPermission: true,
-          )
-        else
-          _favoritesItem(slug),
+        NavigationItemConfig(
+          id: ordersTabId,
+          label: 'طلباتي',
+          labelEn: 'My Orders',
+          activeIcon: Icons.request_quote_rounded,
+          inactiveIcon: Icons.request_quote_outlined,
+          destination: RouteNames.activityHubFor(
+            tab: 'orders',
+            categorySlug: slug,
+          ),
+          badgeKey: 'orders_pending',
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
+          id: chatTabId,
+          label: 'المحادثات',
+          labelEn: 'Chat',
+          activeIcon: Icons.chat_bubble_rounded,
+          inactiveIcon: Icons.chat_bubble_outline_rounded,
+          destination: RouteNames.conversations,
+          badgeKey: 'chat_unread',
+          categoryContext: slug,
+        ),
       ],
       floatingAction: isActivated
           ? FloatingActionConfig(
@@ -423,7 +422,15 @@ class SectionNavigationRegistry {
                 listingKind: 'product',
               ),
             )
-          : null,
+          : FloatingActionConfig(
+              id: 'create_material_rfq',
+              label: 'طلب مقايسة',
+              icon: Icons.add,
+              onPressedRoute: RouteNames.activityHubFor(
+                tab: 'rfq',
+                categorySlug: slug,
+              ),
+            ),
     );
   }
 

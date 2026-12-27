@@ -351,6 +351,76 @@ void main() {
       expect(find.byKey(const Key('welcome_error_state')), findsOneWidget);
       expect(find.byKey(const Key('welcome_retry_button')), findsOneWidget);
     });
+
+    testWidgets(
+      'does not render hardcoded fallback copy when backend fields are omitted',
+      (tester) async {
+        final minimalConfig = WelcomeScreenConfig.fromJson({
+          'screenId': 'scr-min',
+          'slug': 'default',
+          'version': 1,
+          'etag': 'etag-min',
+          'components': [
+            {
+              'id': 'c-h',
+              'stableKey': 'welcome-header',
+              'type': 'HEADER',
+              'sortOrder': 0,
+              'isEnabled': true,
+              'isVisible': true,
+              'styleConfig': {},
+              'contentConfig': {'showLogo': true, 'showSkip': true},
+              'media': [],
+            },
+            {
+              'id': 'c-cta',
+              'stableKey': 'welcome-cta',
+              'type': 'CTA_BUTTONS',
+              'sortOrder': 1,
+              'isEnabled': true,
+              'isVisible': true,
+              'styleConfig': {},
+              'contentConfig': {
+                'showRegister': true,
+                'showLogin': true,
+                'showGuest': true,
+              },
+              'media': [],
+            },
+            {
+              'id': 'c-f',
+              'stableKey': 'welcome-footer',
+              'type': 'FOOTER',
+              'sortOrder': 2,
+              'isEnabled': true,
+              'isVisible': true,
+              'styleConfig': {},
+              'contentConfig': {},
+              'media': [],
+            },
+          ],
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              welcomeScreenProvider.overrideWith(
+                () => _StubWelcomeNotifier(minimalConfig),
+              ),
+            ],
+            child: const MaterialApp(home: WelcomeScreenPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Deal One'), findsNothing);
+        expect(find.text('D1'), findsNothing);
+        expect(find.text('© Deal One'), findsNothing);
+        expect(find.text('Create Account'), findsNothing);
+        expect(find.text('Sign In'), findsNothing);
+        expect(find.text('Browse as Guest'), findsNothing);
+      },
+    );
   });
 
   group('AuthInterceptor single-flight refresh & revocation', () {
