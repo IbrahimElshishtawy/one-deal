@@ -393,11 +393,13 @@ void main() {
         );
         expect(
           buyerNav.items.map((e) => e.id).toList(),
-          ['map', 'orders', 'home', 'chat', 'favorites'],
+          ['home', 'map', 'explore', 'my_bookings', 'orders'],
         );
-        expect(buyerNav.items[1].destination, RouteNames.realEstateOrders);
-        expect(buyerNav.items[2].id, SectionNavigationRegistry.homeTabId);
-        expect(buyerNav.items[4].destination, RouteNames.realEstateFavorites);
+        expect(buyerNav.items[0].destination, RouteNames.realEstate);
+        expect(buyerNav.items[1].destination, RouteNames.realEstateMap);
+        expect(buyerNav.items[2].destination, RouteNames.realEstateReels);
+        expect(buyerNav.items[3].destination, RouteNames.inspectionAppointments);
+        expect(buyerNav.items[4].destination, RouteNames.realEstateOrders);
 
         final sellerCaps = AccountCapabilities(
           isAuthenticated: true,
@@ -450,11 +452,11 @@ void main() {
         );
         expect(
           forcedBuyerNav.items.map((e) => e.id).toList(),
-          ['map', 'orders', 'home', 'chat', 'favorites'],
+          ['home', 'map', 'explore', 'my_bookings', 'orders'],
         );
         expect(
           forcedBuyerNav.items[4].destination,
-          RouteNames.realEstateFavorites,
+          RouteNames.realEstateOrders,
         );
 
         // Other categories receive their own scoped favorites path (not Real Estate nav)

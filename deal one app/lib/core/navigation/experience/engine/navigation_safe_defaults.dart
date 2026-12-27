@@ -127,8 +127,8 @@ class NavigationSafeDefaults {
             NavigationDestinationConfig(id: 're_b_discover', labelAr: 'اكتشف', labelEn: 'Discover', iconKey: 'explore', route: RouteNames.realEstate, order: 0),
             NavigationDestinationConfig(id: 're_b_map', labelAr: 'الخريطة', labelEn: 'Map', iconKey: 'map', route: RouteNames.realEstateMap, order: 1),
             NavigationDestinationConfig(id: 're_b_tours', labelAr: 'جولات', labelEn: 'Tours', iconKey: 'tours', route: RouteNames.realEstateReels, order: 2),
-            NavigationDestinationConfig(id: 're_b_viewings', labelAr: 'معايناتي', labelEn: 'My Viewings', iconKey: 'viewings', route: RouteNames.inspectionAppointments, order: 3, requiresAuth: true),
-            NavigationDestinationConfig(id: 're_b_requests', labelAr: 'طلباتي', labelEn: 'My Requests', iconKey: 'orders', route: RouteNames.realEstateOrders, order: 4, requiresAuth: true),
+            NavigationDestinationConfig(id: 're_b_viewings', labelAr: 'معايناتي', labelEn: 'My Viewings', iconKey: 'viewings', route: RouteNames.inspectionAppointments, order: 3),
+            NavigationDestinationConfig(id: 're_b_requests', labelAr: 'طلباتي', labelEn: 'My Requests', iconKey: 'orders', route: RouteNames.realEstateOrders, order: 4),
           ],
           'seller': const [
             NavigationDestinationConfig(id: 're_s_dash', labelAr: 'لوحتي', labelEn: 'Dashboard', iconKey: 'dashboard', route: '/seller-center?section=real-estate&tab=0', order: 0, requiresSellerCapability: true),

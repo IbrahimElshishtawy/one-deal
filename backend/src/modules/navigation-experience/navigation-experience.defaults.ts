@@ -60,8 +60,8 @@ export const DEFAULT_NAVIGATION_EXPERIENCE: NavigationExperiencePayload = {
         { id: 're_b_discover', labelAr: 'اكتشف', labelEn: 'Discover', iconKey: 'explore', route: '/real-estate', order: 0, visible: true, enabled: true },
         { id: 're_b_map', labelAr: 'الخريطة', labelEn: 'Map', iconKey: 'map', route: '/real-estate/map', order: 1, visible: true, enabled: true },
         { id: 're_b_tours', labelAr: 'جولات', labelEn: 'Tours', iconKey: 'tours', route: '/real-estate/reels', order: 2, visible: true, enabled: true },
-        { id: 're_b_viewings', labelAr: 'معايناتي', labelEn: 'My Viewings', iconKey: 'viewings', route: '/profile/inspections', order: 3, visible: true, enabled: true, requiresAuth: true },
-        { id: 're_b_requests', labelAr: 'طلباتي', labelEn: 'My Requests', iconKey: 'orders', route: '/real-estate/orders', order: 4, visible: true, enabled: true, requiresAuth: true },
+        { id: 're_b_viewings', labelAr: 'معايناتي', labelEn: 'My Viewings', iconKey: 'viewings', route: '/profile/inspections', order: 3, visible: true, enabled: true },
+        { id: 're_b_requests', labelAr: 'طلباتي', labelEn: 'My Requests', iconKey: 'orders', route: '/real-estate/orders', order: 4, visible: true, enabled: true },
       ],
       seller: [
         { id: 're_s_dash', labelAr: 'لوحتي', labelEn: 'Dashboard', iconKey: 'dashboard', route: '/seller-center?section=real-estate&tab=0', order: 0, visible: true, enabled: true, requiresSellerCapability: true },

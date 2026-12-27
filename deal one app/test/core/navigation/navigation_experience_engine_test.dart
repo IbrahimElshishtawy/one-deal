@@ -30,7 +30,7 @@ void main() {
         requestedRole: AppUserRole.seller,
         capabilities: guest,
       );
-      expect(slice.items.any((i) => i.id == 're_b_home'), isTrue);
+      expect(slice.items.any((i) => i.id == 're_b_discover'), isTrue);
       expect(slice.items.any((i) => i.requiresSellerCapability), isFalse);
     });
 
