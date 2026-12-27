@@ -116,7 +116,7 @@ class _ConstructionElectricalHomePageState
   }
 
   Future<void> _openLocationSelector() async {
-    await showLocationSelectorSheet(context);
+    await showLocationSelectorSheet(context, ref);
   }
 
   void _handleBannerCta(HeroPromoBanner banner) {
@@ -206,7 +206,8 @@ class _ConstructionElectricalHomePageState
               locationLabel: locationLabel,
               unreadNotificationsCount: unreadNotifications,
               onLocationTap: _openLocationSelector,
-              onNotificationsTap: () => context.push(RouteNames.notifications),
+              onNotificationsTap: () =>
+                  context.push(RouteNames.globalNotifications),
               onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
               onBannerCtaTap: _handleBannerCta,
             ),

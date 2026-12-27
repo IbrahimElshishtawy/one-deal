@@ -49,7 +49,11 @@ class BuildingMaterialsRepositoryImpl implements BuildingMaterialsRepository {
           isFromCache: true,
         );
       }
-      throw AppFailure.fromException(e);
+      throw e is AppFailure
+          ? e
+          : const ServerFailure(
+              userFriendlyMessage: 'تعذر تحميل بيانات مواد البناء. يرجى المحاولة لاحقاً.',
+            );
     }
   }
 
@@ -70,7 +74,11 @@ class BuildingMaterialsRepositoryImpl implements BuildingMaterialsRepository {
         limit: limit,
       );
     } catch (e) {
-      throw AppFailure.fromException(e);
+      throw e is AppFailure
+          ? e
+          : const ServerFailure(
+              userFriendlyMessage: 'تعذر تحميل بيانات مواد البناء. يرجى المحاولة لاحقاً.',
+            );
     }
   }
 
