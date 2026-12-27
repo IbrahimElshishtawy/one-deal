@@ -1,6 +1,25 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+export const NOTIFICATION_CATEGORIES = [
+  'TRANSACTIONAL',
+  'SECURITY',
+  'CHAT',
+  'LISTING',
+  'SUPPORT',
+  'SYSTEM',
+  'MARKETING',
+] as const;
 
 export class GetNotificationsQueryDto {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
@@ -19,6 +38,14 @@ export class GetNotificationsQueryDto {
   limit?: number = 20;
 
   @ApiPropertyOptional({
+    description: 'Opaque keyset cursor returned by previous response (nextCursor)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  cursor?: string;
+
+  @ApiPropertyOptional({
     description: 'Filter by read state: true returns only unread notifications',
   })
   @IsOptional()
@@ -32,4 +59,20 @@ export class GetNotificationsQueryDto {
   })
   @IsBoolean()
   unread?: boolean;
+
+  @ApiPropertyOptional({
+    enum: NOTIFICATION_CATEGORIES,
+    description: 'Filter by notification category',
+  })
+  @IsOptional()
+  @IsIn(NOTIFICATION_CATEGORIES)
+  category?: (typeof NOTIFICATION_CATEGORIES)[number];
+
+  @ApiPropertyOptional({
+    description: 'Filter by marketplace section slug (e.g. cars, real-estate)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  sectionSlug?: string;
 }

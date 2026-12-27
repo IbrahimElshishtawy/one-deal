@@ -445,6 +445,24 @@ export const ADMIN_PERMISSION_CATALOG: PermissionCatalogItem[] = [
     descriptionAr: 'إطلاق حملات الإشعارات المعتمدة للمستخدمين',
     isSensitive: true,
   },
+  {
+    key: 'notifications.templates.manage',
+    module: 'notifications',
+    labelEn: 'Manage Notification Templates',
+    labelAr: 'إدارة قوالب الإشعارات',
+    descriptionEn: 'Create and update localized AR/EN notification templates',
+    descriptionAr: 'إنشاء وتحديث قوالب الإشعارات باللغتين العربية والإنجليزية',
+    isSensitive: true,
+  },
+  {
+    key: 'notifications.deliveries.retry',
+    module: 'notifications',
+    labelEn: 'Retry Failed Notification Deliveries',
+    labelAr: 'إعادة محاولة الإشعارات الفاشلة',
+    descriptionEn: 'Manually retry failed push notification deliveries',
+    descriptionAr: 'إعادة إرسال الإشعارات الفاشلة يدوياً',
+    isSensitive: true,
+  },
 
   // WhatsApp Management
   {

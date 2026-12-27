@@ -19,6 +19,7 @@ import 'package:market_space/features/locations/presentation/providers/locations
 import 'package:market_space/features/real_estate/presentation/providers/real_estate_view_mode_provider.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/property_card.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_advanced_search_sheet.dart';
+import 'package:market_space/features/real_estate/presentation/widgets/real_estate_discover_sections.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_feed_chrome.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_header.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
@@ -334,12 +335,67 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                 ),
               ),
 
-              // 6 & 7. Latest Properties Title + Count + 3-Mode View Switcher
+              // 3. Property Categories Strip (Apartments, Villas, Lands, Commercial, Admin)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: RealEstateCategoryStrip(
+                    selectedCategoryId: selectedPropertyType?.id,
+                    onCategorySelected: (catId) {
+                      if (catId == null) {
+                        _selectPropertyType(state, controller, null);
+                        return;
+                      }
+                      final match = propertyTypeOptions
+                          .where((o) => o.id == catId)
+                          .firstOrNull;
+                      if (match != null) {
+                        _selectPropertyType(state, controller, match);
+                      } else {
+                        final nextDynamic = Map<String, dynamic>.from(
+                          state.filters.dynamicFilters,
+                        );
+                        nextDynamic['unit_type'] = catId;
+                        controller.applyFilters(
+                          state.filters.copyWith(dynamicFilters: nextDynamic),
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ),
+
+              if (!state.filters.hasActiveFilters && feed != null) ...[
+                // 4. Featured Properties
+                SliverToBoxAdapter(
+                  child: RealEstateHorizontalListingsSection(
+                    titleAr: 'عقارات مميزة',
+                    titleEn: 'Featured Properties',
+                    icon: Icons.star_rounded,
+                    listings: feed.featured,
+                    onSeeAll: _openSearch,
+                  ),
+                ),
+
+                // 5. Explore by Location
+                SliverToBoxAdapter(
+                  child: RealEstateExploreByLocationSection(
+                    onGovernorateSelected: (gov) {
+                      ref.read(selectedGovernorateProvider.notifier).state = gov;
+                      ref.read(selectedCityProvider.notifier).state = null;
+                      ref.read(selectedAreaProvider.notifier).state = null;
+                      controller.loadInitial(forceRefresh: true);
+                    },
+                  ),
+                ),
+              ],
+
+              // 6. New / Latest Properties Title + Count + 3-Mode View Switcher
               SliverToBoxAdapter(
                 child: RealEstateSectionTitleBar(count: visibleCount),
               ),
 
-              // 8. Property Feed (isolated Consumer rebuilds only the list on mode switch)
+              // Property Feed (isolated Consumer rebuilds only the list on mode switch)
               ..._buildFeedSlivers(
                 context: context,
                 state: state,
@@ -348,7 +404,41 @@ class _RealEstateHomePageState extends ConsumerState<RealEstateHomePage> {
                 hPad: hPad,
               ),
 
-              // Recently Viewed Properties
+              if (!state.filters.hasActiveFilters && feed != null) ...[
+                // 7. Property Deals (real listings with deals/discounts)
+                SliverToBoxAdapter(
+                  child: RealEstateHorizontalListingsSection(
+                    titleAr: 'عروض عقارية مميزة',
+                    titleEn: 'Property Deals',
+                    icon: Icons.local_offer_rounded,
+                    listings: feed.latest
+                        .where((l) => l.isFeatured || l.price > 0)
+                        .take(8)
+                        .toList(growable: false),
+                    onSeeAll: () => context.push(
+                      RouteNames.realEstateExploreFor(tab: 'deals'),
+                    ),
+                  ),
+                ),
+
+                // 8. Property Reels & Tours
+                const SliverToBoxAdapter(
+                  child: RealEstateReelsPreviewStrip(),
+                ),
+
+                // 9. Recommended Properties
+                SliverToBoxAdapter(
+                  child: RealEstateHorizontalListingsSection(
+                    titleAr: 'عقارات مقترحة لك',
+                    titleEn: 'Recommended Properties',
+                    icon: Icons.auto_awesome_rounded,
+                    listings: feed.recommended,
+                    onSeeAll: _openSearch,
+                  ),
+                ),
+              ],
+
+              // 10. Recently Viewed Properties
               const SliverToBoxAdapter(
                 child: RecentlyViewedSectionWidget(
                   categorySlug: RealEstateHomePage.sectionSlug,

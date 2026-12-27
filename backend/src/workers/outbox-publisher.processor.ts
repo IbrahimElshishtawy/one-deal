@@ -1,6 +1,7 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../core/database/prisma.service';
-import { NotificationProcessor } from './notification.processor';
+import { NotificationProcessor, PushNotificationJobData } from './notification.processor';
+import { WorkerService } from './worker.service';
 import { EmailService } from '../modules/email/email.service';
 import { normalizeEmailLocale } from '../modules/email/templates/email-layout.template';
 
@@ -18,6 +19,9 @@ export class OutboxPublisherProcessor {
     private readonly prisma: PrismaService,
     private readonly notificationProcessor: NotificationProcessor,
     @Optional() private readonly emailService?: EmailService,
+    @Optional()
+    @Inject(forwardRef(() => WorkerService))
+    private readonly workerService?: WorkerService,
   ) {}
 
   private readonly staleProcessingMs = 5 * 60 * 1000;
@@ -87,6 +91,8 @@ export class OutboxPublisherProcessor {
           await this.dispatchEvent(
             evt.eventType,
             evt.payload as Record<string, any>,
+            evt.id,
+            (evt as any).idempotencyKey ?? undefined,
           );
           await this.prisma.outboxEvent.update({
             where: { id: evt.id },
@@ -160,14 +166,39 @@ export class OutboxPublisherProcessor {
   private async dispatchEvent(
     eventType: string,
     payload: Record<string, any>,
+    outboxEventId?: string,
+    outboxIdempotencyKey?: string,
   ): Promise<void> {
     if (eventType === 'PUSH_NOTIFICATION' && payload?.targetUserId) {
-      const ok = await this.notificationProcessor.processNotificationJob({
+      const job: PushNotificationJobData = {
         targetUserId: String(payload.targetUserId),
         title: String(payload.title || 'Deal One'),
         body: String(payload.body || ''),
         dataPayload: (payload.dataPayload as Record<string, string>) || {},
-      });
+        category: payload.category ? String(payload.category) : undefined,
+        priority: payload.priority,
+        sectionSlug: payload.sectionSlug ? String(payload.sectionSlug) : undefined,
+        actionUrl: payload.actionUrl ? String(payload.actionUrl) : undefined,
+        idempotencyKey:
+          outboxIdempotencyKey ||
+          (payload.idempotencyKey
+            ? String(payload.idempotencyKey)
+            : outboxEventId
+              ? `outbox:${outboxEventId}`
+              : undefined),
+        campaignId: payload.campaignId ? String(payload.campaignId) : undefined,
+      };
+
+      // Strict Outbox -> BullMQ handoff when WorkerService is wired:
+      // Never silently bypass BullMQ when Redis is unavailable; keep Outbox event PENDING.
+      if (this.workerService) {
+        await this.workerService.enqueueNotification(job, {
+          allowDirectFallback: false,
+        });
+        return;
+      }
+
+      const ok = await this.notificationProcessor.processNotificationJob(job);
       if (!ok) {
         throw new Error('Notification processor failed to deliver push');
       }

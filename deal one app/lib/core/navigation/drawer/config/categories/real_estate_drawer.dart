@@ -426,6 +426,68 @@ class RealEstateDrawer extends ConsumerWidget {
                 RouteNames.realEstateExploreFor(tab: 'projects'),
               ),
             ),
+            if (activeMode == RealEstateUserMode.buyer) ...[
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_favorites'),
+                icon: Icons.favorite_outline_rounded,
+                label: isArabic ? 'المفضلة العقارية' : 'Real Estate Favorites',
+                onTap: () => _navigate(context, RouteNames.realEstateFavorites),
+              ),
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_compare'),
+                icon: Icons.compare_arrows_rounded,
+                label: isArabic
+                    ? 'العقارات المحفوظة للمقارنة'
+                    : 'Compare Properties',
+                onTap: () => _navigate(context, RouteNames.compare),
+              ),
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_recently_viewed'),
+                icon: Icons.history_rounded,
+                label: isArabic ? 'سجل المشاهدة' : 'Recently Viewed',
+                onTap: () => _navigate(context, RouteNames.myActivity),
+              ),
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_search_request'),
+                icon: Icons.manage_search_rounded,
+                label: isArabic
+                    ? 'طلب البحث عن عقار'
+                    : 'Property Search Request',
+                onTap: () => _navigate(context, RouteNames.myRequests),
+              ),
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_offers'),
+                icon: Icons.request_quote_outlined,
+                label: isArabic
+                    ? 'عروض الأسعار والتفاوض'
+                    : 'Offers & Negotiations',
+                onTap: () =>
+                    _navigate(context, RouteNames.buyerTransactionCenter),
+              ),
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_contracts'),
+                icon: Icons.description_outlined,
+                label: isArabic
+                    ? 'العقود والمستندات'
+                    : 'Contracts & Documents',
+                onTap: () =>
+                    _navigate(context, '${RouteNames.buyerTransactionCenter}?tab=contracts'),
+              ),
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_transactions'),
+                icon: Icons.receipt_long_outlined,
+                label: isArabic ? 'سجل المعاملات' : 'Transactions History',
+                onTap: () =>
+                    _navigate(context, RouteNames.buyerTransactionCenter),
+              ),
+              _DrawerTile(
+                key: const Key('drawer_re_buyer_support'),
+                icon: Icons.support_agent_rounded,
+                label: isArabic ? 'الدعم العقاري' : 'Real Estate Support',
+                onTap: () =>
+                    _navigate(context, '${RouteNames.helpCenter}?category=real-estate'),
+              ),
+            ],
             if (isApprovedSeller && activeMode == RealEstateUserMode.seller) ...[
               _DrawerTile(
                 key: const Key('drawer_item_drawer_re_create_listing'),

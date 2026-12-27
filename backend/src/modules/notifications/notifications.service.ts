@@ -7,7 +7,41 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../core/database/prisma.service';
+import { RedisService } from '../../core/redis/redis.service';
 import { GetNotificationsQueryDto } from './dto/get-notifications-query.dto';
+
+export interface PushNotificationOptions {
+  category?: string;
+  priority?: string;
+  sectionSlug?: string;
+  actionUrl?: string;
+  idempotencyKey?: string;
+  campaignId?: string;
+  targetDeviceId?: string;
+}
+
+export type FcmErrorCategory =
+  | 'INVALID_TOKEN'
+  | 'UNREGISTERED_DEVICE'
+  | 'INVALID_PAYLOAD'
+  | 'INVALID_CONFIG'
+  | 'AUTH_FAILURE'
+  | 'TEMPORARY_FAILURE'
+  | 'UNKNOWN';
+
+export interface FcmErrorClassification {
+  category: FcmErrorCategory;
+  shouldDeactivateToken: boolean;
+  retryable: boolean;
+}
+
+const MANDATORY_TYPES = new Set([
+  'SECURITY_ALERT',
+  'NEW_DEVICE_LOGIN',
+  'PASSWORD_CHANGED',
+  'PAYMENT_SUCCEEDED',
+  'PAYMENT_FAILED',
+]);
 
 @Injectable()
 export class NotificationsService {
@@ -21,6 +55,7 @@ export class NotificationsService {
   constructor(
     private readonly configService: ConfigService,
     @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly redis?: RedisService,
   ) {
     this.firebaseProjectId = this.configService.get<string>(
       'FIREBASE_PROJECT_ID',
@@ -45,16 +80,46 @@ export class NotificationsService {
     );
   }
 
+  private unreadCacheKey(userId: string): string {
+    return `notif:unread:${userId}`;
+  }
+
+  private async invalidateUnreadCache(userId: string): Promise<void> {
+    if (this.redis) {
+      await this.redis.del(this.unreadCacheKey(userId)).catch(() => undefined);
+    }
+  }
+
   /**
    * Registers or updates an FCM device token in PostgreSQL `user_devices`.
+   * Enforces single-user token ownership by deactivating any other user's binding to the same token.
    */
   async registerDeviceToken(
     userId: string,
     token: string,
     platform: 'ios' | 'android',
     appVersion?: string,
+    meta?: { deviceId?: string; locale?: 'ar' | 'en' },
   ) {
+    const now = new Date();
     if (this.prisma?.userDevice) {
+      // Prevent cross-user notification leakage on shared devices
+      if (typeof this.prisma.userDevice.updateMany === 'function') {
+        await this.prisma.userDevice
+          .updateMany({
+            where: {
+              fcmToken: token,
+              userId: { not: userId },
+              isActive: true,
+            },
+            data: {
+              isActive: false,
+              invalidatedAt: now,
+            },
+          })
+          .catch(() => undefined);
+      }
+
       await this.prisma.userDevice.upsert({
         where: {
           uq_user_device_token: {
@@ -65,13 +130,23 @@ export class NotificationsService {
         update: {
           platform,
           appVersion: appVersion ?? null,
-          lastSeenAt: new Date(),
+          deviceId: meta?.deviceId ?? undefined,
+          locale: meta?.locale ?? undefined,
+          isActive: true,
+          failureCount: 0,
+          invalidatedAt: null,
+          lastSeenAt: now,
         },
         create: {
           userId,
           fcmToken: token,
           platform,
           appVersion: appVersion ?? null,
+          deviceId: meta?.deviceId ?? null,
+          locale: meta?.locale ?? 'ar',
+          isActive: true,
+          failureCount: 0,
+          lastSeenAt: now,
         },
       });
     }
@@ -83,55 +158,222 @@ export class NotificationsService {
   }
 
   /**
-   * Persists notification record and dispatches via FCM HTTP v1 API when configured.
+   * Revokes/deactivates an FCM device token on user logout.
+   */
+  async unregisterDeviceToken(userId: string, token: string) {
+    let revokedCount = 0;
+    if (this.prisma?.userDevice?.updateMany) {
+      const res = await this.prisma.userDevice.updateMany({
+        where: { userId, fcmToken: token, isActive: true },
+        data: { isActive: false, invalidatedAt: new Date() },
+      });
+      revokedCount = res.count;
+    }
+
+    return {
+      success: true,
+      revokedCount,
+      message: 'Device token revoked successfully',
+    };
+  }
+
+  /**
+   * Checks whether a user's notification preferences allow in-app and/or push delivery.
+   * Security and critical payment notifications are mandatory and cannot be disabled.
+   */
+  private async evaluatePreferences(
+    userId: string,
+    category: string,
+    type: string,
+  ): Promise<{ allowInApp: boolean; allowPush: boolean }> {
+    const normalizedCategory = category.toUpperCase();
+    const normalizedType = type.toUpperCase();
+
+    if (
+      normalizedCategory === 'SECURITY' ||
+      MANDATORY_TYPES.has(normalizedType)
+    ) {
+      return { allowInApp: true, allowPush: true };
+    }
+
+    const pref = await (this.prisma as any)?.userNotificationPreference
+      ?.findUnique?.({
+        where: { userId },
+      })
+      .catch(() => null);
+
+    if (!pref) {
+      return { allowInApp: true, allowPush: true };
+    }
+
+    let categoryAllowed = true;
+    if (normalizedCategory === 'MARKETING') {
+      categoryAllowed = pref.promotionalNotifications !== false;
+    } else if (normalizedCategory === 'CHAT') {
+      categoryAllowed = pref.newMessage !== false;
+    } else if (normalizedCategory === 'SUPPORT') {
+      categoryAllowed = pref.supportUpdates !== false;
+    } else if (normalizedCategory === 'SYSTEM') {
+      categoryAllowed = pref.systemAnnouncements !== false;
+    } else if (normalizedType.startsWith('ORDER')) {
+      categoryAllowed = pref.ordersUpdates !== false;
+    } else if (normalizedType.startsWith('OFFER')) {
+      categoryAllowed = pref.offersUpdates !== false;
+    } else if (normalizedType.startsWith('BUYER_REQUEST')) {
+      categoryAllowed = pref.buyerRequestsUpdates !== false;
+    }
+
+    return {
+      allowInApp: pref.inAppEnabled !== false && categoryAllowed,
+      allowPush: pref.pushEnabled !== false && categoryAllowed,
+    };
+  }
+
+  /**
+   * Persists notification record (idempotently) and dispatches via FCM HTTP v1 API when configured.
    */
   async sendPushNotification(
     targetUserId: string,
     title: string,
     body: string,
     dataPayload: Record<string, string> = {},
+    options?: PushNotificationOptions,
   ) {
-    if (this.prisma?.notification) {
-      await this.prisma.notification
-        .create({
-          data: {
-            userId: targetUserId,
-            type: dataPayload.type || 'GENERAL',
-            title,
-            body,
-            payload: dataPayload as any,
-          },
-        })
-        .catch((err) =>
-          this.logger.warn(
-            `Failed to persist notification row: ${err.message}`,
-          ),
+    const type = dataPayload.type || 'GENERAL';
+    const category = options?.category || dataPayload.category || 'SYSTEM';
+    const priority = options?.priority || dataPayload.priority || 'NORMAL';
+    const sectionSlug =
+      options?.sectionSlug || dataPayload.sectionSlug || undefined;
+    const actionUrl =
+      options?.actionUrl || dataPayload.deepLink || dataPayload.actionUrl;
+    const idempotencyKey =
+      options?.idempotencyKey || dataPayload.idempotencyKey || undefined;
+
+    const { allowInApp, allowPush } = await this.evaluatePreferences(
+      targetUserId,
+      category,
+      type,
+    );
+
+    let notificationId: string | null = null;
+
+    if (allowInApp && this.prisma?.notification) {
+      try {
+        if (
+          idempotencyKey &&
+          typeof (this.prisma.notification as any).upsert === 'function'
+        ) {
+          const row = await (this.prisma.notification as any).upsert({
+            where: { idempotencyKey },
+            update: {},
+            create: {
+              userId: targetUserId,
+              campaignId: options?.campaignId ?? null,
+              type,
+              category,
+              priority,
+              sectionSlug: sectionSlug ?? null,
+              title,
+              body,
+              actionUrl: actionUrl ?? null,
+              payload: dataPayload as any,
+              idempotencyKey,
+            },
+          });
+          notificationId = row?.id ?? null;
+        } else {
+          const row = await this.prisma.notification.create({
+            data: {
+              userId: targetUserId,
+              campaignId: options?.campaignId ?? null,
+              type,
+              category,
+              priority,
+              sectionSlug: sectionSlug ?? null,
+              title,
+              body,
+              actionUrl: actionUrl ?? null,
+              payload: dataPayload as any,
+            },
+          });
+          notificationId = row?.id ?? null;
+        }
+        await this.invalidateUnreadCache(targetUserId);
+      } catch (err: any) {
+        this.logger.warn(
+          `Failed to persist notification row: ${err?.message || err}`,
         );
+      }
+    }
+
+    if (!allowPush) {
+      return { success: true, sentCount: 0, skippedByPreference: true };
     }
 
     if (!this.hasRealFcmCredentials()) {
       this.logger.log(
-        `🔔 [FCM Mock Dispatch] To User: ${targetUserId} | Title: "${title}" | Payload: ${JSON.stringify(dataPayload)}`,
+        `🔔 [FCM Mock Dispatch] To User: ${targetUserId} | Title: "${title}" | Category: ${category}`,
       );
-      return { success: true, messageId: `fcm-mock-${Date.now()}` };
+      return {
+        success: true,
+        notificationId,
+        messageId: `fcm-mock-${Date.now()}`,
+      };
     }
 
     const devices = this.prisma?.userDevice
       ? await this.prisma.userDevice.findMany({
-          where: { userId: targetUserId },
-          select: { fcmToken: true },
+          where: {
+            userId: targetUserId,
+            isActive: true,
+            ...(options?.targetDeviceId ? { id: options.targetDeviceId } : {}),
+          },
+          select: { id: true, fcmToken: true, platform: true },
         })
       : [];
 
     if (devices.length === 0) {
-      return { success: true, sentCount: 0 };
+      return { success: true, notificationId, sentCount: 0 };
+    }
+
+    // Deduplicate per-device delivery on retry after partial success
+    let pendingDevices = devices;
+    if (
+      notificationId &&
+      typeof (this.prisma as any)?.notificationDelivery?.findMany === 'function'
+    ) {
+      const alreadySent = await (this.prisma as any).notificationDelivery
+        .findMany({
+          where: {
+            notificationId,
+            channel: 'PUSH',
+            status: 'SENT',
+            deviceId: { in: devices.map((d) => d.id) },
+          },
+          select: { deviceId: true },
+        })
+        .catch(() => []);
+      const sentSet = new Set(
+        alreadySent
+          .map((r: { deviceId?: string | null }) => r.deviceId)
+          .filter(Boolean),
+      );
+      pendingDevices = devices.filter((d) => !sentSet.has(d.id));
+      if (pendingDevices.length === 0) {
+        return {
+          success: true,
+          notificationId,
+          sentCount: 0,
+          alreadyDelivered: true,
+        };
+      }
     }
 
     const accessToken = await this.mintGoogleAccessToken();
     const fcmEndpoint = `https://fcm.googleapis.com/v1/projects/${this.firebaseProjectId}/messages:send`;
 
     const results = await Promise.allSettled(
-      devices.map(async ({ fcmToken }) => {
+      pendingDevices.map(async (device) => {
         const res = await fetch(fcmEndpoint, {
           method: 'POST',
           signal: AbortSignal.timeout(5000),
@@ -141,25 +383,243 @@ export class NotificationsService {
           },
           body: JSON.stringify({
             message: {
-              token: fcmToken,
+              token: device.fcmToken,
               notification: { title, body },
-              data: dataPayload,
+              data: {
+                ...dataPayload,
+                ...(notificationId ? { notificationId } : {}),
+                category,
+                priority,
+              },
             },
           }),
         });
+
+        const rawJson = (await res.json().catch(() => ({}))) as Record<
+          string,
+          any
+        >;
+
         if (!res.ok) {
-          throw new Error(`FCM HTTP ${res.status}`);
+          const fcmErrorCode =
+            rawJson?.error?.details?.[0]?.errorCode ||
+            rawJson?.error?.status ||
+            `HTTP_${res.status}`;
+          const fcmErrorMessage =
+            rawJson?.error?.message || `FCM HTTP ${res.status}`;
+
+          const classification = this.classifyFcmError(
+            res.status,
+            String(fcmErrorCode),
+            String(fcmErrorMessage),
+          );
+
+          await this.recordDeliveryAttempt(notificationId, device.id, {
+            status: 'FAILED',
+            errorCode: `${classification.category}:${fcmErrorCode}`.slice(0, 64),
+            errorMessage: String(fcmErrorMessage).slice(0, 500),
+          });
+
+          if (classification.shouldDeactivateToken) {
+            await this.deactivateInvalidDevice(device.id);
+          }
+
+          throw new Error(`FCM ${fcmErrorCode}: ${fcmErrorMessage}`);
         }
-        return res.json();
+
+        await this.recordDeliveryAttempt(notificationId, device.id, {
+          status: 'SENT',
+          providerMessageId:
+            typeof rawJson?.name === 'string' ? rawJson.name : undefined,
+        });
+
+        return rawJson;
       }),
     );
 
     const sentCount = results.filter((r) => r.status === 'fulfilled').length;
-    return { success: sentCount > 0, sentCount };
+    return { success: sentCount > 0, notificationId, sentCount };
   }
 
   /**
-   * Lists paginated notifications for the authenticated user with optional unread filter.
+   * Classifies FCM HTTP v1 errors so ONLY confirmed invalid/unregistered tokens
+   * are deactivated — never valid tokens on payload, config, auth, or transient errors.
+   */
+  classifyFcmError(
+    httpStatus: number,
+    errorCode?: string,
+    errorMessage?: string,
+  ): FcmErrorClassification {
+    const code = String(errorCode || '').toUpperCase();
+    const msg = String(errorMessage || '').toLowerCase();
+
+    if (
+      code === 'UNREGISTERED' ||
+      code === 'REGISTRATION_TOKEN_NOT_REGISTERED' ||
+      httpStatus === 404 ||
+      httpStatus === 410
+    ) {
+      return {
+        category: 'UNREGISTERED_DEVICE',
+        shouldDeactivateToken: true,
+        retryable: false,
+      };
+    }
+
+    if (
+      code === 'INVALID_ARGUMENT' &&
+      (msg.includes('registration token') ||
+        msg.includes('not a valid fcm') ||
+        msg.includes('invalid token'))
+    ) {
+      return {
+        category: 'INVALID_TOKEN',
+        shouldDeactivateToken: true,
+        retryable: false,
+      };
+    }
+
+    if (code === 'INVALID_ARGUMENT' || httpStatus === 400) {
+      return {
+        category: 'INVALID_PAYLOAD',
+        shouldDeactivateToken: false,
+        retryable: false,
+      };
+    }
+
+    if (
+      code === 'SENDER_ID_MISMATCH' ||
+      code === 'THIRD_PARTY_AUTH_ERROR' ||
+      code === 'PROJECT_NOT_FOUND'
+    ) {
+      return {
+        category: 'INVALID_CONFIG',
+        shouldDeactivateToken: false,
+        retryable: false,
+      };
+    }
+
+    if (
+      httpStatus === 401 ||
+      httpStatus === 403 ||
+      code === 'UNAUTHENTICATED' ||
+      code === 'PERMISSION_DENIED'
+    ) {
+      return {
+        category: 'AUTH_FAILURE',
+        shouldDeactivateToken: false,
+        retryable: false,
+      };
+    }
+
+    if (
+      httpStatus === 429 ||
+      httpStatus >= 500 ||
+      code === 'QUOTA_EXCEEDED' ||
+      code === 'UNAVAILABLE' ||
+      code === 'INTERNAL'
+    ) {
+      return {
+        category: 'TEMPORARY_FAILURE',
+        shouldDeactivateToken: false,
+        retryable: true,
+      };
+    }
+
+    return {
+      category: 'UNKNOWN',
+      shouldDeactivateToken: false,
+      retryable: true,
+    };
+  }
+
+  private async deactivateInvalidDevice(deviceId: string): Promise<void> {
+    if (!this.prisma?.userDevice?.update) return;
+    await this.prisma.userDevice
+      .update({
+        where: { id: deviceId },
+        data: {
+          isActive: false,
+          invalidatedAt: new Date(),
+          failureCount: { increment: 1 },
+        },
+      })
+      .catch(() => undefined);
+  }
+
+  private async recordDeliveryAttempt(
+    notificationId: string | null,
+    deviceId: string | null,
+    result: {
+      status: 'SENT' | 'FAILED';
+      providerMessageId?: string;
+      errorCode?: string;
+      errorMessage?: string;
+    },
+  ): Promise<void> {
+    if (!notificationId || !(this.prisma as any)?.notificationDelivery?.create) {
+      return;
+    }
+    await (this.prisma as any).notificationDelivery
+      .create({
+        data: {
+          notificationId,
+          deviceId,
+          channel: 'PUSH',
+          status: result.status,
+          providerMessageId: result.providerMessageId ?? null,
+          errorCode: result.errorCode ?? null,
+          errorMessage: result.errorMessage ?? null,
+          attemptCount: 1,
+          sentAt: result.status === 'SENT' ? new Date() : null,
+        },
+      })
+      .catch(() => undefined);
+  }
+
+  /**
+   * Returns fast cached unread notification count for a user.
+   */
+  async getUnreadCount(userId: string): Promise<number> {
+    if (!this.prisma?.notification) {
+      return 0;
+    }
+
+    const compute = () =>
+      this.prisma!.notification.count({
+        where: { userId, isRead: false, deletedAt: null },
+      });
+
+    if (this.redis) {
+      return this.redis.getOrSet(this.unreadCacheKey(userId), 300, compute);
+    }
+
+    return compute();
+  }
+
+  private decodeCursor(cursor?: string): { createdAt: Date; id: string } | null {
+    if (!cursor) return null;
+    try {
+      const decoded = Buffer.from(cursor, 'base64url').toString('utf8');
+      const [iso, id] = decoded.split('|');
+      if (!iso || !id) return null;
+      const createdAt = new Date(iso);
+      if (Number.isNaN(createdAt.getTime())) return null;
+      return { createdAt, id };
+    } catch {
+      return null;
+    }
+  }
+
+  private encodeCursor(createdAt: Date, id: string): string {
+    return Buffer.from(`${createdAt.toISOString()}|${id}`, 'utf8').toString(
+      'base64url',
+    );
+  }
+
+  /**
+   * Lists paginated notifications for the authenticated user.
+   * Supports both keyset cursor pagination (scalable to millions of rows) and legacy page/limit.
    */
   async getUserNotifications(userId: string, query: GetNotificationsQueryDto) {
     const page = query.page ?? 1;
@@ -170,33 +630,88 @@ export class NotificationsService {
       return {
         items: [],
         unreadCount: 0,
+        nextCursor: null,
         meta: { total: 0, page, limit, totalPages: 0 },
       };
     }
 
-    const where = {
+    const baseWhere: Record<string, any> = {
       userId,
+      deletedAt: null,
       ...(query.unread === true
         ? { isRead: false }
         : query.unread === false
           ? { isRead: true }
           : {}),
+      ...(query.category ? { category: query.category } : {}),
+      ...(query.sectionSlug ? { sectionSlug: query.sectionSlug } : {}),
     };
 
+    const parsedCursor = this.decodeCursor(query.cursor);
+    if (parsedCursor) {
+      const cursorWhere = {
+        ...baseWhere,
+        deletedAt: null,
+        OR: [
+          { createdAt: { lt: parsedCursor.createdAt } },
+          {
+            createdAt: parsedCursor.createdAt,
+            id: { lt: parsedCursor.id },
+          },
+        ],
+      };
+
+      const [unreadCount, rows] = await Promise.all([
+        this.getUnreadCount(userId),
+        this.prisma.notification.findMany({
+          where: cursorWhere,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: limit + 1,
+        }),
+      ]);
+
+      const hasMore = rows.length > limit;
+      const items = hasMore ? rows.slice(0, limit) : rows;
+      const lastItem = items[items.length - 1];
+      const nextCursor =
+        hasMore && lastItem?.createdAt && lastItem?.id
+          ? this.encodeCursor(new Date(lastItem.createdAt), lastItem.id)
+          : null;
+
+      return {
+        items,
+        unreadCount,
+        nextCursor,
+        meta: {
+          page,
+          limit,
+          hasMore,
+        },
+      };
+    }
+
     const [total, unreadCount, items] = await Promise.all([
-      this.prisma.notification.count({ where }),
-      this.prisma.notification.count({ where: { userId, isRead: false } }),
+      this.prisma.notification.count({ where: baseWhere }),
+      this.getUnreadCount(userId),
       this.prisma.notification.findMany({
-        where,
+        where: baseWhere,
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
       }),
     ]);
 
+    const lastItem = items[items.length - 1];
+    const hasMore = skip + items.length < total;
+    const nextCursor =
+      hasMore && lastItem?.createdAt && lastItem?.id
+        ? this.encodeCursor(new Date(lastItem.createdAt), lastItem.id)
+        : null;
+
     return {
       items,
       unreadCount,
+      nextCursor,
       meta: {
         total,
         page,
@@ -215,7 +730,7 @@ export class NotificationsService {
     }
 
     const notification = await this.prisma.notification.findFirst({
-      where: { id: notificationId, userId },
+      where: { id: notificationId, userId, deletedAt: null },
     });
 
     if (!notification) {
@@ -226,10 +741,13 @@ export class NotificationsService {
       return notification;
     }
 
-    return this.prisma.notification.update({
+    const updated = await this.prisma.notification.update({
       where: { id: notification.id },
-      data: { isRead: true },
+      data: { isRead: true, readAt: new Date() },
     });
+
+    await this.invalidateUnreadCache(userId);
+    return updated;
   }
 
   /**
@@ -241,14 +759,40 @@ export class NotificationsService {
     }
 
     const result = await this.prisma.notification.updateMany({
-      where: { userId, isRead: false },
-      data: { isRead: true },
+      where: { userId, isRead: false, deletedAt: null },
+      data: { isRead: true, readAt: new Date() },
     });
 
+    await this.invalidateUnreadCache(userId);
     return {
       success: true,
       updatedCount: result.count,
     };
+  }
+
+  /**
+   * Soft-deletes a notification owned by the current user.
+   */
+  async softDeleteNotification(userId: string, notificationId: string) {
+    if (!this.prisma?.notification) {
+      throw new NotFoundException('Notification not found');
+    }
+
+    const notification = await this.prisma.notification.findFirst({
+      where: { id: notificationId, userId, deletedAt: null },
+    });
+
+    if (!notification) {
+      throw new NotFoundException('Notification not found');
+    }
+
+    await this.prisma.notification.update({
+      where: { id: notification.id },
+      data: { deletedAt: new Date() },
+    });
+
+    await this.invalidateUnreadCache(userId);
+    return { success: true, id: notification.id };
   }
 
   /**

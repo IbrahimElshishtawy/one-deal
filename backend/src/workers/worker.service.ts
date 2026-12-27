@@ -22,6 +22,9 @@ import {
 } from './notification.processor';
 
 const WORKER_QUEUE_NAME = 'marketspace-maintenance';
+const NOTIF_CRITICAL_QUEUE = 'notifications-critical';
+const NOTIF_STANDARD_QUEUE = 'notifications-standard';
+const NOTIF_CAMPAIGNS_QUEUE = 'notifications-campaigns';
 
 /**
  * WorkerService manages background scheduled maintenance tasks and async queues.
@@ -37,6 +40,10 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   private intervals: NodeJS.Timeout[] = [];
   private maintenanceQueue: Queue | null = null;
   private maintenanceWorker: Worker | null = null;
+  private notificationQueues: Partial<
+    Record<'critical' | 'standard' | 'campaigns', Queue>
+  > = {};
+  private notificationWorkers: Worker[] = [];
   private active = false;
 
   constructor(
@@ -217,6 +224,43 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         },
       ),
     ]);
+
+    // Dedicated isolated BullMQ queues for notifications (Critical, Standard, Campaigns)
+    const queueSpecs: Array<{
+      tier: 'critical' | 'standard' | 'campaigns';
+      name: string;
+      concurrency: number;
+    }> = [
+      { tier: 'critical', name: NOTIF_CRITICAL_QUEUE, concurrency: 5 },
+      { tier: 'standard', name: NOTIF_STANDARD_QUEUE, concurrency: 5 },
+      { tier: 'campaigns', name: NOTIF_CAMPAIGNS_QUEUE, concurrency: 2 },
+    ];
+
+    for (const spec of queueSpecs) {
+      const q = new Queue(spec.name, { connection });
+      q.on('error', (err) => {
+        this.logger.error(`[BullMQ ${spec.name} Queue Error] ${err?.message || err}`);
+      });
+      this.notificationQueues[spec.tier] = q;
+
+      const w = new Worker<PushNotificationJobData>(
+        spec.name,
+        async (job) => {
+          const ok = await this.notificationProcessor.processNotificationJob(
+            job.data,
+          );
+          if (!ok) {
+            throw new Error(`Push dispatch failed on ${spec.name}`);
+          }
+          return true;
+        },
+        { connection, concurrency: spec.concurrency },
+      );
+      w.on('error', (err) => {
+        this.logger.error(`[BullMQ ${spec.name} Worker Error] ${err?.message || err}`);
+      });
+      this.notificationWorkers.push(w);
+    }
   }
 
   private initLockedIntervals(): void {
@@ -399,6 +443,16 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     this.active = false;
     await this.maintenanceWorker?.close().catch(() => undefined);
     await this.maintenanceQueue?.close().catch(() => undefined);
+    await Promise.allSettled(
+      this.notificationWorkers.map((w) => w.close().catch(() => undefined)),
+    );
+    await Promise.allSettled(
+      Object.values(this.notificationQueues).map((q) =>
+        q?.close().catch(() => undefined),
+      ),
+    );
+    this.notificationWorkers = [];
+    this.notificationQueues = {};
   }
 
   /**
@@ -412,9 +466,56 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Enqueues an async notification dispatch.
+   * Enqueues an async notification dispatch into the appropriate isolated BullMQ queue
+   * (critical, standard, or campaigns).
+   *
+   * When `allowDirectFallback` is false (Outbox -> BullMQ handoff), unavailability of
+   * Redis/BullMQ throws an error so the Outbox preserves the event as PENDING until recovery.
    */
-  async enqueueNotification(job: PushNotificationJobData): Promise<boolean> {
-    return this.notificationProcessor.processNotificationJob(job);
+  async enqueueNotification(
+    job: PushNotificationJobData,
+    options?: { allowDirectFallback?: boolean },
+  ): Promise<boolean> {
+    const allowDirectFallback = options?.allowDirectFallback ?? true;
+    const tier: 'critical' | 'standard' | 'campaigns' =
+      job.priority === 'CRITICAL' || job.category === 'SECURITY'
+        ? 'critical'
+        : job.category === 'MARKETING' || !!job.campaignId
+          ? 'campaigns'
+          : 'standard';
+
+    const targetQueue = this.notificationQueues[tier];
+    if (!targetQueue) {
+      if (!allowDirectFallback) {
+        throw new Error(
+          `BullMQ notification queue (${tier}) is unavailable; preserving outbox event for retry`,
+        );
+      }
+      return this.notificationProcessor.processNotificationJob(job);
+    }
+
+    const attempts = tier === 'critical' ? 5 : tier === 'standard' ? 4 : 3;
+    const delay =
+      tier === 'critical' ? 15_000 : tier === 'standard' ? 30_000 : 60_000;
+    try {
+      await targetQueue.add(`push:${tier}`, job, {
+        jobId: job.idempotencyKey ? `notif:${job.idempotencyKey}` : undefined,
+        attempts,
+        backoff: { type: 'exponential', delay },
+        removeOnComplete: 200,
+        removeOnFail: 500,
+      });
+      return true;
+    } catch (err: any) {
+      if (!allowDirectFallback) {
+        throw new Error(
+          `Failed to enqueue notification on ${tier} queue: ${err?.message || err}`,
+        );
+      }
+      this.logger.warn(
+        `Failed to enqueue notification on ${tier} queue (${err?.message}); falling back to direct dispatch.`,
+      );
+      return this.notificationProcessor.processNotificationJob(job);
+    }
   }
 }

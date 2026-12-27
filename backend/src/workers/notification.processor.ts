@@ -6,6 +6,12 @@ export interface PushNotificationJobData {
   title: string;
   body: string;
   dataPayload?: Record<string, string>;
+  category?: string;
+  priority?: 'CRITICAL' | 'HIGH' | 'NORMAL' | 'LOW';
+  sectionSlug?: string;
+  actionUrl?: string;
+  idempotencyKey?: string;
+  campaignId?: string;
 }
 
 /**
@@ -30,6 +36,14 @@ export class NotificationProcessor {
         data.title,
         data.body,
         data.dataPayload || {},
+        {
+          category: data.category,
+          priority: data.priority,
+          sectionSlug: data.sectionSlug,
+          actionUrl: data.actionUrl,
+          idempotencyKey: data.idempotencyKey,
+          campaignId: data.campaignId,
+        },
       );
       if (result && result.success === false) {
         this.logger.warn(

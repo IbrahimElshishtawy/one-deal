@@ -157,17 +157,26 @@ model UserSession {
 }
 
 model UserDevice {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @map("user_id") @db.Uuid
-  fcmToken   String   @map("fcm_token") @db.Text
-  platform   String   @db.VarChar(10) // 'android' | 'ios'
-  appVersion String?  @map("app_version") @db.VarChar(30)
-  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  fcmToken      String    @map("fcm_token") @db.Text
+  deviceId      String?   @map("device_id") @db.VarChar(128)
+  platform      String    @db.VarChar(10) // 'android' | 'ios'
+  appVersion    String?   @map("app_version") @db.VarChar(30)
+  locale        String    @default("ar") @db.VarChar(10)
+  isActive      Boolean   @default(true) @map("is_active")
+  failureCount  Int       @default(0) @map("failure_count") @db.SmallInt
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz
+  invalidatedAt DateTime? @map("invalidated_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
 
   @@unique([userId, fcmToken], name: "uq_user_device_token")
+  @@index([userId, isActive])
+  @@index([fcmToken])
+  @@index([lastSeenAt])
   @@map("user_devices")
 }
 
@@ -985,19 +994,56 @@ model Message {
 // -------------------------------------------------------------
 
 model Notification {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  type      String   @db.VarChar(50)
-  title     String   @db.VarChar(200)
-  body      String   @db.Text
-  payload   Json?    @default("{}")
-  isRead    Boolean  @default(false) @map("is_read")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  campaignId     String?   @map("campaign_id") @db.Uuid
+  type           String    @db.VarChar(50)
+  category       String    @default("SYSTEM") @db.VarChar(30) // TRANSACTIONAL, SECURITY, CHAT, LISTING, SUPPORT, SYSTEM, MARKETING
+  priority       String    @default("NORMAL") @db.VarChar(20) // CRITICAL, HIGH, NORMAL, LOW
+  sectionSlug    String?   @map("section_slug") @db.VarChar(40)
+  title          String    @db.VarChar(200)
+  body           String    @db.Text
+  actionUrl      String?   @map("action_url") @db.VarChar(300)
+  payload        Json?     @default("{}")
+  idempotencyKey String?   @unique @map("idempotency_key") @db.VarChar(160)
+  isRead         Boolean   @default(false) @map("is_read")
+  readAt         DateTime? @map("read_at") @db.Timestamptz
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign   NotificationCampaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
 
   @@index([userId, isRead, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([campaignId])
+  @@index([createdAt])
   @@map("notifications")
+}
+
+model NotificationDelivery {
+  id                String    @id @default(uuid()) @db.Uuid
+  notificationId    String    @map("notification_id") @db.Uuid
+  deviceId          String?   @map("device_id") @db.Uuid
+  channel           String    @default("PUSH") @db.VarChar(20) // PUSH, IN_APP, EMAIL
+  status            String    @default("PENDING") @db.VarChar(20) // PENDING, SENT, DELIVERED, FAILED, SKIPPED
+  providerMessageId String?   @map("provider_message_id") @db.VarChar(200)
+  errorCode         String?   @map("error_code") @db.VarChar(64)
+  errorMessage      String?   @map("error_message") @db.Text
+  attemptCount      Int       @default(0) @map("attempt_count") @db.SmallInt
+  nextRetryAt       DateTime? @map("next_retry_at") @db.Timestamptz
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  device       UserDevice?  @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([notificationId])
+  @@index([status, nextRetryAt])
+  @@index([createdAt(sort: Desc)])
+  @@map("notification_deliveries")
 }
 
 model DailyQuota {
@@ -1184,25 +1230,38 @@ model CmsItem {
 
 model NotificationCampaign {
   id                  String    @id @default(uuid()) @db.Uuid
+  templateId          String?   @map("template_id") @db.Uuid
   titleAr             String    @map("title_ar") @db.VarChar(200)
   titleEn             String    @map("title_en") @db.VarChar(200)
   bodyAr              String    @map("body_ar") @db.Text
   bodyEn              String    @map("body_en") @db.Text
+  sectionSlug         String?   @map("section_slug") @db.VarChar(40)
+  deepLink            String?   @map("deep_link") @db.VarChar(300)
+  priority            String    @default("LOW") @db.VarChar(20)
   audienceType        String    @default("all") @map("audience_type") @db.VarChar(30)
   audienceFilter      Json      @default("{}") @map("audience_filter")
   status              String    @default("draft") @db.VarChar(30) // draft, pending_approval, approved, scheduled, sent, cancelled
+  idempotencyKey      String?   @unique @map("idempotency_key") @db.VarChar(160)
   scheduledAt         DateTime? @map("scheduled_at") @db.Timestamptz
+  startedAt           DateTime? @map("started_at") @db.Timestamptz
   sentAt              DateTime? @map("sent_at") @db.Timestamptz
+  completedAt         DateTime? @map("completed_at") @db.Timestamptz
+  cancelledAt         DateTime? @map("cancelled_at") @db.Timestamptz
   estimatedRecipients Int       @default(0) @map("estimated_recipients")
   sentCount           Int       @default(0) @map("sent_count")
   deliveredCount      Int       @default(0) @map("delivered_count")
   failedCount         Int       @default(0) @map("failed_count")
   createdByStaffId    String?   @map("created_by_staff_id") @db.Uuid
   approvedByStaffId   String?   @map("approved_by_staff_id") @db.Uuid
+  cancelledByStaffId  String?   @map("cancelled_by_staff_id") @db.Uuid
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
+  template      NotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  notifications Notification[]
+
   @@index([status, createdAt(sort: Desc)])
+  @@index([status, scheduledAt])
   @@map("notification_campaigns")
 }
 
@@ -1252,19 +1311,20 @@ model AuditLog {
 // -------------------------------------------------------------
 
 model OutboxEvent {
-  id            String    @id @default(uuid()) @db.Uuid
-  aggregateType String    @map("aggregate_type") @db.VarChar(50)
-  aggregateId   String    @map("aggregate_id") @db.Uuid
-  eventType     String    @map("event_type") @db.VarChar(100)
-  payload       Json
-  status        String    @default("PENDING") @db.VarChar(20) // PENDING, PROCESSING, PUBLISHED, FAILED
-  error         String?   @db.Text
-  retryCount    Int       @default(0) @map("retry_count")
-  maxRetries    Int       @default(5) @map("max_retries")
-  nextRetryAt   DateTime? @map("next_retry_at") @db.Timestamptz
-  lockedAt      DateTime? @map("locked_at") @db.Timestamptz
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  processedAt   DateTime? @map("processed_at") @db.Timestamptz
+  id             String    @id @default(uuid()) @db.Uuid
+  aggregateType  String    @map("aggregate_type") @db.VarChar(50)
+  aggregateId    String    @map("aggregate_id") @db.Uuid
+  eventType      String    @map("event_type") @db.VarChar(100)
+  idempotencyKey String?   @unique @map("idempotency_key") @db.VarChar(160)
+  payload        Json
+  status         String    @default("PENDING") @db.VarChar(20) // PENDING, PROCESSING, PUBLISHED, FAILED
+  error          String?   @db.Text
+  retryCount     Int       @default(0) @map("retry_count")
+  maxRetries     Int       @default(5) @map("max_retries")
+  nextRetryAt    DateTime? @map("next_retry_at") @db.Timestamptz
+  lockedAt       DateTime? @map("locked_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  processedAt    DateTime? @map("processed_at") @db.Timestamptz
 
   @@index([status, createdAt])
   @@index([status, nextRetryAt, createdAt])
@@ -1682,6 +1742,15 @@ model UserNotificationPreference {
   promotionalNotifications  Boolean  @default(true) @map("promotional_notifications")
   securityAlerts            Boolean  @default(true) @map("security_alerts")
   systemAnnouncements       Boolean  @default(true) @map("system_announcements")
+  ordersUpdates             Boolean  @default(true) @map("orders_updates")
+  transactionsUpdates       Boolean  @default(true) @map("transactions_updates")
+  offersUpdates             Boolean  @default(true) @map("offers_updates")
+  buyerRequestsUpdates      Boolean  @default(true) @map("buyer_requests_updates")
+  paymentsUpdates           Boolean  @default(true) @map("payments_updates")
+  supportUpdates            Boolean  @default(true) @map("support_updates")
+  quietHoursStart           String?  @map("quiet_hours_start") @db.VarChar(5)
+  quietHoursEnd             String?  @map("quiet_hours_end") @db.VarChar(5)
+  timezone                  String   @default("Africa/Cairo") @db.VarChar(50)
   createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt                 DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -2246,16 +2315,26 @@ model NotificationTemplate {
   id                String   @id @default(uuid()) @db.Uuid
   key               String   @unique @db.VarChar(80)
   type              String   @db.VarChar(50)
+  category          String   @default("SYSTEM") @db.VarChar(30)
+  priority          String   @default("NORMAL") @db.VarChar(20)
+  sectionSlug       String?  @map("section_slug") @db.VarChar(40)
   titleAr           String   @map("title_ar") @db.VarChar(200)
   titleEn           String   @map("title_en") @db.VarChar(200)
   bodyAr            String   @map("body_ar") @db.Text
   bodyEn            String   @map("body_en") @db.Text
   defaultActionUrl  String?  @map("default_action_url") @db.VarChar(300)
+  channels          Json     @default("[\"IN_APP\",\"PUSH\"]")
+  variablesSchema   Json?    @map("variables_schema")
+  version           Int      @default(1)
   isMandatorySystem Boolean  @default(false) @map("is_mandatory_system")
   isActive          Boolean  @default(true) @map("is_active")
+  updatedByStaffId  String?  @map("updated_by_staff_id") @db.Uuid
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
+  campaigns NotificationCampaign[]
+
+  @@index([category, isActive])
   @@map("notification_templates")
 }
 

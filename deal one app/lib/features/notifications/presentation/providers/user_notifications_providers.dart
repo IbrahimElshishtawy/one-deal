@@ -162,6 +162,27 @@ class UserNotificationsController
       state = state.copyWith(isMarkingAll: false, error: e);
     }
   }
+
+  Future<void> deleteNotification(String notificationId) async {
+    final targetIndex = state.items.indexWhere((n) => n.id == notificationId);
+    if (targetIndex == -1) return;
+
+    final removed = state.items[targetIndex];
+    final updated = List<UserNotificationEntity>.from(state.items)
+      ..removeAt(targetIndex);
+    final nextUnread = removed.isRead
+        ? state.unreadCount
+        : (state.unreadCount - 1).clamp(0, 999999);
+    state = state.copyWith(items: updated, unreadCount: nextUnread);
+
+    try {
+      await _ref
+          .read(userNotificationsRepositoryProvider)
+          .deleteNotification(notificationId);
+    } catch (_) {
+      await loadInitial();
+    }
+  }
 }
 
 final userNotificationsProvider = StateNotifierProvider<

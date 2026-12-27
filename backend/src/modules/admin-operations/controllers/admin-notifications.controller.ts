@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -19,6 +20,12 @@ import {
 } from '../../admin-auth/decorators/permissions.decorator';
 import { AuthenticatedStaff } from '../../admin-auth/types/authenticated-staff.type';
 import { AdminGrowthPlatformService } from '../services/admin-growth-platform.service';
+import { AdminNotificationManagementService } from '../../notifications/admin-notification-management.service';
+import {
+  CreateNotificationTemplateDto,
+  ListNotificationDeliveriesQueryDto,
+  UpdateNotificationTemplateDto,
+} from '../../notifications/dto/admin-notification-management.dto';
 import {
   AudiencePreviewDto,
   CreateNotificationCampaignDto,
@@ -29,7 +36,70 @@ import {
 @UseGuards(AdminJwtAuthGuard, PermissionsGuard)
 @Controller('admin/notifications')
 export class AdminNotificationsController {
-  constructor(private readonly service: AdminGrowthPlatformService) {}
+  constructor(
+    private readonly service: AdminGrowthPlatformService,
+    private readonly managementService: AdminNotificationManagementService,
+  ) {}
+
+  @Get('metrics')
+  @Permissions('notifications.read')
+  @ApiOperation({ summary: 'Get notification delivery and device metrics' })
+  getMetrics() {
+    return this.managementService.getMetrics();
+  }
+
+  @Get('templates')
+  @Permissions('notifications.read')
+  @ApiOperation({ summary: 'List localized AR/EN notification templates' })
+  listTemplates(
+    @Query('category') category?: string,
+    @Query('isActive') isActive?: string,
+  ) {
+    const parsedActive =
+      isActive === 'true' ? true : isActive === 'false' ? false : undefined;
+    return this.managementService.listTemplates(category, parsedActive);
+  }
+
+  @Post('templates')
+  @Permissions('notifications.templates.manage')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a notification template' })
+  createTemplate(
+    @Body() dto: CreateNotificationTemplateDto,
+    @CurrentStaff() staff: AuthenticatedStaff,
+  ) {
+    return this.managementService.createTemplate(dto, staff.id);
+  }
+
+  @Patch('templates/:id')
+  @Permissions('notifications.templates.manage')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Update a notification template' })
+  updateTemplate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateNotificationTemplateDto,
+    @CurrentStaff() staff: AuthenticatedStaff,
+  ) {
+    return this.managementService.updateTemplate(id, dto, staff.id);
+  }
+
+  @Get('deliveries')
+  @Permissions('notifications.read')
+  @ApiOperation({ summary: 'List push notification delivery logs' })
+  listDeliveries(@Query() query: ListNotificationDeliveriesQueryDto) {
+    return this.managementService.listDeliveries(query);
+  }
+
+  @Post('deliveries/:id/retry')
+  @Permissions('notifications.deliveries.retry')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Manually retry a failed notification delivery' })
+  retryDelivery(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentStaff() staff: AuthenticatedStaff,
+  ) {
+    return this.managementService.retryDelivery(id, staff.id);
+  }
 
   @Get('campaigns')
   @Permissions('notifications.read')

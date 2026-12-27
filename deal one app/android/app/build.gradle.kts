@@ -73,3 +73,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+} else {
+    logger.warn("WARNING: android/app/google-services.json not found; skipping com.google.gms.google-services plugin for local build.")
+}

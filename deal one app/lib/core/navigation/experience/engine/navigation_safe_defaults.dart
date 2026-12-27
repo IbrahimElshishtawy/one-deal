@@ -124,11 +124,11 @@ class NavigationSafeDefaults {
   static Map<String, Map<String, List<NavigationDestinationConfig>>> _sectionBottomNavs() => {
         MarketplaceSection.realEstate.slug: {
           'buyer': const [
-            NavigationDestinationConfig(id: 're_b_map', labelAr: 'الخريطة', labelEn: 'Map', iconKey: 'map', route: '/maps?category=real-estate', order: 0),
-            NavigationDestinationConfig(id: 're_b_orders', labelAr: 'الطلبات', labelEn: 'Orders', iconKey: 'orders', route: RouteNames.realEstateOrders, order: 1),
-            NavigationDestinationConfig(id: 're_b_home', labelAr: 'العقارات', labelEn: 'Real Estate', iconKey: 'apartment', route: RouteNames.realEstate, order: 2),
-            NavigationDestinationConfig(id: 're_b_chat', labelAr: 'المحادثات', labelEn: 'Chat', iconKey: 'chat_bubble', route: '/conversations?category=real-estate', order: 3, badgeKey: 'chat_unread'),
-            NavigationDestinationConfig(id: 're_b_fav', labelAr: 'المفضلة', labelEn: 'Favorites', iconKey: 'favorite', route: RouteNames.realEstateFavorites, order: 4),
+            NavigationDestinationConfig(id: 're_b_discover', labelAr: 'اكتشف', labelEn: 'Discover', iconKey: 'explore', route: RouteNames.realEstate, order: 0),
+            NavigationDestinationConfig(id: 're_b_map', labelAr: 'الخريطة', labelEn: 'Map', iconKey: 'map', route: RouteNames.realEstateMap, order: 1),
+            NavigationDestinationConfig(id: 're_b_tours', labelAr: 'جولات', labelEn: 'Tours', iconKey: 'tours', route: RouteNames.realEstateReels, order: 2),
+            NavigationDestinationConfig(id: 're_b_viewings', labelAr: 'معايناتي', labelEn: 'My Viewings', iconKey: 'viewings', route: RouteNames.inspectionAppointments, order: 3, requiresAuth: true),
+            NavigationDestinationConfig(id: 're_b_requests', labelAr: 'طلباتي', labelEn: 'My Requests', iconKey: 'orders', route: RouteNames.realEstateOrders, order: 4, requiresAuth: true),
           ],
           'seller': const [
             NavigationDestinationConfig(id: 're_s_dash', labelAr: 'لوحتي', labelEn: 'Dashboard', iconKey: 'dashboard', route: '/seller-center?section=real-estate&tab=0', order: 0, requiresSellerCapability: true),
@@ -224,9 +224,14 @@ class NavigationSafeDefaults {
   static Map<String, Map<String, List<NavigationDestinationConfig>>> _sectionDrawers() => {
         MarketplaceSection.realEstate.slug: {
           'buyer': const [
-            NavigationDestinationConfig(id: 're_d_b_insp', labelAr: 'مواعيد المعاينة', labelEn: 'Inspection Appointments', iconKey: 'event_note', route: RouteNames.inspectionAppointments, order: 0),
-            NavigationDestinationConfig(id: 're_d_b_req', labelAr: 'طلبات الشراء العقاري', labelEn: 'Purchase Requests', iconKey: 'orders', route: RouteNames.myRequests, order: 1),
-            NavigationDestinationConfig(id: 're_d_b_cmp', labelAr: 'مقارنة العقارات', labelEn: 'Compare Properties', iconKey: 'grid_view', route: RouteNames.compare, order: 2),
+            NavigationDestinationConfig(id: 're_d_b_fav', labelAr: 'المفضلة العقارية', labelEn: 'Real Estate Favorites', iconKey: 'favorite', route: RouteNames.realEstateFavorites, order: 0),
+            NavigationDestinationConfig(id: 're_d_b_cmp', labelAr: 'العقارات المحفوظة للمقارنة', labelEn: 'Compare Properties', iconKey: 'compare', route: RouteNames.compare, order: 1),
+            NavigationDestinationConfig(id: 're_d_b_hist', labelAr: 'سجل المشاهدة', labelEn: 'Recently Viewed', iconKey: 'history', route: RouteNames.myActivity, order: 2),
+            NavigationDestinationConfig(id: 're_d_b_req', labelAr: 'طلب البحث عن عقار', labelEn: 'Property Search Request', iconKey: 'search', route: RouteNames.myRequests, order: 3, requiresAuth: true),
+            NavigationDestinationConfig(id: 're_d_b_offers', labelAr: 'عروض الأسعار والتفاوض', labelEn: 'Offers & Negotiations', iconKey: 'rfq', route: RouteNames.buyerTransactionCenter, order: 4, requiresAuth: true),
+            NavigationDestinationConfig(id: 're_d_b_docs', labelAr: 'العقود والمستندات', labelEn: 'Contracts & Documents', iconKey: 'contracts', route: '/transactions/buyer?tab=contracts', order: 5, requiresAuth: true),
+            NavigationDestinationConfig(id: 're_d_b_tx', labelAr: 'سجل المعاملات', labelEn: 'Transactions History', iconKey: 'transactions', route: RouteNames.buyerTransactionCenter, order: 6, requiresAuth: true),
+            NavigationDestinationConfig(id: 're_d_b_sup', labelAr: 'الدعم العقاري', labelEn: 'Real Estate Support', iconKey: 'support_agent', route: '/support?category=real-estate', order: 7),
           ],
           'seller': const [
             NavigationDestinationConfig(id: 're_d_s_list', labelAr: 'إدارة العقارات', labelEn: 'Manage Properties', iconKey: 'apartment', route: '/seller-center?section=real-estate&tab=1', order: 0, requiresSellerCapability: true),

@@ -91,6 +91,9 @@ class NavigationRouteValidator {
     switch (iconKey.trim().toLowerCase()) {
       case 'home':
         return (active: Icons.home_rounded, inactive: Icons.home_outlined);
+      case 'explore':
+      case 'discover':
+        return (active: Icons.explore_rounded, inactive: Icons.explore_outlined);
       case 'dashboard':
         return (active: Icons.dashboard_rounded, inactive: Icons.dashboard_outlined);
       case 'map':
@@ -137,6 +140,7 @@ class NavigationRouteValidator {
         return (active: Icons.chair_rounded, inactive: Icons.chair_outlined);
       case 'event_note':
       case 'bookings':
+      case 'viewings':
         return (active: Icons.event_note_rounded, inactive: Icons.event_note_outlined);
       case 'request_quote':
       case 'rfq':
@@ -146,7 +150,15 @@ class NavigationRouteValidator {
         return (active: Icons.inventory_2_rounded, inactive: Icons.inventory_2_outlined);
       case 'play_circle':
       case 'reels':
+      case 'tours':
         return (active: Icons.play_circle_rounded, inactive: Icons.play_circle_outline_rounded);
+      case 'history':
+        return (active: Icons.history_rounded, inactive: Icons.history_outlined);
+      case 'compare':
+        return (active: Icons.compare_arrows_rounded, inactive: Icons.compare_arrows_outlined);
+      case 'description':
+      case 'contracts':
+        return (active: Icons.description_rounded, inactive: Icons.description_outlined);
       case 'search':
         return (active: Icons.search_rounded, inactive: Icons.search_outlined);
       case 'grid_view':

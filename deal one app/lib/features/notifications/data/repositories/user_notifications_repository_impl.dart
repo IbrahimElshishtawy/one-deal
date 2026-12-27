@@ -60,6 +60,11 @@ class UserNotificationsRepositoryImpl implements UserNotificationsRepository {
     await apiClient.patch(ApiEndpoints.markAllNotificationsRead);
   }
 
+  @override
+  Future<void> deleteNotification(String notificationId) async {
+    await apiClient.delete('${ApiEndpoints.notifications}/$notificationId');
+  }
+
   UserNotificationEntity _parseItem(Map<String, dynamic> json) {
     final payload = json['payload'] is Map
         ? Map<String, dynamic>.from(json['payload'] as Map)

@@ -9,6 +9,8 @@ import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
 import 'package:market_space/core/marketplace/section_home_controller.dart';
+import 'package:market_space/core/navigation/drawer/config/categories/real_estate_drawer.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -201,6 +203,12 @@ class _RealEstateMapPageState extends ConsumerState<RealEstateMapPage> {
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
+      extendBody: true,
+      drawer: const RealEstateDrawer(),
+      bottomNavigationBar: const DealOneSectionBottomNav(
+        sectionId: RealEstateHomePage.sectionSlug,
+        activeTabId: 'map',
+      ),
       body: Stack(
         children: [
           // 1. Interactive FlutterMap Layer

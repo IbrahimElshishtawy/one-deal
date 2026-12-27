@@ -57,11 +57,11 @@ export const DEFAULT_NAVIGATION_EXPERIENCE: NavigationExperiencePayload = {
   sectionBottomNavs: {
     'real-estate': {
       buyer: [
-        { id: 're_b_map', labelAr: 'الخريطة', labelEn: 'Map', iconKey: 'map', route: '/maps?category=real-estate', order: 0, visible: true, enabled: true },
-        { id: 're_b_orders', labelAr: 'الطلبات', labelEn: 'Orders', iconKey: 'orders', route: '/real-estate/orders', order: 1, visible: true, enabled: true },
-        { id: 're_b_home', labelAr: 'العقارات', labelEn: 'Real Estate', iconKey: 'apartment', route: '/real-estate', order: 2, visible: true, enabled: true },
-        { id: 're_b_chat', labelAr: 'المحادثات', labelEn: 'Chat', iconKey: 'chat_bubble', route: '/conversations?category=real-estate', order: 3, visible: true, enabled: true, badgeKey: 'chat_unread' },
-        { id: 're_b_fav', labelAr: 'المفضلة', labelEn: 'Favorites', iconKey: 'favorite', route: '/real-estate/favorites', order: 4, visible: true, enabled: true },
+        { id: 're_b_discover', labelAr: 'اكتشف', labelEn: 'Discover', iconKey: 'explore', route: '/real-estate', order: 0, visible: true, enabled: true },
+        { id: 're_b_map', labelAr: 'الخريطة', labelEn: 'Map', iconKey: 'map', route: '/real-estate/map', order: 1, visible: true, enabled: true },
+        { id: 're_b_tours', labelAr: 'جولات', labelEn: 'Tours', iconKey: 'tours', route: '/real-estate/reels', order: 2, visible: true, enabled: true },
+        { id: 're_b_viewings', labelAr: 'معايناتي', labelEn: 'My Viewings', iconKey: 'viewings', route: '/profile/inspections', order: 3, visible: true, enabled: true, requiresAuth: true },
+        { id: 're_b_requests', labelAr: 'طلباتي', labelEn: 'My Requests', iconKey: 'orders', route: '/real-estate/orders', order: 4, visible: true, enabled: true, requiresAuth: true },
       ],
       seller: [
         { id: 're_s_dash', labelAr: 'لوحتي', labelEn: 'Dashboard', iconKey: 'dashboard', route: '/seller-center?section=real-estate&tab=0', order: 0, visible: true, enabled: true, requiresSellerCapability: true },
@@ -155,9 +155,14 @@ export const DEFAULT_NAVIGATION_EXPERIENCE: NavigationExperiencePayload = {
   sectionDrawers: {
     'real-estate': {
       buyer: [
-        { id: 're_d_b_insp', labelAr: 'مواعيد المعاينة', labelEn: 'Inspection Appointments', iconKey: 'event_note', route: '/profile/inspections', order: 0, visible: true, enabled: true },
-        { id: 're_d_b_req', labelAr: 'طلبات الشراء العقاري', labelEn: 'Purchase Requests', iconKey: 'orders', route: '/profile/requests', order: 1, visible: true, enabled: true },
-        { id: 're_d_b_cmp', labelAr: 'مقارنة العقارات', labelEn: 'Compare Properties', iconKey: 'grid_view', route: '/compare', order: 2, visible: true, enabled: true },
+        { id: 're_d_b_fav', labelAr: 'المفضلة العقارية', labelEn: 'Real Estate Favorites', iconKey: 'favorite', route: '/real-estate/favorites', order: 0, visible: true, enabled: true },
+        { id: 're_d_b_cmp', labelAr: 'العقارات المحفوظة للمقارنة', labelEn: 'Compare Properties', iconKey: 'compare', route: '/compare', order: 1, visible: true, enabled: true },
+        { id: 're_d_b_hist', labelAr: 'سجل المشاهدة', labelEn: 'Recently Viewed', iconKey: 'history', route: '/profile/activity', order: 2, visible: true, enabled: true },
+        { id: 're_d_b_req', labelAr: 'طلب البحث عن عقار', labelEn: 'Property Search Request', iconKey: 'search', route: '/profile/requests', order: 3, visible: true, enabled: true, requiresAuth: true },
+        { id: 're_d_b_offers', labelAr: 'عروض الأسعار والتفاوض', labelEn: 'Offers & Negotiations', iconKey: 'rfq', route: '/transactions/buyer', order: 4, visible: true, enabled: true, requiresAuth: true },
+        { id: 're_d_b_docs', labelAr: 'العقود والمستندات', labelEn: 'Contracts & Documents', iconKey: 'contracts', route: '/transactions/buyer?tab=contracts', order: 5, visible: true, enabled: true, requiresAuth: true },
+        { id: 're_d_b_tx', labelAr: 'سجل المعاملات', labelEn: 'Transactions History', iconKey: 'transactions', route: '/transactions/buyer', order: 6, visible: true, enabled: true, requiresAuth: true },
+        { id: 're_d_b_sup', labelAr: 'الدعم العقاري', labelEn: 'Real Estate Support', iconKey: 'support_agent', route: '/support?category=real-estate', order: 7, visible: true, enabled: true },
       ],
       seller: [
         { id: 're_d_s_list', labelAr: 'إدارة العقارات', labelEn: 'Manage Properties', iconKey: 'apartment', route: '/seller-center?section=real-estate&tab=1', order: 0, visible: true, enabled: true, requiresSellerCapability: true },
