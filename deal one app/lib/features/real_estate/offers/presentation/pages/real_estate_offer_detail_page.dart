@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/features/real_estate/offers/data/repositories/real_estate_offers_repository.dart';
 import 'package:market_space/features/real_estate/offers/presentation/pages/submit_purchase_offer_page.dart';

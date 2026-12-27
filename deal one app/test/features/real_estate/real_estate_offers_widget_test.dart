@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:market_space/features/real_estate/offers/presentation/pages/submit_purchase_offer_page.dart';
@@ -22,6 +22,12 @@ void main() {
 
     expect(find.text('تقديم عرض شراء عقار'), findsOneWidget);
     expect(find.text('شقة بالتجمع الخامس'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('مراجعة العرض قبل الإرسال'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('مراجعة العرض قبل الإرسال'), findsOneWidget);
 
     await tester.tap(find.text('مراجعة العرض قبل الإرسال'));
@@ -47,6 +53,12 @@ void main() {
     );
 
     expect(find.text('تقديم عرض إيجار عقار'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('مراجعة عرض الإيجار'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('مراجعة عرض الإيجار'), findsOneWidget);
 
     await tester.tap(find.text('مراجعة عرض الإيجار'));

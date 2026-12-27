@@ -109,8 +109,8 @@ class RealEstateOffersRepository {
     final response = await _apiClient.get(
       '/real-estate/offers/my',
       queryParameters: {
-        if (offerType != null) 'offerType': offerType,
-        if (status != null) 'status': status,
+        'offerType': ?offerType,
+        'status': ?status,
       },
     );
     final items = (response.data as Map<String, dynamic>)['items'] as List? ?? [];
@@ -127,8 +127,8 @@ class RealEstateOffersRepository {
     final response = await _apiClient.get(
       '/real-estate/offers/incoming',
       queryParameters: {
-        if (offerType != null) 'offerType': offerType,
-        if (status != null) 'status': status,
+        'offerType': ?offerType,
+        'status': ?status,
       },
     );
     final items = (response.data as Map<String, dynamic>)['items'] as List? ?? [];

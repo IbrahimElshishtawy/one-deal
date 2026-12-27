@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/features/real_estate/offers/data/repositories/real_estate_offers_repository.dart';
 import 'package:market_space/features/real_estate/offers/domain/models/real_estate_offer_models.dart';
@@ -38,8 +38,8 @@ class _SubmitRentalOfferPageState extends ConsumerState<SubmitRentalOfferPage> {
   final _notesCtrl = TextEditingController();
 
   RentalPeriodType _periodType = RentalPeriodType.monthly;
-  OfferPaymentFrequency _frequency = OfferPaymentFrequency.monthly;
-  DateTime _leaseStartDate = DateTime.now().add(const Duration(days: 7));
+  final OfferPaymentFrequency _frequency = OfferPaymentFrequency.monthly;
+  final DateTime _leaseStartDate = DateTime.now().add(const Duration(days: 7));
   bool _isReviewStep = false;
   bool _isSubmitting = false;
   String? _errorMessage;

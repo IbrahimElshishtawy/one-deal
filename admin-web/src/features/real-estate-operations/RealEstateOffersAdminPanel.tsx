@@ -91,25 +91,23 @@ export const RealEstateOffersAdminPanel: React.FC = () => {
             <Select
               value={offerType}
               onChange={(e) => setOfferType(e.target.value)}
-              options={[
-                { value: '', label: 'كل الأنواع' },
-                { value: 'PURCHASE', label: 'عروض شراء' },
-                { value: 'RENTAL', label: 'عروض إيجار' },
-              ]}
-            />
+            >
+              <option value="">كل الأنواع</option>
+              <option value="PURCHASE">عروض شراء</option>
+              <option value="RENTAL">عروض إيجار</option>
+            </Select>
             <Select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              options={[
-                { value: '', label: 'كل الحالات' },
-                { value: 'PENDING', label: 'قيد الانتظار' },
-                { value: 'COUNTER_OFFERED', label: 'عرض مقابل' },
-                { value: 'ACCEPTED', label: 'مقبول جزئياً' },
-                { value: 'AGREEMENT_REACHED', label: 'تم الاتفاق' },
-                { value: 'EXPIRED', label: 'منتهي الصلاحية' },
-                { value: 'REJECTED', label: 'مرفوض' },
-              ]}
-            />
+            >
+              <option value="">كل الحالات</option>
+              <option value="PENDING">قيد الانتظار</option>
+              <option value="COUNTER_OFFERED">عرض مقابل</option>
+              <option value="ACCEPTED">مقبول جزئياً</option>
+              <option value="AGREEMENT_REACHED">تم الاتفاق</option>
+              <option value="EXPIRED">منتهي الصلاحية</option>
+              <option value="REJECTED">مرفوض</option>
+            </Select>
             <label className="flex items-center gap-1.5 text-sm">
               <input
                 type="checkbox"
