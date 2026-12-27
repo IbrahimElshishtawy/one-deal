@@ -43,6 +43,7 @@ import { AppUpdateModule } from './modules/app-update/app-update.module';
 import { OtaUpdatesModule } from './modules/ota-updates/ota-updates.module';
 import { PurchaseRequestsModule } from './modules/purchase-requests/purchase-requests.module';
 import { MobileConfigModule } from './modules/mobile-config/mobile-config.module';
+import { NavigationExperienceModule } from './modules/navigation-experience/navigation-experience.module';
 import { AdPlacementsModule } from './modules/ad-placements/ad-placements.module';
 import { EnterpriseOpsModule } from './modules/enterprise-ops/enterprise-ops.module';
 import { AuthPolicyModule } from './modules/auth-policy/auth-policy.module';
@@ -114,6 +115,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     OtaUpdatesModule,
     PurchaseRequestsModule,
     MobileConfigModule,
+    NavigationExperienceModule,
     AdPlacementsModule,
     EnterpriseOpsModule,
     AuthPolicyModule,

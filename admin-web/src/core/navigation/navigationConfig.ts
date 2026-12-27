@@ -181,6 +181,14 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'mobile_config.read',
       },
       {
+        id: 'navigation-experience',
+        to: '/navigation-experience',
+        labelAr: 'إدارة التنقل وتجربة التطبيق',
+        labelEn: 'Navigation & Experience',
+        icon: Navigation,
+        permission: 'navigation.view',
+      },
+      {
         id: 'mobile-app',
         to: '/mobile-app',
         labelAr: 'مظهر التطبيق والتحكم',

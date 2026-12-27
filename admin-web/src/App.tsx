@@ -45,6 +45,7 @@ import { AppUpdatesPage } from './features/app-updates/AppUpdatesPage';
 import { OtaUpdatesPage } from './features/ota-updates/OtaUpdatesPage';
 import { MobileAppControlPage } from './features/mobile-config/MobileAppControlPage';
 import { NavigationManagementPage } from './features/mobile-config/NavigationManagementPage';
+import { NavigationExperiencePage } from './features/navigation-experience/NavigationExperiencePage';
 import { AdPlacementsPage } from './features/ad-placements/AdPlacementsPage';
 import { CustomerSupportPage } from './features/support-ops/CustomerSupportPage';
 import { CallCenterPage } from './features/support-ops/CallCenterPage';
@@ -162,6 +163,14 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="mobile_config.read">
               <NavigationManagementPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/navigation-experience"
+          element={
+            <PagePermissionGuard permission="navigation.view">
+              <NavigationExperiencePage />
             </PagePermissionGuard>
           }
         />
