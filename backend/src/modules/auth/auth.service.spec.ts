@@ -288,6 +288,31 @@ describe('AuthService (Phase 03 Modular Architecture)', () => {
         service.verifyOtp({ phone: '01012345678', code: '123456' }),
       ).rejects.toThrow(UnauthorizedException);
     });
+
+    it('should reject login intent with NotFoundException and never auto-create a user when phone does not exist', async () => {
+      mockOtpService.verifyOtp.mockResolvedValue({
+        normalizedPhone: '+201099990000',
+      });
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      mockPrisma.user.create = jest.fn();
+
+      await expect(
+        service.verifyOtp({
+          phone: '01099990000',
+          code: '123456',
+          intent: 'login',
+        }),
+      ).rejects.toThrow(/No account found/);
+
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
+      expect(mockSessionService.createSession).not.toHaveBeenCalled();
+      expect(mockSecurityAudit.logEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'LOGIN_REJECTED_UNKNOWN_PHONE',
+          targetId: '+201099990000',
+        }),
+      );
+    });
   });
 
   describe('loginWithPassword', () => {

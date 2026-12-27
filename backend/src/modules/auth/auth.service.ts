@@ -141,6 +141,25 @@ export class AuthService {
     } | null = null;
 
     if (!user) {
+      if (dto.intent === 'login') {
+        await this.securityAudit.logEvent({
+          action: 'LOGIN_REJECTED_UNKNOWN_PHONE',
+          targetEntity: 'Phone',
+          targetId: normalizedPhone,
+          ipAddress,
+          userAgent,
+          correlationId,
+          metadata: { intent: 'login' },
+        });
+        throw new NotFoundException({
+          error: 'ACCOUNT_NOT_FOUND',
+          message:
+            'No account found for this phone number. Please register first.',
+          messageAr:
+            'لا يوجد حساب مسجل بهذا الرقم. يرجى إنشاء حساب جديد أولاً.',
+        });
+      }
+
       if (policy && !policy.registrationEnabled) {
         throw new ForbiddenException({
           error: 'REGISTRATION_DISABLED',
