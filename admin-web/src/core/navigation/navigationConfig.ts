@@ -245,6 +245,20 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'categories.read',
       },
       {
+        id: 'automotive-ops',
+        to: '/automotive-ops',
+        labelAr: 'السيارات والخدمات وإعدادات الإعلانات',
+        labelEn: 'Automotive, Services & Config',
+        icon: Sliders,
+        anyOfPermissions: [
+          'automotive.emergency.read',
+          'automotive.maintenance.read',
+          'automotive.sellers.read',
+          'services.featured.read',
+          'listings.details_config.read',
+        ],
+      },
+      {
         id: 'filters',
         to: '/filters',
         labelAr: 'إدارة الفلاتر',

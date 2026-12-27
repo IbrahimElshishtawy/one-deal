@@ -414,10 +414,20 @@ export class SellerCenterController {
   async getCommercePricingInventorySummary(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: SellerDepartmentQueryDto,
+    @Query('search') search?: string,
+    @Query('filter') filter?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     return this.electronicsDecorSellerService.getPricingInventorySummary(
       user.id,
       query.categorySlug ?? query.section ?? 'home-appliances',
+      {
+        search,
+        filter,
+        page: page ? Number(page) : undefined,
+        limit: limit ? Number(limit) : undefined,
+      },
     );
   }
 

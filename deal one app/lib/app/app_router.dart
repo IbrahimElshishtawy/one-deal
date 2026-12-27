@@ -24,6 +24,8 @@ import 'package:market_space/features/auth/presentation/pages/sign_up/sign_up_pa
 import 'package:market_space/features/auth/presentation/pages/account_blocked/account_blocked_page.dart';
 import 'package:market_space/features/auth/presentation/pages/verification_success/verification_success_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/cars_maintenance_home_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/emergency_request_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_discovery_page.dart';
 import 'package:market_space/features/categories/presentation/screens/section_categories_page.dart';
 import 'package:market_space/features/construction_electrical/presentation/pages/construction_electrical_home_page.dart';
 import 'package:market_space/features/conversations/domain/entities/conversation_entity.dart';
@@ -623,6 +625,32 @@ class AppRouter {
                 state: state,
                 child: const CarsMaintenanceHomePage(),
               ),
+        ),
+        GoRoute(
+          path: '/cars/maintenance',
+          name: 'carsMaintenanceDiscovery',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const MaintenanceDiscoveryPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/cars/emergency/:serviceSlug',
+          name: 'carsEmergencyRequest',
+          pageBuilder: (context, state) {
+            final slug = state.pathParameters['serviceSlug'] ?? 'winch-rescue';
+            final label = state.uri.queryParameters['label'];
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: EmergencyRequestPage(
+                serviceSlug: slug,
+                serviceLabelAr: label,
+              ),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.fashion,

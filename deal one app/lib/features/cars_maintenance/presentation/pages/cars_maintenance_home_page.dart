@@ -108,19 +108,13 @@ class _CarsMaintenanceHomePageState
   }
 
   void _handleSosTap(EmergencySosOption option, String locationLabel) {
-    final gov = ref.read(selectedGovernorateProvider);
-    showEmergencySosDispatchSheet(
-      context,
-      option: option,
-      locationLabel: locationLabel,
-      onConfirmDispatch: (phone, notes) {
-        return ref.read(requestSosEmergencyUseCaseProvider)(
-          serviceType: option.type,
-          phoneNumber: phone,
-          notes: notes,
-          governorateId: gov?.id,
-        );
-      },
+    final slug = switch (option.type) {
+      SosServiceType.towing => 'winch-rescue',
+      SosServiceType.fuel => 'fuel-delivery',
+      SosServiceType.battery => 'battery-jumpstart',
+    };
+    context.push(
+      '/cars/emergency/$slug?label=${Uri.encodeComponent(option.labelAr)}',
     );
   }
 

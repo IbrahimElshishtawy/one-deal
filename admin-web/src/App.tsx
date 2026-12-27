@@ -26,6 +26,7 @@ import { PropertyOperationsPage } from './features/property-operations/PropertyO
 import { ViewingsPage } from './features/viewings/ViewingsPage';
 import { RealEstateOperationsPage } from './features/real-estate-operations/RealEstateOperationsPage';
 import { CategoriesPage } from './features/categories/CategoriesPage';
+import { AutomotiveOpsPage } from './features/automotive/AutomotiveOpsPage';
 import { FilterBuilderPage } from './features/filters/FilterBuilderPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { VerificationPage } from './features/verification/VerificationPage';
@@ -289,6 +290,22 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="categories.read">
               <CategoriesPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/automotive-ops"
+          element={
+            <PagePermissionGuard
+              anyOf={[
+                'automotive.emergency.read',
+                'automotive.maintenance.read',
+                'automotive.sellers.read',
+                'services.featured.read',
+                'listings.details_config.read',
+              ]}
+            >
+              <AutomotiveOpsPage />
             </PagePermissionGuard>
           }
         />

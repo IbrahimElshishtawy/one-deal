@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/theme/app_radii.dart';
@@ -22,10 +23,36 @@ class ListingLocationMapPreview extends StatelessWidget {
     required this.onOpenMap,
   });
 
+  bool get _hasValidCoords {
+    final lat = item.latitude;
+    final lng = item.longitude;
+    if (lat == null || lng == null) return false;
+    if (lat == 0 && lng == 0) return false;
+    return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  }
+
+  Future<void> _openInGoogleMaps(BuildContext context, bool isArabic) async {
+    if (!_hasValidCoords) return;
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1&query=${item.latitude},${item.longitude}',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic ? 'تعذر فتح خرائط جوجل' : 'Unable to open Google Maps',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final hasCoords = item.latitude != null && item.longitude != null;
+    final hasCoords = _hasValidCoords;
     final center = hasCoords
         ? LatLng(item.latitude!, item.longitude!)
         : const LatLng(30.0444, 31.2357);
@@ -180,28 +207,58 @@ class ListingLocationMapPreview extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    ElevatedButton.icon(
-                      onPressed: onOpenMap,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: DealOneTokens.navy,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: onOpenMap,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: DealOneTokens.navy,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.map_outlined, size: 16),
+                          label: Text(
+                            isArabic ? 'عرض على الخريطة' : 'View on Map',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: const Icon(Icons.map_outlined, size: 17),
-                      label: Text(
-                        isArabic ? 'عرض على الخريطة' : 'View on Map',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                        if (hasCoords) ...[
+                          const SizedBox(height: 6),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                _openInGoogleMaps(context, isArabic),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            icon: const Icon(Icons.directions_rounded, size: 15),
+                            label: Text(
+                              isArabic ? 'خرائط جوجل' : 'Google Maps',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),

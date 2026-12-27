@@ -4868,3 +4868,100 @@ model DisputeMessage {
   @@index([disputeId, createdAt], name: "idx_dispute_msg_dispute")
   @@map("dispute_messages")
 }
+
+// ============================================================================
+// AUTOMOTIVE ROADSIDE EMERGENCY, FEATURED SERVICES & SECTION DETAIL CONFIG
+// ============================================================================
+
+enum EmergencyRequestStatus {
+  CREATED
+  PENDING
+  ACCEPTED
+  PROVIDER_ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model EmergencyServiceType {
+  id                  String   @id @default(uuid()) @db.Uuid
+  slug                String   @unique @db.VarChar(80)
+  nameAr              String   @map("name_ar") @db.VarChar(120)
+  nameEn              String   @map("name_en") @db.VarChar(120)
+  descriptionAr       String?  @map("description_ar") @db.Text
+  descriptionEn       String?  @map("description_en") @db.Text
+  iconKey             String?  @map("icon_key") @db.VarChar(80)
+  sortOrder           Int      @default(0) @map("sort_order")
+  isActive            Boolean  @default(true) @map("is_active")
+  availabilityConfig  Json     @default("{}") @map("availability_config")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  requests EmergencyServiceRequest[]
+
+  @@index([isActive, sortOrder], name: "idx_emergency_types_active_order")
+  @@map("emergency_service_types")
+}
+
+model EmergencyServiceRequest {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  reference          String                 @unique @db.VarChar(40)
+  idempotencyKey     String?                @unique @map("idempotency_key") @db.VarChar(120)
+  userId             String                 @map("user_id") @db.Uuid
+  serviceTypeId      String                 @map("service_type_id") @db.Uuid
+  providerAccountId  String?                @map("provider_account_id") @db.Uuid
+  status             EmergencyRequestStatus @default(PENDING)
+  latitude           Float
+  longitude          Float
+  locationAccuracy   Float?                 @map("location_accuracy")
+  locationAddress    String?                @map("location_address") @db.VarChar(300)
+  vehicleInfo        Json                   @default("{}") @map("vehicle_info")
+  problemType        String                 @map("problem_type") @db.VarChar(120)
+  notes              String?                @db.Text
+  contactPhone       String?                @map("contact_phone") @db.VarChar(40)
+  contactName        String?                @map("contact_name") @db.VarChar(120)
+  assignedByAdminId  String?                @map("assigned_by_admin_id") @db.Uuid
+  statusHistory      Json                   @default("[]") @map("status_history")
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  serviceType EmergencyServiceType @relation(fields: [serviceTypeId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt(sort: Desc)], name: "idx_emergency_req_user_created")
+  @@index([status, createdAt(sort: Desc)], name: "idx_emergency_req_status_created")
+  @@index([serviceTypeId, status], name: "idx_emergency_req_type_status")
+  @@map("emergency_service_requests")
+}
+
+model FeaturedServicePlacement {
+  id               String    @id @default(uuid()) @db.Uuid
+  listingId        String    @unique @map("listing_id") @db.Uuid
+  sectionSlug      String    @default("services") @map("section_slug") @db.VarChar(80)
+  sortOrder        Int       @default(0) @map("sort_order")
+  isActive         Boolean   @default(true) @map("is_active")
+  startsAt         DateTime? @map("starts_at") @db.Timestamptz
+  endsAt           DateTime? @map("ends_at") @db.Timestamptz
+  badgeTextAr      String?   @map("badge_text_ar") @db.VarChar(80)
+  badgeTextEn      String?   @map("badge_text_en") @db.VarChar(80)
+  createdByAdminId String?   @map("created_by_admin_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([sectionSlug, isActive, sortOrder], name: "idx_featured_services_section_order")
+  @@map("featured_service_placements")
+}
+
+model SectionDetailConfig {
+  id               String   @id @default(uuid()) @db.Uuid
+  sectionSlug      String   @unique @map("section_slug") @db.VarChar(80)
+  fieldsConfig     Json     @default("[]") @map("fields_config")
+  actionsConfig    Json     @default("[]") @map("actions_config")
+  locationConfig   Json     @default("{}") @map("location_config")
+  displayConfig    Json     @default("{}") @map("display_config")
+  isActive         Boolean  @default(true) @map("is_active")
+  updatedByAdminId String?  @map("updated_by_admin_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("section_detail_configs")
+}

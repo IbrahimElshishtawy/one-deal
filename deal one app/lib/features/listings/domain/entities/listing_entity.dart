@@ -41,6 +41,7 @@ class ListingItem {
   final bool isFeatured;
   final DateTime? createdAt;
   final String? accountId;
+  final String? ownerUserId;
   /// Orthogonal lifecycle axis 1: draft, pending, approved, rejected
   final String moderationStatus;
   /// Orthogonal lifecycle axis 2: unpublished, published, hidden, archived, expired
@@ -77,6 +78,7 @@ class ListingItem {
     this.isFeatured = false,
     this.createdAt,
     this.accountId,
+    this.ownerUserId,
     this.moderationStatus = 'approved',
     this.publicationStatus = 'published',
     this.availabilityStatus = 'available',

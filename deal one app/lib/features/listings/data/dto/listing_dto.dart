@@ -52,6 +52,7 @@ class ListingItemDto {
   final bool isFeatured;
   final String createdAt;
   final String? accountId;
+  final String? ownerUserId;
   final String moderationStatus;
   final String publicationStatus;
   final String availabilityStatus;
@@ -85,6 +86,7 @@ class ListingItemDto {
     this.isFeatured = false,
     required this.createdAt,
     this.accountId,
+    this.ownerUserId,
     this.moderationStatus = 'approved',
     this.publicationStatus = 'published',
     this.availabilityStatus = 'available',
@@ -199,6 +201,9 @@ class ListingItemDto {
       accountId: json['accountId']?.toString() ??
           json['account_id']?.toString() ??
           account['id']?.toString(),
+      ownerUserId: json['ownerUserId']?.toString() ??
+          account['ownerUserId']?.toString() ??
+          (account['owner'] is Map ? (account['owner'] as Map)['id']?.toString() : null),
       moderationStatus: json['moderationStatus']?.toString() ??
           json['moderation_status']?.toString() ??
           'approved',

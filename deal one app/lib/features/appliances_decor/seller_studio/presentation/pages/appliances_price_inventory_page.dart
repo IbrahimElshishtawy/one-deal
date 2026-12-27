@@ -79,12 +79,41 @@ class _RecentPriceUpdate {
   }
 }
 
+class _PricingInventoryQuery {
+  final String search;
+  final String filter;
+  final int page;
+  final int limit;
+
+  const _PricingInventoryQuery({
+    this.search = '',
+    this.filter = 'all',
+    this.page = 1,
+    this.limit = 50,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _PricingInventoryQuery &&
+          search == other.search &&
+          filter == other.filter &&
+          page == other.page &&
+          limit == other.limit;
+
+  @override
+  int get hashCode => Object.hash(search, filter, page, limit);
+}
+
 class _PricingInventorySummary {
   final int totalProducts;
   final int lowStockCount;
   final int outOfStockCount;
   final int activeOffersCount;
   final int expiredOffersCount;
+  final int currentPage;
+  final int totalPages;
+  final int filteredTotal;
   final List<_RecentPriceUpdate> recentPriceUpdates;
   final List<_PriceInventoryItem> products;
 
@@ -94,6 +123,9 @@ class _PricingInventorySummary {
     required this.outOfStockCount,
     required this.activeOffersCount,
     required this.expiredOffersCount,
+    required this.currentPage,
+    required this.totalPages,
+    required this.filteredTotal,
     required this.recentPriceUpdates,
     required this.products,
   });
@@ -106,33 +138,110 @@ class _PricingInventorySummary {
     final rawUpdates = data['recentPriceUpdates'] is List
         ? data['recentPriceUpdates'] as List
         : [];
+    final pagination = data['pagination'] is Map<String, dynamic>
+        ? data['pagination'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final products = rawProducts
+        .whereType<Map>()
+        .map((e) => _PriceInventoryItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
     return _PricingInventorySummary(
-      totalProducts: (data['totalProducts'] as num?)?.toInt() ?? 0,
+      totalProducts: (data['totalProducts'] as num?)?.toInt() ?? products.length,
       lowStockCount: (data['lowStockCount'] as num?)?.toInt() ?? 0,
       outOfStockCount: (data['outOfStockCount'] as num?)?.toInt() ?? 0,
       activeOffersCount: (data['activeOffersCount'] as num?)?.toInt() ?? 0,
       expiredOffersCount: (data['expiredOffersCount'] as num?)?.toInt() ?? 0,
+      currentPage: (pagination['page'] as num?)?.toInt() ?? 1,
+      totalPages: (pagination['totalPages'] as num?)?.toInt() ?? 1,
+      filteredTotal: (pagination['total'] as num?)?.toInt() ?? products.length,
       recentPriceUpdates: rawUpdates
           .whereType<Map>()
           .map((e) => _RecentPriceUpdate.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
-      products: rawProducts
-          .whereType<Map>()
-          .map((e) => _PriceInventoryItem.fromJson(Map<String, dynamic>.from(e)))
-          .toList(),
+      products: products,
     );
   }
 }
 
-final _pricingInventorySummaryProvider =
-    FutureProvider.autoDispose<_PricingInventorySummary>((ref) async {
-  final res = await ref
-      .read(apiClientProvider)
-      .get('/seller-center/commerce/pricing-inventory/summary');
-  final map = res.data is Map<String, dynamic>
-      ? res.data as Map<String, dynamic>
-      : <String, dynamic>{};
-  return _PricingInventorySummary.fromJson(map);
+final _pricingInventorySummaryProvider = FutureProvider.autoDispose
+    .family<_PricingInventorySummary, _PricingInventoryQuery>((ref, query) async {
+  final api = ref.read(apiClientProvider);
+  final params = <String, dynamic>{
+    'categorySlug': kHomeAppliancesDepartmentSlug,
+    'page': query.page,
+    'limit': query.limit,
+    if (query.search.trim().isNotEmpty) 'search': query.search.trim(),
+    if (query.filter != 'all') 'filter': query.filter,
+  };
+  try {
+    final res = await api.get(
+      '/seller-center/commerce/pricing-inventory/summary',
+      queryParameters: params,
+    );
+    final map = res.data is Map<String, dynamic>
+        ? res.data as Map<String, dynamic>
+        : <String, dynamic>{};
+    return _PricingInventorySummary.fromJson(map);
+  } catch (err) {
+    // Fallback to generic seller-center listings endpoint if summary route is unavailable
+    final res = await api.get(
+      '/seller-center/listings',
+      queryParameters: {
+        'categorySlug': kHomeAppliancesDepartmentSlug,
+        'page': query.page,
+        'limit': query.limit,
+        if (query.search.trim().isNotEmpty) 'search': query.search.trim(),
+      },
+    );
+    final raw = res.data is Map<String, dynamic>
+        ? res.data as Map<String, dynamic>
+        : <String, dynamic>{};
+    final data = raw['data'] is Map<String, dynamic>
+        ? raw['data'] as Map<String, dynamic>
+        : raw;
+    final items = (data['items'] is List
+            ? data['items'] as List
+            : (data['listings'] is List ? data['listings'] as List : const []))
+        .whereType<Map>()
+        .map((e) {
+      final m = Map<String, dynamic>.from(e);
+      final attrs = m['attributes'] is Map
+          ? Map<String, dynamic>.from(m['attributes'] as Map)
+          : const <String, dynamic>{};
+      return _PriceInventoryItem(
+        id: m['id']?.toString() ?? '',
+        title: m['title']?.toString() ?? '',
+        price: (m['price'] as num?)?.toDouble() ?? 0,
+        salePrice: (attrs['salePrice'] as num?)?.toDouble(),
+        discountPercentage: (attrs['discountPercentage'] as num?)?.toDouble(),
+        offerStartDate: attrs['offerStartDate']?.toString(),
+        offerExpiryDate: attrs['offerExpiryDate']?.toString(),
+        availableQuantity: (m['availableQuantity'] as num?)?.toInt() ?? 0,
+        lowStockThreshold: (attrs['lowStockThreshold'] as num?)?.toInt() ?? 5,
+        thumbnailUrl: m['primaryImageUrl']?.toString(),
+      );
+    }).toList();
+    final lowCount = items
+        .where((i) => i.availableQuantity > 0 && i.availableQuantity <= i.lowStockThreshold)
+        .length;
+    final outCount = items.where((i) => i.availableQuantity <= 0).length;
+    final offerCount = items
+        .where((i) => (i.salePrice != null && i.salePrice! > 0 && i.salePrice! < i.price) ||
+            (i.discountPercentage != null && i.discountPercentage! > 0))
+        .length;
+    return _PricingInventorySummary(
+      totalProducts: items.length,
+      lowStockCount: lowCount,
+      outOfStockCount: outCount,
+      activeOffersCount: offerCount,
+      expiredOffersCount: 0,
+      currentPage: query.page,
+      totalPages: 1,
+      filteredTotal: items.length,
+      recentPriceUpdates: const [],
+      products: items,
+    );
+  }
 });
 
 /// Dedicated Price & Inventory Management Screen for Home Appliances & Decor sellers.
@@ -147,8 +256,24 @@ class AppliancesPriceInventoryPage extends ConsumerStatefulWidget {
 class _AppliancesPriceInventoryPageState
     extends ConsumerState<AppliancesPriceInventoryPage> {
   final Set<String> _selectedIds = {};
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _searchQuery = '';
+  String _activeFilter = 'all';
+  int _currentPage = 1;
   bool _bulkMode = false;
   bool _isSubmittingBulk = false;
+
+  _PricingInventoryQuery get _currentQuery => _PricingInventoryQuery(
+        search: _searchQuery,
+        filter: _activeFilter,
+        page: _currentPage,
+      );
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   String _formatPrice(double price, bool isArabic) {
     final f = NumberFormat('#,##0', 'en_US').format(price.round());
@@ -156,7 +281,7 @@ class _AppliancesPriceInventoryPageState
   }
 
   void _refreshAll() {
-    ref.invalidate(_pricingInventorySummaryProvider);
+    ref.invalidate(_pricingInventorySummaryProvider(_currentQuery));
     ref.invalidate(
       myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug),
     );
@@ -719,7 +844,7 @@ class _AppliancesPriceInventoryPageState
   @override
   Widget build(BuildContext context) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final summaryAsync = ref.watch(_pricingInventorySummaryProvider);
+    final summaryAsync = ref.watch(_pricingInventorySummaryProvider(_currentQuery));
 
     return Scaffold(
       key: const Key('appliances_price_inventory_page'),
@@ -807,15 +932,37 @@ class _AppliancesPriceInventoryPageState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  ErrorPresenter.present(err, isArabic: isArabic).message,
-                  textAlign: TextAlign.center,
+                Icon(
+                  Icons.cloud_off_rounded,
+                  size: 48,
+                  color: DealOneTokens.textSecondaryOf(context),
                 ),
                 const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () =>
-                      ref.invalidate(_pricingInventorySummaryProvider),
-                  child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
+                Text(
+                  isArabic ? 'تعذر تحميل المنتجات' : 'Failed to load products',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: DealOneTokens.textPrimaryOf(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isArabic
+                      ? 'تحقق من الاتصال بالإنترنت وحاول مرة أخرى.'
+                      : 'Please check your connection and try again.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: DealOneTokens.textSecondaryOf(context),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _refreshAll,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
                 ),
               ],
             ),
@@ -909,6 +1056,75 @@ class _AppliancesPriceInventoryPageState
                   ),
                 ],
 
+                // ── Search & Filters ─────────────────────────────────
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _searchCtrl,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (v) {
+                    setState(() {
+                      _searchQuery = v.trim();
+                      _currentPage = 1;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: isArabic
+                        ? 'ابحث باسم المنتج...'
+                        : 'Search products...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() {
+                                _searchQuery = '';
+                                _currentPage = 1;
+                              });
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    filled: true,
+                    fillColor: DealOneTokens.cardSurfaceOf(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final entry in [
+                        ('all', isArabic ? 'الكل' : 'All'),
+                        ('active', isArabic ? 'نشط' : 'Active'),
+                        ('low_stock', isArabic ? 'مخزون منخفض' : 'Low Stock'),
+                        ('out_of_stock', isArabic ? 'نفد المخزون' : 'Out of Stock'),
+                        ('active_offers', isArabic ? 'عروض نشطة' : 'Active Offers'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: ChoiceChip(
+                            label: Text(entry.$2),
+                            selected: _activeFilter == entry.$1,
+                            onSelected: (_) {
+                              if (_activeFilter != entry.$1) {
+                                setState(() {
+                                  _activeFilter = entry.$1;
+                                  _currentPage = 1;
+                                  _selectedIds.clear();
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+
                 // ── Products List ────────────────────────────────────
                 const SizedBox(height: 16),
                 Text(
@@ -924,10 +1140,39 @@ class _AppliancesPriceInventoryPageState
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Center(
-                      child: Text(
-                        isArabic
-                            ? 'لا توجد منتجات مسجلة حالياً'
-                            : 'No products found',
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 40,
+                            color: DealOneTokens.textSecondaryOf(context),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            isArabic
+                                ? 'لا توجد منتجات حالياً'
+                                : 'No products currently available',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: DealOneTokens.textPrimaryOf(context),
+                            ),
+                          ),
+                          if (_searchQuery.isNotEmpty || _activeFilter != 'all')
+                            TextButton(
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                  _activeFilter = 'all';
+                                  _currentPage = 1;
+                                });
+                              },
+                              child: Text(
+                                isArabic ? 'مسح الفلاتر' : 'Clear Filters',
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   )
@@ -996,6 +1241,34 @@ class _AppliancesPriceInventoryPageState
                       ),
                     );
                   }),
+
+                  // ── Pagination Controls ──────────────────────────────
+                  if (summary.totalPages > 1) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        OutlinedButton(
+                          onPressed: _currentPage > 1
+                              ? () => setState(() => _currentPage -= 1)
+                              : null,
+                          child: Text(isArabic ? 'السابق' : 'Previous'),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          '$_currentPage / ${summary.totalPages}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(width: 12),
+                        OutlinedButton(
+                          onPressed: _currentPage < summary.totalPages
+                              ? () => setState(() => _currentPage += 1)
+                              : null,
+                          child: Text(isArabic ? 'التالي' : 'Next'),
+                        ),
+                      ],
+                    ),
+                  ],
 
                 // ── Recent Price Updates ─────────────────────────────
                 if (summary.recentPriceUpdates.isNotEmpty) ...[

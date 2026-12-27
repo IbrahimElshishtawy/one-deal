@@ -620,10 +620,7 @@ class SectionNavigationRegistry {
           labelEn: 'Maintenance',
           activeIcon: Icons.car_repair_rounded,
           inactiveIcon: Icons.car_repair_outlined,
-          destination: RouteNames.activityHubFor(
-            tab: 'bookings',
-            categorySlug: slug,
-          ),
+          destination: '/cars/maintenance',
           categoryContext: slug,
         ),
         if (isMaintenanceProvider)

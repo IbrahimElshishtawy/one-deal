@@ -689,6 +689,12 @@ export class ElectronicsDecorSellerService {
   async getPricingInventorySummary(
     userId: string,
     sectionSlug = ElectronicsDecorSellerService.DEFAULT_SECTION_SLUG,
+    options?: {
+      search?: string;
+      filter?: string;
+      page?: number;
+      limit?: number;
+    },
   ) {
     const accountId = await this.resolveSellerAccountId(userId);
     await this.ensureDepartmentPermission(accountId, sectionSlug);
@@ -814,6 +820,49 @@ export class ElectronicsDecorSellerService {
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
     );
 
+    const searchTerm = options?.search?.trim().toLowerCase() ?? '';
+    const filterKey = (options?.filter ?? 'all').trim().toLowerCase();
+
+    const filteredProducts = products.filter((p) => {
+      if (searchTerm && !p.title.toLowerCase().includes(searchTerm)) {
+        return false;
+      }
+      const isOut =
+        p.availableQuantity <= 0 || p.availabilityStatus === 'out_of_stock';
+      const isLow = !isOut && p.availableQuantity <= p.lowStockThreshold;
+      const hasOffer =
+        (p.salePrice !== null && p.salePrice > 0 && p.salePrice < p.price) ||
+        (p.discountPercentage !== null && p.discountPercentage > 0);
+      const expMs = p.offerExpiryDate
+        ? new Date(p.offerExpiryDate).getTime()
+        : NaN;
+      const hasActiveOffer =
+        hasOffer && (Number.isNaN(expMs) || expMs >= nowMs);
+
+      switch (filterKey) {
+        case 'active':
+          return p.publicationStatus === 'published' && !isOut;
+        case 'out_of_stock':
+          return isOut;
+        case 'low_stock':
+          return isLow;
+        case 'active_offers':
+          return hasActiveOffer;
+        default:
+          return true;
+      }
+    });
+
+    const page = Math.max(1, Number.isFinite(options?.page) ? Math.floor(options!.page!) : 1);
+    const limit = Math.min(
+      100,
+      Math.max(1, Number.isFinite(options?.limit) ? Math.floor(options!.limit!) : 50),
+    );
+    const totalFiltered = filteredProducts.length;
+    const totalPages = Math.max(1, Math.ceil(totalFiltered / limit));
+    const startIdx = (page - 1) * limit;
+    const pagedProducts = filteredProducts.slice(startIdx, startIdx + limit);
+
     return {
       totalProducts: products.length,
       lowStockCount,
@@ -821,7 +870,13 @@ export class ElectronicsDecorSellerService {
       activeOffersCount,
       expiredOffersCount,
       recentPriceUpdates: recentPriceUpdates.slice(0, 15),
-      products,
+      products: pagedProducts,
+      pagination: {
+        total: totalFiltered,
+        page,
+        limit,
+        totalPages,
+      },
     };
   }
 

@@ -46,6 +46,7 @@ class ListingMapper {
       isFeatured: dto.isFeatured,
       createdAt: parsedDate,
       accountId: dto.accountId,
+      ownerUserId: dto.ownerUserId,
       moderationStatus: dto.moderationStatus,
       publicationStatus: dto.publicationStatus,
       availabilityStatus: dto.availabilityStatus,

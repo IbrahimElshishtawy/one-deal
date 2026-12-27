@@ -687,7 +687,35 @@ class _DetailViewState extends ConsumerState<_DetailView> {
             color: AppColors.surfaceOf(context),
             border: Border(top: BorderSide(color: AppColors.borderOf(context))),
           ),
-          child: revealState.when(
+          child: Builder(
+            builder: (context) {
+              final currentUserId = ref.watch(sessionProvider).userId;
+              final isOwner = currentUserId != null &&
+                  item.ownerUserId != null &&
+                  currentUserId == item.ownerUserId;
+              if (isOwner) {
+                return Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () =>
+                            context.push('/seller-center/listings/${item.id}/edit'),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: Text(isArabic ? 'تعديل الإعلان' : 'Edit Listing'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push('/seller-center'),
+                        icon: const Icon(Icons.dashboard_outlined, size: 18),
+                        label: Text(isArabic ? 'إدارة الإعلان' : 'Manage'),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return revealState.when(
             data: (contactResult) {
               if (contactResult != null) {
                 return Row(
@@ -857,6 +885,8 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                   ),
                 ],
               );
+            },
+          );
             },
           ),
         ),

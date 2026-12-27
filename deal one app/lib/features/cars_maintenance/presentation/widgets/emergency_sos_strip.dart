@@ -61,43 +61,45 @@ class EmergencySosStrip extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: options.map((opt) {
-                  return Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
+            Row(
+              children: [
+                for (int i = 0; i < options.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
                     child: Material(
                       color: AutomotiveDarkTokens.sosChipBg,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(14),
                       child: InkWell(
-                        onTap: () => onOptionTap(opt),
-                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => onOptionTap(options[i]),
+                        borderRadius: BorderRadius.circular(14),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                            horizontal: 6,
+                            vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: AutomotiveDarkTokens.sosChipBorder,
                             ),
                           ),
-                          child: Row(
+                          child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                _iconForSos(opt.type),
-                                size: 15,
+                                _iconForSos(options[i].type),
+                                size: 20,
                                 color: AutomotiveDarkTokens.sosAccent,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(height: 6),
                               Text(
-                                opt.labelAr,
+                                options[i].labelAr,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   color: AutomotiveDarkTokens.textPrimary,
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -106,9 +108,9 @@ class EmergencySosStrip extends StatelessWidget {
                         ),
                       ),
                     ),
-                  );
-                }).toList(),
-              ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),

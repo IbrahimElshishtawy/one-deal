@@ -137,9 +137,9 @@ class _DealOneListingCardState extends State<DealOneListingCard>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── Top Media Section (~55% of card height) ──
+              // ── Top Media Section (~48% of card height) ──
               Expanded(
-                flex: 55,
+                flex: 48,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -190,106 +190,111 @@ class _DealOneListingCardState extends State<DealOneListingCard>
                 ),
               ),
 
-              // ── Bottom Details Section (~45% of card height) ──
+              // ── Bottom Details Section (~52% of card height) ──
               Expanded(
-                flex: 45,
+                flex: 52,
                 child: Padding(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Row 1: Brand/Provider + Verified Checkmark | Amber Star + Rating
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    data.providerOrBrandName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: DealOneListingCard.textMuted,
-                                      height: 1.2,
+                          // Row 1: Brand/Provider + Verified Checkmark | Amber Star + Rating
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        data.providerOrBrandName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: DealOneListingCard.textMuted,
+                                          height: 1.2,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    if (data.isVerified) ...[
+                                      const SizedBox(width: 3),
+                                      const Icon(
+                                        Icons.check_rounded,
+                                        size: 13,
+                                        color: DealOneListingCard.successGreen,
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                if (data.isVerified) ...[
-                                  const SizedBox(width: 3),
-                                  const Icon(
-                                    Icons.check_rounded,
-                                    size: 13,
-                                    color: DealOneListingCard.successGreen,
-                                  ),
-                                ],
+                              ),
+                              if (hasRating) ...[
+                                const SizedBox(width: 6),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      data.rating!.toStringAsFixed(1),
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFFE5E7EB),
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      size: 13.5,
+                                      color: DealOneListingCard.amberAccent,
+                                    ),
+                                  ],
+                                ),
                               ],
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+
+                          // Row 2: Bold White Title (max 2 lines)
+                          Text(
+                            data.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: DealOneListingCard.textPrimary,
+                              height: 1.2,
                             ),
                           ),
-                          if (hasRating) ...[
-                            const SizedBox(width: 6),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  data.rating!.toStringAsFixed(1),
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFFE5E7EB),
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                const Icon(
-                                  Icons.star_rounded,
-                                  size: 13.5,
-                                  color: DealOneListingCard.amberAccent,
-                                ),
-                              ],
+
+                          // Row 3: Dynamic Micro-Specs (single concise line)
+                          if (hasMicroSpecs) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              data.microSpecs!.trim(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                                color: DealOneListingCard.textMuted,
+                                height: 1.2,
+                              ),
                             ),
                           ],
                         ],
                       ),
-                      const SizedBox(height: 4),
 
-                      // Row 2: Bold White Title (max 2 lines)
-                      Text(
-                        data.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: DealOneListingCard.textPrimary,
-                          height: 1.25,
-                        ),
-                      ),
-
-                      // Row 3: Dynamic Micro-Specs (single concise line)
-                      if (hasMicroSpecs) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          data.microSpecs!.trim(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w400,
-                            color: DealOneListingCard.textMuted,
-                            height: 1.2,
-                          ),
-                        ),
-                      ],
-
-                      const Spacer(),
-
-                      // Row 4: Bold Amber Price + Contextual 34x34 Action CTA
+                      // Row 4: Bold Amber Price (or "حسب المعاينة") + Contextual Action CTA
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
@@ -300,10 +305,12 @@ class _DealOneListingCardState extends State<DealOneListingCard>
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
                                 child: Text(
-                                  data.formattedPrice,
+                                  data.formattedPrice.trim().isEmpty
+                                      ? 'حسب المعاينة'
+                                      : data.formattedPrice,
                                   maxLines: 1,
                                   style: const TextStyle(
-                                    fontSize: 14.5,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w800,
                                     color: DealOneListingCard.amberAccent,
                                     fontFeatures: [
