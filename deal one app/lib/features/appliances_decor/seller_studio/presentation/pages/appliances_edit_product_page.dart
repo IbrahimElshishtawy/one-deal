@@ -58,6 +58,14 @@ class _AppliancesEditProductPageState
     super.dispose();
   }
 
+  String _normalizeCondition(String? raw) {
+    final v = (raw ?? '').trim().toLowerCase();
+    if (v == 'pre_owned' || v == 'used' || v.contains('مستعمل')) {
+      return 'pre_owned';
+    }
+    return 'new';
+  }
+
   void _populateOnce(SellerListingDetailEntity detail) {
     if (_initialized) return;
     _initialized = true;
@@ -70,7 +78,7 @@ class _AppliancesEditProductPageState
     _brandCtrl.text = attrs['brand']?.toString() ?? '';
     _warrantyCtrl.text = attrs['warranty']?.toString() ?? '';
     _skuCtrl.text = attrs['sku']?.toString() ?? '';
-    _condition = attrs['condition']?.toString() ?? 'new';
+    _condition = _normalizeCondition(attrs['condition']?.toString());
     _isActiveStatus = ad.publicationStatus == 'published';
     _initialIsActiveStatus = _isActiveStatus;
   }
@@ -299,7 +307,7 @@ class _AppliancesEditProductPageState
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-                  initialValue: _condition,
+                  initialValue: _normalizeCondition(_condition),
                   decoration: InputDecoration(
                     labelText: isArabic ? 'حالة المنتج' : 'Condition',
                     border: const OutlineInputBorder(),

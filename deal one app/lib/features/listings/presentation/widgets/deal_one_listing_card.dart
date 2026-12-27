@@ -1,19 +1,23 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:market_space/core/theme/app_colors.dart';
-import 'package:market_space/features/comparison/domain/models/comparison_models.dart';
-import 'package:market_space/features/comparison/presentation/widgets/compare_toggle_button.dart';
-import 'package:market_space/features/favorites/presentation/widgets/favorite_heart_button.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/widgets/cards/cards.dart' as shared;
+import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
+import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
-import 'package:market_space/shared/widgets/app_network_image.dart';
+import 'package:market_space/features/listings/presentation/mappers/listing_item_card_mapper.dart';
 
 String formatEgpPrice(double price, {bool isArabic = true}) {
   final formatted = NumberFormat('#,##0', 'en_US').format(price.round());
   return isArabic ? '$formatted ج.م' : 'EGP $formatted';
 }
 
+/// Riverpod-connected adapter widget that renders [shared.DealOneListingCard]
+/// for any [ListingItem] across Main Home, Home Feed, and Search screens.
 class DealOneListingCard extends ConsumerWidget {
   final ListingItem item;
   final bool compact;
@@ -27,242 +31,74 @@ class DealOneListingCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final categoryLabel = isArabic
-        ? (item.categoryNameAr.isNotEmpty
-              ? item.categoryNameAr
-              : item.categoryNameEn)
-        : (item.categoryNameEn.isNotEmpty
-              ? item.categoryNameEn
-              : item.categoryNameAr);
-    final locationLabel = item.localizedLocation(isArabic ? 'ar' : 'en');
-
-    return Material(
-      color: isDark ? AppColors.darkSurface : Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      elevation: 0,
-      child: InkWell(
-        onTap: () => context.push('/listings/${item.id}'),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark
-                  ? AppColors.darkBorder
-                  : Colors.black.withValues(alpha: 0.06),
-            ),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image + Category Badge + Favorite Heart
-              Expanded(
-                flex: compact ? 11 : 12,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _ListingImage(url: item.primaryImageUrl),
-                        // Category Pill Overlay (top start)
-                        if (categoryLabel.isNotEmpty)
-                          PositionedDirectional(
-                            top: 8,
-                            start: 8,
-                            child: Container(
-                              constraints: const BoxConstraints(maxWidth: 120),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: DealOneDesignColors.navy.withValues(
-                                  alpha: 0.88,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                categoryLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        // Featured Pill (bottom start)
-                        if (item.isFeatured)
-                          PositionedDirectional(
-                            bottom: 8,
-                            start: 8,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: DealOneDesignColors.priceAmber,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    size: 12,
-                                    color: Colors.white,
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    isArabic ? 'مميز' : 'Featured',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        // Favorite & Compare Actions (top end)
-                        PositionedDirectional(
-                          top: 6,
-                          end: 6,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FavoriteHeartButton(
-                                listingId: item.id,
-                                listing: item,
-                                size: 32,
-                                iconSize: 17,
-                              ),
-                              const SizedBox(height: 6),
-                              CompareToggleButton(
-                                candidate: ComparisonCandidate.fromListingItem(
-                                  item,
-                                ),
-                                size: 32,
-                                iconSize: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              // Details Section
-              Expanded(
-                flex: compact ? 10 : 10,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : DealOneDesignColors.navy,
-                          ),
-                        ),
-                      ),
-                      if (locationLabel.isNotEmpty)
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 13,
-                              color: AppColors.textMutedOf(context),
-                            ),
-                            const SizedBox(width: 3),
-                            Expanded(
-                              child: Text(
-                                locationLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textMutedOf(context),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              formatEgpPrice(item.price, isArabic: isArabic),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: DealOneDesignColors.priceAmber,
-                              ),
-                            ),
-                          ),
-                          if (item.isVerified)
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 15,
-                              color: Color(0xFF2563EB),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final isFavorite = ref.watch(
+      favoriteIdsProvider.select((ids) => ids.contains(item.id)),
     );
-  }
-}
 
-class _ListingImage extends StatelessWidget {
-  final String? url;
+    final viewData = item.toCardViewData(
+      isFavorite: isFavorite,
+      isArabic: isArabic,
+    );
 
-  const _ListingImage({required this.url});
+    final isCommerceAction =
+        viewData.actionType == shared.ListingCardActionType.addToCart ||
+        viewData.actionType == shared.ListingCardActionType.addToRfq;
 
-  @override
-  Widget build(BuildContext context) {
-    return AppNetworkImage(
-      imageUrl: url,
-      variantSize: ImageVariantSize.smallCard,
-      fit: BoxFit.cover,
-      fallbackIcon: Icons.photo_outlined,
+    final cartQuantity = isCommerceAction
+        ? ref.watch(
+            cartProvider.select((state) {
+              final items = state.items.valueOrNull;
+              if (items == null) return 0;
+              var qty = 0;
+              for (final entry in items) {
+                if (entry.listingId == item.id) {
+                  qty += entry.quantity;
+                }
+              }
+              return qty;
+            }),
+          )
+        : 0;
+
+    return shared.DealOneListingCard(
+      data: viewData,
+      actionBadgeCount: cartQuantity,
+      onTap: () => context.push('/listings/${item.id}'),
+      onFavoriteToggle: () {
+        final isAuthenticated = ref.read(sessionProvider).isAuthenticated;
+        if (!isAuthenticated) {
+          ref.read(pendingFavoriteListingIdProvider.notifier).state = item.id;
+          context.push(RouteNames.login);
+          return;
+        }
+        ref
+            .read(favoritesProvider.notifier)
+            .toggleFavorite(item.id, listing: item);
+      },
+      onActionTap: () async {
+        if (isCommerceAction) {
+          final added = await ref
+              .read(cartProvider.notifier)
+              .addListingToCart(item);
+          if (added && context.mounted) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isArabic
+                        ? 'تمت الإضافة إلى السلة'
+                        : 'Added to cart',
+                  ),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+          }
+        } else {
+          context.push('/listings/${item.id}');
+        }
+      },
     );
   }
 }

@@ -1,7 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/core/widgets/cards/cards.dart';
+import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
 import 'package:market_space/features/main_hub/domain/entities/main_home_entities.dart';
 import 'package:market_space/features/main_hub/presentation/theme/main_home_dark_tokens.dart';
 
@@ -48,7 +52,7 @@ class LatestGlobalListingsHeader extends StatelessWidget {
   }
 }
 
-class LatestGlobalListingsSliverGrid extends StatelessWidget {
+class LatestGlobalListingsSliverGrid extends ConsumerWidget {
   final List<GlobalListingItem> items;
   final ValueChanged<GlobalListingItem> onItemTap;
   final ValueChanged<GlobalListingItem> onQuickActionTap;
@@ -61,25 +65,29 @@ class LatestGlobalListingsSliverGrid extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final extraExtent = textScale > 1.0 ? (textScale - 1.0) * 38.0 : 0.0;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        gridDelegate: dealOneListingGridDelegate(
+          context,
           crossAxisCount: 2,
+          crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          crossAxisSpacing: 10,
-          mainAxisExtent: 152 + extraExtent,
+          baseMainAxisExtent: 292,
         ),
         delegate: SliverChildBuilderDelegate(
-          (context, index) => _GlobalListingCompactCard(
-            item: items[index],
-            onTap: () => onItemTap(items[index]),
-            onQuickActionTap: () => onQuickActionTap(items[index]),
-          ),
+          (context, index) {
+            final item = items[index];
+            return _GlobalListingAdaptiveCard(
+              item: item,
+              isArabic: isArabic,
+              onTap: () => onItemTap(item),
+              onQuickActionTap: () => onQuickActionTap(item),
+            );
+          },
           childCount: items.length,
         ),
       ),
@@ -87,194 +95,108 @@ class LatestGlobalListingsSliverGrid extends StatelessWidget {
   }
 }
 
-class _GlobalListingCompactCard extends StatelessWidget {
+class _GlobalListingAdaptiveCard extends ConsumerWidget {
   final GlobalListingItem item;
+  final bool isArabic;
   final VoidCallback onTap;
   final VoidCallback onQuickActionTap;
 
-  const _GlobalListingCompactCard({
+  const _GlobalListingAdaptiveCard({
     required this.item,
+    required this.isArabic,
     required this.onTap,
     required this.onQuickActionTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final formatter = NumberFormat('#,##0', 'en_US');
-
-    return Material(
-      color: MainHomeDarkTokens.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: MainHomeDarkTokens.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Subtle dark-glass category pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: MainHomeDarkTokens.surfaceElevated,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: MainHomeDarkTokens.border),
-                ),
-                child: Text(
-                  item.categoryLabelAr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: MainHomeDarkTokens.textSecondary,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-
-              // Middle Row: Thumbnail + Title & Key Specs
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: item.imageUrl != null && item.imageUrl!.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: item.imageUrl!,
-                              fit: BoxFit.cover,
-                              placeholder: (_, _) =>
-                                  const _ListingThumbFallback(),
-                              errorWidget: (_, _, _) =>
-                                  const _ListingThumbFallback(),
-                            )
-                          : const _ListingThumbFallback(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: MainHomeDarkTokens.textPrimary,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            height: 1.18,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.keySpecsLine,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: MainHomeDarkTokens.textMuted,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              // Bottom Row: Rating + Bold Amber Price + Compact Amber `+` button
-              Row(
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 13,
-                        color: MainHomeDarkTokens.amber,
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        item.rating.toStringAsFixed(1),
-                        style: const TextStyle(
-                          color: MainHomeDarkTokens.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        '${formatter.format(item.price)} ج.م',
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: MainHomeDarkTokens.amber,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w900,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Material(
-                    color: MainHomeDarkTokens.amber,
-                    borderRadius: BorderRadius.circular(8),
-                    child: InkWell(
-                      onTap: onQuickActionTap,
-                      borderRadius: BorderRadius.circular(8),
-                      child: const SizedBox(
-                        width: 26,
-                        height: 26,
-                        child: Icon(
-                          Icons.add_rounded,
-                          color: Color(0xFF111317),
-                          size: 17,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+  ListingCardViewData _toViewData(bool isFavorite) {
+    final slug = item.sectionSlug.toLowerCase();
+    final (sectionType, actionType, badgeLabel, badgeVariant) = switch (slug) {
+      'cars' || 'automotive' => (
+        'cars',
+        ListingCardActionType.call,
+        isArabic ? 'سيارات' : 'Cars',
+        ListingBadgeVariant.warning,
       ),
+      'real-estate' || 'real_estate' => (
+        'real_estate',
+        ListingCardActionType.chat,
+        item.isVerifiedSeller
+            ? (isArabic ? 'موثق' : 'Verified')
+            : (isArabic ? 'عقارات' : 'Real Estate'),
+        ListingBadgeVariant.info,
+      ),
+      'building-materials' || 'materials' => (
+        'materials',
+        ListingCardActionType.addToRfq,
+        isArabic ? 'خصم كميات' : 'Bulk Discount',
+        ListingBadgeVariant.warning,
+      ),
+      'services' => (
+        'services',
+        ListingCardActionType.chat,
+        item.isVerifiedSeller
+            ? (isArabic ? 'موثق' : 'Verified')
+            : (isArabic ? 'خدمات' : 'Services'),
+        ListingBadgeVariant.info,
+      ),
+      'fashion' => (
+        'fashion',
+        ListingCardActionType.addToCart,
+        isArabic ? 'جديد' : 'New',
+        ListingBadgeVariant.success,
+      ),
+      _ => (
+        'appliances',
+        ListingCardActionType.addToCart,
+        isArabic ? 'جديد' : 'New',
+        ListingBadgeVariant.success,
+      ),
+    };
+
+    return ListingCardViewData(
+      id: item.id,
+      sectionType: sectionType,
+      title: item.title,
+      imageUrl: item.imageUrl ?? '',
+      badgeLabel: badgeLabel,
+      badgeVariant: badgeVariant,
+      providerOrBrandName: item.categoryLabelAr.trim().isNotEmpty
+          ? item.categoryLabelAr.trim()
+          : (isArabic ? 'ديل وان' : 'Deal One'),
+      isVerified: item.isVerifiedSeller,
+      rating: item.rating > 0 ? item.rating : null,
+      microSpecs: item.keySpecsLine.trim().isNotEmpty
+          ? item.keySpecsLine.trim()
+          : null,
+      formattedPrice: formatListingCardPrice(
+        item.price,
+        currency: item.currency,
+        isArabic: isArabic,
+      ),
+      actionType: actionType,
+      isFavorite: isFavorite,
     );
   }
-}
-
-class _ListingThumbFallback extends StatelessWidget {
-  const _ListingThumbFallback();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: MainHomeDarkTokens.surfaceElevated,
-      alignment: Alignment.center,
-      child: const Icon(
-        Icons.storefront_rounded,
-        color: MainHomeDarkTokens.amber,
-        size: 20,
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isFavorite = ref.watch(
+      favoriteIdsProvider.select((ids) => ids.contains(item.id)),
+    );
+
+    return DealOneListingCard(
+      data: _toViewData(isFavorite),
+      onTap: onTap,
+      onFavoriteToggle: () {
+        final isAuthenticated = ref.read(sessionProvider).isAuthenticated;
+        if (!isAuthenticated) {
+          ref.read(pendingFavoriteListingIdProvider.notifier).state = item.id;
+          context.push(RouteNames.login);
+          return;
+        }
+        ref.read(favoritesProvider.notifier).toggleFavorite(item.id);
+      },
+      onActionTap: onQuickActionTap,
     );
   }
 }

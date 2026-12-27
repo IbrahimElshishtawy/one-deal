@@ -25,6 +25,7 @@ import 'package:market_space/features/appliances_decor/discovery/presentation/wi
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
 import 'package:market_space/features/listings/presentation/widgets/deal_one_listing_card.dart';
+import 'package:market_space/features/listings/presentation/widgets/listing_location_map_preview.dart';
 import 'package:market_space/features/moderation/data/dto/report_dto.dart';
 import 'package:market_space/features/moderation/data/repositories/reports_repository_impl.dart';
 import 'package:market_space/features/purchase_requests/presentation/widgets/purchase_request_sheet.dart';
@@ -564,6 +565,14 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                   Text(
                     item.description,
                     style: const TextStyle(fontSize: 14.5, height: 1.6),
+                  ),
+                  const Divider(height: 28),
+
+                  // Geographic Location Map Preview
+                  ListingLocationMapPreview(
+                    item: item,
+                    onOpenMap: () =>
+                        context.push(RouteNames.realEstateMap, extra: item),
                   ),
                   const Divider(height: 28),
 

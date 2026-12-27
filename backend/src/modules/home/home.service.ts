@@ -647,6 +647,28 @@ export class HomeService {
         if (providerMap.size >= 8) break;
       }
 
+      // Hydrate exact published listingsCount per provider in this section
+      const providerIds = Array.from(providerMap.keys());
+      if (providerIds.length > 0 && typeof this.prisma.listing.groupBy === 'function') {
+        try {
+          const providerCounts = await this.prisma.listing.groupBy({
+            by: ['accountId'],
+            where: {
+              ...baseWhere,
+              accountId: { in: providerIds },
+            },
+            _count: { _all: true },
+          });
+          for (const pc of providerCounts) {
+            if (pc.accountId && providerMap.has(pc.accountId)) {
+              providerMap.get(pc.accountId).listingsCount = pc._count._all;
+            }
+          }
+        } catch {
+          // Fallback to sample count if groupBy is unavailable
+        }
+      }
+
       // Build server-driven Filter Configuration from DB CategoryField rows
       const fieldMap = new Map<string, any>();
       for (const f of [
