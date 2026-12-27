@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
+import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +48,7 @@ class DealOneCurvedNavBar extends StatefulWidget {
   final List<DealOneCurvedNavItem> items;
   final int activeIndex;
   final ValueChanged<int> onItemTap;
+  final bool isTranslucentGlass;
 
   const DealOneCurvedNavBar({
     super.key,
@@ -55,6 +56,7 @@ class DealOneCurvedNavBar extends StatefulWidget {
     required this.items,
     required this.activeIndex,
     required this.onItemTap,
+    this.isTranslucentGlass = false,
   });
 
   @override
@@ -228,14 +230,21 @@ class _DealOneCurvedNavBarState extends State<DealOneCurvedNavBar>
     final sideCircleCenterY =
         (topOverhang + 4.0) + ((totalHeight - 26.0 - (topOverhang + 4.0)) / 2.0);
 
-    final barBg = DealOneBottomNavTokens.barBackgroundOf(context);
-    final barBorder = DealOneBottomNavTokens.barBorderOf(context);
+    final barBg = widget.isTranslucentGlass
+        ? Colors.black.withValues(alpha: 0.28)
+        : DealOneBottomNavTokens.barBackgroundOf(context);
+    final barBorder = widget.isTranslucentGlass
+        ? Colors.white.withValues(alpha: 0.14)
+        : DealOneBottomNavTokens.barBorderOf(context);
     final activeBg = DealOneBottomNavTokens.activeBackgroundOf(context);
-    final centerBorderColor =
-        DealOneBottomNavTokens.centerCircleBorderOf(context);
-    final shadowColor = isDark
-        ? Colors.black.withValues(alpha: 0.34)
-        : DealOneBottomNavTokens.activeBackground.withValues(alpha: 0.08);
+    final centerBorderColor = widget.isTranslucentGlass
+        ? Colors.white.withValues(alpha: 0.22)
+        : DealOneBottomNavTokens.centerCircleBorderOf(context);
+    final shadowColor = widget.isTranslucentGlass
+        ? Colors.black.withValues(alpha: 0.25)
+        : (isDark
+              ? Colors.black.withValues(alpha: 0.34)
+              : DealOneBottomNavTokens.activeBackground.withValues(alpha: 0.08));
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     final barBody = MediaQuery.withClampedTextScaling(
@@ -455,6 +464,16 @@ class _DealOneCurvedNavBarState extends State<DealOneCurvedNavBar>
       ),
     );
 
+    final wrappedBarBody = widget.isTranslucentGlass
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: barBody,
+            ),
+          )
+        : barBody;
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         isSmall ? 10 : 14,
@@ -462,7 +481,7 @@ class _DealOneCurvedNavBarState extends State<DealOneCurvedNavBar>
         isSmall ? 10 : 14,
         bottomInset + 10,
       ),
-      child: barBody,
+      child: wrappedBarBody,
     );
   }
 }

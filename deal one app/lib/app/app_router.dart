@@ -83,7 +83,9 @@ import 'package:market_space/features/seller_settings/presentation/pages/notific
 import 'package:market_space/features/seller_settings/presentation/pages/security_privacy_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/seller_permissions_settings_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/seller_settings_page.dart';
-import 'package:market_space/features/real_estate/presentation/pages/real_estate_reels_page.dart';
+import 'package:market_space/features/video_tours/presentation/pages/video_tours_reels_page.dart';
+import 'package:market_space/features/real_estate/viewings/presentation/pages/my_property_viewings_page.dart';
+import 'package:market_space/features/real_estate/requests/presentation/pages/my_property_requests_page.dart';
 import 'package:market_space/features/search/presentation/screens/search_screen.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/business_upgrade_page.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/document_requirements_page.dart';
@@ -753,9 +755,8 @@ class AppRouter {
                 context: context,
                 state: state,
                 style: CinematicTransitionStyle.glide,
-                child: const RealEstateOrdersPage(
+                child: const MyPropertyRequestsPage(
                   key: ValueKey<String>('real_estate_scoped_orders'),
-                  scope: CategoryScope.realEstate,
                 ),
               ),
         ),
@@ -1135,17 +1136,13 @@ class AppRouter {
           path: RouteNames.realEstateReels,
           name: RouteNames.realEstateReelsName,
           pageBuilder: (context, state) {
-            final extra = state.extra;
             final initialIdx =
                 int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,
               style: CinematicTransitionStyle.reveal,
-              child: RealEstateReelsPage(
-                initialIndex: initialIdx,
-                initialItems: extra is List<ReelItemEntity> ? extra : null,
-              ),
+              child: VideoToursReelsPage(initialIndex: initialIdx),
             );
           },
         ),
@@ -1417,7 +1414,7 @@ class AppRouter {
                 context: context,
                 state: state,
                 style: CinematicTransitionStyle.glide,
-                child: const InspectionAppointmentsPage(),
+                child: const MyPropertyViewingsPage(),
               ),
         ),
         GoRoute(
