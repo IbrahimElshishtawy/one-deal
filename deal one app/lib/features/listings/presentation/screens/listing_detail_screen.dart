@@ -793,12 +793,56 @@ class _DetailViewState extends ConsumerState<_DetailView> {
               child: CircularProgressIndicator.adaptive(),
             ),
             error: (err, _) {
-              final presented = ErrorPresenter.present(err, isArabic: isArabic);
+              final raw = err.toString().toLowerCase();
+              String message;
+              if (raw.contains('own_listing_contact') ||
+                  raw.contains('own listing')) {
+                message = isArabic
+                    ? 'لا يمكنك عرض رقم التواصل لإعلانك الخاص.'
+                    : 'Cannot reveal contact info for your own listing.';
+              } else if (raw.contains('seller_phone_unavailable') ||
+                  raw.contains('phone number is not registered')) {
+                message = isArabic
+                    ? 'رقم التواصل غير مسجل لهذا البائع.'
+                    : 'Seller phone number is not registered.';
+              } else if (raw.contains('listing_not_available') ||
+                  raw.contains('not published')) {
+                message = isArabic
+                    ? 'المنتج غير منشور أو غير متاح حالياً.'
+                    : 'Product is not published or currently unavailable.';
+              } else if (raw.contains('listing_not_found') ||
+                  raw.contains('not found')) {
+                message = isArabic
+                    ? 'المنتج غير موجود.'
+                    : 'Product not found.';
+              } else if (raw.contains('daily_quota_exceeded') ||
+                  raw.contains('quota')) {
+                message = isArabic
+                    ? 'تجاوزت الحد اليومي المسموح لعرض أرقام التواصل.'
+                    : 'Daily contact reveal limit reached.';
+              } else if (raw.contains('429') ||
+                  raw.contains('too many')) {
+                message = isArabic
+                    ? 'تجاوزت الحد المسموح للطلبات، يرجى المحاولة لاحقاً.'
+                    : 'Too many requests. Please try again later.';
+              } else if (raw.contains('401') ||
+                  raw.contains('unauthorized')) {
+                message = isArabic
+                    ? 'يلزم تسجيل الدخول لعرض رقم التواصل.'
+                    : 'Please sign in to view the seller phone number.';
+              } else if (raw.contains('403') ||
+                  raw.contains('forbidden')) {
+                message = isArabic
+                    ? 'لا تملك صلاحية تنفيذ هذه العملية.'
+                    : 'You do not have permission to perform this action.';
+              } else {
+                message = ErrorPresenter.present(err, isArabic: isArabic).message;
+              }
               return Row(
                 children: [
                   Expanded(
                     child: Text(
-                      presented.message,
+                      message,
                       style: TextStyle(
                         color: AppColors.errorOf(context),
                         fontSize: 12,

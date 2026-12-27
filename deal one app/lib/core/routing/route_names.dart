@@ -20,6 +20,10 @@ class RouteNames {
   static const String homeAppliances = '/home-appliances';
   static const String appliancesSellerStudio = '/home-appliances/seller-studio';
   static const String appliancesSellerStudioName = 'appliances_seller_studio';
+  static const String appliancesPriceInventory =
+      '/home-appliances/seller-studio/price-inventory';
+  static const String appliancesPriceInventoryName =
+      'appliances_price_inventory';
   static String appliancesSellerStudioTab(int tab) =>
       '$appliancesSellerStudio?tab=$tab';
   static const String appliancesAllStores = '/home-appliances/stores';

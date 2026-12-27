@@ -30,6 +30,7 @@ import { SellerCapability } from '../../core/enums/domain.enums';
 import { SellerCenterService } from './seller-center.service';
 import { PropertyWorkspaceService } from './property-workspace.service';
 import {
+  BulkUpdatePricingDto,
   ElectronicsDecorSellerService,
   UpdateProductPricingStockDto,
 } from './electronics-decor-seller.service';
@@ -403,5 +404,33 @@ export class SellerCenterController {
       id,
       dto,
     );
+  }
+
+  @Get('commerce/pricing-inventory/summary')
+  @ApiOperation({
+    summary:
+      'Get Price & Inventory Management dashboard KPIs, owned products, and recent price updates',
+  })
+  async getCommercePricingInventorySummary(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: SellerDepartmentQueryDto,
+  ) {
+    return this.electronicsDecorSellerService.getPricingInventorySummary(
+      user.id,
+      query.categorySlug ?? query.section ?? 'home-appliances',
+    );
+  }
+
+  @Post('commerce/products/bulk-pricing')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Apply validated bulk price updates across selected owned products with idempotency support',
+  })
+  async bulkUpdateCommercePricing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: BulkUpdatePricingDto,
+  ) {
+    return this.electronicsDecorSellerService.bulkUpdatePricing(user.id, dto);
   }
 }

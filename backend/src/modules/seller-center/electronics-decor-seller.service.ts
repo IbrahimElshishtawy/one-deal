@@ -11,12 +11,54 @@ import { ElectronicsDecorConfigService } from '../commerce-operations/electronic
 export interface UpdateProductPricingStockDto {
   price?: number;
   originalPrice?: number | null;
+  salePrice?: number | null;
+  discountPercentage?: number | null;
+  offerStartDate?: string | null;
+  offerExpiryDate?: string | null;
   availableQuantity?: number;
+  lowStockThreshold?: number;
   availabilityStatus?: string;
+}
+
+export type BulkPriceOperation =
+  | 'increase_percent'
+  | 'decrease_percent'
+  | 'increase_fixed'
+  | 'decrease_fixed';
+
+export interface BulkUpdatePricingDto {
+  listingIds: string[];
+  operation: BulkPriceOperation;
+  value: number;
+  idempotencyKey?: string;
+}
+
+export interface BulkPriceItemResult {
+  listingId: string;
+  title?: string;
+  status: 'updated' | 'failed';
+  oldPrice?: number;
+  newPrice?: number;
+  error?: string;
+}
+
+export interface BulkUpdatePricingResult {
+  operation: BulkPriceOperation;
+  value: number;
+  totalRequested: number;
+  succeeded: number;
+  failed: number;
+  idempotentReplay: boolean;
+  results: BulkPriceItemResult[];
 }
 
 @Injectable()
 export class ElectronicsDecorSellerService {
+  private readonly bulkIdempotencyCache = new Map<
+    string,
+    { expiresAt: number; result: BulkUpdatePricingResult }
+  >();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ElectronicsDecorConfigService,
@@ -479,6 +521,110 @@ export class ElectronicsDecorSellerService {
       }
     }
 
+    if (dto.salePrice !== undefined) {
+      if (dto.salePrice === null) {
+        delete nextAttrs.salePrice;
+        delete nextAttrs.discountPercentage;
+      } else {
+        const sp = Number(dto.salePrice);
+        if (!Number.isFinite(sp) || sp < 0 || sp >= nextPrice) {
+          throw new BadRequestException(
+            'salePrice must be >= 0 and strictly less than base price',
+          );
+        }
+        const computedDiscount = Math.round(
+          ((nextPrice - sp) / nextPrice) * 100,
+        );
+        if (computedDiscount > config.commercialSettings.maxDiscountPercent) {
+          throw new BadRequestException(
+            `Discount ${computedDiscount}% exceeds maximum allowed policy of ${config.commercialSettings.maxDiscountPercent}%`,
+          );
+        }
+        nextAttrs.salePrice = sp;
+        nextAttrs.discountPercentage = computedDiscount;
+      }
+    } else if (dto.discountPercentage !== undefined) {
+      if (dto.discountPercentage === null) {
+        delete nextAttrs.discountPercentage;
+        delete nextAttrs.salePrice;
+      } else {
+        const pct = Number(dto.discountPercentage);
+        if (!Number.isFinite(pct) || pct < 0 || pct >= 100) {
+          throw new BadRequestException(
+            'discountPercentage must be between 0 and 99',
+          );
+        }
+        if (pct > config.commercialSettings.maxDiscountPercent) {
+          throw new BadRequestException(
+            `Discount ${pct}% exceeds maximum allowed policy of ${config.commercialSettings.maxDiscountPercent}%`,
+          );
+        }
+        nextAttrs.discountPercentage = pct;
+        nextAttrs.salePrice =
+          pct > 0 ? Math.round(nextPrice * (1 - pct / 100)) : nextPrice;
+      }
+    }
+
+    if (dto.offerStartDate !== undefined) {
+      if (dto.offerStartDate === null || dto.offerStartDate === '') {
+        delete nextAttrs.offerStartDate;
+      } else {
+        const startDt = new Date(dto.offerStartDate);
+        if (Number.isNaN(startDt.getTime())) {
+          throw new BadRequestException('Invalid offerStartDate');
+        }
+        nextAttrs.offerStartDate = startDt.toISOString();
+      }
+    }
+
+    if (dto.offerExpiryDate !== undefined) {
+      if (dto.offerExpiryDate === null || dto.offerExpiryDate === '') {
+        delete nextAttrs.offerExpiryDate;
+      } else {
+        const expDt = new Date(dto.offerExpiryDate);
+        if (Number.isNaN(expDt.getTime())) {
+          throw new BadRequestException('Invalid offerExpiryDate');
+        }
+        nextAttrs.offerExpiryDate = expDt.toISOString();
+      }
+    }
+
+    if (nextAttrs.offerStartDate && nextAttrs.offerExpiryDate) {
+      const startMs = new Date(String(nextAttrs.offerStartDate)).getTime();
+      const expMs = new Date(String(nextAttrs.offerExpiryDate)).getTime();
+      if (expMs < startMs) {
+        throw new BadRequestException(
+          'offerExpiryDate cannot be earlier than offerStartDate',
+        );
+      }
+    }
+
+    if (dto.lowStockThreshold !== undefined) {
+      const threshold = Math.floor(Number(dto.lowStockThreshold));
+      if (!Number.isFinite(threshold) || threshold < 0) {
+        throw new BadRequestException('lowStockThreshold must be >= 0');
+      }
+      nextAttrs.lowStockThreshold = threshold;
+    }
+
+    const previousPriceNum = Number(listing.price);
+    if (previousPriceNum !== nextPrice) {
+      const nowIso = new Date().toISOString();
+      nextAttrs.lastPriceUpdatedAt = nowIso;
+      const existingHistory = Array.isArray(currentAttrs.priceHistory)
+        ? (currentAttrs.priceHistory as Array<Record<string, unknown>>)
+        : [];
+      nextAttrs.priceHistory = [
+        {
+          oldPrice: previousPriceNum,
+          newPrice: nextPrice,
+          updatedAt: nowIso,
+          actorId: userId,
+        },
+        ...existingHistory,
+      ].slice(0, 20);
+    }
+
     const nextQty =
       dto.availableQuantity !== undefined
         ? Math.floor(Number(dto.availableQuantity))
@@ -538,5 +684,364 @@ export class ElectronicsDecorSellerService {
       ...updated,
       price: Number(updated.price),
     };
+  }
+
+  async getPricingInventorySummary(
+    userId: string,
+    sectionSlug = ElectronicsDecorSellerService.DEFAULT_SECTION_SLUG,
+  ) {
+    const accountId = await this.resolveSellerAccountId(userId);
+    await this.ensureDepartmentPermission(accountId, sectionSlug);
+
+    const listings = await this.prisma.listing.findMany({
+      where: {
+        accountId,
+        deletedAt: null,
+        ...this.buildCategoryWhere(sectionSlug),
+      },
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        price: true,
+        availableQuantity: true,
+        availabilityStatus: true,
+        publicationStatus: true,
+        attributes: true,
+        updatedAt: true,
+        media: {
+          orderBy: { sortOrder: 'asc' },
+          take: 1,
+          select: { publicUrl: true },
+        },
+      },
+    });
+
+    const nowMs = Date.now();
+    let lowStockCount = 0;
+    let outOfStockCount = 0;
+    let activeOffersCount = 0;
+    let expiredOffersCount = 0;
+    const recentPriceUpdates: Array<{
+      listingId: string;
+      title: string;
+      oldPrice: number;
+      newPrice: number;
+      updatedAt: string;
+      actorId?: string;
+    }> = [];
+
+    const products = listings.map((item) => {
+      const attrs = (item.attributes as Record<string, unknown> | null) ?? {};
+      const price = Number(item.price);
+      const qty = item.availableQuantity ?? 0;
+      const lowStockThreshold =
+        typeof attrs.lowStockThreshold === 'number'
+          ? attrs.lowStockThreshold
+          : Number(attrs.lowStockThreshold ?? 5) || 5;
+
+      if (qty <= 0 || item.availabilityStatus === 'out_of_stock') {
+        outOfStockCount++;
+      } else if (qty <= lowStockThreshold) {
+        lowStockCount++;
+      }
+
+      const salePrice =
+        attrs.salePrice !== undefined && attrs.salePrice !== null
+          ? Number(attrs.salePrice)
+          : null;
+      const discountPercentage =
+        attrs.discountPercentage !== undefined &&
+        attrs.discountPercentage !== null
+          ? Number(attrs.discountPercentage)
+          : null;
+      const offerStartDate = attrs.offerStartDate
+        ? String(attrs.offerStartDate)
+        : null;
+      const offerExpiryDate = attrs.offerExpiryDate
+        ? String(attrs.offerExpiryDate)
+        : null;
+      const hasOffer =
+        (salePrice !== null && salePrice > 0 && salePrice < price) ||
+        (discountPercentage !== null && discountPercentage > 0);
+
+      if (hasOffer) {
+        const expMs = offerExpiryDate ? new Date(offerExpiryDate).getTime() : NaN;
+        if (!Number.isNaN(expMs) && expMs < nowMs) {
+          expiredOffersCount++;
+        } else {
+          activeOffersCount++;
+        }
+      }
+
+      const history = Array.isArray(attrs.priceHistory)
+        ? (attrs.priceHistory as Array<Record<string, unknown>>)
+        : [];
+      for (const entry of history.slice(0, 3)) {
+        if (entry.oldPrice !== undefined && entry.newPrice !== undefined) {
+          recentPriceUpdates.push({
+            listingId: item.id,
+            title: item.title,
+            oldPrice: Number(entry.oldPrice),
+            newPrice: Number(entry.newPrice),
+            updatedAt: String(entry.updatedAt ?? item.updatedAt.toISOString()),
+            actorId: entry.actorId ? String(entry.actorId) : undefined,
+          });
+        }
+      }
+
+      return {
+        id: item.id,
+        title: item.title,
+        price,
+        salePrice,
+        discountPercentage,
+        offerStartDate,
+        offerExpiryDate,
+        availableQuantity: qty,
+        lowStockThreshold,
+        availabilityStatus: item.availabilityStatus,
+        publicationStatus: item.publicationStatus,
+        lastPriceUpdatedAt: attrs.lastPriceUpdatedAt
+          ? String(attrs.lastPriceUpdatedAt)
+          : item.updatedAt.toISOString(),
+        thumbnailUrl: item.media[0]?.publicUrl ?? null,
+      };
+    });
+
+    recentPriceUpdates.sort(
+      (a, b) =>
+        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    );
+
+    return {
+      totalProducts: products.length,
+      lowStockCount,
+      outOfStockCount,
+      activeOffersCount,
+      expiredOffersCount,
+      recentPriceUpdates: recentPriceUpdates.slice(0, 15),
+      products,
+    };
+  }
+
+  async bulkUpdatePricing(
+    userId: string,
+    dto: BulkUpdatePricingDto,
+  ): Promise<BulkUpdatePricingResult> {
+    const accountId = await this.resolveSellerAccountId(userId);
+    await this.ensureDepartmentPermission(
+      accountId,
+      ElectronicsDecorSellerService.DEFAULT_SECTION_SLUG,
+    );
+
+    const validOps: BulkPriceOperation[] = [
+      'increase_percent',
+      'decrease_percent',
+      'increase_fixed',
+      'decrease_fixed',
+    ];
+    if (!dto || !validOps.includes(dto.operation)) {
+      throw new BadRequestException('Invalid bulk pricing operation');
+    }
+    const value = Number(dto.value);
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new BadRequestException('Bulk pricing value must be greater than 0');
+    }
+    if (
+      (dto.operation === 'increase_percent' ||
+        dto.operation === 'decrease_percent') &&
+      value >= 100
+    ) {
+      throw new BadRequestException('Percentage value must be less than 100');
+    }
+    const uniqueIds = Array.from(
+      new Set(
+        Array.isArray(dto.listingIds)
+          ? dto.listingIds.filter((id) => typeof id === 'string' && id.trim())
+          : [],
+      ),
+    );
+    if (uniqueIds.length === 0 || uniqueIds.length > 100) {
+      throw new BadRequestException(
+        'listingIds must contain between 1 and 100 product IDs',
+      );
+    }
+
+    const idempotencyKey = dto.idempotencyKey?.trim();
+    const cacheKey = idempotencyKey ? `${accountId}:${idempotencyKey}` : null;
+    if (cacheKey) {
+      const cached = this.bulkIdempotencyCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return { ...cached.result, idempotentReplay: true };
+      }
+    }
+
+    const listings = await this.prisma.listing.findMany({
+      where: {
+        id: { in: uniqueIds },
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        title: true,
+        accountId: true,
+        price: true,
+        attributes: true,
+        category: {
+          select: {
+            slug: true,
+            parent: {
+              select: {
+                slug: true,
+                parent: { select: { slug: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    const byId = new Map(listings.map((l) => [l.id, l]));
+    const results: BulkPriceItemResult[] = [];
+    let succeeded = 0;
+    let failed = 0;
+    const nowIso = new Date().toISOString();
+
+    for (const listingId of uniqueIds) {
+      const listing = byId.get(listingId);
+      if (!listing) {
+        failed++;
+        results.push({
+          listingId,
+          status: 'failed',
+          error: 'Product not found',
+        });
+        continue;
+      }
+      if (listing.accountId !== accountId) {
+        failed++;
+        results.push({
+          listingId,
+          title: listing.title,
+          status: 'failed',
+          error: 'Not authorized to modify this product',
+        });
+        continue;
+      }
+
+      const oldPrice = Number(listing.price);
+      let rawNewPrice = oldPrice;
+      switch (dto.operation) {
+        case 'increase_percent':
+          rawNewPrice = oldPrice * (1 + value / 100);
+          break;
+        case 'decrease_percent':
+          rawNewPrice = oldPrice * (1 - value / 100);
+          break;
+        case 'increase_fixed':
+          rawNewPrice = oldPrice + value;
+          break;
+        case 'decrease_fixed':
+          rawNewPrice = oldPrice - value;
+          break;
+      }
+      const newPrice = Math.round(rawNewPrice);
+      if (!Number.isFinite(newPrice) || newPrice <= 0) {
+        failed++;
+        results.push({
+          listingId,
+          title: listing.title,
+          status: 'failed',
+          oldPrice,
+          error: 'Resulting price must be greater than 0',
+        });
+        continue;
+      }
+
+      try {
+        const currentAttrs =
+          (listing.attributes as Record<string, unknown> | null) ?? {};
+        const existingHistory = Array.isArray(currentAttrs.priceHistory)
+          ? (currentAttrs.priceHistory as Array<Record<string, unknown>>)
+          : [];
+        const nextAttrs: Record<string, unknown> = {
+          ...currentAttrs,
+          lastPriceUpdatedAt: nowIso,
+          priceHistory: [
+            {
+              oldPrice,
+              newPrice,
+              updatedAt: nowIso,
+              actorId: userId,
+              bulkOperation: dto.operation,
+            },
+            ...existingHistory,
+          ].slice(0, 20),
+        };
+
+        await this.prisma.$transaction(async (tx) => {
+          await tx.listing.update({
+            where: { id: listingId },
+            data: {
+              price: new Prisma.Decimal(newPrice),
+              attributes: nextAttrs as Prisma.InputJsonValue,
+            },
+          });
+          await tx.auditLog.create({
+            data: {
+              actorType: 'user',
+              actorId: userId,
+              action: 'SELLER_PRODUCT_BULK_PRICE_UPDATED',
+              targetEntity: 'listing',
+              targetId: listingId,
+              diffPayload: {
+                operation: dto.operation,
+                value,
+                oldPrice,
+                newPrice,
+                idempotencyKey: idempotencyKey ?? null,
+              },
+            },
+          });
+        });
+
+        succeeded++;
+        results.push({
+          listingId,
+          title: listing.title,
+          status: 'updated',
+          oldPrice,
+          newPrice,
+        });
+      } catch (err) {
+        failed++;
+        results.push({
+          listingId,
+          title: listing.title,
+          status: 'failed',
+          oldPrice,
+          error: err instanceof Error ? err.message : 'Update failed',
+        });
+      }
+    }
+
+    const response: BulkUpdatePricingResult = {
+      operation: dto.operation,
+      value,
+      totalRequested: uniqueIds.length,
+      succeeded,
+      failed,
+      idempotentReplay: false,
+      results,
+    };
+
+    if (cacheKey) {
+      this.bulkIdempotencyCache.set(cacheKey, {
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        result: response,
+      });
+    }
+
+    return response;
   }
 }

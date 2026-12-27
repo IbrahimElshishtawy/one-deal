@@ -88,6 +88,8 @@ class _AppliancesStudioProductsTabState
   }
 
   Future<void> _openQuickStockPriceDialog(SellerListingItemEntity item) async {
+    await context.push(RouteNames.appliancesPriceInventory);
+    return;
     final isArabic = Directionality.of(context) == TextDirection.rtl;
     final priceCtrl = TextEditingController(
       text: item.price.toStringAsFixed(0),

@@ -34,6 +34,7 @@ import 'package:market_space/features/appliances_decor/rooms/presentation/pages/
 import 'package:market_space/features/appliances_decor/rooms/presentation/widgets/shop_by_room_strip.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/application/providers/shop_the_look_providers.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/presentation/widgets/interactive_look_viewer.dart';
+import 'package:market_space/features/categories/presentation/providers/categories_providers.dart';
 import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
@@ -87,38 +88,33 @@ class _AppliancesDecorHomePageState
   }
 
   void _openSearch() {
+    final categories = ref.read(categoryTreeProvider).valueOrNull ?? const [];
+    String? resolvedCategoryId;
+    for (final cat in categories) {
+      if (cat.slug == AppliancesDecorHomePage.sectionSlug) {
+        resolvedCategoryId = cat.id;
+        break;
+      }
+    }
     ref.read(searchQueryProvider.notifier).state = '';
-    ref.read(searchActiveQueryDtoProvider.notifier).state =
-        const SearchQueryDto(categorySlug: AppliancesDecorHomePage.sectionSlug);
-    context.push(RouteNames.search);
+    ref.read(searchActiveQueryDtoProvider.notifier).state = SearchQueryDto(
+      categorySlug: AppliancesDecorHomePage.sectionSlug,
+      categoryId: resolvedCategoryId,
+    );
+    final uri = Uri(
+      path: RouteNames.search,
+      queryParameters: {
+        'categorySlug': AppliancesDecorHomePage.sectionSlug,
+        if (resolvedCategoryId != null && resolvedCategoryId.isNotEmpty)
+          'categoryId': resolvedCategoryId,
+        'lockCategory': '1',
+      },
+    );
+    context.push(uri.toString());
   }
 
   void _openStore(SectionProviderItem provider) {
     context.push(RouteNames.appliancesStoreProfileFor(provider.id));
-  }
-
-  void _scrollToDiscoveryFeed() {
-    final targetContext = _discoverySectionKey.currentContext;
-    if (targetContext != null) {
-      Scrollable.ensureVisible(
-        targetContext,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-        alignment: 0.06,
-      );
-      return;
-    }
-    if (_scrollController.hasClients) {
-      final targetOffset = (_scrollController.position.maxScrollExtent).clamp(
-        0.0,
-        320.0,
-      );
-      _scrollController.animateTo(
-        targetOffset,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-      );
-    }
   }
 
   List<SectionProviderItem> _resolveStoreStories(
@@ -418,7 +414,7 @@ class _AppliancesDecorHomePageState
             AppliancesImmersiveHeroHeader(
               heroConfig: remoteConfig.heroBanner,
               fallbackHeroImageUrl: _resolveHeroImageUrl(feed),
-              onExploreTap: _scrollToDiscoveryFeed,
+              onExploreTap: _openSearch,
             ),
 
             if (isOffline || state.isOfflineFallback)

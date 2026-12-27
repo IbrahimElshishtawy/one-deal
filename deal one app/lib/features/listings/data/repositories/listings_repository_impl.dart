@@ -139,7 +139,10 @@ class ListingsRepositoryImpl implements ListingsRepository {
 
   @override
   Future<ContactRevealResult> revealContact(String listingId) async {
-    final response = await apiClient.post(ApiEndpoints.revealContact(listingId));
+    final response = await apiClient.post(
+      ApiEndpoints.revealContact(listingId),
+      data: const <String, dynamic>{},
+    );
     final unwrapped = _unwrapObject(response.data);
     final revealDto = ContactRevealDto.fromJson(unwrapped);
     return ListingMapper.toContactRevealResult(revealDto);

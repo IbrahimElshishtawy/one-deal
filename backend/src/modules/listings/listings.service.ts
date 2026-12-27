@@ -1004,19 +1004,38 @@ export class ListingsService {
       },
     });
 
-    if (
-      !listing ||
-      listing.publicationStatus !== 'published' ||
-      listing.deletedAt
-    ) {
-      throw new NotFoundException('Listing not available for contact');
+    if (!listing || listing.deletedAt) {
+      throw new NotFoundException({
+        statusCode: HttpStatus.NOT_FOUND,
+        code: 'LISTING_NOT_FOUND',
+        message: 'Listing not found',
+      });
+    }
+
+    if (listing.publicationStatus !== 'published') {
+      throw new NotFoundException({
+        statusCode: HttpStatus.NOT_FOUND,
+        code: 'LISTING_NOT_AVAILABLE',
+        message: 'Listing is not published or unavailable for contact',
+      });
     }
 
     // Prevent owner from revealing contact for their own listing
     if (userId && listing.account.ownerUserId === userId) {
-      throw new BadRequestException(
-        'Cannot reveal contact info for your own listing',
-      );
+      throw new BadRequestException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        code: 'OWN_LISTING_CONTACT',
+        message: 'Cannot reveal contact info for your own listing',
+      });
+    }
+
+    const rawPhone = listing.account.owner?.phone?.trim();
+    if (!rawPhone) {
+      throw new NotFoundException({
+        statusCode: HttpStatus.NOT_FOUND,
+        code: 'SELLER_PHONE_UNAVAILABLE',
+        message: 'Seller phone number is not registered',
+      });
     }
 
     const DAILY_LIMIT = 5;
@@ -1105,9 +1124,9 @@ export class ListingsService {
       },
     });
 
-    const phone = listing.account.owner.phone;
+    const phone = rawPhone;
     const cleanDigits = phone.replace(/[^0-9]/g, '');
-    const whatsappUrl = `https://wa.me/${cleanDigits}`;
+    const whatsappUrl = cleanDigits ? `https://wa.me/${cleanDigits}` : '';
 
     return {
       phone,

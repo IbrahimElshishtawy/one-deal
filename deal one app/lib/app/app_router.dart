@@ -66,6 +66,7 @@ import 'package:market_space/core/navigation/domain/category_scope.dart';
 import 'package:market_space/features/favorites/presentation/screens/favorites_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_create_product_wizard_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
+import 'package:market_space/features/appliances_decor/seller_studio/presentation/pages/appliances_price_inventory_page.dart';
 import 'package:market_space/features/appliances_decor/seller_studio/presentation/pages/appliances_seller_studio_shell.dart';
 import 'package:market_space/features/orders/presentation/screens/my_orders_screen.dart';
 import 'package:market_space/features/orders/presentation/screens/seller_orders_screen.dart';
@@ -526,6 +527,17 @@ class AppRouter {
           },
         ),
         GoRoute(
+          path: RouteNames.appliancesPriceInventory,
+          name: RouteNames.appliancesPriceInventoryName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                style: CinematicTransitionStyle.glide,
+                child: const AppliancesPriceInventoryPage(),
+              ),
+        ),
+        GoRoute(
           path: RouteNames.appliancesAllStores,
           name: RouteNames.appliancesAllStoresName,
           pageBuilder: (context, state) =>
@@ -632,6 +644,11 @@ class AppRouter {
                 child: SearchScreen(
                   initialOpenFilters:
                       state.uri.queryParameters['filters'] == '1',
+                  initialCategorySlug:
+                      state.uri.queryParameters['categorySlug'],
+                  initialCategoryId: state.uri.queryParameters['categoryId'],
+                  lockRootCategory:
+                      state.uri.queryParameters['lockCategory'] == '1',
                 ),
               ),
         ),
