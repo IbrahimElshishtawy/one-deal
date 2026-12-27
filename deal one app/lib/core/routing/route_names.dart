@@ -43,6 +43,10 @@ class RouteNames {
   static const String departmentStoreProfile =
       '/stores/:sectionSlug/:accountId';
   static const String departmentStoreProfileName = 'department_store_profile';
+  static const String sellerPublicProfile = '/sellers/:sellerId';
+  static const String sellerPublicProfileName = 'seller_public_profile';
+  static String sellerPublicProfileFor(String sellerId) =>
+      '/sellers/$sellerId';
   static String departmentStoreProfileFor(
     String sectionSlug,
     String accountId,

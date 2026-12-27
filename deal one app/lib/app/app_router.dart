@@ -86,6 +86,7 @@ import 'package:market_space/features/seller_settings/presentation/pages/seller_
 import 'package:market_space/features/video_tours/presentation/pages/video_tours_reels_page.dart';
 import 'package:market_space/features/real_estate/viewings/presentation/pages/my_property_viewings_page.dart';
 import 'package:market_space/features/real_estate/requests/presentation/pages/my_property_requests_page.dart';
+import 'package:market_space/features/seller_profile/presentation/pages/seller_public_profile_page.dart';
 import 'package:market_space/features/search/presentation/screens/search_screen.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/business_upgrade_page.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/document_requirements_page.dart';
@@ -1129,6 +1130,19 @@ class AppRouter {
                 initialListing: args?.listing,
                 initialIndex: args?.initialIndex ?? 0,
               ),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.sellerPublicProfile,
+          name: RouteNames.sellerPublicProfileName,
+          pageBuilder: (context, state) {
+            final sellerId = state.pathParameters['sellerId'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.glide,
+              child: SellerPublicProfilePage(sellerId: sellerId),
             );
           },
         ),
