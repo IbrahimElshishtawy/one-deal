@@ -22,7 +22,11 @@ class Room2dPlannerCanvas extends StatefulWidget {
   State<Room2dPlannerCanvas> createState() => _Room2dPlannerCanvasState();
 }
 
-class _Room2dPlannerCanvasState extends State<Room2dPlannerCanvas> {
+class _Room2dPlannerCanvasState extends State<Room2dPlannerCanvas>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   static const double _pxPerCm = 0.7;
 
   late int _version;
@@ -126,6 +130,7 @@ class _Room2dPlannerCanvasState extends State<Room2dPlannerCanvas> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final canvasW = widget.room.widthCm * _pxPerCm;
     final canvasH = widget.room.lengthCm * _pxPerCm;
@@ -288,7 +293,12 @@ class _Room2dPlannerCanvasState extends State<Room2dPlannerCanvas> {
                                     el.label,
                                     textAlign: TextAlign.center,
                                     overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelSmall,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: isSelected
+                                          ? theme.colorScheme.onPrimaryContainer
+                                          : theme.colorScheme.onSecondaryContainer,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ),

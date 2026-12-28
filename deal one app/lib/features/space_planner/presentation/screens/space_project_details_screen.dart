@@ -147,6 +147,12 @@ class _ProjectShoppingTab extends ConsumerWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
+                          FilledButton.tonalIcon(
+                            onPressed: () =>
+                                _openProductPickerSheet(context, ref, projectId),
+                            icon: const Icon(Icons.add_circle_outline, size: 18),
+                            label: const Text('إضافة / اقتراح منتجات'),
+                          ),
                           FilledButton.icon(
                             onPressed: allItemIds.isEmpty
                                 ? null
@@ -241,6 +247,125 @@ class _ProjectShoppingTab extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+
+  Future<void> _openProductPickerSheet(
+    BuildContext context,
+    WidgetRef ref,
+    String projectId,
+  ) async {
+    final searchCtrl = TextEditingController();
+    List<Map<String, dynamic>> results = [];
+    bool loading = true;
+
+    Future<void> load(StateSetter setState, [String? q]) async {
+      setState(() => loading = true);
+      try {
+        results = await ref
+            .read(spacePlannerRepositoryProvider)
+            .searchCatalogProducts(query: q);
+      } catch (_) {
+        results = [];
+      } finally {
+        setState(() => loading = false);
+      }
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) {
+        bool initialized = false;
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            if (!initialized) {
+              initialized = true;
+              load(setState);
+            }
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.of(ctx).viewInsets.bottom,
+                ),
+                child: SizedBox(
+                  height: MediaQuery.of(ctx).size.height * 0.65,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'اختر منتجات حقيقية لمشروعك',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: searchCtrl,
+                        decoration: InputDecoration(
+                          hintText: 'ابحث (مثال: كنبة، تكييف، ثلاجة...)',
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            icon: const Icon(Icons.search_rounded),
+                            onPressed: () => load(setState, searchCtrl.text),
+                          ),
+                        ),
+                        onSubmitted: (v) => load(setState, v),
+                      ),
+                      const SizedBox(height: 10),
+                      Expanded(
+                        child: loading
+                            ? const Center(child: CircularProgressIndicator())
+                            : results.isEmpty
+                                ? const Center(child: Text('لا توجد منتجات مطابقة'))
+                                : ListView.separated(
+                                    itemCount: results.length,
+                                    separatorBuilder: (_, _) => const Divider(height: 1),
+                                    itemBuilder: (_, idx) {
+                                      final p = results[idx];
+                                      return ListTile(
+                                        title: Text(
+                                          (p['title'] ?? '').toString(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        subtitle: Text(
+                                          '${p['price'] ?? 0} ${p['currency'] ?? 'EGP'}',
+                                        ),
+                                        trailing: FilledButton(
+                                          onPressed: () async {
+                                            await ref
+                                                .read(spacePlannerRepositoryProvider)
+                                                .addShoppingItem(
+                                                  projectId: projectId,
+                                                  listingId: p['id'].toString(),
+                                                );
+                                            ref.invalidate(
+                                              _spaceShoppingListProvider(projectId),
+                                            );
+                                            if (ctx.mounted) {
+                                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text('تمت إضافة المنتج للمشروع'),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          child: const Text('إضافة'),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

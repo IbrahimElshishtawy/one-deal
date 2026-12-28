@@ -65,6 +65,37 @@ class SpacePlannerRepository {
     return _unwrapMap(res.data);
   }
 
+  Future<List<Map<String, dynamic>>> searchCatalogProducts({
+    String? query,
+    int limit = 20,
+  }) async {
+    final res = await _apiClient.get(
+      '/listings',
+      queryParameters: {
+        'limit': limit,
+        if (query != null && query.trim().isNotEmpty) 'search': query.trim(),
+      },
+    );
+    final raw = res.data;
+    final data = raw is Map && raw['data'] != null ? raw['data'] : raw;
+    final list = data is List
+        ? data
+        : (data is Map && data['items'] is List ? data['items'] as List : const []);
+    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> addShoppingItem({
+    required String projectId,
+    required String listingId,
+    int quantity = 1,
+  }) async {
+    final res = await _apiClient.post(
+      '/space-planner/projects/$projectId/shopping-list/items',
+      data: {'listingId': listingId, 'quantity': quantity},
+    );
+    return _unwrapMap(res.data);
+  }
+
   Future<Map<String, dynamic>> addProjectItemsToCart(String projectId) async {
     final res = await _apiClient.post(
       '/space-planner/projects/$projectId/shopping-list/add-to-cart',
