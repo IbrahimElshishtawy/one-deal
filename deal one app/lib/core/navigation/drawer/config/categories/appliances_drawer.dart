@@ -5,8 +5,8 @@ import 'package:market_space/core/navigation/drawer/models/drawer_item_config.da
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 
-/// Category-specific Navigation Drawer for **Appliances & Decor** (`home-appliances`).
-/// Complements Bottom Nav (Home | Categories | Map | Cart | My Listings / Favorites).
+/// Category-specific Navigation Drawer for **Home & Living / Appliances & Decor** (`home-appliances`).
+/// Complements Buyer Bottom Nav: Discover | Stores | Shop the Look | Cart | My Orders.
 class AppliancesDrawer extends StatelessWidget {
   final ValueChanged<String>? onRouteSelected;
 
@@ -17,19 +17,82 @@ class AppliancesDrawer extends StatelessWidget {
   static List<DrawerItemConfig> items() => [
     const DrawerItemConfig(
       id: 'drawer_app_favorites',
-      labelAr: 'المفضلة',
-      labelEn: 'Favorites',
+      labelAr: 'المفضلة والمنتجات المحفوظة',
+      labelEn: 'Favorites & Saved Products',
       icon: Icons.favorite_outline_rounded,
       routeName: RouteNames.favoritesName,
       route: RouteNames.favorites,
       categoryContext: slug,
-      requiredCapability: NavigationCapability.manageAppliancesListings,
-      visibilityRule: NavigationVisibilityRule.sellerOnly,
+      featureAvailable: true,
+    ),
+    const DrawerItemConfig(
+      id: 'drawer_app_compare',
+      labelAr: 'مقارنة المنتجات',
+      labelEn: 'Product Comparison',
+      icon: Icons.compare_arrows_rounded,
+      routeName: RouteNames.compareName,
+      route: RouteNames.compare,
+      categoryContext: slug,
+      featureAvailable: true,
+    ),
+    const DrawerItemConfig(
+      id: 'drawer_app_saved_designs',
+      labelAr: 'التصميمات المحفوظة',
+      labelEn: 'Saved Designs',
+      icon: Icons.auto_awesome_outlined,
+      route: RouteNames.appliancesShopTheLook,
+      categoryContext: slug,
+      featureAvailable: true,
+    ),
+    DrawerItemConfig(
+      id: 'drawer_app_store_map',
+      labelAr: 'خريطة المتاجر والمعارض',
+      labelEn: 'Stores & Showrooms Map',
+      icon: Icons.map_outlined,
+      route: '/maps?category=$slug',
+      categoryContext: slug,
+      featureAvailable: true,
+    ),
+    const DrawerItemConfig(
+      id: 'drawer_app_warranty_invoices',
+      labelAr: 'الضمان والفواتير',
+      labelEn: 'Warranty & Invoices',
+      icon: Icons.verified_user_outlined,
+      route: RouteNames.buyerTransactionCenter,
+      categoryContext: slug,
+      featureAvailable: true,
+    ),
+    const DrawerItemConfig(
+      id: 'drawer_app_returns',
+      labelAr: 'المرتجعات والاسترداد',
+      labelEn: 'Returns & Refunds',
+      icon: Icons.assignment_return_outlined,
+      route: RouteNames.buyerTransactionCenter,
+      categoryContext: slug,
+      featureAvailable: true,
+    ),
+    const DrawerItemConfig(
+      id: 'drawer_app_recently_viewed',
+      labelAr: 'شوهد مؤخراً',
+      labelEn: 'Recently Viewed',
+      icon: Icons.history_rounded,
+      routeName: RouteNames.myActivityName,
+      route: RouteNames.myActivity,
+      categoryContext: slug,
+      featureAvailable: true,
+    ),
+    const DrawerItemConfig(
+      id: 'drawer_app_support',
+      labelAr: 'الدعم الفني',
+      labelEn: 'Customer Support',
+      icon: Icons.support_agent_rounded,
+      route: RouteNames.helpCenter,
+      categoryContext: slug,
       featureAvailable: true,
     ),
     DrawerItemConfig(
       id: 'drawer_app_create_listing',
-      labelAr: 'إضافة إعلان جديد',
+      labelAr: 'إضافة منتج جديد',
       labelEn: 'Create Listing',
       icon: Icons.add_business_outlined,
       routeName: RouteNames.createListingName,
@@ -42,7 +105,7 @@ class AppliancesDrawer extends StatelessWidget {
     ),
     DrawerItemConfig(
       id: 'drawer_app_listing_management',
-      labelAr: 'إدارة الإعلانات',
+      labelAr: 'إدارة المنتجات',
       labelEn: 'Listing Management',
       icon: Icons.tune_rounded,
       routeName: RouteNames.sellerManagementName,
@@ -52,14 +115,6 @@ class AppliancesDrawer extends StatelessWidget {
       requiredCapability: NavigationCapability.manageAppliancesListings,
       visibilityRule: NavigationVisibilityRule.sellerOnly,
       featureAvailable: true,
-    ),
-    const DrawerItemConfig(
-      id: 'drawer_app_recently_viewed',
-      labelAr: 'شوهد مؤخراً',
-      labelEn: 'Recently Viewed',
-      icon: Icons.history_rounded,
-      categoryContext: slug,
-      featureAvailable: false,
     ),
   ];
 

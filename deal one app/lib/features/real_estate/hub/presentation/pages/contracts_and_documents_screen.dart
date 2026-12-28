@@ -88,47 +88,104 @@ class _ContractsAndDocumentsScreenState
                       final title = doc['title']?.toString() ?? 'مستند عقاري';
                       final refCode = doc['reference']?.toString() ?? '';
                       final status = doc['status']?.toString() ?? 'CONFIRMED';
-                      return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: _card,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _border),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.description_rounded,
-                              color: _amber,
-                              size: 28,
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => showModalBottomSheet<void>(
+                          context: context,
+                          backgroundColor: _card,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
+                          ),
+                          builder: (ctx) => Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
                               child: Column(
+                                mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     title,
                                     style: const TextStyle(
                                       color: Colors.white,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  const Divider(
+                                    color: Colors.white12,
+                                    height: 22,
+                                  ),
                                   Text(
-                                    '#$refCode • $status',
+                                    'الرقم المرجعي: #$refCode',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'الحالة: $status',
                                     style: const TextStyle(
-                                      color: Colors.white60,
-                                      fontSize: 12,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
+                                      color: _amber,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
+                                  const SizedBox(height: 16),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: _card,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: _border),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.description_rounded,
+                                color: _amber,
+                                size: 28,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '#$refCode • $status',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white60,
+                                        fontSize: 12,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_left_rounded,
+                                color: Colors.white38,
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },

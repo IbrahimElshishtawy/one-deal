@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/real_estate/hub/data/real_estate_hub_repository.dart';
 
 class RealEstateDevelopersScreen extends ConsumerStatefulWidget {
@@ -206,7 +207,11 @@ class _RealEstateDevelopersScreenState
                                     ),
                                     onPressed: sellerId.isEmpty
                                         ? null
-                                        : () => context.push('/seller/$sellerId'),
+                                        : () => context.push(
+                                            RouteNames.sellerPublicProfileFor(
+                                              sellerId,
+                                            ),
+                                          ),
                                     child: const Text(
                                       'عرض البروفايل',
                                       style: TextStyle(fontWeight: FontWeight.w800),
