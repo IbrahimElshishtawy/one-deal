@@ -66,22 +66,72 @@ class _ProductComparisonScreenState
       ),
       body: SafeArea(
         top: false,
-        child: ProductComparisonTable(
-          items: state.resolvedItems,
-          matrix: matrix,
-          showDifferencesOnly: state.showDifferencesOnly,
-          isLoadingLive: state.isLoadingLive,
-          onToggleDifferencesOnly: notifier.toggleShowDifferencesOnly,
-          onRemoveItem: notifier.remove,
-          onClearAll: notifier.clear,
-          browseActionLabel: isArabic ? 'تصفح المنتجات' : 'Browse Products',
-          onBrowseAction: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              GoRouter.maybeOf(context)?.go(RouteNames.root);
-            }
-          },
+        child: Column(
+          children: [
+            if (state.liveError != null)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.red.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.redAccent),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: Colors.redAccent,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        isArabic
+                            ? 'تعذر تحديث بيانات المقارنة من الخادم'
+                            : 'Could not refresh comparison specs',
+                        style: const TextStyle(
+                          color: Colors.redAccent,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: state.isLoadingLive
+                          ? null
+                          : notifier.loadLiveComparison,
+                      child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: ProductComparisonTable(
+                items: state.resolvedItems,
+                matrix: matrix,
+                showDifferencesOnly: state.showDifferencesOnly,
+                isLoadingLive: state.isLoadingLive,
+                onToggleDifferencesOnly: notifier.toggleShowDifferencesOnly,
+                onRemoveItem: notifier.remove,
+                onClearAll: notifier.clear,
+                browseActionLabel: isArabic
+                    ? 'تصفح العقارات للإضافة للمقارنة'
+                    : 'Browse Properties to Compare',
+                onBrowseAction: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    GoRouter.maybeOf(context)?.go(RouteNames.realEstateExplore);
+                  }
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
