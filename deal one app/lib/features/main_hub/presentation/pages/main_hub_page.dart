@@ -13,6 +13,7 @@ import 'package:market_space/features/main_hub/presentation/providers/main_home_
 import 'package:market_space/features/main_hub/presentation/theme/main_home_dark_tokens.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/global_filter_bottom_sheet.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/latest_global_listings_grid.dart';
+import 'package:market_space/features/main_hub/presentation/widgets/main_home_discovery_catalog.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_home_hero_sliver_app_bar.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_home_search_and_filter_row.dart';
 import 'package:market_space/features/main_hub/presentation/widgets/main_home_shimmer.dart';
@@ -192,6 +193,11 @@ class _MainHubPageState extends ConsumerState<MainHubPage> {
                       onTap: () => context.push(RouteNames.sellerVerification),
                     ),
                   ),
+
+                // Module 4.5: 42 Structured Discovery Channels across all 6 sections, stores, companies & offices
+                const SliverToBoxAdapter(
+                  child: MainHomeDiscoveryCatalog(),
+                ),
 
                 // Module 5: Latest Global Listings Header + 2-Column Grid
                 SliverToBoxAdapter(
