@@ -1,20 +1,25 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
-import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
 import 'package:market_space/core/navigation/drawer/models/drawer_item_config.dart';
 import 'package:market_space/core/navigation/drawer/providers/drawer_badge_providers.dart';
+import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/building_materials/presentation/drawers/buyer/building_materials_buyer_drawer.dart';
+import 'package:market_space/features/building_materials/presentation/drawers/seller/building_materials_seller_drawer.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 
-/// Category-specific Navigation Drawer for **Building Materials & Electricity** (`building-materials`).
-/// Complements Bottom Nav (Home | Categories | Map | Price Requests | My Products / Favorites).
-class BuildingMaterialsDrawer extends StatelessWidget {
+/// Mode-aware Section Drawer entry point for **Building Materials & Electrical**
+/// (`building-materials`). Completely independent from the Global Home Drawer.
+class BuildingMaterialsDrawer extends ConsumerWidget {
   final ValueChanged<String>? onRouteSelected;
 
   const BuildingMaterialsDrawer({super.key, this.onRouteSelected});
 
   static const String slug = MapCategoryRegistry.buildingMaterialsSlug;
 
+  /// Preserved static item registry for [CategoryDrawerRegistry] compatibility.
   static List<DrawerItemConfig> items() => [
     const DrawerItemConfig(
       id: 'drawer_bm_favorites',
@@ -68,24 +73,19 @@ class BuildingMaterialsDrawer extends StatelessWidget {
       badgeProvider: drawerIncomingRfqsCountProvider,
       badgeKey: 'incoming_rfqs_building_materials',
     ),
-    // Missing Backend Endpoint (no GET /quotations/mine for suppliers):
-    const DrawerItemConfig(
-      id: 'drawer_bm_my_quotations',
-      labelAr: 'عروض الأسعار المقدمة',
-      labelEn: 'My Quotations',
-      icon: Icons.receipt_long_outlined,
-      categoryContext: slug,
-      requiredCapability: NavigationCapability.manageBuildingMaterialsProducts,
-      visibilityRule: NavigationVisibilityRule.sellerOnly,
-      featureAvailable: false,
-    ),
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return DealOneNavigationDrawer(
-      activeCategorySlug: slug,
-      onRouteSelected: onRouteSelected,
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final capabilities = ref.watch(accountCapabilitiesProvider);
+    final modeOverride = ref.watch(buildingMaterialsModeOverrideProvider);
+    final isSellerMode =
+        capabilities.canManageBuildingMaterialsProducts &&
+        modeOverride != RealEstateUserMode.buyer;
+
+    if (isSellerMode) {
+      return BuildingMaterialsSellerDrawer(onRouteSelected: onRouteSelected);
+    }
+    return BuildingMaterialsBuyerDrawer(onRouteSelected: onRouteSelected);
   }
 }

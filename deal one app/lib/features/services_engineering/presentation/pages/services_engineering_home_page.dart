@@ -17,6 +17,7 @@ import 'package:market_space/features/services_engineering/domain/entities/servi
 import 'package:market_space/features/services_engineering/domain/repositories/home_services_repository.dart';
 import 'package:market_space/features/services_engineering/presentation/providers/services_home_providers.dart';
 import 'package:market_space/features/services_engineering/presentation/theme/services_dark_tokens.dart';
+import 'package:market_space/features/services_engineering/presentation/widgets/engineering_showcase_sections.dart';
 import 'package:market_space/features/services_engineering/presentation/widgets/popular_services_grid.dart';
 import 'package:market_space/features/services_engineering/presentation/widgets/services_categories_grid.dart';
 import 'package:market_space/features/services_engineering/presentation/widgets/services_filter_bottom_sheet.dart';
@@ -351,27 +352,18 @@ class _ServicesEngineeringHomePageState
                       ];
                     }
                     final allItems = pageState.items;
-                    final firstGrid = allItems.take(4).toList();
-                    final carouselItems = allItems.skip(4).take(4).toList();
-                    final remainingItems = allItems.skip(8).toList();
+                    final mixedSlivers = <Widget>[];
+                    var cursor = 0;
+                    var cycle = 0;
 
-                    return [
-                      // Layout 1: 2-Column Services Grid
-                      PopularServicesSliverGrid(
-                        services: firstGrid,
-                        onServiceTap: (srv) =>
-                            context.push('/listings/${srv.id}'),
-                        onQuickBookTap: _handleQuickBook,
-                      ),
-
-                      // Layout 2: Interspersed Companies & Offices Logo Storefronts
-                      if (providers.isNotEmpty)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 16, bottom: 8),
-                            child: VerifiedProvidersRail(
+                    while (cursor < allItems.length) {
+                      // 1. Specialized Companies & Offices Storefront Cards (on first cycle)
+                      if (cycle == 0 && providers.isNotEmpty) {
+                        mixedSlivers.add(
+                          SliverToBoxAdapter(
+                            child: EngineeringOfficesShowcase(
                               providers: providers,
-                              onAllProvidersTap: () => context.push(
+                              onViewAllTap: () => context.push(
                                 RouteNames.departmentStoresFor(
                                   ServicesEngineeringHomePage.sectionSlug,
                                 ),
@@ -384,117 +376,76 @@ class _ServicesEngineeringHomePageState
                               ),
                             ),
                           ),
-                        ),
+                        );
+                      }
 
-                      // Layout 3: Horizontal Carousel Strip
-                      if (carouselItems.isNotEmpty)
-                        SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
-                                child: Text(
-                                  'خدمات هندسية مختارة',
-                                  style: TextStyle(
-                                    color: ServicesDarkTokens.textPrimary,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                height: 154,
-                                child: ListView.separated(
-                                  scrollDirection: Axis.horizontal,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  itemCount: carouselItems.length,
-                                  separatorBuilder: (_, _) =>
-                                      const SizedBox(width: 12),
-                                  itemBuilder: (ctx, idx) {
-                                    final srv = carouselItems[idx];
-                                    return InkWell(
-                                      borderRadius: BorderRadius.circular(14),
-                                      onTap: () =>
-                                          context.push('/listings/${srv.id}'),
-                                      child: Container(
-                                        width: 240,
-                                        padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: ServicesDarkTokens.surface,
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(
-                                            color: ServicesDarkTokens.border,
-                                          ),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              srv.title,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: ServicesDarkTokens
-                                                    .textPrimary,
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                            Text(
-                                              srv.warrantyAndVisitTag,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: ServicesDarkTokens
-                                                    .textSecondary,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                            Row(
-                                              children: [
-                                                Text(
-                                                  '${srv.price.toStringAsFixed(0)} ج.م',
-                                                  style: const TextStyle(
-                                                    color: ServicesDarkTokens
-                                                        .amber,
-                                                    fontSize: 13.5,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                                const Spacer(),
-                                                TextButton(
-                                                  onPressed: () =>
-                                                      _handleQuickBook(srv),
-                                                  child: const Text('احجز الآن'),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
+                      // 2. Premium Featured Horizontal Carousel (up to 4 items)
+                      final carouselEnd = (cursor + 4).clamp(
+                        0,
+                        allItems.length,
+                      );
+                      final carouselSlice = allItems.sublist(
+                        cursor,
+                        carouselEnd,
+                      );
+                      cursor = carouselEnd;
+                      if (carouselSlice.isNotEmpty) {
+                        mixedSlivers.add(
+                          SliverToBoxAdapter(
+                            child: EngineeringFeaturedCarousel(
+                              services: carouselSlice,
+                              onServiceTap: (srv) =>
+                                  context.push('/listings/${srv.id}'),
+                              onQuickBookTap: _handleQuickBook,
+                            ),
                           ),
-                        ),
+                        );
+                      }
 
-                      // Layout 4: Remaining Services Grid
-                      if (remainingItems.isNotEmpty)
-                        PopularServicesSliverGrid(
-                          services: remainingItems,
-                          onServiceTap: (srv) =>
-                              context.push('/listings/${srv.id}'),
-                          onQuickBookTap: _handleQuickBook,
-                        ),
+                      // 3. Wide Spotlight Editorial Card (1 item)
+                      if (cursor < allItems.length) {
+                        final spotlight = allItems[cursor];
+                        cursor++;
+                        mixedSlivers.add(
+                          SliverToBoxAdapter(
+                            child: EngineeringSpotlightCard(
+                              service: spotlight,
+                              onTap: () =>
+                                  context.push('/listings/${spotlight.id}'),
+                              onQuickBook: () => _handleQuickBook(spotlight),
+                            ),
+                          ),
+                        );
+                      }
+
+                      // 4. Compact Horizontal List Section (up to 3 items)
+                      if (cursor < allItems.length) {
+                        final compactEnd = (cursor + 3).clamp(
+                          0,
+                          allItems.length,
+                        );
+                        final compactSlice = allItems.sublist(
+                          cursor,
+                          compactEnd,
+                        );
+                        cursor = compactEnd;
+                        mixedSlivers.add(
+                          SliverToBoxAdapter(
+                            child: EngineeringCompactListSection(
+                              services: compactSlice,
+                              onServiceTap: (srv) =>
+                                  context.push('/listings/${srv.id}'),
+                              onQuickBookTap: _handleQuickBook,
+                            ),
+                          ),
+                        );
+                      }
+
+                      cycle++;
+                    }
+
+                    return [
+                      ...mixedSlivers,
                       if (pageState.isLoadingMore)
                         const SliverToBoxAdapter(
                           child: Padding(
