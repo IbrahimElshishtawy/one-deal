@@ -89,8 +89,7 @@ class _PricingInventoryQuery {
     this.search = '',
     this.filter = 'all',
     this.page = 1,
-    this.limit = 50,
-  });
+  }) : limit = 50;
 
   @override
   bool operator ==(Object other) =>
@@ -1214,7 +1213,7 @@ class _AppliancesPriceInventoryPageState
                               )
                             : const Icon(
                                 Icons.inventory_2_outlined,
-                                color: const Color(0xFFF59E0B),
+                                color: Color(0xFFF59E0B),
                               ),
                         title: Text(
                           item.title,
@@ -1289,7 +1288,7 @@ class _AppliancesPriceInventoryPageState
                       leading: const Icon(
                         Icons.history_rounded,
                         size: 18,
-                        color: const Color(0xFFF59E0B),
+                        color: Color(0xFFF59E0B),
                       ),
                       title: Text(
                         u.title,
@@ -1301,7 +1300,7 @@ class _AppliancesPriceInventoryPageState
                         '${_formatPrice(u.oldPrice, isArabic)} → ${_formatPrice(u.newPrice, isArabic)}',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: const Color(0xFFF59E0B),
+                          color: Color(0xFFF59E0B),
                           fontWeight: FontWeight.w700,
                         ),
                       ),

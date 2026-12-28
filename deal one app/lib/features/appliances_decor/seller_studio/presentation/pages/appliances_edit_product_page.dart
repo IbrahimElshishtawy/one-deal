@@ -511,8 +511,8 @@ class _AppliancesEditProductPageState
         data: {
           'price': price,
           'availableQuantity': qty,
-          if (salePrice != null) 'salePrice': salePrice,
-          if (discountPct != null) 'discountPercentage': discountPct,
+          'salePrice': ?salePrice,
+          'discountPercentage': ?discountPct,
           'lowStockThreshold': lowStock < 0 ? 0 : lowStock,
           if (_offerStartDate != null)
             'offerStartDate': _offerStartDate!.toIso8601String(),
@@ -703,14 +703,14 @@ class _AppliancesEditProductPageState
                   isArabic ? 'المعلومات الأساسية' : 'Basic Information',
                   Icons.inventory_2_outlined,
                 ),
-                if ((detail.listing.categorySlug ?? '').isNotEmpty)
+                if (detail.listing.categorySlug.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Chip(
                         avatar: const Icon(Icons.category_outlined, size: 16),
-                        label: Text(detail.listing.categorySlug!),
+                        label: Text(detail.listing.categorySlug),
                       ),
                     ),
                   ),

@@ -560,6 +560,24 @@ class AppRouter {
               ),
         ),
         GoRoute(
+          path: RouteNames.appliancesShopTheLook,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const ShopTheLookHubScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesCart,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const HomeLivingCartScreen(),
+              ),
+        ),
+        GoRoute(
           path: RouteNames.appliancesStoreProfile,
           name: RouteNames.appliancesStoreProfileName,
           pageBuilder: (context, state) =>
@@ -1669,14 +1687,6 @@ class AppRouter {
         GoRoute(
           path: RouteNames.realEstateSupport,
           builder: (context, state) => const RealEstateSupportScreen(),
-        ),
-        GoRoute(
-          path: RouteNames.appliancesShopTheLook,
-          builder: (context, state) => const ShopTheLookHubScreen(),
-        ),
-        GoRoute(
-          path: RouteNames.appliancesCart,
-          builder: (context, state) => const HomeLivingCartScreen(),
         ),
         GoRoute(
           path: RouteNames.buyerTransactionCenter,

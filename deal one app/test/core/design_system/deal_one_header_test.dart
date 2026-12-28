@@ -38,6 +38,9 @@ class _FakeNotificationsRepository implements UserNotificationsRepository {
 
   @override
   Future<void> markAsRead(String notificationId) async {}
+
+  @override
+  Future<void> deleteNotification(String notificationId) async {}
 }
 
 const _testGov = GovernorateEntity(

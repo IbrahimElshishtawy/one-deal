@@ -2,14 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/providers/core_providers.dart';
+import 'package:market_space/features/appliances_decor/shop_the_look/domain/models/look_design_model.dart';
+import 'package:market_space/features/appliances_decor/shop_the_look/presentation/widgets/interactive_look_viewer.dart';
 
 final _shopTheLookListProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, String?>((ref, roomType) async {
       final api = ref.watch(apiClientProvider);
       final res = await api.get(
-        '/public/electronics-decor/shop-the-look',
+        '/marketplace/electronics-decor/looks',
         queryParameters: {
-          if (roomType != null && roomType.isNotEmpty) 'roomType': roomType,
+          if (roomType != null && roomType.isNotEmpty) 'roomSlug': roomType,
           'limit': 20,
         },
       );
@@ -42,7 +44,6 @@ class ShopTheLookHubScreen extends ConsumerStatefulWidget {
 class _ShopTheLookHubScreenState extends ConsumerState<ShopTheLookHubScreen> {
   static const _bg = Color(0xFF0F1115);
   static const _card = Color(0xFF1A1D21);
-  static const _border = Color(0xFF2A2F36);
   static const _amber = Color(0xFFF59E0B);
 
   String? _roomType;
@@ -130,75 +131,53 @@ class _ShopTheLookHubScreenState extends ConsumerState<ShopTheLookHubScreen> {
                     itemCount: looks.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 14),
                     itemBuilder: (context, idx) {
-                      final look = looks[idx];
-                      final title =
-                          look['titleAr']?.toString() ??
-                          look['title']?.toString() ??
-                          'تصميم منزلي';
-                      final hotspots = (look['hotspots'] as List?) ?? const [];
-                      return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: _card,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _border),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
+                      final look = LookDesignModel.fromJson(looks[idx]);
+                      return InteractiveLookViewer(
+                        look: look,
+                        onProductTap: (product) {
+                          context.push('/listings/${product.id}');
+                        },
+                        onAddToCart: (product) async {
+                          try {
+                            await ref.read(apiClientProvider).post(
+                              '/cart/items',
+                              data: {'listingId': product.id, 'quantity': 1},
+                            );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'تمت إضافة "${product.title}" إلى السلة',
+                                ),
                               ),
+                            );
+                          } catch (_) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('تعذر إضافة المنتج للسلة حالياً'),
+                              ),
+                            );
+                          }
+                        },
+                        onAddAllToCart: (products) async {
+                          var added = 0;
+                          for (final p in products) {
+                            try {
+                              await ref.read(apiClientProvider).post(
+                                '/cart/items',
+                                data: {'listingId': p.id, 'quantity': 1},
+                              );
+                              added++;
+                            } catch (_) {}
+                          }
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('تمت إضافة $added منتجات إلى السلة'),
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '${hotspots.length} منتج مرتبط داخل التصميم',
-                              style: const TextStyle(
-                                color: _amber,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (hotspots.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: hotspots
-                                    .whereType<Map>()
-                                    .take(4)
-                                    .map((h) {
-                                      final listingId =
-                                          h['listingId']?.toString() ?? '';
-                                      final label =
-                                          h['labelAr']?.toString() ??
-                                          h['label']?.toString() ??
-                                          'منتج';
-                                      return ActionChip(
-                                        backgroundColor: const Color(0xFF232730),
-                                        label: Text(
-                                          label,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                        onPressed: listingId.isEmpty
-                                            ? null
-                                            : () => context.push(
-                                                '/listings/$listingId',
-                                              ),
-                                      );
-                                    })
-                                    .toList(),
-                              ),
-                            ],
-                          ],
-                        ),
+                          );
+                        },
                       );
                     },
                   );

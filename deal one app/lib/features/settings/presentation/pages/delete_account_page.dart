@@ -114,7 +114,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
           );
       await ref.read(authControllerProvider.notifier).logout();
       if (!mounted) return;
-      context.go(RouteNames.login);
+      context.go(RouteNames.signUp);
     } catch (err) {
       if (!mounted) return;
       setState(() => _submitting = false);

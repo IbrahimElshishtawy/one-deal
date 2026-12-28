@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
-import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/appliances_orders_screen.dart';
@@ -33,7 +32,6 @@ class _AppliancesStudioProductsTabState
   final ScrollController _scrollCtrl = ScrollController();
   Timer? _debounce;
   String _stockFilter = 'all'; // all | low | out
-  bool _isUpdatingStock = false;
 
   @override
   void initState() {
@@ -89,113 +87,6 @@ class _AppliancesStudioProductsTabState
 
   Future<void> _openQuickStockPriceDialog(SellerListingItemEntity item) async {
     await context.push(RouteNames.appliancesPriceInventory);
-    return;
-    final isArabic = Directionality.of(context) == TextDirection.rtl;
-    final priceCtrl = TextEditingController(
-      text: item.price.toStringAsFixed(0),
-    );
-    final qtyCtrl = TextEditingController(
-      text: (item.availableQuantity ?? 0).toString(),
-    );
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تحديث السعر والمخزون' : 'Update Price & Stock'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: priceCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: isArabic ? 'السعر (ج.م)' : 'Price (EGP)',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: qtyCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: isArabic ? 'الكمية المتاحة' : 'Available Quantity',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(isArabic ? 'حفظ' : 'Save'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || _isUpdatingStock) return;
-    final newPrice = double.tryParse(priceCtrl.text.trim());
-    final newQty = int.tryParse(qtyCtrl.text.trim());
-    if (newPrice == null || newPrice < 0 || newQty == null || newQty < 0) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'يرجى إدخال سعر وكمية صالحة'
-                : 'Please enter valid price and quantity',
-          ),
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isUpdatingStock = true);
-    try {
-      await ref.read(apiClientProvider).patch(
-        '/seller-center/commerce/products/${item.id}/pricing-stock',
-        data: {'price': newPrice, 'availableQuantity': newQty},
-      );
-      if (!mounted) return;
-      await ref
-          .read(
-            myAdsDepartmentControllerProvider(kHomeAppliancesDepartmentSlug)
-                .notifier,
-          )
-          .refreshAll();
-      ref.invalidate(sellerCommerceDashboardProvider);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'تم تحديث السعر والمخزون بنجاح'
-                : 'Price & stock updated',
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic ? 'تعذر التحديث: $e' : 'Update failed: $e',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isUpdatingStock = false);
-    }
   }
 
   Future<void> _confirmAndDelete(SellerListingItemEntity item) async {

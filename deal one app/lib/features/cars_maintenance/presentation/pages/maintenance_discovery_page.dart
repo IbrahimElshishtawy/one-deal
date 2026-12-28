@@ -85,7 +85,7 @@ class _MaintenanceDiscoveryPageState
           Expanded(
             child: centersAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => Center(
+              error: (_, _) => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -111,7 +111,7 @@ class _MaintenanceDiscoveryPageState
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: centers.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final c = centers[index];
                       final name = c['name']?.toString() ?? 'مركز صيانة';

@@ -598,11 +598,11 @@ class RealEstateDrawer extends ConsumerWidget {
                 icon: Icons.logout_rounded,
                 label: isArabic ? 'تسجيل الخروج' : 'Sign Out',
                 isDestructive: true,
-                onTap: () {
-                  _closeDrawer(context);
+                onTap: () async {
                   final router = GoRouter.maybeOf(context);
-                  router?.go(RouteNames.root);
-                  ref.read(authControllerProvider.notifier).logout();
+                  _closeDrawer(context);
+                  await ref.read(authControllerProvider.notifier).logout();
+                  router?.go(RouteNames.signUp);
                 },
               ),
           ],

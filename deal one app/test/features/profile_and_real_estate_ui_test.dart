@@ -112,6 +112,11 @@ class _FakeNotificationsRepo implements UserNotificationsRepository {
     markAllCalled++;
     items = items.map((n) => n.copyWith(isRead: true)).toList();
   }
+
+  @override
+  Future<void> deleteNotification(String notificationId) async {
+    items = items.where((n) => n.id != notificationId).toList();
+  }
 }
 
 class _NoopApiClient implements ApiClient {

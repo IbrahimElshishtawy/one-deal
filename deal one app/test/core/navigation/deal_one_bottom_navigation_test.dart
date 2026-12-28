@@ -240,6 +240,9 @@ class _StubNotificationsRepo implements UserNotificationsRepository {
 
   @override
   Future<void> markAsRead(String notificationId) async {}
+
+  @override
+  Future<void> deleteNotification(String notificationId) async {}
 }
 
 List<Override> _routerTestOverrides() {
