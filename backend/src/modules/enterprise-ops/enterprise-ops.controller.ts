@@ -212,15 +212,15 @@ export class EnterpriseOpsController {
     return this.service.upsertKbArticle(body, staff.id, req.ip);
   }
 
-  // Admin Notification Templates
-  @Get('admin/notifications/templates')
+  // Admin Notification Templates (Enterprise legacy alias to avoid colliding with AdminNotificationsController)
+  @Get('admin/enterprise-notifications/templates')
   @UseGuards(AdminJwtAuthGuard, PermissionsGuard)
   @Permissions('notifications.read')
   listTemplates() {
     return this.service.listNotificationTemplates();
   }
 
-  @Post('admin/notifications/templates')
+  @Post('admin/enterprise-notifications/templates')
   @UseGuards(AdminJwtAuthGuard, PermissionsGuard)
   @Permissions('notifications.create')
   upsertTemplate(
