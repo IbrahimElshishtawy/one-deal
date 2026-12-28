@@ -25,6 +25,12 @@ class SessionRouteGuard implements RouteGuard {
     RouteNames.buildingMaterialsOrderDetail,
     RouteNames.buildingMaterialsNotifications,
     RouteNames.buildingMaterialsRfq,
+    RouteNames.buildingMaterialsProjects,
+    RouteNames.buildingMaterialsSellerDashboard,
+    RouteNames.buildingMaterialsSellerProducts,
+    RouteNames.buildingMaterialsSellerQuotations,
+    RouteNames.buildingMaterialsSellerInventory,
+    RouteNames.buildingMaterialsSellerFulfillment,
     RouteNames.fashionCart,
     RouteNames.homeServicesBookings,
     RouteNames.homeServicesFavorites,
@@ -98,6 +104,7 @@ class SessionRouteGuard implements RouteGuard {
       path.startsWith('${RouteNames.sellerCenter}/') ||
       path.startsWith('${RouteNames.mySupportRequests}/') ||
       path.startsWith('/seller/') ||
+      path.startsWith('/building-materials/seller/') ||
       path.startsWith('${RouteNames.businessCenter}/') ||
       path.startsWith('${RouteNames.conversations}/') ||
       path.startsWith('/sections/');

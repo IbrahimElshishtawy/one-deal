@@ -7,6 +7,7 @@ import 'package:market_space/core/navigation/presentation/widgets/deal_one_secti
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
+import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/construction_electrical/domain/entities/materials_home_entities.dart';
 import 'package:market_space/features/construction_electrical/domain/repositories/building_materials_repository.dart';
@@ -35,7 +36,14 @@ import 'package:market_space/features/search/presentation/providers/search_provi
 class ConstructionElectricalHomePage extends ConsumerStatefulWidget {
   static const String sectionSlug = BuildingMaterialsRepository.sectionSlug;
 
-  const ConstructionElectricalHomePage({super.key});
+  final bool embeddedInShell;
+  final VoidCallback? onOpenDrawer;
+
+  const ConstructionElectricalHomePage({
+    super.key,
+    this.embeddedInShell = false,
+    this.onOpenDrawer,
+  });
 
   @override
   ConsumerState<ConstructionElectricalHomePage> createState() =>
@@ -85,12 +93,16 @@ class _ConstructionElectricalHomePageState
   }
 
   void _openRfqFlow() {
+    context.go(RouteNames.buildingMaterialsRfq);
+  }
+
+  void _openCart() {
     ref
         .read(activityHubControllerProvider.notifier)
-        .selectTab(ActivityHubTab.rfq);
-    context.go(
+        .selectTab(ActivityHubTab.cart);
+    context.push(
       RouteNames.activityHubFor(
-        tab: 'rfq',
+        tab: 'cart',
         categorySlug: ConstructionElectricalHomePage.sectionSlug,
       ),
     );
@@ -167,6 +179,12 @@ class _ConstructionElectricalHomePageState
     final unreadNotifications = session.isAuthenticated
         ? ref.watch(userNotificationsProvider.select((s) => s.unreadCount))
         : 0;
+    int cartCount = 0;
+    try {
+      cartCount = ref.watch(cartSummaryProvider).totalQuantity;
+    } catch (_) {
+      cartCount = 0;
+    }
 
     final locationLabel = selectedCity != null
         ? '${selectedGov?.nameAr ?? ''} - ${selectedCity.nameAr}'
@@ -187,11 +205,13 @@ class _ConstructionElectricalHomePageState
       key: _scaffoldKey,
       backgroundColor: MaterialsDarkTokens.canvas,
       extendBody: true,
-      drawer: const BuildingMaterialsDrawer(),
-      bottomNavigationBar: const DealOneSectionBottomNav(
-        sectionId: ConstructionElectricalHomePage.sectionSlug,
-        activeTabId: 'home',
-      ),
+      drawer: widget.embeddedInShell ? null : const BuildingMaterialsDrawer(),
+      bottomNavigationBar: widget.embeddedInShell
+          ? null
+          : const DealOneSectionBottomNav(
+              sectionId: ConstructionElectricalHomePage.sectionSlug,
+              activeTabId: 'home',
+            ),
       body: RefreshIndicator(
         color: MaterialsDarkTokens.amber,
         backgroundColor: MaterialsDarkTokens.surface,
@@ -206,10 +226,18 @@ class _ConstructionElectricalHomePageState
               banners: banners,
               locationLabel: locationLabel,
               unreadNotificationsCount: unreadNotifications,
+              cartItemCount: cartCount,
               onLocationTap: _openLocationSelector,
+              onCartTap: _openCart,
               onNotificationsTap: () =>
                   context.push(RouteNames.globalNotifications),
-              onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
+              onDrawerTap: () {
+                if (widget.onOpenDrawer != null) {
+                  widget.onOpenDrawer!();
+                } else {
+                  _scaffoldKey.currentState?.openDrawer();
+                }
+              },
               onBannerCtaTap: _handleBannerCta,
             ),
 

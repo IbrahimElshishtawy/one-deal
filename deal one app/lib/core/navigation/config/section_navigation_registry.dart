@@ -36,6 +36,10 @@ class SectionNavigationRegistry {
   static const String requestsTabId = 'requests';
   static const String myProjectsTabId = 'my_projects';
   static const String dashboardTabId = 'dashboard';
+  static const String suppliersTabId = 'suppliers';
+  static const String quotationsTabId = 'quotations';
+  static const String inventoryTabId = 'inventory';
+  static const String fulfillmentTabId = 'fulfillment';
 
   static const SectionNavigationConfig defaultConfig = SectionNavigationConfig(
     sectionId: 'deal_one',
@@ -118,7 +122,10 @@ class SectionNavigationRegistry {
           forceBuyerMode: forceBuyerMode,
         );
       case MapCategoryRegistry.buildingMaterialsSlug:
-        return _buildBuildingMaterialsConfig(capabilities);
+        return _buildBuildingMaterialsConfig(
+          capabilities,
+          forceBuyerMode: forceBuyerMode,
+        );
       case MapCategoryRegistry.homeAppliancesSlug:
         return _buildHomeAppliancesConfig(
           capabilities,
@@ -426,92 +433,153 @@ class SectionNavigationRegistry {
     );
   }
 
-  /// C. Building Materials & Infrastructure ("مواد البناء والتأسيس"):
-  /// Buyer RTL 5-slot order:
-  /// 1. الرئيسية (Home) | 2. الأقسام (Categories) | 3. + طلب مقايسة (Center RFQ) | 4. طلباتي (Orders/RFQ) | 5. المحادثات (Chat)
+  /// C. Building Materials & Electrical ("مواد البناء والكهرباء"):
+  /// Strict 5-tab Buyer / Seller Mode Separation:
+  /// - Buyer mode: 1. المواد (Materials) | 2. الموردون (Suppliers) | 3. الخريطة (Map) | 4. طلب تسعير (Request Pricing) | 5. مشاريعي (My Projects)
+  /// - Seller mode: 1. الرئيسية (Dashboard) | 2. المنتجات (Products) | 3. العروض (RFQ & Quotations) | 4. المخزون (Inventory) | 5. التوريدات (Fulfillment)
   static SectionNavigationConfig _buildBuildingMaterialsConfig(
-    AccountCapabilities capabilities,
-  ) {
+    AccountCapabilities capabilities, {
+    bool forceBuyerMode = false,
+  }) {
     const slug = MapCategoryRegistry.buildingMaterialsSlug;
     final isActivated = capabilities.canManageBuildingMaterialsProducts;
+    final showSellerBar = isActivated && !forceBuyerMode;
 
-    return SectionNavigationConfig(
+    if (showSellerBar) {
+      return SectionNavigationConfig(
+        sectionId: slug,
+        sectionName: 'مواد البناء والكهرباء',
+        items: const [
+          NavigationItemConfig(
+            id: dashboardTabId,
+            label: 'الرئيسية',
+            labelEn: 'Dashboard',
+            activeIcon: Icons.dashboard_rounded,
+            inactiveIcon: Icons.dashboard_outlined,
+            destination: RouteNames.buildingMaterialsSellerDashboard,
+            requiredCapability:
+                NavigationCapability.manageBuildingMaterialsProducts,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: myProductsTabId,
+            label: 'المنتجات',
+            labelEn: 'Products',
+            activeIcon: Icons.inventory_2_rounded,
+            inactiveIcon: Icons.inventory_2_outlined,
+            destination: RouteNames.buildingMaterialsSellerProducts,
+            requiredCapability:
+                NavigationCapability.manageBuildingMaterialsProducts,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: quotationsTabId,
+            label: 'العروض',
+            labelEn: 'Quotations',
+            activeIcon: Icons.request_quote_rounded,
+            inactiveIcon: Icons.request_quote_outlined,
+            destination: RouteNames.buildingMaterialsSellerQuotations,
+            requiredCapability:
+                NavigationCapability.manageBuildingMaterialsProducts,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            badgeKey: 'incoming_rfqs_building_materials',
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: inventoryTabId,
+            label: 'المخزون',
+            labelEn: 'Inventory',
+            activeIcon: Icons.warehouse_rounded,
+            inactiveIcon: Icons.warehouse_outlined,
+            destination: RouteNames.buildingMaterialsSellerInventory,
+            requiredCapability:
+                NavigationCapability.manageBuildingMaterialsProducts,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: fulfillmentTabId,
+            label: 'التوريدات',
+            labelEn: 'Fulfillment',
+            activeIcon: Icons.local_shipping_rounded,
+            inactiveIcon: Icons.local_shipping_outlined,
+            destination: RouteNames.buildingMaterialsSellerFulfillment,
+            requiredCapability:
+                NavigationCapability.manageBuildingMaterialsProducts,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+        ],
+        floatingAction: FloatingActionConfig(
+          id: 'create_material_product',
+          label: 'أضف منتج',
+          icon: Icons.add,
+          onPressedRoute: RouteNames.createListingFor(
+            slug,
+            listingKind: 'product',
+          ),
+        ),
+      );
+    }
+
+    return const SectionNavigationConfig(
       sectionId: slug,
-      sectionName: 'مواد البناء والتأسيس',
+      sectionName: 'مواد البناء والكهرباء',
       items: [
-        const NavigationItemConfig(
+        NavigationItemConfig(
           id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
+          label: 'المواد',
+          labelEn: 'Materials',
+          activeIcon: Icons.construction_rounded,
+          inactiveIcon: Icons.construction_outlined,
           destination: RouteNames.buildingMaterials,
           categoryContext: slug,
         ),
         NavigationItemConfig(
-          id: categoriesTabId,
-          label: 'الأقسام',
-          labelEn: 'Categories',
-          activeIcon: Icons.grid_view_rounded,
-          inactiveIcon: Icons.grid_view_outlined,
-          destination: RouteNames.sectionCategoriesFor(slug),
+          id: suppliersTabId,
+          label: 'الموردون',
+          labelEn: 'Suppliers',
+          activeIcon: Icons.storefront_rounded,
+          inactiveIcon: Icons.storefront_outlined,
+          destination: RouteNames.buildingMaterialsSuppliers,
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
+          id: mapTabId,
+          label: 'الخريطة',
+          labelEn: 'Map',
+          activeIcon: Icons.map_rounded,
+          inactiveIcon: Icons.map_outlined,
+          destination: RouteNames.buildingMaterialsMap,
           categoryContext: slug,
         ),
         NavigationItemConfig(
           id: priceRequestsTabId,
-          label: 'طلب مقايسة',
-          labelEn: 'Request Quote',
-          activeIcon: Icons.add_rounded,
-          inactiveIcon: Icons.add_rounded,
-          destination: RouteNames.activityHubFor(
-            tab: 'rfq',
-            categorySlug: slug,
-          ),
-          categoryContext: slug,
-        ),
-        NavigationItemConfig(
-          id: ordersTabId,
-          label: 'طلباتي',
-          labelEn: 'My Orders',
+          label: 'طلب تسعير',
+          labelEn: 'Request Pricing',
           activeIcon: Icons.request_quote_rounded,
           inactiveIcon: Icons.request_quote_outlined,
-          destination: RouteNames.activityHubFor(
-            tab: 'orders',
-            categorySlug: slug,
-          ),
-          badgeKey: 'orders_pending',
+          destination: RouteNames.buildingMaterialsRfq,
           categoryContext: slug,
         ),
         NavigationItemConfig(
-          id: chatTabId,
-          label: 'المحادثات',
-          labelEn: 'Chat',
-          activeIcon: Icons.chat_bubble_rounded,
-          inactiveIcon: Icons.chat_bubble_outline_rounded,
-          destination: RouteNames.conversations,
-          badgeKey: 'chat_unread',
+          id: myProjectsTabId,
+          label: 'مشاريعي',
+          labelEn: 'My Projects',
+          activeIcon: Icons.architecture_rounded,
+          inactiveIcon: Icons.architecture_outlined,
+          destination: RouteNames.buildingMaterialsProjects,
           categoryContext: slug,
         ),
       ],
-      floatingAction: isActivated
-          ? FloatingActionConfig(
-              id: 'create_material_product',
-              label: 'أضف منتج',
-              icon: Icons.add,
-              onPressedRoute: RouteNames.createListingFor(
-                slug,
-                listingKind: 'product',
-              ),
-            )
-          : FloatingActionConfig(
-              id: 'create_material_rfq',
-              label: 'طلب مقايسة',
-              icon: Icons.add,
-              onPressedRoute: RouteNames.activityHubFor(
-                tab: 'rfq',
-                categorySlug: slug,
-              ),
-            ),
+      floatingAction: null,
     );
   }
 

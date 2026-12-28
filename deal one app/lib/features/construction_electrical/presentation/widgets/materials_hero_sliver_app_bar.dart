@@ -20,7 +20,9 @@ class MaterialsHeroSliverAppBar extends ConsumerStatefulWidget {
   final List<HeroPromoBanner> banners;
   final String locationLabel;
   final int unreadNotificationsCount;
+  final int cartItemCount;
   final VoidCallback onLocationTap;
+  final VoidCallback? onCartTap;
   final VoidCallback onNotificationsTap;
   final VoidCallback onDrawerTap;
   final ValueChanged<HeroPromoBanner> onBannerCtaTap;
@@ -30,7 +32,9 @@ class MaterialsHeroSliverAppBar extends ConsumerStatefulWidget {
     required this.banners,
     required this.locationLabel,
     required this.unreadNotificationsCount,
+    this.cartItemCount = 0,
     required this.onLocationTap,
+    this.onCartTap,
     required this.onNotificationsTap,
     required this.onDrawerTap,
     required this.onBannerCtaTap,
@@ -106,7 +110,9 @@ class _MaterialsHeroSliverAppBarState
       title: _CollapsedHeaderBar(
         locationLabel: widget.locationLabel,
         unreadCount: widget.unreadNotificationsCount,
+        cartItemCount: widget.cartItemCount,
         onLocationTap: widget.onLocationTap,
+        onCartTap: widget.onCartTap,
         onNotificationsTap: widget.onNotificationsTap,
         onDrawerTap: widget.onDrawerTap,
       ),
@@ -299,14 +305,18 @@ class _MaterialsHeroSliverAppBarState
 class _CollapsedHeaderBar extends StatelessWidget {
   final String locationLabel;
   final int unreadCount;
+  final int cartItemCount;
   final VoidCallback onLocationTap;
+  final VoidCallback? onCartTap;
   final VoidCallback onNotificationsTap;
   final VoidCallback onDrawerTap;
 
   const _CollapsedHeaderBar({
     required this.locationLabel,
     required this.unreadCount,
+    this.cartItemCount = 0,
     required this.onLocationTap,
+    this.onCartTap,
     required this.onNotificationsTap,
     required this.onDrawerTap,
   });
@@ -387,7 +397,17 @@ class _CollapsedHeaderBar extends StatelessWidget {
 
           const SizedBox(width: 8),
 
-          // End (Left in RTL): Notifications + Drawer dark-glass buttons
+          // End (Left in RTL): Cart + Notifications + Drawer dark-glass buttons
+          if (onCartTap != null) ...[
+            _DarkGlassIconButton(
+              key: const Key('bm_header_cart_btn'),
+              icon: Icons.shopping_cart_outlined,
+              badgeCount: cartItemCount,
+              onTap: onCartTap!,
+              semanticLabel: 'السلة',
+            ),
+            const SizedBox(width: 8),
+          ],
           _DarkGlassIconButton(
             icon: Icons.notifications_none_rounded,
             badgeCount: unreadCount,
@@ -413,6 +433,7 @@ class _DarkGlassIconButton extends StatelessWidget {
   final String semanticLabel;
 
   const _DarkGlassIconButton({
+    super.key,
     required this.icon,
     this.badgeCount = 0,
     required this.onTap,

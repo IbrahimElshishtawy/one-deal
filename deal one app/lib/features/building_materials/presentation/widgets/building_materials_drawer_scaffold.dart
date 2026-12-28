@@ -84,10 +84,7 @@ class BuildingMaterialsDrawerScaffold extends ConsumerWidget {
               RealEstateUserMode.seller;
           _navigate(
             context,
-            RouteNames.sellerManagementFor(
-              BuildingMaterialsDrawerConfig.sectionSlug,
-              'products',
-            ),
+            RouteNames.buildingMaterialsSellerDashboard,
             replace: true,
           );
         } else {

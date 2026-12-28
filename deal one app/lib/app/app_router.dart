@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
@@ -34,7 +35,7 @@ import 'package:market_space/features/cars_maintenance/presentation/pages/cars_m
 import 'package:market_space/features/cars_maintenance/presentation/pages/emergency_request_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_discovery_page.dart';
 import 'package:market_space/features/categories/presentation/screens/section_categories_page.dart';
-import 'package:market_space/features/construction_electrical/presentation/pages/construction_electrical_home_page.dart';
+import 'package:market_space/features/building_materials/presentation/pages/building_materials_shell_page.dart';
 import 'package:market_space/features/conversations/domain/entities/conversation_entity.dart';
 import 'package:market_space/features/conversations/presentation/pages/chat_settings_page.dart';
 import 'package:market_space/features/conversations/presentation/pages/conversation_chat_page.dart';
@@ -106,6 +107,7 @@ import 'package:market_space/features/seller_verification/presentation/pages/ver
 import 'package:market_space/features/seller_verification/presentation/pages/verification_tracking_page.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/verified_seller_profile_page.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
+import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_consultations_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_services_shell_page.dart';
@@ -855,7 +857,167 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const ConstructionElectricalHomePage(),
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.homeTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsSuppliers,
+          name: RouteNames.buildingMaterialsSuppliersName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.suppliersTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsMap,
+          name: RouteNames.buildingMaterialsMapName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.mapTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsRfq,
+          name: RouteNames.buildingMaterialsRfqName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.priceRequestsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsProjects,
+          name: RouteNames.buildingMaterialsProjectsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.myProjectsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsSellerDashboard,
+          name: RouteNames.buildingMaterialsSellerDashboardName,
+          redirect: (context, state) {
+            final caps = ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(accountCapabilitiesProvider);
+            if (!caps.canManageBuildingMaterialsProducts) {
+              return RouteNames.buildingMaterials;
+            }
+            return null;
+          },
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.dashboardTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsSellerProducts,
+          name: RouteNames.buildingMaterialsSellerProductsName,
+          redirect: (context, state) {
+            final caps = ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(accountCapabilitiesProvider);
+            if (!caps.canManageBuildingMaterialsProducts) {
+              return RouteNames.buildingMaterials;
+            }
+            return null;
+          },
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.myProductsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsSellerQuotations,
+          name: RouteNames.buildingMaterialsSellerQuotationsName,
+          redirect: (context, state) {
+            final caps = ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(accountCapabilitiesProvider);
+            if (!caps.canManageBuildingMaterialsProducts) {
+              return RouteNames.buildingMaterials;
+            }
+            return null;
+          },
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.quotationsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsSellerInventory,
+          name: RouteNames.buildingMaterialsSellerInventoryName,
+          redirect: (context, state) {
+            final caps = ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(accountCapabilitiesProvider);
+            if (!caps.canManageBuildingMaterialsProducts) {
+              return RouteNames.buildingMaterials;
+            }
+            return null;
+          },
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.inventoryTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.buildingMaterialsSellerFulfillment,
+          name: RouteNames.buildingMaterialsSellerFulfillmentName,
+          redirect: (context, state) {
+            final caps = ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(accountCapabilitiesProvider);
+            if (!caps.canManageBuildingMaterialsProducts) {
+              return RouteNames.buildingMaterials;
+            }
+            return null;
+          },
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsShellPage(
+                  initialTabId: SectionNavigationRegistry.fulfillmentTabId,
+                ),
               ),
         ),
         GoRoute(

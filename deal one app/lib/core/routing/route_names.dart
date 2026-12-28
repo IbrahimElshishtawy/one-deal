@@ -71,6 +71,21 @@ class RouteNames {
   static const String buildingMaterialsProductDetail =
       '/building-materials/product-detail';
   static const String buildingMaterialsRfq = '/building-materials/rfq';
+  static const String buildingMaterialsSuppliers =
+      '/building-materials/suppliers';
+  static const String buildingMaterialsMap = '/building-materials/map';
+  static const String buildingMaterialsProjects =
+      '/building-materials/projects';
+  static const String buildingMaterialsSellerDashboard =
+      '/building-materials/seller/dashboard';
+  static const String buildingMaterialsSellerProducts =
+      '/building-materials/seller/products';
+  static const String buildingMaterialsSellerQuotations =
+      '/building-materials/seller/quotations';
+  static const String buildingMaterialsSellerInventory =
+      '/building-materials/seller/inventory';
+  static const String buildingMaterialsSellerFulfillment =
+      '/building-materials/seller/fulfillment';
   static const String acServiceDetail = '/home-services/ac-service-detail';
   static const String homeServicesCatalog = '/home-services/catalog';
   static const String homeServicesBookings = '/home-services/bookings';
@@ -376,6 +391,21 @@ class RouteNames {
   static const String buildingMaterialsProductDetailName =
       'building_materials_product_detail';
   static const String buildingMaterialsRfqName = 'building_materials_rfq';
+  static const String buildingMaterialsSuppliersName =
+      'building_materials_suppliers';
+  static const String buildingMaterialsMapName = 'building_materials_map';
+  static const String buildingMaterialsProjectsName =
+      'building_materials_projects';
+  static const String buildingMaterialsSellerDashboardName =
+      'building_materials_seller_dashboard';
+  static const String buildingMaterialsSellerProductsName =
+      'building_materials_seller_products';
+  static const String buildingMaterialsSellerQuotationsName =
+      'building_materials_seller_quotations';
+  static const String buildingMaterialsSellerInventoryName =
+      'building_materials_seller_inventory';
+  static const String buildingMaterialsSellerFulfillmentName =
+      'building_materials_seller_fulfillment';
   static const String acServiceDetailName = 'ac_service_detail';
   static const String homeServicesCatalogName = 'home_services_catalog';
   static const String homeServicesBookingsName = 'home_services_bookings';
