@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/appliances_decor/presentation/pages/appliances_brands_pages.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
+
+enum _StoresDisplayMode { card, compact, grid }
 
 class _DepartmentStoreItem {
   final String id;
@@ -99,6 +102,7 @@ class _AppliancesAllStoresPageState
   int _totalPages = 1;
   String _sort = 'products_desc';
   String _query = '';
+  _StoresDisplayMode _storesDisplayMode = _StoresDisplayMode.card;
 
   @override
   void initState() {
@@ -253,7 +257,7 @@ class _AppliancesAllStoresPageState
       extendBody: true,
       bottomNavigationBar: const DealOneSectionBottomNav(
         sectionId: AppliancesAllStoresPage.sectionSlug,
-        activeTabId: 'home',
+        activeTabId: 'stores',
       ),
       appBar: AppBar(
         backgroundColor: CommerceDesignTokens.surfaceOf(context),
@@ -353,15 +357,36 @@ class _AppliancesAllStoresPageState
                 isArabic: isArabic,
                 isDark: isDark,
                 brands: displayBrands,
-                onBrandTap: (brandName) {
-                  context.push(
-                    '${RouteNames.search}?q=${Uri.encodeComponent(brandName)}&section=${AppliancesAllStoresPage.sectionSlug}',
+                onViewAllTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AppliancesAllBrandsPage(
+                        initialBrands: displayBrands
+                            .map(
+                              (b) => AppliancesBrandEntry(
+                                name: b.name,
+                                productsCount: b.count,
+                              ),
+                            )
+                            .toList(growable: false),
+                      ),
+                    ),
+                  );
+                },
+                onBrandTap: (brand) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AppliancesBrandProfilePage(
+                        brandName: brand.name,
+                        initialProductsCount: brand.count,
+                      ),
+                    ),
                   );
                 },
               ),
             ),
 
-            // 3. Stores Section Header
+            // 3. Stores Section Header + View Switcher
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
@@ -373,26 +398,22 @@ class _AppliancesAllStoresPageState
                       color: Color(0xFFF97316),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      isArabic ? 'المتاجر المعتمدة' : 'Verified Stores',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: CommerceDesignTokens.textPrimaryOf(context),
-                      ),
-                    ),
-                    const Spacer(),
-                    if (_items.isNotEmpty)
-                      Text(
-                        isArabic
-                            ? '${_items.length} متجر'
-                            : '${_items.length} stores',
+                    Expanded(
+                      child: Text(
+                        isArabic ? 'المتاجر المعتمدة' : 'Verified Stores',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: CommerceDesignTokens.textSecondaryOf(context),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: CommerceDesignTokens.textPrimaryOf(context),
                         ),
                       ),
+                    ),
+                    _StoresViewModeSwitcher(
+                      current: _storesDisplayMode,
+                      onChanged: (m) => setState(() => _storesDisplayMode = m),
+                    ),
                   ],
                 ),
               ),
@@ -437,12 +458,42 @@ class _AppliancesAllStoresPageState
                   ),
                 ),
               )
+            else if (_storesDisplayMode == _StoresDisplayMode.grid)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, bottomClearance),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 0.86,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final store = _items[index];
+                      return _GridStoreCard(
+                        store: store,
+                        isArabic: isArabic,
+                        isDark: isDark,
+                        onTap: () => context.push(
+                          RouteNames.appliancesStoreProfileFor(store.id),
+                        ),
+                      );
+                    },
+                    childCount: _items.length,
+                  ),
+                ),
+              )
             else
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, bottomClearance),
                 sliver: SliverList.separated(
                   itemCount: _items.length + (_isLoadingMore ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
+                  separatorBuilder: (_, _) => SizedBox(
+                    height: _storesDisplayMode == _StoresDisplayMode.compact
+                        ? 10
+                        : 14,
+                  ),
                   itemBuilder: (context, index) {
                     if (index >= _items.length) {
                       return const Padding(
@@ -451,6 +502,16 @@ class _AppliancesAllStoresPageState
                       );
                     }
                     final store = _items[index];
+                    if (_storesDisplayMode == _StoresDisplayMode.compact) {
+                      return _CompactStoreRowCard(
+                        store: store,
+                        isArabic: isArabic,
+                        isDark: isDark,
+                        onTap: () => context.push(
+                          RouteNames.appliancesStoreProfileFor(store.id),
+                        ),
+                      );
+                    }
                     return _ProStoreCard(
                       store: store,
                       isArabic: isArabic,
@@ -473,12 +534,14 @@ class _BrandsRailSection extends StatelessWidget {
   final bool isArabic;
   final bool isDark;
   final List<_SectionBrandItem> brands;
-  final ValueChanged<String> onBrandTap;
+  final VoidCallback onViewAllTap;
+  final ValueChanged<_SectionBrandItem> onBrandTap;
 
   const _BrandsRailSection({
     required this.isArabic,
     required this.isDark,
     required this.brands,
+    required this.onViewAllTap,
     required this.onBrandTap,
   });
 
@@ -497,12 +560,35 @@ class _BrandsRailSection extends StatelessWidget {
                 color: Color(0xFFF59E0B),
               ),
               const SizedBox(width: 8),
-              Text(
-                isArabic ? 'براندات الأجهزة والديكور' : 'Featured Brands',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: CommerceDesignTokens.textPrimaryOf(context),
+              Expanded(
+                child: Text(
+                  isArabic ? 'براندات الأجهزة والديكور' : 'Featured Brands',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: CommerceDesignTokens.textPrimaryOf(context),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: onViewAllTap,
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFF97316),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  isArabic ? 'عرض المزيد' : 'View All',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -524,7 +610,7 @@ class _BrandsRailSection extends StatelessWidget {
                 color: CommerceDesignTokens.surfaceOf(context),
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
-                  onTap: () => onBrandTap(brand.name),
+                  onTap: () => onBrandTap(brand),
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
                     width: 106,
@@ -855,6 +941,305 @@ class _ProStoreCard extends StatelessWidget {
                       ],
                     ),
                   ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StoresViewModeSwitcher extends StatelessWidget {
+  final _StoresDisplayMode current;
+  final ValueChanged<_StoresDisplayMode> onChanged;
+
+  const _StoresViewModeSwitcher({
+    required this.current,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: CommerceDesignTokens.surfaceOf(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: CommerceDesignTokens.borderOf(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _switcherBtn(
+            icon: Icons.view_agenda_outlined,
+            selected: current == _StoresDisplayMode.card,
+            onTap: () => onChanged(_StoresDisplayMode.card),
+          ),
+          _switcherBtn(
+            icon: Icons.view_list_rounded,
+            selected: current == _StoresDisplayMode.compact,
+            onTap: () => onChanged(_StoresDisplayMode.compact),
+          ),
+          _switcherBtn(
+            icon: Icons.grid_view_rounded,
+            selected: current == _StoresDisplayMode.grid,
+            onTap: () => onChanged(_StoresDisplayMode.grid),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _switcherBtn({
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected
+          ? const Color(0xFFF97316).withValues(alpha: 0.18)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          width: 28,
+          height: 26,
+          child: Icon(
+            icon,
+            size: 16,
+            color: selected ? const Color(0xFFF97316) : Colors.grey,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactStoreRowCard extends StatelessWidget {
+  final _DepartmentStoreItem store;
+  final bool isArabic;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _CompactStoreRowCard({
+    required this.store,
+    required this.isArabic,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLogo = store.logoUrl != null && store.logoUrl!.trim().isNotEmpty;
+
+    return Material(
+      color: CommerceDesignTokens.surfaceOf(context),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: CommerceDesignTokens.borderOf(context)),
+          ),
+          child: Row(
+            children: [
+              ClipOval(
+                child: hasLogo
+                    ? AppNetworkImage(
+                        imageUrl: store.logoUrl!,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      )
+                    : Container(
+                        width: 44,
+                        height: 44,
+                        color: isDark
+                            ? const Color(0xFF1F242D)
+                            : CommerceDesignTokens.surfaceMutedLight,
+                        child: const Icon(
+                          Icons.storefront_rounded,
+                          color: Color(0xFFF97316),
+                          size: 20,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            store.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: CommerceDesignTokens.textPrimaryOf(context),
+                            ),
+                          ),
+                        ),
+                        if (store.isVerified) ...[
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.verified_rounded,
+                            size: 15,
+                            color: Color(0xFF38BDF8),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      isArabic
+                          ? '${store.listingsCount} منتج منشور'
+                          : '${store.listingsCount} products',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: CommerceDesignTokens.textSecondaryOf(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: Color(0xFFF97316),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GridStoreCard extends StatelessWidget {
+  final _DepartmentStoreItem store;
+  final bool isArabic;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _GridStoreCard({
+    required this.store,
+    required this.isArabic,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLogo = store.logoUrl != null && store.logoUrl!.trim().isNotEmpty;
+
+    return Material(
+      color: CommerceDesignTokens.surfaceOf(context),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: CommerceDesignTokens.borderOf(context)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFF97316).withValues(alpha: 0.45),
+                  ),
+                ),
+                child: ClipOval(
+                  child: hasLogo
+                      ? AppNetworkImage(
+                          imageUrl: store.logoUrl!,
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          color: isDark
+                              ? const Color(0xFF1F242D)
+                              : CommerceDesignTokens.surfaceMutedLight,
+                          child: const Icon(
+                            Icons.storefront_rounded,
+                            color: Color(0xFFF97316),
+                            size: 24,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      store.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: CommerceDesignTokens.textPrimaryOf(context),
+                      ),
+                    ),
+                  ),
+                  if (store.isVerified) ...[
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.verified_rounded,
+                      size: 14,
+                      color: Color(0xFF38BDF8),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isArabic
+                    ? '${store.listingsCount} منتج'
+                    : '${store.listingsCount} products',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: CommerceDesignTokens.textSecondaryOf(context),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF97316),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  isArabic ? 'زيارة المتجر' : 'Visit Store',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ],
