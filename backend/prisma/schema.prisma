@@ -5553,3 +5553,214 @@ model RepairChangeOrder {
   @@index([workOrderId, status], name: "idx_change_order_work_order")
   @@map("repair_change_orders")
 }
+
+// ============================================================================
+// FASHION & ACCESSORIES — SIZES, WISHLISTS, VARIANTS, COUPONS & RETURNS
+// ============================================================================
+
+enum FashionSizeCategory {
+  MEN_CLOTHING
+  WOMEN_CLOTHING
+  KIDS_CLOTHING
+  SHOES
+  RINGS
+  ACCESSORIES
+}
+
+enum FashionSizeSystem {
+  EU
+  UK
+  US
+  INTL
+}
+
+enum FashionReturnType {
+  RETURN_REFUND
+  EXCHANGE_SIZE
+  EXCHANGE_COLOR
+  EXCHANGE_PRODUCT
+}
+
+enum FashionReturnStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  INFO_REQUESTED
+  IN_TRANSIT
+  RECEIVED
+  REFUNDED
+  EXCHANGED
+  CANCELLED
+}
+
+enum FashionCouponDiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+model FashionViewedItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  viewedAt  DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+
+  @@unique([userId, listingId], name: "uq_fashion_viewed_user_listing")
+  @@index([userId, viewedAt(sort: Desc)], name: "idx_fashion_viewed_recent")
+  @@map("fashion_viewed_items")
+}
+
+model FashionWishlist {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerUserId String   @map("owner_user_id") @db.Uuid
+  name        String   @db.VarChar(120)
+  occasion    String?  @db.VarChar(80)
+  category    String?  @db.VarChar(80)
+  isShareable Boolean  @default(false) @map("is_shareable")
+  shareToken  String?  @unique @map("share_token") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  items FashionWishlistItem[]
+
+  @@index([ownerUserId, createdAt(sort: Desc)], name: "idx_fashion_wishlist_owner")
+  @@map("fashion_wishlists")
+}
+
+model FashionWishlistItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  wishlistId String   @map("wishlist_id") @db.Uuid
+  listingId  String   @map("listing_id") @db.Uuid
+  variantId  String?  @map("variant_id") @db.Uuid
+  notes      String?  @db.VarChar(240)
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz
+
+  wishlist FashionWishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+
+  @@unique([wishlistId, listingId], name: "uq_fashion_wishlist_listing")
+  @@index([wishlistId, addedAt(sort: Desc)], name: "idx_fashion_wishlist_items")
+  @@map("fashion_wishlist_items")
+}
+
+model FashionStoreFollow {
+  id             String   @id @default(uuid()) @db.Uuid
+  followerUserId String   @map("follower_user_id") @db.Uuid
+  storeAccountId String   @map("store_account_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([followerUserId, storeAccountId], name: "uq_fashion_store_follow")
+  @@index([followerUserId, createdAt(sort: Desc)], name: "idx_fashion_follow_user")
+  @@index([storeAccountId], name: "idx_fashion_follow_store")
+  @@map("fashion_store_follows")
+}
+
+model FashionSizeProfile {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @map("user_id") @db.Uuid
+  category     FashionSizeCategory
+  sizeSystem   FashionSizeSystem   @default(EU) @map("size_system")
+  sizeValue    String              @map("size_value") @db.VarChar(40)
+  brandName    String?             @map("brand_name") @db.VarChar(80)
+  fitNote      String?             @map("fit_note") @db.VarChar(160)
+  measurements Json                @default("{}")
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([userId, category], name: "idx_fashion_size_user_cat")
+  @@map("fashion_size_profiles")
+}
+
+model FashionPreference {
+  id                     String   @id @default(uuid()) @db.Uuid
+  userId                 String   @unique @map("user_id") @db.Uuid
+  favoriteColors         Json     @default("[]") @map("favorite_colors")
+  favoriteBrands         Json     @default("[]") @map("favorite_brands")
+  preferredStyles        Json     @default("[]") @map("preferred_styles")
+  preferredCategories    Json     @default("[]") @map("preferred_categories")
+  minPrice               Decimal? @map("min_price") @db.Decimal(14, 2)
+  maxPrice               Decimal? @map("max_price") @db.Decimal(14, 2)
+  useForPersonalization  Boolean  @default(true) @map("use_for_personalization")
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("fashion_preferences")
+}
+
+model FashionProductVariant {
+  id           String   @id @default(uuid()) @db.Uuid
+  listingId    String   @map("listing_id") @db.Uuid
+  sellerAccountId String @map("seller_account_id") @db.Uuid
+  sku          String?  @unique @db.VarChar(80)
+  size         String?  @db.VarChar(40)
+  sizeSystem   String?  @map("size_system") @db.VarChar(16)
+  color        String?  @db.VarChar(60)
+  material     String?  @db.VarChar(80)
+  style        String?  @db.VarChar(80)
+  imageUrl     String?  @map("image_url") @db.VarChar(500)
+  price        Decimal  @db.Decimal(14, 2)
+  discountPrice Decimal? @map("discount_price") @db.Decimal(14, 2)
+  currency     String   @default("EGP") @db.VarChar(3)
+  availableQty Int      @default(0) @map("available_qty")
+  reservedQty  Int      @default(0) @map("reserved_qty")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([listingId, isActive], name: "idx_fashion_variant_listing")
+  @@index([sellerAccountId, isActive], name: "idx_fashion_variant_seller")
+  @@map("fashion_product_variants")
+}
+
+model FashionCoupon {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  storeAccountId     String?                   @map("store_account_id") @db.Uuid
+  createdByUserId    String                    @map("created_by_user_id") @db.Uuid
+  code               String                    @unique @db.VarChar(40)
+  titleAr            String                    @map("title_ar") @db.VarChar(160)
+  titleEn            String?                   @map("title_en") @db.VarChar(160)
+  discountType       FashionCouponDiscountType @map("discount_type")
+  discountValue      Decimal                   @map("discount_value") @db.Decimal(12, 2)
+  minOrderAmount     Decimal?                  @map("min_order_amount") @db.Decimal(14, 2)
+  maxDiscountAmount  Decimal?                  @map("max_discount_amount") @db.Decimal(14, 2)
+  maxTotalUses       Int?                      @map("max_total_uses")
+  currentUses        Int                       @default(0) @map("current_uses")
+  applicableListings Json                      @default("[]") @map("applicable_listings")
+  terms              String?                   @db.Text
+  startsAt           DateTime                  @map("starts_at") @db.Timestamptz
+  endsAt             DateTime                  @map("ends_at") @db.Timestamptz
+  isActive           Boolean                   @default(true) @map("is_active")
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([storeAccountId, isActive], name: "idx_fashion_coupon_store")
+  @@index([isActive, startsAt, endsAt], name: "idx_fashion_coupon_active_window")
+  @@map("fashion_coupons")
+}
+
+model FashionReturnRequest {
+  id                  String              @id @default(uuid()) @db.Uuid
+  reference           String              @unique @db.VarChar(40)
+  orderId             String              @map("order_id") @db.Uuid
+  orderItemId         String              @map("order_item_id") @db.Uuid
+  variantId           String?             @map("variant_id") @db.Uuid
+  buyerUserId         String              @map("buyer_user_id") @db.Uuid
+  sellerAccountId     String              @map("seller_account_id") @db.Uuid
+  returnType          FashionReturnType   @map("return_type")
+  quantity            Int
+  reason              String              @db.VarChar(200)
+  notes               String?             @db.Text
+  requestedSize       String?             @map("requested_size") @db.VarChar(40)
+  requestedColor      String?             @map("requested_color") @db.VarChar(60)
+  evidenceUrls        Json                @default("[]") @map("evidence_urls")
+  status              FashionReturnStatus @default(PENDING)
+  refundId            String?             @map("refund_id") @db.Uuid
+  decisionNotes       String?             @map("decision_notes") @db.Text
+  decidedByUserId     String?             @map("decided_by_user_id") @db.Uuid
+  decidedAt           DateTime?           @map("decided_at") @db.Timestamptz
+  auditLog            Json                @default("[]") @map("audit_log")
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([buyerUserId, status], name: "idx_fashion_return_buyer")
+  @@index([sellerAccountId, status], name: "idx_fashion_return_seller")
+  @@index([orderItemId], name: "idx_fashion_return_order_item")
+  @@map("fashion_return_requests")
+}

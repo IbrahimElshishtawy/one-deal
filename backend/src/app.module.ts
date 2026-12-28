@@ -61,6 +61,7 @@ import { TransactionPaymentsModule } from './modules/transaction-payments/transa
 import { FulfillmentModule } from './modules/fulfillment/fulfillment.module';
 import { DisputesModule } from './modules/disputes/disputes.module';
 import { AutomotiveOpsModule } from './modules/automotive-ops/automotive-ops.module';
+import { FashionOpsModule } from './modules/fashion-ops/fashion-ops.module';
 
 import { RedisModule } from './core/redis/redis.module';
 import { MetricsModule } from './core/metrics/metrics.module';
@@ -122,6 +123,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     OnboardingCmsModule,
     WelcomeScreenModule,
     AutomotiveOpsModule,
+    FashionOpsModule,
     HomeCmsModule,
     FiltersModule,
     WhatsAppModule,

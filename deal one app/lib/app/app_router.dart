@@ -45,6 +45,11 @@ import 'package:market_space/features/conversations/presentation/pages/chat_sett
 import 'package:market_space/features/conversations/presentation/pages/conversation_chat_page.dart';
 import 'package:market_space/features/conversations/presentation/pages/conversations_page.dart';
 import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_accessories_home_page.dart';
+import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_coupons_page.dart';
+import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_following_stores_page.dart';
+import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_returns_page.dart';
+import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_wishlists_page.dart';
+import 'package:market_space/features/fashion_accessories/presentation/pages/my_sizes_and_preferences_page.dart';
 import 'package:market_space/features/listings/domain/entities/listing_entity.dart';
 import 'package:market_space/features/listings/presentation/screens/create_listing_page.dart';
 import 'package:market_space/features/listings/presentation/screens/listing_detail_screen.dart';
@@ -1110,6 +1115,56 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: const FashionAccessoriesHomePage(),
+              ),
+        ),
+        GoRoute(
+          path: '/fashion/sizes',
+          name: 'fashionMySizes',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const MySizesAndPreferencesPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/fashion/wishlists',
+          name: 'fashionWishlists',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const FashionWishlistsPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/fashion/following',
+          name: 'fashionFollowingStores',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const FashionFollowingStoresPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/fashion/returns',
+          name: 'fashionReturns',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const FashionReturnsPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/fashion/coupons',
+          name: 'fashionCoupons',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const FashionCouponsPage(),
               ),
         ),
         GoRoute(

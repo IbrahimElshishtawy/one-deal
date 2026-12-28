@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/navigation/drawer/config/categories/fashion_drawer.dart';
+import 'package:market_space/features/fashion_accessories/presentation/widgets/fashion_production_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -198,7 +198,7 @@ class _FashionAccessoriesHomePageState
       key: _scaffoldKey,
       backgroundColor: FashionDarkTokens.canvas,
       extendBody: true,
-      drawer: const FashionDrawer(),
+      drawer: const FashionProductionDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
         sectionId: FashionAccessoriesHomePage.sectionSlug,
         activeTabId: 'home',
