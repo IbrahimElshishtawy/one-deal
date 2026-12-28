@@ -87,6 +87,15 @@ class AppliancesReturnsScreen extends ConsumerWidget {
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(r['description'].toString()),
                           ),
+                        if (r['history'] is List && (r['history'] as List).isNotEmpty) ...[
+                          const Divider(height: 16),
+                          ...(r['history'] as List).take(3).whereType<Map>().map(
+                                (h) => Text(
+                                  '• ${h['toStatus'] ?? ''} (${(h['createdAt'] ?? '').toString().split('T').first})',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                        ],
                         if (canCancel) ...[
                           const SizedBox(height: 10),
                           OutlinedButton.icon(

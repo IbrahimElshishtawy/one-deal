@@ -689,10 +689,10 @@ class SectionNavigationRegistry {
         const NavigationItemConfig(
           id: 'shop_the_look',
           label: 'نسّق مساحتك',
-          labelEn: 'Shop the Look',
+          labelEn: 'Space Planner',
           activeIcon: Icons.auto_awesome_rounded,
           inactiveIcon: Icons.auto_awesome_outlined,
-          destination: RouteNames.appliancesShopTheLook,
+          destination: RouteNames.spacePlannerHome,
           categoryContext: slug,
         ),
         const NavigationItemConfig(

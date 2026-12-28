@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/appliances_drawer.dart';
 import 'package:market_space/features/appliances_decor/buyer_center/data/repositories/appliances_buyer_quick_actions_repository.dart';
@@ -91,6 +92,9 @@ class AppliancesRecentlyViewedScreen extends ConsumerWidget {
 
                 return Card(
                   child: ListTile(
+                    onTap: isAvailable && listingId.isNotEmpty
+                        ? () => context.push('/listings/$listingId')
+                        : null,
                     leading: const Icon(Icons.devices_other_rounded),
                     title: Text(
                       isAvailable

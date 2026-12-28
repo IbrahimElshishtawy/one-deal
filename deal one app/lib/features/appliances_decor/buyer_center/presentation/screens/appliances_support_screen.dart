@@ -97,17 +97,54 @@ class AppliancesSupportScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 6),
                         Text((t['description'] ?? '').toString()),
+                        if (t['responses'] is List && (t['responses'] as List).isNotEmpty) ...[
+                          const Divider(height: 16),
+                          ...(t['responses'] as List).take(3).whereType<Map>().map(
+                                (r) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    '• ${r['sender'] == 'BUYER' ? 'أنت' : 'الدعم'}: ${r['message'] ?? ''}',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                              ),
+                        ],
                         if (status != 'CLOSED') ...[
                           const SizedBox(height: 10),
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              await ref
-                                  .read(appliancesBuyerQuickActionsRepositoryProvider)
-                                  .closeSupportTicket(t['id'].toString());
-                              ref.invalidate(_appliancesSupportTicketsProvider);
-                            },
-                            icon: const Icon(Icons.check_circle_outline, size: 18),
-                            label: const Text('إغلاق التذكرة'),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              FilledButton.tonalIcon(
+                                onPressed: () => _openReplyDialog(
+                                  context,
+                                  ref,
+                                  t['id'].toString(),
+                                ),
+                                icon: const Icon(Icons.reply_rounded, size: 18),
+                                label: const Text('إرسال رد'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await ref
+                                        .read(appliancesBuyerQuickActionsRepositoryProvider)
+                                        .closeSupportTicket(t['id'].toString());
+                                    ref.invalidate(_appliancesSupportTicketsProvider);
+                                  } catch (_) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('تعذر إغلاق التذكرة'),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
+                                icon: const Icon(Icons.check_circle_outline, size: 18),
+                                label: const Text('إغلاق التذكرة'),
+                              ),
+                            ],
                           ),
                         ],
                       ],
@@ -202,6 +239,52 @@ class AppliancesSupportScreen extends ConsumerWidget {
             issueType: issueType,
           );
       ref.invalidate(_appliancesSupportTicketsProvider);
+    }
+  }
+
+  Future<void> _openReplyDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String ticketId,
+  ) async {
+    final msgCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إرسال رد على التذكرة'),
+        content: TextField(
+          controller: msgCtrl,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'اكتب ردك هنا',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('إرسال'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && msgCtrl.text.trim().isNotEmpty) {
+      try {
+        await ref
+            .read(appliancesBuyerQuickActionsRepositoryProvider)
+            .replySupportTicket(ticketId, msgCtrl.text.trim());
+        ref.invalidate(_appliancesSupportTicketsProvider);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر إرسال الرد')),
+          );
+        }
+      }
     }
   }
 }
