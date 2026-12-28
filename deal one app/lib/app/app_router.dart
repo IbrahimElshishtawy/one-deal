@@ -107,6 +107,7 @@ import 'package:market_space/features/seller_verification/presentation/pages/ver
 import 'package:market_space/features/seller_verification/presentation/pages/verified_seller_profile_page.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/engineering_consultations_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_services_shell_page.dart';
 import 'package:market_space/features/settings/presentation/pages/account_security_page.dart';
 import 'package:market_space/features/settings/presentation/pages/account_settings_page.dart';
@@ -661,6 +662,33 @@ class AppRouter {
                   initialTabId: SectionNavigationRegistry.myRequestsTabId,
                 ),
               ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringConsultations,
+          name: RouteNames.engineeringConsultationsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.myConsultationsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringConsultationDetail,
+          name: RouteNames.engineeringConsultationDetailName,
+          pageBuilder: (context, state) {
+            final consultationId =
+                state.pathParameters['consultationId'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: EngineeringConsultationsPage(
+                initialConsultationId: consultationId,
+              ),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.engineeringConversations,

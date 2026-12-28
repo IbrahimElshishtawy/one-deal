@@ -56,7 +56,7 @@ AccountCapabilities _verifiedEngineeringCapabilities({
 
 void main() {
   group('Engineering Services Bottom Navigation (Buyer & Seller)', () {
-    test('Buyer mode resolves exact 5 tabs in required order', () {
+    test('Buyer mode resolves exact 5 tabs in required order without Favorites', () {
       final config = SectionNavigationRegistry.resolveConfig(
         MapCategoryRegistry.servicesSlug,
         const AccountCapabilities.guest(),
@@ -65,7 +65,17 @@ void main() {
       expect(config.items.length, 5);
       expect(
         config.items.map((e) => e.labelEn).toList(),
-        ['Discover', 'Search', 'My Requests', 'Conversations', 'Favorites'],
+        [
+          'Discover',
+          'Search',
+          'My Requests',
+          'My Consultations',
+          'Conversations',
+        ],
+      );
+      expect(
+        config.items.any((e) => e.id == SectionNavigationRegistry.favoritesTabId),
+        isFalse,
       );
       expect(
         config.items.map((e) => e.destination).toList(),
@@ -73,8 +83,8 @@ void main() {
           RouteNames.homeServices,
           RouteNames.engineeringSearch,
           RouteNames.engineeringMyRequests,
+          RouteNames.engineeringConsultations,
           RouteNames.engineeringConversations,
-          RouteNames.homeServicesFavorites,
         ],
       );
     });
@@ -112,7 +122,13 @@ void main() {
 
       expect(
         buyerOverride.items.map((e) => e.labelEn).toList(),
-        ['Discover', 'Search', 'My Requests', 'Conversations', 'Favorites'],
+        [
+          'Discover',
+          'Search',
+          'My Requests',
+          'My Consultations',
+          'Conversations',
+        ],
       );
     });
 
@@ -126,7 +142,13 @@ void main() {
       expect(factoryCaps.canManageEngineeringServices, isFalse);
       expect(
         config.items.map((e) => e.labelEn).toList(),
-        ['Discover', 'Search', 'My Requests', 'Conversations', 'Favorites'],
+        [
+          'Discover',
+          'Search',
+          'My Requests',
+          'My Consultations',
+          'Conversations',
+        ],
       );
     });
 
@@ -151,8 +173,8 @@ void main() {
   });
 
   group('Engineering Services Request Buckets & Isolation', () {
-    test('Buyer My Requests has all 8 lifecycle buckets', () {
-      expect(EngineeringBuyerRequestBucket.values.length, 8);
+    test('Buyer My Requests has all 9 lifecycle buckets', () {
+      expect(EngineeringBuyerRequestBucket.values.length, 9);
       expect(
         EngineeringBuyerRequestBucket.values.map((e) => e.labelEn).toList(),
         [
@@ -161,7 +183,23 @@ void main() {
           'Received Quotes',
           'Negotiations',
           'Pending Approval',
-          'Accepted / In Progress',
+          'Accepted',
+          'In Progress',
+          'Completed',
+          'Cancelled',
+        ],
+      );
+    });
+
+    test('My Consultations has all 6 lifecycle buckets', () {
+      expect(EngineeringConsultationBucket.values.length, 6);
+      expect(
+        EngineeringConsultationBucket.values.map((e) => e.labelEn).toList(),
+        [
+          'Upcoming',
+          'Pending',
+          'Confirmed',
+          'In Progress',
           'Completed',
           'Cancelled',
         ],
@@ -236,6 +274,10 @@ void main() {
         RouteNames.engineeringProjectDetailFor('proj-99'),
         '/home-services/projects/proj-99',
       );
+      expect(
+        RouteNames.engineeringConsultationDetailFor('cons-7'),
+        '/home-services/consultations/cons-7',
+      );
     });
   });
 
@@ -269,7 +311,7 @@ void main() {
       expect(find.byKey(const Key('services_buyer_profile')), findsOneWidget);
       expect(find.byKey(const Key('services_buyer_addresses')), findsOneWidget);
       expect(
-        find.byKey(const Key('services_buyer_appointments')),
+        find.byKey(const Key('services_buyer_favorites')),
         findsOneWidget,
       );
       expect(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/errors/error_presenter.dart';
@@ -111,13 +112,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     ref.read(searchActiveQueryDtoProvider.notifier).state = current.copyWith(
       sort: sort,
       page: 1,
-    );
-  }
-
-  void _changePage(int page) {
-    final current = ref.read(searchActiveQueryDtoProvider);
-    ref.read(searchActiveQueryDtoProvider.notifier).state = current.copyWith(
-      page: page,
     );
   }
 
@@ -549,91 +543,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   );
                 }
 
-                return Column(
-                  children: [
-                    Expanded(
-                      child: CustomScrollView(
-                        slivers: _buildDynamicSearchSlivers(
-                          context,
-                          items: result.items,
-                          isArabic: isArabic,
-                          surfaceColor: surfaceColor,
-                          borderColor: borderColor,
-                          primaryText: primaryText,
-                          mutedText: mutedText,
-                        ),
-                      ),
-                    ),
-                    if (result.totalPages > 1)
-                      SafeArea(
-                        top: false,
-                        child: Container(
-                          color: surfaceColor,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: primaryText,
-                                  side: BorderSide(color: borderColor),
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 6,
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                onPressed: result.currentPage > 1
-                                    ? () =>
-                                          _changePage(result.currentPage - 1)
-                                    : null,
-                                child: Text(
-                                  isArabic ? 'السابق' : 'Previous',
-                                ),
-                              ),
-                              Text(
-                                '${result.currentPage} / ${result.totalPages}',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: primaryText,
-                                ),
-                              ),
-                              OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: primaryText,
-                                  side: BorderSide(color: borderColor),
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 6,
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                onPressed:
-                                    result.currentPage < result.totalPages
-                                    ? () =>
-                                          _changePage(result.currentPage + 1)
-                                    : null,
-                                child: Text(
-                                  isArabic ? 'التالي' : 'Next',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
+                return CustomScrollView(
+                  key: const PageStorageKey<String>('search_results_scroll'),
+                  slivers: _buildDynamicSearchSlivers(
+                    context,
+                    items: result.items,
+                    isArabic: isArabic,
+                    surfaceColor: surfaceColor,
+                    borderColor: borderColor,
+                    primaryText: primaryText,
+                    mutedText: mutedText,
+                  ),
                 );
               },
               loading: () => GridView.builder(
@@ -706,23 +626,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     required Color mutedText,
   }) {
     final slivers = <Widget>[];
-    const chunkSize = 6;
     final gridDelegate = context.responsiveProductGridDelegate(
       baseMainAxisExtent: 292,
     );
 
+    // Extract unique offices / companies / stores from real items for logo storefront strip
+    final seenAccountIds = <String>{};
+    final storeItems = <ListingItem>[];
+    for (final item in items) {
+      final accId = item.accountId ?? item.sellerName;
+      if (accId.isNotEmpty && seenAccountIds.add(accId)) {
+        storeItems.add(item);
+      }
+      if (storeItems.length >= 8) break;
+    }
+
     int cursor = 0;
+    int blockIndex = 0;
     while (cursor < items.length) {
-      final end = (cursor + chunkSize).clamp(0, items.length);
-      final chunk = items.sublist(cursor, end);
+      // 1) 2-Column Grid block (4 items)
+      final gridEnd = (cursor + 4).clamp(0, items.length);
+      final chunk = items.sublist(cursor, gridEnd);
       slivers.add(
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            10,
-            cursor == 0 ? 8 : 4,
-            10,
-            4,
-          ),
+          padding: EdgeInsets.fromLTRB(10, cursor == 0 ? 8 : 4, 10, 6),
           sliver: SliverGrid(
             gridDelegate: gridDelegate,
             delegate: SliverChildBuilderDelegate(
@@ -732,9 +659,26 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         ),
       );
-      cursor = end;
+      cursor = gridEnd;
 
-      // Insert a wide spotlight card using the next REAL item (no fake promos, no duplicates)
+      // 2) Interspersed Companies & Offices Logo Storefront Strip (after first grid)
+      if (blockIndex == 0 && storeItems.isNotEmpty) {
+        slivers.add(
+          SliverToBoxAdapter(
+            child: _SearchOfficesAndStoresStrip(
+              storeItems: storeItems,
+              sectionSlug: widget.initialCategorySlug ?? 'services',
+              isArabic: isArabic,
+              surfaceColor: surfaceColor,
+              borderColor: borderColor,
+              primaryText: primaryText,
+              mutedText: mutedText,
+            ),
+          ),
+        );
+      }
+
+      // 3) Wide Spotlight Card
       if (cursor < items.length) {
         final spotlight = items[cursor];
         cursor++;
@@ -754,10 +698,216 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         );
       }
+
+      // 4) Horizontal Carousel Strip (up to 4 items)
+      if (cursor < items.length) {
+        final railEnd = (cursor + 4).clamp(0, items.length);
+        final railItems = items.sublist(cursor, railEnd);
+        cursor = railEnd;
+        slivers.add(
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+                  child: Text(
+                    isArabic ? 'خدمات مقترحة لك' : 'Recommended Services',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: primaryText,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 292,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    itemCount: railItems.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (ctx, i) => SizedBox(
+                      width: 185,
+                      child: DealOneListingCard(item: railItems[i]),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+            ),
+          ),
+        );
+      }
+
+      blockIndex++;
     }
 
-    slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 12)));
+    // Bottom clearance above floating bottom nav bar
+    slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 110)));
     return slivers;
+  }
+}
+
+class _SearchOfficesAndStoresStrip extends StatelessWidget {
+  final List<ListingItem> storeItems;
+  final String sectionSlug;
+  final bool isArabic;
+  final Color surfaceColor;
+  final Color borderColor;
+  final Color primaryText;
+  final Color mutedText;
+
+  const _SearchOfficesAndStoresStrip({
+    required this.storeItems,
+    required this.sectionSlug,
+    required this.isArabic,
+    required this.surfaceColor,
+    required this.borderColor,
+    required this.primaryText,
+    required this.mutedText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.business_rounded,
+                  size: 18,
+                  color: Color(0xFFF59E0B),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    isArabic
+                        ? 'الشركات والمكاتب الهندسية المعتمدة'
+                        : 'Verified Offices & Companies',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: primaryText,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.push(
+                    RouteNames.departmentStoresFor(sectionSlug),
+                  ),
+                  child: Text(
+                    isArabic ? 'عرض الكل' : 'View All',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFF59E0B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 126,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              itemCount: storeItems.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final item = storeItems[index];
+                final name = item.sellerName.isNotEmpty
+                    ? item.sellerName
+                    : (isArabic ? 'مكتب هندسي معتمد' : 'Verified Office');
+                final logo = item.primaryImageUrl;
+                final accountId = item.accountId;
+
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    if (accountId != null && accountId.isNotEmpty) {
+                      context.push(
+                        RouteNames.departmentStoreProfileFor(
+                          sectionSlug,
+                          accountId,
+                        ),
+                      );
+                    } else {
+                      context.push('/listings/${item.id}');
+                    }
+                  },
+                  child: Container(
+                    width: 156,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: surfaceColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                            child: (logo != null && logo.isNotEmpty)
+                                ? Image.network(
+                                    logo,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.engineering_rounded,
+                                      color: Color(0xFFF59E0B),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.engineering_rounded,
+                                    color: Color(0xFFF59E0B),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: primaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isArabic ? 'زيارة المتجر / المكتب' : 'Visit Store',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFF59E0B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

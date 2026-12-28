@@ -408,9 +408,10 @@ class ServicesDrawer extends ConsumerWidget {
             // SECTION ITEMS — Buyer Mode vs Seller Mode
             // ===============================================================
             if (!isSellerMode) ...[
+              // Group 1 — حسابي (My Account)
               _DrawerGroupHeader(
-                key: const Key('services_drawer_buyer_group'),
-                title: isArabic ? 'خدمات المشتري' : 'Engineering Buyer Menu',
+                key: const Key('services_drawer_buyer_account_group'),
+                title: isArabic ? 'حسابي' : 'My Account',
                 icon: Icons.person_outline_rounded,
               ),
               _DrawerTile(
@@ -422,24 +423,31 @@ class ServicesDrawer extends ConsumerWidget {
               _DrawerTile(
                 key: const Key('services_buyer_addresses'),
                 icon: Icons.location_on_outlined,
-                label: isArabic ? 'العناوين والمواقع' : 'Addresses & Locations',
+                label: isArabic ? 'عناويني ومواقعي' : 'Addresses & Locations',
                 onTap: () => _openLocationSafely(context, ref),
               ),
               _DrawerTile(
-                key: const Key('services_buyer_appointments'),
-                icon: Icons.calendar_month_outlined,
+                key: const Key('services_buyer_favorites'),
+                icon: Icons.favorite_outline_rounded,
                 label: isArabic
-                    ? 'المواعيد والاستشارات'
-                    : 'Appointments & Consultations',
-                onTap: () => _navigate(
-                  context,
-                  RouteNames.activityHubFor(tab: 'bookings', categorySlug: slug),
-                ),
+                    ? 'المفضلة (الخدمات • المهندسون • المكاتب)'
+                    : 'Favorites (Services • Engineers • Offices)',
+                onTap: () =>
+                    _navigate(context, RouteNames.scopedFavoritesFor(slug)),
+              ),
+
+              const Divider(height: 16, indent: 16, endIndent: 16),
+
+              // Group 2 — إدارة التعاملات (Transaction Management)
+              _DrawerGroupHeader(
+                key: const Key('services_drawer_buyer_transactions_group'),
+                title: isArabic ? 'إدارة التعاملات' : 'Transaction Management',
+                icon: Icons.receipt_long_outlined,
               ),
               _DrawerTile(
                 key: const Key('services_buyer_transactions'),
                 icon: Icons.receipt_long_outlined,
-                label: isArabic ? 'سجل المعاملات' : 'Transaction History',
+                label: isArabic ? 'سجل التعاملات' : 'Transaction History',
                 onTap: () =>
                     _navigate(context, RouteNames.buyerTransactionCenter),
               ),
@@ -461,13 +469,22 @@ class ServicesDrawer extends ConsumerWidget {
               _DrawerTile(
                 key: const Key('services_buyer_reviews'),
                 icon: Icons.star_outline_rounded,
-                label: isArabic ? 'التقييمات' : 'Reviews',
+                label: isArabic ? 'تقييماتي ومراجعاتي' : 'My Reviews',
                 onTap: () => _navigate(context, RouteNames.myActivity),
+              ),
+
+              const Divider(height: 16, indent: 16, endIndent: 16),
+
+              // Group 3 — المساعدة والإعدادات (Help & Settings)
+              _DrawerGroupHeader(
+                key: const Key('services_drawer_buyer_settings_group'),
+                title: isArabic ? 'المساعدة والإعدادات' : 'Help & Settings',
+                icon: Icons.settings_outlined,
               ),
               _DrawerTile(
                 key: const Key('services_buyer_support'),
                 icon: Icons.support_agent_rounded,
-                label: isArabic ? 'الدعم الفني' : 'Support',
+                label: isArabic ? 'الدعم والمساعدة' : 'Support & Help',
                 onTap: () => _navigate(context, RouteNames.helpCenter),
               ),
               _DrawerTile(
@@ -483,11 +500,20 @@ class ServicesDrawer extends ConsumerWidget {
                 onTap: () =>
                     _navigate(context, RouteNames.globalNotifications),
               ),
+
+              const Divider(height: 16, indent: 16, endIndent: 16),
+
+              // Group 4 — تبديل الوضع (Mode Switch)
+              _DrawerGroupHeader(
+                key: const Key('services_drawer_buyer_mode_group'),
+                title: isArabic ? 'تبديل الوضع' : 'Mode Switch',
+                icon: Icons.swap_horiz_rounded,
+              ),
               _DrawerTile(
                 key: const Key('services_buyer_switch_to_seller'),
                 icon: Icons.swap_horiz_rounded,
                 label: isArabic
-                    ? 'التبديل إلى وضع مقدم الخدمة'
+                    ? 'التحويل إلى وضع البائع'
                     : 'Switch to Seller Mode',
                 onTap: () {
                   if (isApprovedSeller) {

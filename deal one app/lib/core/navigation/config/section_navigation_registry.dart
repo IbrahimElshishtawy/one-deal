@@ -32,6 +32,7 @@ class SectionNavigationRegistry {
   static const String myProductsTabId = 'my_products';
   static const String searchTabId = 'search';
   static const String myRequestsTabId = 'my_requests';
+  static const String myConsultationsTabId = 'my_consultations';
   static const String requestsTabId = 'requests';
   static const String myProjectsTabId = 'my_projects';
   static const String dashboardTabId = 'dashboard';
@@ -402,6 +403,15 @@ class SectionNavigationRegistry {
           categoryContext: slug,
         ),
         NavigationItemConfig(
+          id: myConsultationsTabId,
+          label: 'استشاراتي',
+          labelEn: 'My Consultations',
+          activeIcon: Icons.event_available_rounded,
+          inactiveIcon: Icons.event_available_outlined,
+          destination: RouteNames.engineeringConsultations,
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
           id: chatTabId,
           label: 'المحادثات',
           labelEn: 'Conversations',
@@ -409,15 +419,6 @@ class SectionNavigationRegistry {
           inactiveIcon: Icons.chat_bubble_outline_rounded,
           destination: RouteNames.engineeringConversations,
           badgeKey: 'chat_unread',
-          categoryContext: slug,
-        ),
-        NavigationItemConfig(
-          id: favoritesTabId,
-          label: 'المفضلة',
-          labelEn: 'Favorites',
-          activeIcon: Icons.favorite_rounded,
-          inactiveIcon: Icons.favorite_border_rounded,
-          destination: RouteNames.homeServicesFavorites,
           categoryContext: slug,
         ),
       ],

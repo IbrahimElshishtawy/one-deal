@@ -88,6 +88,10 @@ class RouteNames {
   // Engineering Services Navigation & Deep Links
   static const String engineeringSearch = '/home-services/search';
   static const String engineeringMyRequests = '/home-services/requests';
+  static const String engineeringConsultations =
+      '/home-services/consultations';
+  static const String engineeringConsultationDetail =
+      '/home-services/consultations/:consultationId';
   static const String engineeringRequestDetail =
       '/home-services/requests/:requestId';
   static const String engineeringQuoteDetail =
@@ -115,6 +119,9 @@ class RouteNames {
 
   static String engineeringProjectDetailFor(String projectId) =>
       '/home-services/projects/${Uri.encodeComponent(projectId)}';
+
+  static String engineeringConsultationDetailFor(String consultationId) =>
+      '/home-services/consultations/${Uri.encodeComponent(consultationId)}';
 
   static const String cars = '/cars';
   static const String carsDetail = '/cars/detail';
@@ -386,6 +393,10 @@ class RouteNames {
       'home_services_technician_tracking';
   static const String engineeringSearchName = 'engineering_search';
   static const String engineeringMyRequestsName = 'engineering_my_requests';
+  static const String engineeringConsultationsName =
+      'engineering_consultations';
+  static const String engineeringConsultationDetailName =
+      'engineering_consultation_detail';
   static const String engineeringRequestDetailName =
       'engineering_request_detail';
   static const String engineeringQuoteDetailName = 'engineering_quote_detail';

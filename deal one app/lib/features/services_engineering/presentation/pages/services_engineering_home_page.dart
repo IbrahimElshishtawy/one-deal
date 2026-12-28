@@ -350,13 +350,151 @@ class _ServicesEngineeringHomePageState
                         ),
                       ];
                     }
+                    final allItems = pageState.items;
+                    final firstGrid = allItems.take(4).toList();
+                    final carouselItems = allItems.skip(4).take(4).toList();
+                    final remainingItems = allItems.skip(8).toList();
+
                     return [
+                      // Layout 1: 2-Column Services Grid
                       PopularServicesSliverGrid(
-                        services: pageState.items,
+                        services: firstGrid,
                         onServiceTap: (srv) =>
                             context.push('/listings/${srv.id}'),
                         onQuickBookTap: _handleQuickBook,
                       ),
+
+                      // Layout 2: Interspersed Companies & Offices Logo Storefronts
+                      if (providers.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 16, bottom: 8),
+                            child: VerifiedProvidersRail(
+                              providers: providers,
+                              onAllProvidersTap: () => context.push(
+                                RouteNames.departmentStoresFor(
+                                  ServicesEngineeringHomePage.sectionSlug,
+                                ),
+                              ),
+                              onProviderTap: (provider) => context.push(
+                                RouteNames.departmentStoreProfileFor(
+                                  ServicesEngineeringHomePage.sectionSlug,
+                                  provider.id,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      // Layout 3: Horizontal Carousel Strip
+                      if (carouselItems.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+                                child: Text(
+                                  'خدمات هندسية مختارة',
+                                  style: TextStyle(
+                                    color: ServicesDarkTokens.textPrimary,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                height: 154,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  itemCount: carouselItems.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 12),
+                                  itemBuilder: (ctx, idx) {
+                                    final srv = carouselItems[idx];
+                                    return InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: () =>
+                                          context.push('/listings/${srv.id}'),
+                                      child: Container(
+                                        width: 240,
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: ServicesDarkTokens.surface,
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: ServicesDarkTokens.border,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              srv.title,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: ServicesDarkTokens
+                                                    .textPrimary,
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            Text(
+                                              srv.warrantyAndVisitTag,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: ServicesDarkTokens
+                                                    .textSecondary,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            Row(
+                                              children: [
+                                                Text(
+                                                  '${srv.price.toStringAsFixed(0)} ج.م',
+                                                  style: const TextStyle(
+                                                    color: ServicesDarkTokens
+                                                        .amber,
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                                const Spacer(),
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      _handleQuickBook(srv),
+                                                  child: const Text('احجز الآن'),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      // Layout 4: Remaining Services Grid
+                      if (remainingItems.isNotEmpty)
+                        PopularServicesSliverGrid(
+                          services: remainingItems,
+                          onServiceTap: (srv) =>
+                              context.push('/listings/${srv.id}'),
+                          onQuickBookTap: _handleQuickBook,
+                        ),
                       if (pageState.isLoadingMore)
                         const SliverToBoxAdapter(
                           child: Padding(

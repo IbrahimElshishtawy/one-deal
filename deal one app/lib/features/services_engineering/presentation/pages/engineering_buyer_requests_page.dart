@@ -86,8 +86,18 @@ class _EngineeringBuyerRequestsPageState
         ),
         Expanded(
           child: requestsAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: ServicesDarkTokens.amber),
+            loading: () => ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: 4,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, _) => Container(
+                height: 104,
+                decoration: BoxDecoration(
+                  color: ServicesDarkTokens.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: ServicesDarkTokens.border),
+                ),
+              ),
             ),
             error: (err, _) => Center(
               child: Padding(
@@ -234,7 +244,8 @@ class _BuyerRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isProjectStage =
-        bucket == EngineeringBuyerRequestBucket.acceptedInProgress ||
+        bucket == EngineeringBuyerRequestBucket.accepted ||
+        bucket == EngineeringBuyerRequestBucket.inProgress ||
         bucket == EngineeringBuyerRequestBucket.completed;
 
     return Container(

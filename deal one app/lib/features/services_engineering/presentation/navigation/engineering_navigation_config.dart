@@ -5,26 +5,41 @@ import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/transactions/domain/entities/transaction_center_entities.dart';
 
-/// Buyer "My Requests" 8-status filter buckets for Engineering Services.
+/// Buyer "My Requests" 9-status filter buckets for Engineering Services.
 enum EngineeringBuyerRequestBucket {
-  newRequests('new_requests', 'طلبات جديدة', 'New Requests'),
-  awaitingQuotes('awaiting_quotes', 'بانتظار عروض الأسعار', 'Awaiting Quotes'),
-  receivedQuotes('received_quotes', 'عروض أسعار مستلمة', 'Received Quotes'),
-  negotiations('negotiations', 'مفاوضات', 'Negotiations'),
-  pendingApproval('pending_approval', 'بانتظار الموافقة', 'Pending Approval'),
-  acceptedInProgress(
-    'accepted_in_progress',
-    'مقبولة / قيد التنفيذ',
-    'Accepted / In Progress',
-  ),
-  completed('completed', 'مكتملة', 'Completed'),
-  cancelled('cancelled', 'ملغاة', 'Cancelled');
+  newRequests('new_requests', 'الطلبات الجديدة', 'New Requests'),
+  awaitingQuotes('awaiting_quotes', 'في انتظار عروض الأسعار', 'Awaiting Quotes'),
+  receivedQuotes('received_quotes', 'عروض الأسعار المستلمة', 'Received Quotes'),
+  negotiations('negotiations', 'التفاوض', 'Negotiations'),
+  pendingApproval('pending_approval', 'في انتظار الموافقة', 'Pending Approval'),
+  accepted('accepted', 'الطلبات المقبولة', 'Accepted'),
+  inProgress('in_progress', 'الطلبات قيد التنفيذ', 'In Progress'),
+  completed('completed', 'الطلبات المكتملة', 'Completed'),
+  cancelled('cancelled', 'الطلبات الملغاة', 'Cancelled');
 
   final String id;
   final String labelAr;
   final String labelEn;
 
   const EngineeringBuyerRequestBucket(this.id, this.labelAr, this.labelEn);
+
+  String localizedLabel(bool isArabic) => isArabic ? labelAr : labelEn;
+}
+
+/// Engineering Services "My Consultations" lifecycle filter buckets.
+enum EngineeringConsultationBucket {
+  upcoming('upcoming', 'الاستشارات القادمة', 'Upcoming'),
+  pending('pending', 'طلبات الحجز المعلقة', 'Pending'),
+  confirmed('confirmed', 'المواعيد المؤكدة', 'Confirmed'),
+  inProgress('in_progress', 'الاستشارات الجارية', 'In Progress'),
+  completed('completed', 'الاستشارات المكتملة', 'Completed'),
+  cancelled('cancelled', 'الاستشارات الملغاة', 'Cancelled');
+
+  final String id;
+  final String labelAr;
+  final String labelEn;
+
+  const EngineeringConsultationBucket(this.id, this.labelAr, this.labelEn);
 
   String localizedLabel(bool isArabic) => isArabic ? labelAr : labelEn;
 }
@@ -59,6 +74,7 @@ class EngineeringNavigationConfig {
     RouteNames.homeServices,
     RouteNames.engineeringSearch,
     RouteNames.engineeringMyRequests,
+    RouteNames.engineeringConsultations,
     RouteNames.engineeringConversations,
     RouteNames.homeServicesFavorites,
     RouteNames.engineeringSellerDashboard,
@@ -90,11 +106,13 @@ class EngineeringNavigationConfig {
     if (status == 'COMPLETED' || status == 'CLOSED' || status == 'DONE') {
       return EngineeringBuyerRequestBucket.completed;
     }
-    if (status == 'ACCEPTED' ||
-        status == 'IN_PROGRESS' ||
+    if (status == 'IN_PROGRESS' ||
         status == 'ACTIVE_PROJECT' ||
         status == 'FULFILLING') {
-      return EngineeringBuyerRequestBucket.acceptedInProgress;
+      return EngineeringBuyerRequestBucket.inProgress;
+    }
+    if (status == 'ACCEPTED') {
+      return EngineeringBuyerRequestBucket.accepted;
     }
     if (status == 'PENDING_APPROVAL' || status == 'AWAITING_APPROVAL') {
       return EngineeringBuyerRequestBucket.pendingApproval;

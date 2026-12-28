@@ -3,16 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/navigation/config/navigation_item_config.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
-import 'package:market_space/core/navigation/domain/category_scope.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/services_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/conversations/presentation/pages/conversations_page.dart';
-import 'package:market_space/features/favorites/presentation/screens/favorites_screen.dart';
 import 'package:market_space/features/listings/presentation/screens/seller_management_page.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/search/presentation/screens/search_screen.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_buyer_requests_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/engineering_consultations_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_seller_dashboard_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_seller_projects_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_seller_requests_page.dart';
@@ -129,14 +128,14 @@ class _EngineeringServicesShellPageState
               embeddedInShell: true,
               onOpenDrawer: _openDrawer,
             ),
+            EngineeringConsultationsPage(
+              key: const PageStorageKey<String>('eng_buyer_consultations_tab'),
+              embeddedInShell: true,
+              onOpenDrawer: _openDrawer,
+            ),
             const ConversationsPage(
               key: PageStorageKey<String>('eng_buyer_conversations_tab'),
               sectionSlug: slug,
-            ),
-            const FavoritesScreen(
-              key: PageStorageKey<String>('eng_buyer_favorites_tab'),
-              scope: CategoryScope.services,
-              showSectionBottomNav: false,
             ),
           ];
 
