@@ -71,10 +71,13 @@ class PropertyRequestsRemoteDataSource {
     try {
       final response = await apiClient.get('/purchase-requests/my');
       final raw = response.data;
-      final list = raw is List
-          ? raw
-          : (raw is Map && raw['items'] is List
-                ? raw['items'] as List
+      final unwrapped = raw is Map && raw['data'] is Map
+          ? raw['data'] as Map
+          : raw;
+      final list = unwrapped is List
+          ? unwrapped
+          : (unwrapped is Map && unwrapped['items'] is List
+                ? unwrapped['items'] as List
                 : (raw is Map && raw['data'] is List
                       ? raw['data'] as List
                       : const []));
@@ -99,10 +102,13 @@ class PropertyRequestsRemoteDataSource {
         queryParameters: {'workflowType': 'NEGOTIATION', 'limit': 50},
       );
       final raw = response.data;
-      final list = raw is List
-          ? raw
-          : (raw is Map && raw['items'] is List
-                ? raw['items'] as List
+      final unwrapped = raw is Map && raw['data'] is Map
+          ? raw['data'] as Map
+          : raw;
+      final list = unwrapped is List
+          ? unwrapped
+          : (unwrapped is Map && unwrapped['items'] is List
+                ? unwrapped['items'] as List
                 : (raw is Map && raw['data'] is List
                       ? raw['data'] as List
                       : const []));
@@ -173,10 +179,13 @@ class PropertyRequestsRemoteDataSource {
         },
       );
       final raw = response.data;
-      final list = raw is List
-          ? raw
-          : (raw is Map && raw['items'] is List
-                ? raw['items'] as List
+      final unwrapped = raw is Map && raw['data'] is Map
+          ? raw['data'] as Map
+          : raw;
+      final list = unwrapped is List
+          ? unwrapped
+          : (unwrapped is Map && unwrapped['items'] is List
+                ? unwrapped['items'] as List
                 : (raw is Map && raw['data'] is List
                       ? raw['data'] as List
                       : const []));

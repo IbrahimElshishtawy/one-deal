@@ -291,6 +291,22 @@ export class RealEstateOffersService {
       if (existing) return existing;
     }
 
+    const existingActiveByBuyer =
+      await this.prisma.realEstateWorkflowSession.findFirst({
+        where: {
+          initiatorUserId: userId,
+          listingId: listing.id,
+          offerType: RealEstateOfferType.PURCHASE,
+          currentStatus: { in: ['PENDING', 'COUNTER_OFFERED', 'ACCEPTED'] },
+        },
+        select: { id: true },
+      });
+    if (existingActiveByBuyer) {
+      throw new ConflictException(
+        'لديك عرض شراء قائم بالفعل لهذا العقار، يمكنك متابعته من صفحة طلباتي',
+      );
+    }
+
     const activeCount = await this.prisma.realEstatePurchaseOffer.count({
       where: {
         listingId: listing.id,
@@ -456,6 +472,22 @@ export class RealEstateOffersService {
         },
       });
       if (existing) return existing;
+    }
+
+    const existingActiveByBuyer =
+      await this.prisma.realEstateWorkflowSession.findFirst({
+        where: {
+          initiatorUserId: userId,
+          listingId: listing.id,
+          offerType: RealEstateOfferType.RENTAL,
+          currentStatus: { in: ['PENDING', 'COUNTER_OFFERED', 'ACCEPTED'] },
+        },
+        select: { id: true },
+      });
+    if (existingActiveByBuyer) {
+      throw new ConflictException(
+        'لديك عرض إيجار قائم بالفعل لهذا العقار، يمكنك متابعته من صفحة طلباتي',
+      );
     }
 
     const activeCount = await this.prisma.realEstateRentalOffer.count({

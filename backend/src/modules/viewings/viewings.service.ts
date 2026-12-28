@@ -1307,6 +1307,17 @@ export class ViewingsService {
         });
       }
 
+      const threeHoursMs = 3 * 60 * 60 * 1000;
+      if (
+        viewing.starts_at &&
+        new Date(viewing.starts_at).getTime() - Date.now() < threeHoursMs
+      ) {
+        throw new BadRequestException({
+          code: 'CANCELLATION_WINDOW_CLOSED',
+          message: 'لا يمكن إلغاء المعاينة قبل الموعد بأقل من 3 ساعات',
+        });
+      }
+
       const existingBooking = await tx.propertyViewingBooking.findUnique({
         where: {
           uq_property_viewing_booking_user: {

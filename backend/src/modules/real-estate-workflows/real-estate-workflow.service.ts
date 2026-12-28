@@ -72,6 +72,22 @@ export class RealEstateWorkflowService {
       if (existing) return existing;
     }
 
+    const activeOfferForListing =
+      await this.prisma.realEstateWorkflowSession.findFirst({
+        where: {
+          initiatorUserId: userId,
+          listingId: listing.id,
+          workflowType: RealEstateWorkflowType.NEGOTIATION,
+          currentStatus: { in: ['PENDING', 'COUNTER_OFFERED', 'ACCEPTED'] },
+        },
+        select: { id: true },
+      });
+    if (activeOfferForListing) {
+      throw new ConflictException(
+        'لديك عرض سعر قائم بالفعل لهذا العقار، يمكنك متابعته من صفحة طلباتي',
+      );
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const workflow = await tx.realEstateWorkflowSession.create({
         data: {

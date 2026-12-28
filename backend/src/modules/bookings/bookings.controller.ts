@@ -115,6 +115,24 @@ export class BookingsController {
     );
   }
 
+  @Patch(':id/reschedule')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reschedule an active booking (allowed once only)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  async rescheduleBooking(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { scheduledAt: string; reason?: string },
+  ) {
+    return this.bookingsService.rescheduleBooking(
+      id,
+      user.id,
+      body.scheduledAt,
+      body.reason,
+    );
+  }
+
   @Patch(':id/status')
   @UseGuards(UserOrAdminJwtAuthGuard)
   @HttpCode(HttpStatus.OK)

@@ -403,12 +403,29 @@ export class BookingsService {
             await tx.$executeRaw`SELECT id FROM accounts WHERE id = ${providerAccountId}::uuid FOR UPDATE`;
           }
 
-          // Prevent duplicate active booking by same user for same slot/listing
+          // Prevent duplicate active booking by same user for same listing (max 1 active viewing per place)
+          if (dto.listingId) {
+            const existingForListing = await tx.booking.findFirst({
+              where: {
+                userId,
+                listingId: dto.listingId,
+                status: { in: ACTIVE_BOOKING_STATUSES },
+              },
+              select: { id: true },
+            });
+
+            if (existingForListing) {
+              throw new ConflictException(
+                'لديك طلب معاينة قائم بالفعل لهذا العقار، يمكنك تعديله مرة واحدة فقط',
+              );
+            }
+          }
+
+          // Prevent duplicate active booking by same user for same slot
           const duplicateByUser = await tx.booking.findFirst({
             where: {
               userId,
               providerAccountId,
-              ...(dto.listingId ? { listingId: dto.listingId } : {}),
               scheduledAt,
               status: { in: ACTIVE_BOOKING_STATUSES },
             },
@@ -647,6 +664,17 @@ export class BookingsService {
 
           assertValidBookingTransition(booking.status, BookingStatus.CANCELLED);
 
+          // Buyer cannot cancel a viewing less than 3 hours before the scheduled appointment
+          const threeHoursMs = 3 * 60 * 60 * 1000;
+          if (
+            isRequester &&
+            booking.scheduledAt.getTime() - Date.now() < threeHoursMs
+          ) {
+            throw new BadRequestException(
+              'لا يمكن إلغاء المعاينة قبل الموعد بأقل من 3 ساعات',
+            );
+          }
+
           const notifyUserId = isRequester
             ? booking.providerAccount.ownerUserId
             : booking.userId;
@@ -811,5 +839,72 @@ export class BookingsService {
       }
       throw err;
     }
+  }
+
+  async rescheduleBooking(
+    bookingId: string,
+    userId: string,
+    scheduledAtIso: string,
+    reason?: string,
+  ) {
+    const newScheduledAt = new Date(scheduledAtIso);
+    if (
+      Number.isNaN(newScheduledAt.getTime()) ||
+      newScheduledAt.getTime() <= Date.now()
+    ) {
+      throw new BadRequestException('يجب اختيار موعد معاينة مستقبلي صحيح');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: { providerAccount: { select: { ownerUserId: true } } },
+      });
+
+      if (!booking) {
+        throw new NotFoundException('Booking not found');
+      }
+      if (booking.userId !== userId) {
+        throw new ForbiddenException('لا تملك صلاحية تعديل هذا الطلب');
+      }
+      if (!ACTIVE_BOOKING_STATUSES.includes(booking.status as BookingStatus)) {
+        throw new BadRequestException('لا يمكن تعديل طلب معاينة غير نشط');
+      }
+      if ((booking.notes ?? '').includes('[RESCHEDULED_ONCE]')) {
+        throw new BadRequestException('يمكن تعديل موعد المعاينة مرة واحدة فقط');
+      }
+
+      const slotConflict = await tx.booking.findFirst({
+        where: {
+          id: { not: booking.id },
+          providerAccountId: booking.providerAccountId,
+          scheduledAt: newScheduledAt,
+          status: BookingStatus.CONFIRMED,
+        },
+        select: { id: true },
+      });
+      if (slotConflict) {
+        throw new ConflictException(
+          'هذا الموعد محجوز بالفعل، يرجى اختيار موعد آخر',
+        );
+      }
+
+      const updatedNotes = [
+        booking.notes?.trim(),
+        reason?.trim(),
+        '[RESCHEDULED_ONCE]',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      return tx.booking.update({
+        where: { id: booking.id },
+        data: {
+          scheduledAt: newScheduledAt,
+          notes: updatedNotes,
+        },
+        include: this.bookingInclude(),
+      });
+    });
   }
 }
