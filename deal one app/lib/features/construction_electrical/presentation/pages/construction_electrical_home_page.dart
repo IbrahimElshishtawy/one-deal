@@ -46,6 +46,7 @@ class _ConstructionElectricalHomePageState
     extends ConsumerState<ConstructionElectricalHomePage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
+  MaterialsListViewMode _viewMode = MaterialsListViewMode.list;
 
   @override
   void initState() {
@@ -301,9 +302,12 @@ class _ConstructionElectricalHomePageState
                   ),
                 ),
 
-                // Module 7: Most Requested Materials Header + 2-Column Grid
+                // Module 7: Most Requested Materials Header + Stacked List
                 SliverToBoxAdapter(
                   child: MostRequestedMaterialsSectionHeader(
+                    viewMode: _viewMode,
+                    onViewModeChanged: (mode) =>
+                        setState(() => _viewMode = mode),
                     onViewAllTap: () => _openSearch(
                       categorySlug: filters.categorySlug,
                     ),
@@ -348,6 +352,7 @@ class _ConstructionElectricalHomePageState
                       MostRequestedMaterialsSliverGrid(
                         products: pageState.items,
                         quickAddQuantities: quickAddQuantities,
+                        viewMode: _viewMode,
                         onProductTap: (product) =>
                             context.push('/listings/${product.id}'),
                         onQuickAddTap: _handleQuickAdd,
