@@ -34,13 +34,30 @@ class _CustomPropertyRequestFormSheetState
     'على الطوب',
   ];
   static const List<String> _paymentOptions = ['تقسيط', 'كاش', 'كاش أو تقسيط'];
+  static const List<String> _purposeOptions = ['شراء', 'إيجار'];
+  static const List<String> _popularAreas = [
+    'التجمع الخامس',
+    'الشيخ زايد',
+    '6 أكتوبر',
+    'العاصمة الإدارية',
+    'المعادي',
+    'مدينة نصر',
+    'الساحل الشمالي',
+    'العين السخنة',
+    'الشروق',
+    'العبور',
+  ];
 
   late String _propertyType;
   late String _finishing;
   late String _paymentPreference;
+  String _purpose = 'شراء';
   int _bedrooms = 3;
+  int _bathrooms = 2;
 
   late final TextEditingController _areaController;
+  late final TextEditingController _minAreaSqmController;
+  late final TextEditingController _maxAreaSqmController;
   late final TextEditingController _minBudgetController;
   late final TextEditingController _maxBudgetController;
   late final TextEditingController _notesController;
@@ -56,6 +73,8 @@ class _CustomPropertyRequestFormSheetState
     _areaController = TextEditingController(
       text: e?.targetArea ?? 'التجمع الخامس',
     );
+    _minAreaSqmController = TextEditingController();
+    _maxAreaSqmController = TextEditingController();
     _minBudgetController = TextEditingController(
       text: e?.budgetMin != null ? e!.budgetMin!.round().toString() : '',
     );
@@ -68,6 +87,8 @@ class _CustomPropertyRequestFormSheetState
   @override
   void dispose() {
     _areaController.dispose();
+    _minAreaSqmController.dispose();
+    _maxAreaSqmController.dispose();
     _minBudgetController.dispose();
     _maxBudgetController.dispose();
     _notesController.dispose();
@@ -79,6 +100,15 @@ class _CustomPropertyRequestFormSheetState
     if (area.isEmpty) return;
     final minB = double.tryParse(_minBudgetController.text.trim());
     final maxB = double.tryParse(_maxBudgetController.text.trim());
+    final minSqm = _minAreaSqmController.text.trim();
+    final maxSqm = _maxAreaSqmController.text.trim();
+    final extraDetails = <String>[
+      'الغرض: $_purpose',
+      'الحمامات: $_bathrooms',
+      if (minSqm.isNotEmpty || maxSqm.isNotEmpty)
+        'المساحة: ${minSqm.isNotEmpty ? minSqm : '-'} إلى ${maxSqm.isNotEmpty ? maxSqm : '-'} م²',
+      if (_notesController.text.trim().isNotEmpty) _notesController.text.trim(),
+    ].join(' • ');
 
     if (widget.existing != null) {
       Navigator.of(context).pop(
@@ -91,7 +121,7 @@ class _CustomPropertyRequestFormSheetState
           bedrooms: _bedrooms,
           finishingLevel: _finishing,
           paymentPreference: _paymentPreference,
-          notes: _notesController.text.trim(),
+          notes: extraDetails,
         ),
       );
     } else {
@@ -104,7 +134,7 @@ class _CustomPropertyRequestFormSheetState
           bedrooms: _bedrooms,
           finishingLevel: _finishing,
           paymentPreference: _paymentPreference,
-          notes: _notesController.text.trim(),
+          notes: extraDetails,
         ),
       );
     }
@@ -144,6 +174,117 @@ class _CustomPropertyRequestFormSheetState
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
               ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'الغرض',
+              style: TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: _purposeOptions.map((p) {
+                final selected = p == _purpose;
+                return ChoiceChip(
+                  label: Text(p),
+                  selected: selected,
+                  selectedColor: _amber,
+                  backgroundColor: const Color(0xFF1D222B),
+                  labelStyle: TextStyle(
+                    color: selected ? Colors.black : Colors.white70,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  onSelected: (_) => setState(() => _purpose = p),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'المنطقة / المكان المطلوب',
+              style: TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _popularAreas.map((loc) {
+                final selected = _areaController.text.trim() == loc;
+                return ChoiceChip(
+                  label: Text(loc, style: const TextStyle(fontSize: 12)),
+                  selected: selected,
+                  selectedColor: _amber,
+                  backgroundColor: const Color(0xFF1D222B),
+                  labelStyle: TextStyle(
+                    color: selected ? Colors.black : Colors.white70,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  onSelected: (_) => setState(() => _areaController.text = loc),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _minAreaSqmController,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: 'أقل مساحة (م²)',
+                      labelStyle: const TextStyle(color: Colors.white54),
+                      filled: true,
+                      fillColor: const Color(0xFF1D222B),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _maxAreaSqmController,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    decoration: InputDecoration(
+                      labelText: 'أقصى مساحة (م²)',
+                      labelStyle: const TextStyle(color: Colors.white54),
+                      filled: true,
+                      fillColor: const Color(0xFF1D222B),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'عدد الحمامات',
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                Wrap(
+                  spacing: 6,
+                  children: [1, 2, 3, 4].map((b) {
+                    final selected = _bathrooms == b;
+                    return ChoiceChip(
+                      label: Text('$b'),
+                      selected: selected,
+                      selectedColor: _amber,
+                      backgroundColor: const Color(0xFF1D222B),
+                      labelStyle: TextStyle(
+                        color: selected ? Colors.black : Colors.white70,
+                      ),
+                      onSelected: (_) => setState(() => _bathrooms = b),
+                    );
+                  }).toList(),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
             const Text(

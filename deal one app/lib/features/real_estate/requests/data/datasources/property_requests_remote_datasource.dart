@@ -208,21 +208,26 @@ class PropertyRequestsRemoteDataSource {
   ) async {
     final title =
         'مطلوب ${params.propertyType}${params.bedrooms != null ? ' ${params.bedrooms} غرف' : ''} بـ${params.targetArea}';
+    final desc = params.notes?.trim().isNotEmpty == true
+        ? params.notes!.trim()
+        : 'تشطيب ${params.finishingLevel} • ${params.paymentPreference} • المنطقة: ${params.targetArea}';
     final response = await apiClient.post(
       '/buyer-requests',
       data: {
-        'categorySlug': 'real-estate',
+        'sectionSlug': 'real-estate',
         'title': title,
-        'description': params.notes?.trim().isNotEmpty == true
-            ? params.notes!.trim()
-            : 'تشطيب ${params.finishingLevel} • ${params.paymentPreference}',
-        'propertyType': params.propertyType,
-        'targetArea': params.targetArea,
-        if (params.budgetMin != null) 'budgetMin': params.budgetMin,
-        if (params.budgetMax != null) 'budgetMax': params.budgetMax,
-        if (params.bedrooms != null) 'bedrooms': params.bedrooms,
-        'finishingLevel': params.finishingLevel,
-        'paymentPreference': params.paymentPreference,
+        'description': desc.length < 5 ? '$desc - طلب عقاري' : desc,
+        'locationText': params.targetArea,
+        'currency': 'EGP',
+        'budgetMin': ?params.budgetMin,
+        'budgetMax': ?params.budgetMax,
+        'domainAttributes': {
+          'propertyType': params.propertyType,
+          'targetArea': params.targetArea,
+          'bedrooms': ?params.bedrooms,
+          'finishingLevel': params.finishingLevel,
+          'paymentPreference': params.paymentPreference,
+        },
       },
     );
 
@@ -240,20 +245,24 @@ class PropertyRequestsRemoteDataSource {
   ) async {
     final title =
         'مطلوب ${params.propertyType}${params.bedrooms != null ? ' ${params.bedrooms} غرف' : ''} بـ${params.targetArea}';
+    final desc = params.notes?.trim().isNotEmpty == true
+        ? params.notes!.trim()
+        : 'تشطيب ${params.finishingLevel} • ${params.paymentPreference} • المنطقة: ${params.targetArea}';
     final response = await apiClient.patch(
       '/buyer-requests/${params.requestId}',
       data: {
         'title': title,
-        'description': params.notes?.trim().isNotEmpty == true
-            ? params.notes!.trim()
-            : 'تشطيب ${params.finishingLevel} • ${params.paymentPreference}',
-        'propertyType': params.propertyType,
-        'targetArea': params.targetArea,
-        if (params.budgetMin != null) 'budgetMin': params.budgetMin,
-        if (params.budgetMax != null) 'budgetMax': params.budgetMax,
-        if (params.bedrooms != null) 'bedrooms': params.bedrooms,
-        'finishingLevel': params.finishingLevel,
-        'paymentPreference': params.paymentPreference,
+        'description': desc.length < 5 ? '$desc - طلب عقاري' : desc,
+        'locationText': params.targetArea,
+        'budgetMin': ?params.budgetMin,
+        'budgetMax': ?params.budgetMax,
+        'domainAttributes': {
+          'propertyType': params.propertyType,
+          'targetArea': params.targetArea,
+          'bedrooms': ?params.bedrooms,
+          'finishingLevel': params.finishingLevel,
+          'paymentPreference': params.paymentPreference,
+        },
       },
     );
 
