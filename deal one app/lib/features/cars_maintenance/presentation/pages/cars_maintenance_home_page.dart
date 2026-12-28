@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:market_space/core/navigation/drawer/config/categories/automotive_drawer.dart';
+import 'package:market_space/features/cars_maintenance/presentation/widgets/cars_production_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -145,7 +145,7 @@ class _CarsMaintenanceHomePageState
       key: _scaffoldKey,
       backgroundColor: AutomotiveDarkTokens.canvas,
       extendBody: true,
-      drawer: const AutomotiveDrawer(),
+      drawer: const CarsProductionDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
         sectionId: CarsMaintenanceHomePage.sectionSlug,
         activeTabId: 'home',

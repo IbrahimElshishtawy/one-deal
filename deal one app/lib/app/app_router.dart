@@ -34,6 +34,10 @@ import 'package:market_space/features/auth/presentation/pages/verification_succe
 import 'package:market_space/features/cars_maintenance/presentation/pages/cars_maintenance_home_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/emergency_request_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_discovery_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_quotations_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/my_garage_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/repair_work_orders_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/vehicle_profile_and_history_page.dart';
 import 'package:market_space/features/categories/presentation/screens/section_categories_page.dart';
 import 'package:market_space/features/building_materials/presentation/pages/building_materials_shell_page.dart';
 import 'package:market_space/features/conversations/domain/entities/conversation_entity.dart';
@@ -1038,6 +1042,48 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: const MaintenanceDiscoveryPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/cars/garage',
+          name: 'carsMyGarage',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const MyGaragePage(),
+              ),
+        ),
+        GoRoute(
+          path: '/cars/garage/:vehicleId',
+          name: 'carsVehicleProfile',
+          pageBuilder: (context, state) {
+            final vehicleId = state.pathParameters['vehicleId'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: VehicleProfileAndHistoryPage(vehicleId: vehicleId),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/cars/maintenance-requests',
+          name: 'carsMaintenanceQuotations',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const MaintenanceQuotationsPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/cars/work-orders',
+          name: 'carsRepairWorkOrders',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const RepairWorkOrdersPage(),
               ),
         ),
         GoRoute(
