@@ -419,12 +419,9 @@ class RealEstateDrawer extends ConsumerWidget {
               key: const Key('drawer_tool_developers'),
               icon: Icons.apartment_rounded,
               label: isArabic
-                  ? 'الشركات والمطورون العقاريون'
+                  ? 'الشركات والمطورين العقاريين'
                   : 'Real Estate Companies & Developers',
-              onTap: () => _navigate(
-                context,
-                RouteNames.realEstateExploreFor(tab: 'projects'),
-              ),
+              onTap: () => _navigate(context, RouteNames.realEstateDevelopers),
             ),
             if (activeMode == RealEstateUserMode.buyer) ...[
               _DrawerTile(
@@ -445,15 +442,16 @@ class RealEstateDrawer extends ConsumerWidget {
                 key: const Key('drawer_re_buyer_recently_viewed'),
                 icon: Icons.history_rounded,
                 label: isArabic ? 'سجل المشاهدة' : 'Recently Viewed',
-                onTap: () => _navigate(context, RouteNames.myActivity),
+                onTap: () =>
+                    _navigate(context, RouteNames.realEstateRecentlyViewed),
               ),
               _DrawerTile(
                 key: const Key('drawer_re_buyer_search_request'),
                 icon: Icons.manage_search_rounded,
                 label: isArabic
-                    ? 'طلب البحث عن عقار'
-                    : 'Property Search Request',
-                onTap: () => _navigate(context, RouteNames.myRequests),
+                    ? 'طلبات البحث العقاري'
+                    : 'Property Search Requests',
+                onTap: () => _navigate(context, RouteNames.realEstateOrders),
               ),
               _DrawerTile(
                 key: const Key('drawer_re_buyer_offers'),
@@ -470,22 +468,20 @@ class RealEstateDrawer extends ConsumerWidget {
                 label: isArabic
                     ? 'العقود والمستندات'
                     : 'Contracts & Documents',
-                onTap: () =>
-                    _navigate(context, '${RouteNames.buyerTransactionCenter}?tab=contracts'),
+                onTap: () => _navigate(context, RouteNames.realEstateContracts),
               ),
               _DrawerTile(
                 key: const Key('drawer_re_buyer_transactions'),
                 icon: Icons.receipt_long_outlined,
                 label: isArabic ? 'سجل المعاملات' : 'Transactions History',
                 onTap: () =>
-                    _navigate(context, RouteNames.buyerTransactionCenter),
+                    _navigate(context, RouteNames.realEstateTransactions),
               ),
               _DrawerTile(
                 key: const Key('drawer_re_buyer_support'),
                 icon: Icons.support_agent_rounded,
-                label: isArabic ? 'الدعم العقاري' : 'Real Estate Support',
-                onTap: () =>
-                    _navigate(context, '${RouteNames.helpCenter}?category=real-estate'),
+                label: isArabic ? 'الدعم الفني' : 'Technical Support',
+                onTap: () => _navigate(context, RouteNames.realEstateSupport),
               ),
             ],
             if (isApprovedSeller && activeMode == RealEstateUserMode.seller) ...[

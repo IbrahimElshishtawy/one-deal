@@ -202,6 +202,11 @@ class RouteNames {
   static const String realEstateGallery = '/real-estate/gallery/:id';
   static const String realEstateReels = '/real-estate/reels';
   static const String realEstateExplore = '/real-estate/explore';
+  static const String realEstateDevelopers = '/real-estate/developers';
+  static const String realEstateRecentlyViewed = '/real-estate/recently-viewed';
+  static const String realEstateContracts = '/real-estate/contracts';
+  static const String realEstateTransactions = '/real-estate/transactions';
+  static const String realEstateSupport = '/real-estate/support';
   static String realEstateExploreFor({String? tab}) =>
       tab != null && tab.isNotEmpty
       ? '$realEstateExplore?tab=${Uri.encodeComponent(tab)}'

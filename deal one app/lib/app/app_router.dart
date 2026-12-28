@@ -11,6 +11,11 @@ import 'package:market_space/features/activity_hub/domain/entities/activity_hub_
 import 'package:market_space/features/activity_hub/presentation/pages/activity_hub_page.dart';
 import 'package:market_space/features/buyer_journey/presentation/pages/buyer_journey_center_page.dart';
 import 'package:market_space/features/comparison/presentation/screens/product_comparison_screen.dart';
+import 'package:market_space/features/real_estate/hub/presentation/pages/contracts_and_documents_screen.dart';
+import 'package:market_space/features/real_estate/hub/presentation/pages/real_estate_developers_screen.dart';
+import 'package:market_space/features/real_estate/hub/presentation/pages/real_estate_support_screen.dart';
+import 'package:market_space/features/real_estate/hub/presentation/pages/real_estate_transactions_screen.dart';
+import 'package:market_space/features/real_estate/hub/presentation/pages/recently_viewed_properties_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_all_stores_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_store_profile_page.dart';
@@ -1642,6 +1647,26 @@ class AppRouter {
                 style: CinematicTransitionStyle.glide,
                 child: const ProductComparisonScreen(),
               ),
+        ),
+        GoRoute(
+          path: RouteNames.realEstateDevelopers,
+          builder: (context, state) => const RealEstateDevelopersScreen(),
+        ),
+        GoRoute(
+          path: RouteNames.realEstateRecentlyViewed,
+          builder: (context, state) => const RecentlyViewedPropertiesScreen(),
+        ),
+        GoRoute(
+          path: RouteNames.realEstateContracts,
+          builder: (context, state) => const ContractsAndDocumentsScreen(),
+        ),
+        GoRoute(
+          path: RouteNames.realEstateTransactions,
+          builder: (context, state) => const RealEstateTransactionsScreen(),
+        ),
+        GoRoute(
+          path: RouteNames.realEstateSupport,
+          builder: (context, state) => const RealEstateSupportScreen(),
         ),
         GoRoute(
           path: RouteNames.buyerTransactionCenter,
