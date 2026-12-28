@@ -109,22 +109,31 @@ export class AutomotiveWorkspaceService {
   async getWorkspaceDrawerConfig(userId: string) {
     const [activityCtx, garageCount, pendingQuotesCount, activeWorkOrdersCount] =
       await Promise.all([
-        this.getUserAutomotiveActivities(userId),
-        this.prisma.garageVehicle.count({
-          where: { ownerUserId: userId, isArchived: false },
-        }),
-        this.prisma.maintenanceQuotation.count({
-          where: {
-            request: { buyerUserId: userId },
-            status: { in: ['SENT', 'COUNTER_OFFERED'] },
-          },
-        }),
-        this.prisma.repairWorkOrder.count({
-          where: {
-            buyerUserId: userId,
-            status: { in: ['AWAITING_APPROVAL', 'CHANGE_ORDER_PENDING'] },
-          },
-        }),
+        this.getUserAutomotiveActivities(userId).catch(() => ({
+          isSeller: false,
+          activitySlugs: [] as string[],
+          activeActivities: [],
+          permissions: [] as string[],
+        })),
+        this.prisma.garageVehicle
+          .count({ where: { ownerUserId: userId, isArchived: false } })
+          .catch(() => 0),
+        this.prisma.maintenanceQuotation
+          .count({
+            where: {
+              request: { buyerUserId: userId },
+              status: { in: ['SENT', 'COUNTER_OFFERED'] },
+            },
+          })
+          .catch(() => 0),
+        this.prisma.repairWorkOrder
+          .count({
+            where: {
+              buyerUserId: userId,
+              status: { in: ['AWAITING_APPROVAL', 'CHANGE_ORDER_PENDING'] },
+            },
+          })
+          .catch(() => 0),
       ]);
 
     const buyerDrawer: DrawerGroupDto[] = [

@@ -94,28 +94,160 @@ class CarsProductionDrawer extends ConsumerWidget {
       child: SafeArea(
         child: asyncConfig.when(
           loading: () => const _DrawerSkeleton(),
-          error: (err, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline, color: Colors.amber, size: 40),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'تعذر تحميل القائمة الديناميكية',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => ref.invalidate(carsWorkspaceDrawerProvider),
-                    child: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            ),
+          error: (err, _) => _buildDrawerContent(
+            context,
+            ref,
+            _safeBuyerFallbackConfig,
+            roleMode,
+            isFallback: true,
           ),
-          data: (config) {
+          data: (config) => _buildDrawerContent(
+            context,
+            ref,
+            config,
+            roleMode,
+            isFallback: false,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const Map<String, dynamic> _safeBuyerFallbackConfig = {
+    'isSeller': false,
+    'activeActivities': [],
+    'sellerDrawer': [],
+    'buyerDrawer': [
+      {
+        'id': 'buyer_account_activity',
+        'titleAr': 'حسابي ونشاطي',
+        'items': [
+          {
+            'id': 'cars_b_favorites',
+            'labelAr': 'السيارات والخدمات المفضلة',
+            'iconKey': 'favorite',
+            'route': '/sections/cars/favorites',
+          },
+          {
+            'id': 'cars_b_compare',
+            'labelAr': 'مقارنة السيارات',
+            'iconKey': 'compare_arrows',
+            'route': '/compare?section=cars',
+          },
+          {
+            'id': 'cars_b_search_history',
+            'labelAr': 'سجل البحث والمشاهدة',
+            'iconKey': 'history',
+            'route': '/search?section=cars&tab=history',
+          },
+          {
+            'id': 'cars_b_conversations',
+            'labelAr': 'المحادثات',
+            'iconKey': 'chat_bubble',
+            'route': '/conversations?category=cars',
+          },
+        ],
+      },
+      {
+        'id': 'buyer_cars',
+        'titleAr': 'السيارات',
+        'items': [
+          {
+            'id': 'cars_b_inquiries',
+            'labelAr': 'استفسارات السيارات',
+            'iconKey': 'question_answer',
+            'route': '/transactions?section=cars&type=inquiries',
+          },
+          {
+            'id': 'cars_b_inspections',
+            'labelAr': 'تقارير الفحص',
+            'iconKey': 'fact_check',
+            'route': '/cars/garage?tab=inspections',
+          },
+          {
+            'id': 'cars_b_viewings',
+            'labelAr': 'سجل المعاينات',
+            'iconKey': 'event_note',
+            'route': '/viewings?section=cars',
+          },
+          {
+            'id': 'cars_b_documents',
+            'labelAr': 'مستندات السيارات',
+            'iconKey': 'folder_shared',
+            'route': '/cars/garage?tab=documents',
+          },
+        ],
+      },
+      {
+        'id': 'buyer_maintenance',
+        'titleAr': 'الصيانة',
+        'items': [
+          {
+            'id': 'cars_b_my_garage',
+            'labelAr': 'ملف سياراتي (My Garage)',
+            'iconKey': 'garage',
+            'route': '/cars/garage',
+          },
+          {
+            'id': 'cars_b_quotations',
+            'labelAr': 'تقديرات وفواتير الصيانة',
+            'iconKey': 'request_quote',
+            'route': '/cars/maintenance-requests',
+          },
+          {
+            'id': 'cars_b_work_orders',
+            'labelAr': 'موافقات الإصلاح وسجل الصيانة',
+            'iconKey': 'build_circle',
+            'route': '/cars/work-orders',
+          },
+          {
+            'id': 'cars_b_warranty',
+            'labelAr': 'الضمان وسجل الإصلاحات',
+            'iconKey': 'verified_user',
+            'route': '/cars/garage?tab=warranty',
+          },
+        ],
+      },
+      {
+        'id': 'buyer_settings',
+        'titleAr': 'الإعدادات والخدمات',
+        'items': [
+          {
+            'id': 'cars_b_notifications',
+            'labelAr': 'إعدادات التنبيهات',
+            'iconKey': 'notifications',
+            'route': '/notifications/settings?section=cars',
+          },
+          {
+            'id': 'cars_b_payments',
+            'labelAr': 'المدفوعات والفواتير',
+            'iconKey': 'receipt_long',
+            'route': '/transactions?section=cars&tab=payments',
+          },
+          {
+            'id': 'cars_b_support',
+            'labelAr': 'الدعم والمساعدة',
+            'iconKey': 'support_agent',
+            'route': '/support?section=cars',
+          },
+          {
+            'id': 'cars_b_section_settings',
+            'labelAr': 'إعدادات القسم',
+            'iconKey': 'tune',
+            'route': '/settings?section=cars',
+          },
+        ],
+      },
+    ],
+  };
+
+  Widget _buildDrawerContent(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> config,
+    String roleMode, {
+    required bool isFallback,
+  }) {
             final isSeller = config['isSeller'] == true;
             final activeMode = (isSeller && roleMode == 'seller') ? 'seller' : 'buyer';
             final rawGroups = (activeMode == 'seller'
@@ -128,6 +260,37 @@ class CarsProductionDrawer extends ConsumerWidget {
             return ListView(
               padding: const EdgeInsets.symmetric(vertical: 12),
               children: [
+                if (isFallback)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                    child: InkWell(
+                      onTap: () => ref.invalidate(carsWorkspaceDrawerProvider),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AutomotiveDarkTokens.amber.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.refresh_rounded,
+                                size: 15, color: AutomotiveDarkTokens.amber),
+                            SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'عرض القائمة الأساسية — اضغط للتحديث',
+                                style: TextStyle(
+                                  color: AutomotiveDarkTokens.amber,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
@@ -252,10 +415,6 @@ class CarsProductionDrawer extends ConsumerWidget {
                 ],
               ],
             );
-          },
-        ),
-      ),
-    );
   }
 }
 
