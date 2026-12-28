@@ -140,11 +140,11 @@ class NavigationSafeDefaults {
         },
         MarketplaceSection.homeAppliances.slug: {
           'buyer': const [
-            NavigationDestinationConfig(id: 'ha_b_stores', labelAr: 'المتاجر', labelEn: 'Stores', iconKey: 'storefront', route: RouteNames.appliancesAllStores, order: 0),
-            NavigationDestinationConfig(id: 'ha_b_orders', labelAr: 'طلباتي', labelEn: 'Orders', iconKey: 'orders', route: '/sections/home-appliances/orders', order: 1),
-            NavigationDestinationConfig(id: 'ha_b_home', labelAr: 'الأجهزة', labelEn: 'Home & Living', iconKey: 'chair', route: RouteNames.homeAppliances, order: 2),
-            NavigationDestinationConfig(id: 'ha_b_chat', labelAr: 'المحادثات', labelEn: 'Chat', iconKey: 'chat_bubble', route: '/conversations?category=home-appliances', order: 3, badgeKey: 'chat_unread'),
-            NavigationDestinationConfig(id: 'ha_b_fav', labelAr: 'المفضلة', labelEn: 'Favorites', iconKey: 'favorite', route: '/sections/home-appliances/favorites', order: 4),
+            NavigationDestinationConfig(id: 'ha_b_discover', labelAr: 'اكتشف', labelEn: 'Discover', iconKey: 'chair', route: RouteNames.homeAppliances, order: 0),
+            NavigationDestinationConfig(id: 'ha_b_stores', labelAr: 'المتاجر', labelEn: 'Stores', iconKey: 'storefront', route: RouteNames.appliancesAllStores, order: 1),
+            NavigationDestinationConfig(id: 'ha_b_look', labelAr: 'نسّق مساحتك', labelEn: 'Shop the Look', iconKey: 'auto_awesome', route: RouteNames.appliancesShopTheLook, order: 2),
+            NavigationDestinationConfig(id: 'ha_b_cart', labelAr: 'السلة', labelEn: 'Cart', iconKey: 'shopping_cart', route: RouteNames.appliancesCart, order: 3, badgeKey: 'cart_count'),
+            NavigationDestinationConfig(id: 'ha_b_orders', labelAr: 'طلباتي', labelEn: 'My Orders', iconKey: 'orders', route: '/sections/home-appliances/orders', order: 4),
           ],
           'seller': const [
             NavigationDestinationConfig(id: 'ha_s_studio', labelAr: 'الاستوديو', labelEn: 'Studio', iconKey: 'dashboard', route: RouteNames.appliancesSellerStudio, order: 0, requiresSellerCapability: true),

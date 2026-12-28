@@ -16,6 +16,8 @@ import 'package:market_space/features/real_estate/hub/presentation/pages/real_es
 import 'package:market_space/features/real_estate/hub/presentation/pages/real_estate_support_screen.dart';
 import 'package:market_space/features/real_estate/hub/presentation/pages/real_estate_transactions_screen.dart';
 import 'package:market_space/features/real_estate/hub/presentation/pages/recently_viewed_properties_screen.dart';
+import 'package:market_space/features/appliances_decor/shop_the_look/presentation/screens/shop_the_look_hub_screen.dart';
+import 'package:market_space/features/appliances_decor/presentation/screens/home_living_cart_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_all_stores_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_store_profile_page.dart';
@@ -1667,6 +1669,14 @@ class AppRouter {
         GoRoute(
           path: RouteNames.realEstateSupport,
           builder: (context, state) => const RealEstateSupportScreen(),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesShopTheLook,
+          builder: (context, state) => const ShopTheLookHubScreen(),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesCart,
+          builder: (context, state) => const HomeLivingCartScreen(),
         ),
         GoRoute(
           path: RouteNames.buyerTransactionCenter,

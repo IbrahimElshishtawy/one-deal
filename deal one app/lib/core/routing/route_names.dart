@@ -27,6 +27,8 @@ class RouteNames {
   static String appliancesSellerStudioTab(int tab) =>
       '$appliancesSellerStudio?tab=$tab';
   static const String appliancesAllStores = '/home-appliances/stores';
+  static const String appliancesShopTheLook = '/home-appliances/shop-the-look';
+  static const String appliancesCart = '/home-appliances/cart';
   static const String appliancesAllStoresName = 'appliances_all_stores';
   static const String appliancesStoreProfile =
       '/home-appliances/stores/:accountId';
