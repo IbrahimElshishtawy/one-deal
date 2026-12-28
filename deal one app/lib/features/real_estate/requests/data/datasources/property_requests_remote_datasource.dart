@@ -19,10 +19,14 @@ class PropertyRequestsRemoteDataSource {
     final results = await Future.wait<List<PropertyRequest>>([
       _fetchPurchaseRequests(),
       _fetchBuyerRequests(page: page, limit: limit),
+      _fetchRealEstateWorkflowOffers(),
     ]);
 
-    final combined = <PropertyRequest>[...results[0], ...results[1]]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final combined = <PropertyRequest>[
+      ...results[0],
+      ...results[1],
+      ...results[2],
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     final counts = PropertyRequestCounts(
       all: combined.length,
@@ -85,6 +89,74 @@ class PropertyRequestsRemoteDataSource {
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return const [];
       rethrow;
+    }
+  }
+
+  Future<List<PropertyRequest>> _fetchRealEstateWorkflowOffers() async {
+    try {
+      final response = await apiClient.get(
+        '/real-estate/workflows/my',
+        queryParameters: {'workflowType': 'NEGOTIATION', 'limit': 50},
+      );
+      final raw = response.data;
+      final list = raw is List
+          ? raw
+          : (raw is Map && raw['items'] is List
+                ? raw['items'] as List
+                : (raw is Map && raw['data'] is List
+                      ? raw['data'] as List
+                      : const []));
+      return list.whereType<Map>().map((rawItem) {
+        final m = Map<String, dynamic>.from(rawItem);
+        final offers = (m['offers'] as List?)?.whereType<Map>().toList() ?? [];
+        final latestOffer = offers.isNotEmpty
+            ? Map<String, dynamic>.from(offers.first)
+            : null;
+        final meta = m['metadata'] is Map
+            ? Map<String, dynamic>.from(m['metadata'] as Map)
+            : const <String, dynamic>{};
+        final paymentMethod =
+            latestOffer?['paymentMethod']?.toString() ??
+            meta['paymentMethod']?.toString() ??
+            'CASH';
+        final proposedPrice = double.tryParse(
+          latestOffer?['proposedPrice']?.toString() ?? '',
+        );
+        final currency = latestOffer?['currency']?.toString() ?? 'EGP';
+        final createdAt =
+            DateTime.tryParse(m['createdAt']?.toString() ?? '') ??
+            DateTime.now();
+        final statusStr = m['currentStatus']?.toString() ?? 'PENDING';
+        final refCode = m['reference']?.toString() ?? '';
+        final notes = latestOffer?['notes']?.toString();
+        final isInstallment = paymentMethod.toUpperCase() == 'INSTALLMENT';
+
+        return PropertyRequest(
+          id: m['id']?.toString() ?? '',
+          type: isInstallment
+              ? PropertyRequestType.installmentQuote
+              : PropertyRequestType.purchaseOffer,
+          status: PropertyRequestStatus.fromBackend(statusStr),
+          title:
+              meta['listingTitle']?.toString() ??
+              (refCode.isNotEmpty ? 'عرض سعر عقار ($refCode)' : 'عرض سعر عقار'),
+          subtitleSummary: notes?.isNotEmpty == true
+              ? notes!
+              : (isInstallment ? 'عرض شراء بالتقسيط' : 'عرض شراء كاش'),
+          createdAtLabel:
+              '${createdAt.year}-${createdAt.month.toString().padLeft(2, '0')}-${createdAt.day.toString().padLeft(2, '0')}',
+          createdAt: createdAt,
+          listingId: m['listingId']?.toString(),
+          price: proposedPrice,
+          currency: currency,
+          paymentPreference: paymentMethod,
+          notes: notes,
+        );
+      }).toList(growable: false);
+    } on DioException catch (_) {
+      return const [];
+    } catch (_) {
+      return const [];
     }
   }
 

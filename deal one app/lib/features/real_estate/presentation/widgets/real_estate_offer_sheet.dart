@@ -137,7 +137,7 @@ final _offerSheetProvider = StateNotifierProvider.autoDispose
 
 /// Redesigned Dark Mode Arabic RTL Bottom Sheet for submitting a smart
 /// Cash / Installment real estate price offer.
-class RealEstateOfferSheet extends ConsumerStatefulWidget {
+class RealEstateOfferSheet extends StatefulWidget {
   final String currency;
   final double? initialPrice;
   final Future<bool> Function(RealEstateOfferPayload payload) onSubmit;
@@ -171,29 +171,26 @@ class RealEstateOfferSheet extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<RealEstateOfferSheet> createState() =>
-      _RealEstateOfferSheetState();
+  State<RealEstateOfferSheet> createState() => _RealEstateOfferSheetState();
 }
 
-class _RealEstateOfferSheetState extends ConsumerState<RealEstateOfferSheet> {
+class _RealEstateOfferSheetState extends State<RealEstateOfferSheet> {
   static const _bgSurface = Color(0xFF16181D);
   static const _inputBg = Color(0xFF1A1D21);
   static const _borderColor = Color(0xFF2A2F36);
   static const _amber = Color(0xFFF59E0B);
 
-  late final double _askingPrice;
-  late final TextEditingController _priceController;
+  double get _askingPrice =>
+      (widget.initialPrice ?? 0) > 0 ? widget.initialPrice! : 0;
+  final TextEditingController _priceController = TextEditingController();
   final _notesController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _askingPrice = (widget.initialPrice ?? 0) > 0 ? widget.initialPrice! : 0;
-    _priceController = TextEditingController(
-      text: _askingPrice > 0
-          ? OfferCalculator.formatThousands(_askingPrice)
-          : '',
-    );
+    if (_askingPrice > 0) {
+      _priceController.text = OfferCalculator.formatThousands(_askingPrice);
+    }
   }
 
   @override
@@ -206,7 +203,7 @@ class _RealEstateOfferSheetState extends ConsumerState<RealEstateOfferSheet> {
   String get _currencyLabel =>
       widget.currency.toUpperCase() == 'EGP' ? 'ج.م' : widget.currency;
 
-  Future<void> _handleSubmit() async {
+  Future<void> _handleSubmit(WidgetRef ref) async {
     final notifier = ref.read(_offerSheetProvider(_askingPrice).notifier);
     final state = ref.read(_offerSheetProvider(_askingPrice));
     if (state.isSubmitting || !state.isValid) return;
@@ -244,11 +241,13 @@ class _RealEstateOfferSheetState extends ConsumerState<RealEstateOfferSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(_offerSheetProvider(_askingPrice));
-    final notifier = ref.read(_offerSheetProvider(_askingPrice).notifier);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Directionality(
+    return Consumer(
+      builder: (context, ref, _) {
+        final state = ref.watch(_offerSheetProvider(_askingPrice));
+        final notifier = ref.read(_offerSheetProvider(_askingPrice).notifier);
+        return Directionality(
       textDirection: TextDirection.rtl,
       child: Container(
         decoration: const BoxDecoration(
@@ -599,7 +598,7 @@ class _RealEstateOfferSheetState extends ConsumerState<RealEstateOfferSheet> {
                     elevation: 0,
                   ),
                   onPressed: state.isValid && !state.isSubmitting
-                      ? _handleSubmit
+                      ? () => _handleSubmit(ref)
                       : null,
                   child: state.isSubmitting
                       ? const SizedBox(
@@ -623,6 +622,8 @@ class _RealEstateOfferSheetState extends ConsumerState<RealEstateOfferSheet> {
           ),
         ),
       ),
+    );
+      },
     );
   }
 
