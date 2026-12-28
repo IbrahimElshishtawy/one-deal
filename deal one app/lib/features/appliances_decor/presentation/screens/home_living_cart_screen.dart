@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
+import 'package:market_space/core/navigation/drawer/config/categories/appliances_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
@@ -58,6 +59,7 @@ class _HomeLivingCartScreenState extends ConsumerState<HomeLivingCartScreen> {
       child: Scaffold(
         backgroundColor: _bg,
         extendBody: true,
+        drawer: const AppliancesDrawer(),
         bottomNavigationBar: const DealOneSectionBottomNav(
           sectionId: 'home-appliances',
           activeTabId: SectionNavigationRegistry.cartTabId,
@@ -66,6 +68,13 @@ class _HomeLivingCartScreenState extends ConsumerState<HomeLivingCartScreen> {
           backgroundColor: _card,
           foregroundColor: Colors.white,
           elevation: 0,
+          leading: Builder(
+            builder: (ctx) => IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              tooltip: 'القائمة',
+              onPressed: () => Scaffold.of(ctx).openDrawer(),
+            ),
+          ),
           title: const Text(
             'سلة الأجهزة والديكور',
             style: TextStyle(

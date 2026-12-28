@@ -105,7 +105,9 @@ import 'package:market_space/features/seller_verification/presentation/pages/sub
 import 'package:market_space/features/seller_verification/presentation/pages/verification_review_page.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/verification_tracking_page.dart';
 import 'package:market_space/features/seller_verification/presentation/pages/verified_seller_profile_page.dart';
-import 'package:market_space/features/services_engineering/presentation/pages/services_engineering_home_page.dart';
+import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
+import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/engineering_services_shell_page.dart';
 import 'package:market_space/features/settings/presentation/pages/account_security_page.dart';
 import 'package:market_space/features/settings/presentation/pages/account_settings_page.dart';
 import 'package:market_space/features/settings/presentation/pages/active_sessions_page.dart';
@@ -631,8 +633,192 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const ServicesEngineeringHomePage(),
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.homeTabId,
+                ),
               ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSearch,
+          name: RouteNames.engineeringSearchName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.searchTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringMyRequests,
+          name: RouteNames.engineeringMyRequestsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.myRequestsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringConversations,
+          name: RouteNames.engineeringConversationsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.chatTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.homeServicesFavorites,
+          name: RouteNames.homeServicesFavoritesName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.favoritesTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSellerDashboard,
+          name: RouteNames.engineeringSellerDashboardName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.dashboardTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSellerServices,
+          name: RouteNames.engineeringSellerServicesName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.myServicesTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSellerRequests,
+          name: RouteNames.engineeringSellerRequestsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.requestsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSellerConversations,
+          name: RouteNames.engineeringSellerConversationsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.chatTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSellerProjects,
+          name: RouteNames.engineeringSellerProjectsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringServicesShellPage(
+                  initialTabId: SectionNavigationRegistry.myProjectsTabId,
+                ),
+              ),
+        ),
+        // Deep links for Engineering Services Requests, Quotes & Projects
+        GoRoute(
+          path: RouteNames.engineeringRequestDetail,
+          name: RouteNames.engineeringRequestDetailName,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            final requestId = state.pathParameters['requestId'] ?? '';
+            final req = extra is BuyerRequestEntity
+                ? extra
+                : BuyerRequestEntity(
+                    id: requestId,
+                    reference: requestId,
+                    sectionSlug: MapCategoryRegistry.servicesSlug,
+                    title:
+                        state.uri.queryParameters['title'] ??
+                        'Engineering Request',
+                    description: '',
+                    status: state.uri.queryParameters['status'] ?? 'OPEN',
+                    acceptanceMode: 'EXCLUSIVE',
+                    currency: 'EGP',
+                  );
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: RequestOffersScreen(request: req),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.engineeringQuoteDetail,
+          name: RouteNames.engineeringQuoteDetailName,
+          pageBuilder: (context, state) {
+            final extra = state.extra;
+            final requestId = state.pathParameters['requestId'] ?? '';
+            final req = extra is BuyerRequestEntity
+                ? extra
+                : BuyerRequestEntity(
+                    id: requestId,
+                    reference: requestId,
+                    sectionSlug: MapCategoryRegistry.servicesSlug,
+                    title:
+                        state.uri.queryParameters['title'] ??
+                        'Engineering Quotes',
+                    description: '',
+                    status: state.uri.queryParameters['status'] ?? 'QUOTED',
+                    acceptanceMode: 'EXCLUSIVE',
+                    currency: 'EGP',
+                  );
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: RequestOffersScreen(request: req),
+            );
+          },
+        ),
+        GoRoute(
+          path: RouteNames.engineeringProjectDetail,
+          name: RouteNames.engineeringProjectDetailName,
+          pageBuilder: (context, state) {
+            final projectId = state.pathParameters['projectId'] ?? '';
+            final q = state.uri.queryParameters;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: TransactionDetailScreen(
+                transactionId: projectId,
+                sectionSlug: MapCategoryRegistry.servicesSlug,
+                currentStepKey: q['step'] ?? 'INITIATED',
+                mainStatus: q['status'] ?? 'IN_PROGRESS',
+                fulfillmentId: q['fulfillmentId'],
+              ),
+            );
+          },
         ),
         GoRoute(
           path: RouteNames.buildingMaterials,

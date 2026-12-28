@@ -85,6 +85,36 @@ class RouteNames {
       '/home-services/booking-detail';
   static const String homeServicesTechnicianTracking =
       '/home-services/tracking';
+  // Engineering Services Navigation & Deep Links
+  static const String engineeringSearch = '/home-services/search';
+  static const String engineeringMyRequests = '/home-services/requests';
+  static const String engineeringRequestDetail =
+      '/home-services/requests/:requestId';
+  static const String engineeringQuoteDetail =
+      '/home-services/quotes/:requestId';
+  static const String engineeringProjectDetail =
+      '/home-services/projects/:projectId';
+  static const String engineeringConversations =
+      '/home-services/conversations';
+  static const String engineeringSellerDashboard =
+      '/home-services/seller/dashboard';
+  static const String engineeringSellerServices =
+      '/home-services/seller/services';
+  static const String engineeringSellerRequests =
+      '/home-services/seller/requests';
+  static const String engineeringSellerConversations =
+      '/home-services/seller/conversations';
+  static const String engineeringSellerProjects =
+      '/home-services/seller/projects';
+
+  static String engineeringRequestDetailFor(String requestId) =>
+      '/home-services/requests/${Uri.encodeComponent(requestId)}';
+
+  static String engineeringQuoteDetailFor(String requestId) =>
+      '/home-services/quotes/${Uri.encodeComponent(requestId)}';
+
+  static String engineeringProjectDetailFor(String projectId) =>
+      '/home-services/projects/${Uri.encodeComponent(projectId)}';
 
   static const String cars = '/cars';
   static const String carsDetail = '/cars/detail';
@@ -354,6 +384,25 @@ class RouteNames {
       'home_services_booking_detail';
   static const String homeServicesTechnicianTrackingName =
       'home_services_technician_tracking';
+  static const String engineeringSearchName = 'engineering_search';
+  static const String engineeringMyRequestsName = 'engineering_my_requests';
+  static const String engineeringRequestDetailName =
+      'engineering_request_detail';
+  static const String engineeringQuoteDetailName = 'engineering_quote_detail';
+  static const String engineeringProjectDetailName =
+      'engineering_project_detail';
+  static const String engineeringConversationsName =
+      'engineering_conversations';
+  static const String engineeringSellerDashboardName =
+      'engineering_seller_dashboard';
+  static const String engineeringSellerServicesName =
+      'engineering_seller_services';
+  static const String engineeringSellerRequestsName =
+      'engineering_seller_requests';
+  static const String engineeringSellerConversationsName =
+      'engineering_seller_conversations';
+  static const String engineeringSellerProjectsName =
+      'engineering_seller_projects';
   static const String carsName = 'cars';
   static const String carsDetailName = 'cars_detail';
   static const String carsBrowseName = 'cars_browse';

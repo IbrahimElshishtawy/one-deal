@@ -198,19 +198,7 @@ class DealOneNavigationDrawer extends ConsumerWidget {
 
             const SizedBox(height: AppSpacing.sm),
 
-            // 2. Category Switcher
-            CategorySwitcherWidget(
-              activeCategorySlug: normalizedSlug,
-              categories: config.categories,
-              isArabic: isArabic,
-              onCategorySelected: (entry) =>
-                  _handleCategorySwitch(context, entry),
-              onMainHubSelected: () => _handleMainHubTap(context),
-            ),
-
-            const DrawerDividerWidget(),
-
-            // 3. Current Category Actions (Capability-Gated)
+            // 2. Current Category Actions (Capability-Gated)
             if (normalizedSlug != CategoryDrawerRegistry.mainHubSlug) ...[
               AnimatedSwitcher(
                 duration: disableAnimations
@@ -248,6 +236,18 @@ class DealOneNavigationDrawer extends ConsumerWidget {
 
               const DrawerDividerWidget(),
             ],
+
+            // 3. Category Switcher
+            CategorySwitcherWidget(
+              activeCategorySlug: normalizedSlug,
+              categories: config.categories,
+              isArabic: isArabic,
+              onCategorySelected: (entry) =>
+                  _handleCategorySwitch(context, entry),
+              onMainHubSelected: () => _handleMainHubTap(context),
+            ),
+
+            const DrawerDividerWidget(),
 
             // 4. Account Management
             DrawerAccountWidget(

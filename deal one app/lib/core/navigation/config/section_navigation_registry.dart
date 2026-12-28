@@ -30,6 +30,11 @@ class SectionNavigationRegistry {
   static const String addListingTabId = 'add_listing';
   static const String myServicesTabId = 'my_services';
   static const String myProductsTabId = 'my_products';
+  static const String searchTabId = 'search';
+  static const String myRequestsTabId = 'my_requests';
+  static const String requestsTabId = 'requests';
+  static const String myProjectsTabId = 'my_projects';
+  static const String dashboardTabId = 'dashboard';
 
   static const SectionNavigationConfig defaultConfig = SectionNavigationConfig(
     sectionId: 'deal_one',
@@ -107,7 +112,10 @@ class SectionNavigationRegistry {
           forceBuyerMode: forceBuyerMode,
         );
       case MapCategoryRegistry.servicesSlug:
-        return _buildServicesConfig(capabilities);
+        return _buildServicesConfig(
+          capabilities,
+          forceBuyerMode: forceBuyerMode,
+        );
       case MapCategoryRegistry.buildingMaterialsSlug:
         return _buildBuildingMaterialsConfig(capabilities);
       case MapCategoryRegistry.homeAppliancesSlug:
@@ -271,84 +279,149 @@ class SectionNavigationRegistry {
     );
   }
 
-  /// B. Services & Engineering:
-  /// 1. Home | 2. Explore | 3. Map | 4. My Bookings | 5. My Services (activated) / Favorites (buyer)
+  /// B. Engineering Services (Strict 5-tab Buyer / Seller Mode Separation):
+  /// - Buyer mode: 1. Discover | 2. Search | 3. My Requests | 4. Conversations | 5. Favorites
+  /// - Seller mode: 1. Dashboard | 2. My Services | 3. Requests | 4. Conversations | 5. My Projects
   static SectionNavigationConfig _buildServicesConfig(
-    AccountCapabilities capabilities,
-  ) {
+    AccountCapabilities capabilities, {
+    bool forceBuyerMode = false,
+  }) {
     const slug = MapCategoryRegistry.servicesSlug;
     final isActivated = capabilities.canManageEngineeringServices;
+    final showSellerBar = isActivated && !forceBuyerMode;
 
-    return SectionNavigationConfig(
-      sectionId: slug,
-      sectionName: 'الخدمات والهندسة',
-      items: [
-        const NavigationItemConfig(
-          id: exploreTabId,
-          label: 'استكشف',
-          labelEn: 'Explore',
-          activeIcon: Icons.explore_rounded,
-          inactiveIcon: Icons.explore_outlined,
-          destination: RouteNames.search,
-          categoryContext: slug,
-        ),
-        NavigationItemConfig(
-          id: mapTabId,
-          label: 'الخريطة',
-          labelEn: 'Map',
-          activeIcon: Icons.map_rounded,
-          inactiveIcon: Icons.map_outlined,
-          destination: RouteNames.categoryMapFor(slug),
-          categoryContext: slug,
-        ),
-        const NavigationItemConfig(
-          id: homeTabId,
-          label: 'الرئيسية',
-          labelEn: 'Home',
-          activeIcon: Icons.home_rounded,
-          inactiveIcon: Icons.home_outlined,
-          destination: RouteNames.homeServices,
-          categoryContext: slug,
-        ),
-        NavigationItemConfig(
-          id: myBookingsTabId,
-          label: 'حجوزاتي',
-          labelEn: 'My Bookings',
-          activeIcon: Icons.calendar_month_rounded,
-          inactiveIcon: Icons.calendar_month_outlined,
-          destination: RouteNames.activityHubFor(
-            tab: 'bookings',
-            categorySlug: slug,
+    if (showSellerBar) {
+      return SectionNavigationConfig(
+        sectionId: slug,
+        sectionName: 'الخدمات والهندسة',
+        items: const [
+          NavigationItemConfig(
+            id: dashboardTabId,
+            label: 'لوحة التحكم',
+            labelEn: 'Dashboard',
+            activeIcon: Icons.dashboard_rounded,
+            inactiveIcon: Icons.dashboard_outlined,
+            destination: RouteNames.engineeringSellerDashboard,
+            requiredCapability: NavigationCapability.manageEngineeringServices,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
           ),
-          categoryContext: slug,
-        ),
-        if (isActivated)
           NavigationItemConfig(
             id: myServicesTabId,
             label: 'خدماتي',
             labelEn: 'My Services',
             activeIcon: Icons.engineering_rounded,
             inactiveIcon: Icons.engineering_outlined,
-            destination: RouteNames.sellerManagementFor(slug, 'services'),
+            destination: RouteNames.engineeringSellerServices,
             requiredCapability: NavigationCapability.manageEngineeringServices,
             visibilityRule: NavigationVisibilityRule.sellerOnly,
             categoryContext: slug,
             requiresPermission: true,
-          )
-        else
-          _favoritesItem(slug),
+          ),
+          NavigationItemConfig(
+            id: requestsTabId,
+            label: 'الطلبات',
+            labelEn: 'Requests',
+            activeIcon: Icons.assignment_rounded,
+            inactiveIcon: Icons.assignment_outlined,
+            destination: RouteNames.engineeringSellerRequests,
+            requiredCapability: NavigationCapability.manageEngineeringServices,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            badgeKey: 'incoming_bookings_services',
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: chatTabId,
+            label: 'المحادثات',
+            labelEn: 'Conversations',
+            activeIcon: Icons.chat_bubble_rounded,
+            inactiveIcon: Icons.chat_bubble_outline_rounded,
+            destination: RouteNames.engineeringSellerConversations,
+            requiredCapability: NavigationCapability.manageEngineeringServices,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            badgeKey: 'chat_unread',
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+          NavigationItemConfig(
+            id: myProjectsTabId,
+            label: 'مشاريعي',
+            labelEn: 'My Projects',
+            activeIcon: Icons.architecture_rounded,
+            inactiveIcon: Icons.architecture_outlined,
+            destination: RouteNames.engineeringSellerProjects,
+            requiredCapability: NavigationCapability.manageEngineeringServices,
+            visibilityRule: NavigationVisibilityRule.sellerOnly,
+            categoryContext: slug,
+            requiresPermission: true,
+          ),
+        ],
+        floatingAction: FloatingActionConfig(
+          id: 'create_service',
+          label: 'أضف خدمة',
+          icon: Icons.add,
+          onPressedRoute: RouteNames.createListingFor(
+            slug,
+            listingKind: 'service',
+          ),
+        ),
+      );
+    }
+
+    return const SectionNavigationConfig(
+      sectionId: slug,
+      sectionName: 'الخدمات والهندسة',
+      items: [
+        NavigationItemConfig(
+          id: homeTabId,
+          label: 'اكتشف',
+          labelEn: 'Discover',
+          activeIcon: Icons.explore_rounded,
+          inactiveIcon: Icons.explore_outlined,
+          destination: RouteNames.homeServices,
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
+          id: searchTabId,
+          label: 'بحث',
+          labelEn: 'Search',
+          activeIcon: Icons.search_rounded,
+          inactiveIcon: Icons.search_outlined,
+          destination: RouteNames.engineeringSearch,
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
+          id: myRequestsTabId,
+          label: 'طلباتي',
+          labelEn: 'My Requests',
+          activeIcon: Icons.receipt_long_rounded,
+          inactiveIcon: Icons.receipt_long_outlined,
+          destination: RouteNames.engineeringMyRequests,
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
+          id: chatTabId,
+          label: 'المحادثات',
+          labelEn: 'Conversations',
+          activeIcon: Icons.chat_bubble_rounded,
+          inactiveIcon: Icons.chat_bubble_outline_rounded,
+          destination: RouteNames.engineeringConversations,
+          badgeKey: 'chat_unread',
+          categoryContext: slug,
+        ),
+        NavigationItemConfig(
+          id: favoritesTabId,
+          label: 'المفضلة',
+          labelEn: 'Favorites',
+          activeIcon: Icons.favorite_rounded,
+          inactiveIcon: Icons.favorite_border_rounded,
+          destination: RouteNames.homeServicesFavorites,
+          categoryContext: slug,
+        ),
       ],
-      floatingAction: isActivated
-          ? FloatingActionConfig(
-              id: 'create_service',
-              label: 'أضف خدمة',
-              icon: Icons.add,
-              onPressedRoute: RouteNames.createListingFor(
-                slug,
-                listingKind: 'service',
-              ),
-            )
-          : null,
+      floatingAction: null,
     );
   }
 

@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/design_system/loading/loading.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
+import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/features/orders/application/providers/orders_providers.dart';
 import 'package:market_space/features/orders/domain/entities/order_entity.dart';
 
@@ -110,10 +114,22 @@ class _AppliancesBuyerOrdersScreenState
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
+        extendBody: true,
+        bottomNavigationBar: const DealOneSectionBottomNav(
+          sectionId: kHomeAppliancesDepartmentSlug,
+          activeTabId: SectionNavigationRegistry.ordersTabId,
+        ),
         appBar: AppBar(
           title: const Text('طلبات الأجهزة والديكور'),
           centerTitle: false,
           elevation: 0,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.notifications_outlined),
+              tooltip: 'الإشعارات',
+              onPressed: () => context.push(RouteNames.globalNotifications),
+            ),
+          ],
         ),
         body: SafeArea(
           child: RefreshIndicator(
@@ -440,6 +456,11 @@ class _AppliancesSellerOrdersScreenState
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
+        extendBody: true,
+        bottomNavigationBar: const DealOneSectionBottomNav(
+          sectionId: kHomeAppliancesDepartmentSlug,
+          activeTabId: SectionNavigationRegistry.ordersTabId,
+        ),
         appBar: AppBar(
           title: const Text('الطلبات'),
           centerTitle: false,
@@ -515,6 +536,11 @@ class AppliancesOrderDetailScreen extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: DealOneTokens.pageBgOf(context),
+        extendBody: true,
+        bottomNavigationBar: const DealOneSectionBottomNav(
+          sectionId: kHomeAppliancesDepartmentSlug,
+          activeTabId: SectionNavigationRegistry.ordersTabId,
+        ),
         appBar: AppBar(
           title: Text('تفاصيل الطلب #${order.orderNumber}'),
           elevation: 0,

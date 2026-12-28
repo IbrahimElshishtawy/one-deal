@@ -34,7 +34,14 @@ import 'package:market_space/features/services_engineering/presentation/widgets/
 class ServicesEngineeringHomePage extends ConsumerStatefulWidget {
   static const String sectionSlug = HomeServicesRepository.sectionSlug;
 
-  const ServicesEngineeringHomePage({super.key});
+  final bool embeddedInShell;
+  final VoidCallback? onOpenDrawer;
+
+  const ServicesEngineeringHomePage({
+    super.key,
+    this.embeddedInShell = false,
+    this.onOpenDrawer,
+  });
 
   @override
   ConsumerState<ServicesEngineeringHomePage> createState() =>
@@ -196,11 +203,13 @@ class _ServicesEngineeringHomePageState
       key: _scaffoldKey,
       backgroundColor: ServicesDarkTokens.canvas,
       extendBody: true,
-      drawer: const ServicesDrawer(),
-      bottomNavigationBar: const DealOneSectionBottomNav(
-        sectionId: ServicesEngineeringHomePage.sectionSlug,
-        activeTabId: 'home',
-      ),
+      drawer: widget.embeddedInShell ? null : const ServicesDrawer(),
+      bottomNavigationBar: widget.embeddedInShell
+          ? null
+          : const DealOneSectionBottomNav(
+              sectionId: ServicesEngineeringHomePage.sectionSlug,
+              activeTabId: 'home',
+            ),
       body: RefreshIndicator(
         color: ServicesDarkTokens.amber,
         backgroundColor: ServicesDarkTokens.surface,
@@ -218,7 +227,13 @@ class _ServicesEngineeringHomePageState
               onLocationTap: () => showLocationSelectorSheet(context, ref),
               onNotificationsTap: () =>
                   context.push(RouteNames.globalNotifications),
-              onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
+              onDrawerTap: () {
+                if (widget.onOpenDrawer != null) {
+                  widget.onOpenDrawer!();
+                } else {
+                  _scaffoldKey.currentState?.openDrawer();
+                }
+              },
               onBannerCtaTap: (b) => _handleBannerCta(b, locationLabel),
             ),
 

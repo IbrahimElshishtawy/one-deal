@@ -80,20 +80,27 @@ final realEstateModeOverrideProvider =
 final appliancesModeOverrideProvider =
     StateProvider<RealEstateUserMode?>((ref) => null);
 
+/// Optional user-selected mode override inside the Engineering Services section.
+/// Null = default (seller when approved, buyer otherwise).
+final engineeringServicesModeOverrideProvider =
+    StateProvider<RealEstateUserMode?>((ref) => null);
+
 /// Resolves the dynamic, role-aware [SectionNavigationConfig] for a category slug.
 final sectionNavigationConfigProvider =
     Provider.family<SectionNavigationConfig, String>((ref, sectionId) {
   final capabilities = ref.watch(accountCapabilitiesProvider);
   final normalized = MapCategoryRegistry.normalizeSlug(sectionId);
-  final reModeOverride = normalized == MapCategoryRegistry.realEstateSlug
+  final modeOverride = normalized == MapCategoryRegistry.realEstateSlug
       ? ref.watch(realEstateModeOverrideProvider)
-      : (normalized == 'home-appliances'
-            ? ref.watch(appliancesModeOverrideProvider)
-            : null);
+      : normalized == MapCategoryRegistry.homeAppliancesSlug
+          ? ref.watch(appliancesModeOverrideProvider)
+          : normalized == MapCategoryRegistry.servicesSlug
+              ? ref.watch(engineeringServicesModeOverrideProvider)
+              : null;
   return SectionNavigationRegistry.resolveConfig(
     sectionId,
     capabilities,
-    forceBuyerMode: reModeOverride == RealEstateUserMode.buyer,
+    forceBuyerMode: modeOverride == RealEstateUserMode.buyer,
   );
 });
 
