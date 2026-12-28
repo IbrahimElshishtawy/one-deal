@@ -21,6 +21,8 @@ import 'package:market_space/features/listings/presentation/providers/listings_p
 import 'package:market_space/features/real_estate/presentation/pages/photo_gallery_page.dart';
 import 'package:market_space/features/real_estate/presentation/pages/request_inspection_page.dart';
 import 'package:market_space/features/real_estate/data/repositories/real_estate_workflow_repository.dart';
+import 'package:market_space/features/real_estate/offers/data/repositories/real_estate_offers_repository.dart';
+import 'package:market_space/features/real_estate/requests/presentation/providers/property_requests_providers.dart';
 import 'package:market_space/features/real_estate/domain/mappers/real_estate_listing_classifier.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_description_card.dart';
 import 'package:market_space/features/real_estate/presentation/widgets/real_estate_financial_summary_card.dart';
@@ -450,25 +452,58 @@ class _RealEstateDetailsBody extends ConsumerWidget {
                         initialPrice: item.price,
                         onSubmit: (payload) async {
                           try {
-                            final result = await ref
-                                .read(realEstateWorkflowRepositoryProvider)
-                                .submitOffer(
-                                  listingId: item.id,
-                                  proposedPrice: payload.proposedPrice,
-                                  paymentMethod: payload.paymentMethod,
-                                  currency: item.currency,
-                                  notes: payload.notes,
-                                  idempotencyKey:
-                                      '${item.id}-${DateTime.now().millisecondsSinceEpoch}',
-                                );
+                            final idempotencyKey =
+                                '${item.id}-${DateTime.now().millisecondsSinceEpoch}';
+                            final months = (payload.installmentYears ?? 5) * 12;
+                            final remaining = payload.isInstallment
+                                ? (payload.proposedPrice -
+                                        (payload.downPaymentAmount ?? 0))
+                                    .clamp(0, double.infinity)
+                                : 0.0;
+                            final wf = await ref
+                                .read(realEstateOffersRepositoryProvider)
+                                .submitPurchaseOffer({
+                                  'listingId': item.id,
+                                  'proposedPrice': payload.proposedPrice,
+                                  'currency': item.currency,
+                                  'paymentMethod': payload.paymentMethod,
+                                  if (payload.isInstallment) ...{
+                                    'downPayment': double.parse(
+                                      (payload.downPaymentAmount ?? 0)
+                                          .toStringAsFixed(2),
+                                    ),
+                                    'remainingAmount': double.parse(
+                                      remaining.toStringAsFixed(2),
+                                    ),
+                                    'installmentCount': months,
+                                    'installmentAmount': double.parse(
+                                      (payload.estimatedMonthlyInstallment ?? 1)
+                                          .toStringAsFixed(2),
+                                    ),
+                                    'paymentFrequency': 'MONTHLY',
+                                  },
+                                  if (payload.notes != null &&
+                                      payload.notes!.isNotEmpty)
+                                    'buyerNotes': payload.notes,
+                                  'idempotencyKey': idempotencyKey,
+                                });
+                            ref.invalidate(propertyRequestsProvider);
                             if (!context.mounted) return true;
-                            final refCode = result['reference']?.toString();
+                            final refCode = wf.reference;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   isArabic
-                                      ? 'تم إرسال عرض السعر${refCode != null ? ' ($refCode)' : ''}'
-                                      : 'Offer submitted${refCode != null ? ' ($refCode)' : ''}',
+                                      ? 'تم إرسال عرض السعر بنجاح ($refCode)'
+                                      : 'Offer submitted ($refCode)',
+                                ),
+                                action: SnackBarAction(
+                                  label: isArabic ? 'عرض طلباتي' : 'My Requests',
+                                  onPressed: () {
+                                    if (context.mounted) {
+                                      context.push(RouteNames.realEstateOrders);
+                                    }
+                                  },
                                 ),
                               ),
                             );

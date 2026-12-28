@@ -166,12 +166,22 @@ export class ListBuyerRequestsQueryDto {
   sectionSlug?: string;
 
   @IsOptional()
+  @IsString()
+  categorySlug?: string;
+
+  @IsOptional()
   @IsEnum(BuyerRequestStatus)
   status?: BuyerRequestStatus;
 
   @IsOptional()
   @IsUUID()
   cursor?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
 
   @IsOptional()
   @Type(() => Number)

@@ -96,8 +96,7 @@ class PropertyRequestsRemoteDataSource {
       final response = await apiClient.get(
         '/buyer-requests/mine',
         queryParameters: {
-          'categorySlug': 'real-estate',
-          'page': page,
+          'sectionSlug': 'real-estate',
           'limit': limit,
         },
       );
