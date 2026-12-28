@@ -22,6 +22,8 @@ class NavigationRouteValidator {
     RouteNames.appliancesPriceInventory,
     RouteNames.appliancesAllStores,
     RouteNames.appliancesShopTheLook,
+    RouteNames.spacePlannerHome,
+    RouteNames.spacePlannerCreate,
     RouteNames.appliancesSavedDesigns,
     RouteNames.appliancesWarrantyInvoices,
     RouteNames.appliancesReturns,

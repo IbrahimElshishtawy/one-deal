@@ -142,7 +142,7 @@ class NavigationSafeDefaults {
           'buyer': const [
             NavigationDestinationConfig(id: 'ha_b_discover', labelAr: 'اكتشف', labelEn: 'Discover', iconKey: 'chair', route: RouteNames.homeAppliances, order: 0),
             NavigationDestinationConfig(id: 'ha_b_stores', labelAr: 'المتاجر', labelEn: 'Stores', iconKey: 'storefront', route: RouteNames.appliancesAllStores, order: 1),
-            NavigationDestinationConfig(id: 'ha_b_look', labelAr: 'نسّق مساحتك', labelEn: 'Shop the Look', iconKey: 'auto_awesome', route: RouteNames.appliancesShopTheLook, order: 2),
+            NavigationDestinationConfig(id: 'ha_b_look', labelAr: 'نسّق مساحتك', labelEn: 'Space Planner', iconKey: 'auto_awesome', route: RouteNames.spacePlannerHome, order: 2),
             NavigationDestinationConfig(id: 'ha_b_cart', labelAr: 'السلة', labelEn: 'Cart', iconKey: 'shopping_cart', route: RouteNames.appliancesCart, order: 3, badgeKey: 'cart_count'),
             NavigationDestinationConfig(id: 'ha_b_orders', labelAr: 'طلباتي', labelEn: 'My Orders', iconKey: 'orders', route: '/sections/home-appliances/orders', order: 4),
           ],

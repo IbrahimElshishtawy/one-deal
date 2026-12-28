@@ -23,6 +23,9 @@ import 'package:market_space/features/appliances_decor/buyer_center/presentation
 import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_returns_screen.dart';
 import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_recently_viewed_screen.dart';
 import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_support_screen.dart';
+import 'package:market_space/features/space_planner/presentation/screens/space_planner_home_screen.dart';
+import 'package:market_space/features/space_planner/presentation/screens/create_space_project_wizard_screen.dart';
+import 'package:market_space/features/space_planner/presentation/screens/space_project_details_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/home_living_cart_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_all_stores_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
@@ -630,6 +633,35 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: const AppliancesSupportScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.spacePlannerHome,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const SpacePlannerHomeScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.spacePlannerCreate,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const CreateSpaceProjectWizardScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.spacePlannerProject,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: SpaceProjectDetailsScreen(
+                  projectId: state.pathParameters['projectId'] ?? '',
+                ),
               ),
         ),
         GoRoute(

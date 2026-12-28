@@ -5952,3 +5952,191 @@ model UserRecentlyViewed {
   @@index([userId, sectionSlug, viewedAt(sort: Desc)], name: "idx_user_recently_viewed_section")
   @@map("user_recently_viewed")
 }
+
+// -------------------------------------------------------------
+// SPACE PLANNER — 2D ROOM PLANNER, SHOPPING LISTS & QUOTATIONS
+// -------------------------------------------------------------
+
+enum SpaceProjectStatus {
+  DRAFT
+  DESIGNING
+  PRODUCT_SELECTION
+  QUOTATION_PENDING
+  READY_TO_PURCHASE
+  PURCHASING
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
+enum SpaceRoomShape {
+  RECTANGLE
+  SQUARE
+  L_SHAPED
+  CUSTOM_POLYGON
+}
+
+enum SpaceShoppingItemStatus {
+  PLANNED
+  NEEDS_QUOTE
+  SELECTED
+  IN_CART
+  PURCHASED
+  UNAVAILABLE
+  REPLACED
+  REMOVED
+}
+
+model SpaceProject {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @map("user_id") @db.Uuid
+  sectionSlug       String             @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  sourceLookId      String?            @map("source_look_id") @db.Uuid
+  name              String             @db.VarChar(200)
+  description       String?            @db.Text
+  projectType       String             @default("SINGLE_ROOM") @map("project_type") @db.VarChar(40)
+  roomType          String             @default("LIVING_ROOM") @map("room_type") @db.VarChar(60)
+  coverImageUrl     String?            @map("cover_image_url") @db.VarChar(600)
+  designStyle       String?            @map("design_style") @db.VarChar(60)
+  colorPaletteJson  Json               @default("{}") @map("color_palette_json")
+  budgetMin         Decimal?           @map("budget_min") @db.Decimal(14, 2)
+  budgetMax         Decimal?           @map("budget_max") @db.Decimal(14, 2)
+  budgetCurrency    String             @default("EGP") @map("budget_currency") @db.VarChar(3)
+  budgetFlexibility String?            @map("budget_flexibility") @db.VarChar(30)
+  status            SpaceProjectStatus @default(DRAFT)
+  completionPercent Int                @default(0) @map("completion_percent")
+  idempotencyKey    String?            @map("idempotency_key") @db.VarChar(128)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz
+
+  rooms         SpaceRoom[]
+  shoppingItems ProjectShoppingListItem[]
+  storeRequests ProjectStoreRequest[]
+  activities    ProjectActivityEvent[]
+
+  @@unique([userId, idempotencyKey], name: "uq_space_project_idempotency")
+  @@index([userId, status, updatedAt(sort: Desc)], name: "idx_space_projects_user_status")
+  @@map("space_projects")
+}
+
+model SpaceRoom {
+  id               String         @id @default(uuid()) @db.Uuid
+  projectId        String         @map("project_id") @db.Uuid
+  name             String         @db.VarChar(150)
+  roomType         String         @default("LIVING_ROOM") @map("room_type") @db.VarChar(60)
+  shape            SpaceRoomShape @default(RECTANGLE)
+  // Stored internally in centimeters for deterministic 2D/3D geometry
+  widthCm          Decimal        @map("width_cm") @db.Decimal(10, 2)
+  lengthCm         Decimal        @map("length_cm") @db.Decimal(10, 2)
+  heightCm         Decimal?       @map("height_cm") @db.Decimal(10, 2)
+  displayUnit      String         @default("M") @map("display_unit") @db.VarChar(10)
+  polygonJson      Json?          @map("polygon_json")
+  openingsJson     Json           @default("[]") @map("openings_json")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project SpaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  layout  RoomLayout?
+
+  @@index([projectId], name: "idx_space_rooms_project")
+  @@map("space_rooms")
+}
+
+model RoomLayout {
+  id          String   @id @default(uuid()) @db.Uuid
+  roomId      String   @unique @map("room_id") @db.Uuid
+  version     Int      @default(1)
+  gridSizeCm  Int      @default(10) @map("grid_size_cm")
+  metadataJson Json    @default("{}") @map("metadata_json")
+  lastSavedAt DateTime @default(now()) @map("last_saved_at") @db.Timestamptz
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  room     SpaceRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  elements RoomElement[]
+
+  @@map("room_layouts")
+}
+
+model RoomElement {
+  id           String   @id @default(uuid()) @db.Uuid
+  layoutId     String   @map("layout_id") @db.Uuid
+  listingId    String?  @map("listing_id") @db.Uuid
+  objectType   String   @map("object_type") @db.VarChar(60)
+  label        String   @db.VarChar(150)
+  assetRef     String?  @map("asset_ref") @db.VarChar(200)
+  // Real-world 2D coordinates in centimeters (3D-compatible: z/elevation optional)
+  posXCm       Decimal  @map("pos_x_cm") @db.Decimal(10, 2)
+  posYCm       Decimal  @map("pos_y_cm") @db.Decimal(10, 2)
+  widthCm      Decimal  @map("width_cm") @db.Decimal(10, 2)
+  depthCm      Decimal  @map("depth_cm") @db.Decimal(10, 2)
+  heightCm     Decimal? @map("height_cm") @db.Decimal(10, 2)
+  rotationDeg  Decimal  @default(0) @map("rotation_deg") @db.Decimal(6, 2)
+  scaleX       Decimal  @default(1) @map("scale_x") @db.Decimal(6, 3)
+  scaleY       Decimal  @default(1) @map("scale_y") @db.Decimal(6, 3)
+  layerOrder   Int      @default(0) @map("layer_order")
+  isEstimated  Boolean  @default(false) @map("is_estimated")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  layout RoomLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+
+  @@index([layoutId, layerOrder], name: "idx_room_elements_layout")
+  @@index([listingId], name: "idx_room_elements_listing")
+  @@map("room_elements")
+}
+
+model ProjectShoppingListItem {
+  id                String                  @id @default(uuid()) @db.Uuid
+  projectId         String                  @map("project_id") @db.Uuid
+  listingId         String                  @map("listing_id") @db.Uuid
+  storeAccountId    String                  @map("store_account_id") @db.Uuid
+  quantity          Int                     @default(1)
+  selectedVariant   String?                 @map("selected_variant") @db.VarChar(120)
+  unitPriceSnapshot Decimal?                @map("unit_price_snapshot") @db.Decimal(14, 2)
+  status            SpaceShoppingItemStatus @default(PLANNED)
+  orderId           String?                 @map("order_id") @db.Uuid
+  notes             String?                 @db.Text
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project SpaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, listingId, selectedVariant], name: "uq_project_shopping_item")
+  @@index([projectId, storeAccountId], name: "idx_project_shopping_store")
+  @@index([projectId, status], name: "idx_project_shopping_status")
+  @@map("project_shopping_list_items")
+}
+
+model ProjectStoreRequest {
+  id               String   @id @default(uuid()) @db.Uuid
+  projectId        String   @map("project_id") @db.Uuid
+  storeAccountId   String   @map("store_account_id") @db.Uuid
+  buyerRequestId   String   @map("buyer_request_id") @db.Uuid
+  itemIdsJson      Json     @default("[]") @map("item_ids_json")
+  idempotencyKey   String   @map("idempotency_key") @db.VarChar(128)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  project SpaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, storeAccountId, idempotencyKey], name: "uq_project_store_req_idem")
+  @@index([projectId], name: "idx_project_store_requests_project")
+  @@index([buyerRequestId], name: "idx_project_store_requests_buyer_req")
+  @@map("project_store_requests")
+}
+
+model ProjectActivityEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  actorUserId String   @map("actor_user_id") @db.Uuid
+  eventType   String   @map("event_type") @db.VarChar(60)
+  summary     String   @db.VarChar(300)
+  payloadJson Json     @default("{}") @map("payload_json")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  project SpaceProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt(sort: Desc)], name: "idx_project_activity_project")
+  @@map("project_activity_events")
+}
