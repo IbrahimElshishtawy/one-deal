@@ -33,6 +33,13 @@ import {
 } from './home-living-centers.controller';
 import { AdminElectronicsDecorController } from './admin-electronics-decor.controller';
 import { PublicElectronicsDecorController } from './public-electronics-decor.controller';
+import { SavedDesignsService } from './saved-designs.service';
+import { SavedDesignsController } from './saved-designs.controller';
+import { BuyerQuickActionsService } from './buyer-quick-actions.service';
+import {
+  AdminBuyerQuickActionsController,
+  BuyerQuickActionsController,
+} from './buyer-quick-actions.controller';
 
 @Module({
   imports: [PrismaModule, AdminAuthModule, ListingsModule],
@@ -49,6 +56,9 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     AdminReelsController,
     HomeLivingCentersController,
     AdminEcosystemOverviewController,
+    SavedDesignsController,
+    BuyerQuickActionsController,
+    AdminBuyerQuickActionsController,
   ],
   providers: [
     CommerceOperationsService,
@@ -64,6 +74,8 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     FinancingRequestsService,
     ReelsAndShowroomsService,
     HomeLivingCentersService,
+    SavedDesignsService,
+    BuyerQuickActionsService,
   ],
   exports: [
     CommerceOperationsService,
@@ -79,6 +91,8 @@ import { PublicElectronicsDecorController } from './public-electronics-decor.con
     FinancingRequestsService,
     ReelsAndShowroomsService,
     HomeLivingCentersService,
+    SavedDesignsService,
+    BuyerQuickActionsService,
   ],
 })
 export class CommerceOperationsModule {}

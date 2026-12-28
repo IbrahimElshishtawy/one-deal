@@ -1996,6 +1996,11 @@ model SupportTicket {
   category              String    @default("general") @db.VarChar(30) // general, complaint, technical, listing, account, verification
   subCategory           String?   @map("sub_category") @db.VarChar(50)
   relatedListingId      String?   @map("related_listing_id") @db.Uuid
+  relatedOrderId        String?   @map("related_order_id") @db.Uuid
+  relatedWarrantyId     String?   @map("related_warranty_id") @db.Uuid
+  sectionSlug           String?   @map("section_slug") @db.VarChar(80)
+  issueType             String?   @map("issue_type") @db.VarChar(50)
+  responsibleParty      String    @default("DEAL_ONE_SUPPORT") @map("responsible_party") @db.VarChar(40)
   relatedUserId         String?   @map("related_user_id") @db.Uuid
   relatedConversationId String?   @map("related_conversation_id") @db.Uuid
   stepsToReproduce      String?   @map("steps_to_reproduce") @db.Text
@@ -2018,6 +2023,8 @@ model SupportTicket {
   relatedListing Listing? @relation(fields: [relatedListingId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt(sort: Desc)], name: "idx_support_tickets_user_created")
+  @@index([userId, sectionSlug, createdAt(sort: Desc)], name: "idx_support_tickets_user_section")
+  @@index([relatedOrderId], name: "idx_support_tickets_order")
   @@index([status, category], name: "idx_support_tickets_status_category")
   @@index([referenceNumber], name: "idx_support_tickets_reference")
   @@map("support_tickets")
@@ -5763,4 +5770,185 @@ model FashionReturnRequest {
   @@index([sellerAccountId, status], name: "idx_fashion_return_seller")
   @@index([orderItemId], name: "idx_fashion_return_order_item")
   @@map("fashion_return_requests")
+}
+
+// -------------------------------------------------------------
+// HOME APPLIANCES & DECOR — BUYER QUICK ACTIONS (ADDITIVE)
+// -------------------------------------------------------------
+
+model SavedDesign {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  sourceLookDesignId String?   @map("source_look_design_id") @db.Uuid
+  sectionSlug        String    @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  roomSlug           String?   @map("room_slug") @db.VarChar(80)
+  title              String    @db.VarChar(200)
+  description        String?   @db.Text
+  imageUrl           String?   @map("image_url") @db.VarChar(600)
+  isPublic           Boolean   @default(false) @map("is_public")
+  shareToken         String?   @unique @map("share_token") @db.VarChar(64)
+  notes              String?   @db.Text
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz
+
+  items SavedDesignItem[]
+
+  @@index([userId, sectionSlug, createdAt(sort: Desc)], name: "idx_saved_designs_user_section")
+  @@index([sourceLookDesignId], name: "idx_saved_designs_source_look")
+  @@map("saved_designs")
+}
+
+model SavedDesignItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  savedDesignId    String   @map("saved_design_id") @db.Uuid
+  listingId        String?  @map("listing_id") @db.Uuid
+  storeAccountId   String?  @map("store_account_id") @db.Uuid
+  categoryId       String?  @map("category_id") @db.Uuid
+  snapshotTitle    String   @map("snapshot_title") @db.VarChar(200)
+  snapshotPrice    Decimal? @map("snapshot_price") @db.Decimal(14, 2)
+  snapshotImageUrl String?  @map("snapshot_image_url") @db.VarChar(600)
+  snapshotStore    String?  @map("snapshot_store") @db.VarChar(160)
+  quantity         Int      @default(1)
+  sortOrder        Int      @default(0) @map("sort_order")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  savedDesign SavedDesign @relation(fields: [savedDesignId], references: [id], onDelete: Cascade)
+
+  @@index([savedDesignId, sortOrder], name: "idx_saved_design_items_design")
+  @@index([listingId], name: "idx_saved_design_items_listing")
+  @@map("saved_design_items")
+}
+
+enum BuyerWarrantyStatus {
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+  CLAIMED
+  VOID
+}
+
+model OrderInvoice {
+  id              String   @id @default(uuid()) @db.Uuid
+  orderId         String   @unique @map("order_id") @db.Uuid
+  buyerUserId     String   @map("buyer_user_id") @db.Uuid
+  sellerAccountId String   @map("seller_account_id") @db.Uuid
+  invoiceNumber   String   @unique @map("invoice_number") @db.VarChar(64)
+  sectionSlug     String   @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  subtotal        Decimal  @db.Decimal(14, 2)
+  discountAmount  Decimal  @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  taxAmount       Decimal  @default(0) @map("tax_amount") @db.Decimal(14, 2)
+  shippingAmount  Decimal  @default(0) @map("shipping_amount") @db.Decimal(14, 2)
+  totalAmount     Decimal  @map("total_amount") @db.Decimal(14, 2)
+  currency        String   @default("EGP") @db.VarChar(3)
+  pdfStorageKey   String?  @map("pdf_storage_key") @db.VarChar(500)
+  snapshotJson    Json     @default("{}") @map("snapshot_json")
+  issuedAt        DateTime @default(now()) @map("issued_at") @db.Timestamptz
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([buyerUserId, issuedAt(sort: Desc)], name: "idx_order_invoices_buyer")
+  @@index([sellerAccountId, issuedAt(sort: Desc)], name: "idx_order_invoices_seller")
+  @@map("order_invoices")
+}
+
+model BuyerWarranty {
+  id                 String              @id @default(uuid()) @db.Uuid
+  orderId            String              @map("order_id") @db.Uuid
+  orderItemId        String              @unique @map("order_item_id") @db.Uuid
+  listingId          String              @map("listing_id") @db.Uuid
+  buyerUserId        String              @map("buyer_user_id") @db.Uuid
+  sellerAccountId    String              @map("seller_account_id") @db.Uuid
+  sectionSlug        String              @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  warrantyType       String              @map("warranty_type") @db.VarChar(80)
+  providerName       String              @map("provider_name") @db.VarChar(160)
+  startsAt           DateTime            @map("starts_at") @db.Timestamptz
+  expiresAt          DateTime            @map("expires_at") @db.Timestamptz
+  termsText          String?             @map("terms_text") @db.Text
+  documentStorageKey String?             @map("document_storage_key") @db.VarChar(500)
+  status             BuyerWarrantyStatus @default(ACTIVE)
+  claimTicketId      String?             @map("claim_ticket_id") @db.Uuid
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([buyerUserId, status, expiresAt], name: "idx_buyer_warranties_buyer_status")
+  @@index([orderId], name: "idx_buyer_warranties_order")
+  @@index([listingId], name: "idx_buyer_warranties_listing")
+  @@map("buyer_warranties")
+}
+
+enum OrderReturnStatus {
+  REQUESTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  PICKUP_SCHEDULED
+  ITEM_RECEIVED
+  INSPECTION
+  REFUND_PENDING
+  REFUND_PROCESSING
+  REFUNDED
+  CLOSED
+  CANCELLED
+}
+
+model OrderReturnRequest {
+  id                 String            @id @default(uuid()) @db.Uuid
+  referenceNumber    String            @unique @map("reference_number") @db.VarChar(40)
+  orderId            String            @map("order_id") @db.Uuid
+  orderItemId        String            @map("order_item_id") @db.Uuid
+  buyerUserId        String            @map("buyer_user_id") @db.Uuid
+  sellerAccountId    String            @map("seller_account_id") @db.Uuid
+  transactionId      String?           @map("transaction_id") @db.Uuid
+  refundId           String?           @map("refund_id") @db.Uuid
+  sectionSlug        String            @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  quantity           Int
+  reasonCode         String            @map("reason_code") @db.VarChar(60)
+  description        String            @db.Text
+  evidenceUrls       Json              @default("[]") @map("evidence_urls")
+  policySnapshotJson Json              @default("{}") @map("policy_snapshot_json")
+  status             OrderReturnStatus @default(REQUESTED)
+  pickupMethod       String?           @map("pickup_method") @db.VarChar(60)
+  sellerResponse     String?           @map("seller_response") @db.Text
+  adminDecision      String?           @map("admin_decision") @db.Text
+  idempotencyKey     String            @map("idempotency_key") @db.VarChar(128)
+  version            Int               @default(1)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  history OrderReturnStatusHistory[]
+
+  @@unique([orderId, idempotencyKey], name: "uq_order_return_idempotency")
+  @@index([buyerUserId, status, createdAt(sort: Desc)], name: "idx_order_returns_buyer")
+  @@index([sellerAccountId, status, createdAt(sort: Desc)], name: "idx_order_returns_seller")
+  @@index([orderItemId, status], name: "idx_order_returns_order_item")
+  @@map("order_return_requests")
+}
+
+model OrderReturnStatusHistory {
+  id              String             @id @default(uuid()) @db.Uuid
+  returnRequestId String             @map("return_request_id") @db.Uuid
+  fromStatus      OrderReturnStatus? @map("from_status")
+  toStatus        OrderReturnStatus  @map("to_status")
+  actorType       String             @map("actor_type") @db.VarChar(20)
+  actorId         String             @map("actor_id") @db.Uuid
+  note            String?            @db.Text
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  returnRequest OrderReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+
+  @@index([returnRequestId, createdAt(sort: Desc)], name: "idx_order_return_history_req")
+  @@map("order_return_status_history")
+}
+
+model UserRecentlyViewed {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  listingId   String   @map("listing_id") @db.Uuid
+  sectionSlug String   @default("home-appliances") @map("section_slug") @db.VarChar(80)
+  viewedAt    DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+  viewCount   Int      @default(1) @map("view_count")
+
+  @@unique([userId, listingId], name: "uq_user_recently_viewed")
+  @@index([userId, sectionSlug, viewedAt(sort: Desc)], name: "idx_user_recently_viewed_section")
+  @@map("user_recently_viewed")
 }

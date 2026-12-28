@@ -28,6 +28,13 @@ class RouteNames {
       '$appliancesSellerStudio?tab=$tab';
   static const String appliancesAllStores = '/home-appliances/stores';
   static const String appliancesShopTheLook = '/home-appliances/shop-the-look';
+  static const String appliancesSavedDesigns = '/home-appliances/saved-designs';
+  static const String appliancesWarrantyInvoices =
+      '/home-appliances/warranty-invoices';
+  static const String appliancesReturns = '/home-appliances/returns';
+  static const String appliancesRecentlyViewed =
+      '/home-appliances/recently-viewed';
+  static const String appliancesSupport = '/home-appliances/support';
   static const String appliancesCart = '/home-appliances/cart';
   static const String appliancesAllStoresName = 'appliances_all_stores';
   static const String appliancesStoreProfile =

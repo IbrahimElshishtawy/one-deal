@@ -18,6 +18,11 @@ import 'package:market_space/features/real_estate/hub/presentation/pages/real_es
 import 'package:market_space/features/real_estate/hub/presentation/pages/real_estate_transactions_screen.dart';
 import 'package:market_space/features/real_estate/hub/presentation/pages/recently_viewed_properties_screen.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/presentation/screens/shop_the_look_hub_screen.dart';
+import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_saved_designs_screen.dart';
+import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_warranty_invoices_screen.dart';
+import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_returns_screen.dart';
+import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_recently_viewed_screen.dart';
+import 'package:market_space/features/appliances_decor/buyer_center/presentation/screens/appliances_support_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/screens/home_living_cart_screen.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_all_stores_page.dart';
 import 'package:market_space/features/appliances_decor/presentation/pages/appliances_decor_home_page.dart';
@@ -580,6 +585,51 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: const ShopTheLookHubScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesSavedDesigns,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AppliancesSavedDesignsScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesWarrantyInvoices,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AppliancesWarrantyInvoicesScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesReturns,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AppliancesReturnsScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesRecentlyViewed,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AppliancesRecentlyViewedScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.appliancesSupport,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AppliancesSupportScreen(),
               ),
         ),
         GoRoute(
