@@ -87,6 +87,19 @@ class _TestRfqRepo implements RfqRepository {
   }
 
   @override
+  Future<RfqRequestEntity> getRfqById(String rfqId) async {
+    return items.firstWhere((e) => e.id == rfqId);
+  }
+
+  @override
+  Future<RfqRequestEntity> updateRfq(
+    String rfqId,
+    UpdateRfqPayload payload,
+  ) async {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<List<RfqRequestEntity>> getMyRfqs() async => items;
 
   @override

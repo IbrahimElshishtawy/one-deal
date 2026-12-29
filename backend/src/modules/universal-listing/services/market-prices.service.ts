@@ -17,7 +17,14 @@ export interface MarketPriceItem {
 }
 
 const SETTING_KEY = 'building_materials_market_prices';
+const HISTORY_SETTING_KEY = 'building_materials_market_prices_history';
 const CACHE_KEY = 'market_prices:building-materials:v1';
+const HISTORY_CACHE_KEY = 'market_prices:building-materials:history:v1';
+
+export interface MarketPriceHistorySnapshot {
+  recordedAt: string;
+  items: MarketPriceItem[];
+}
 
 const DEFAULT_MARKET_PRICES: MarketPriceItem[] = [
   {
@@ -127,6 +134,19 @@ export class MarketPricesService {
       };
     });
 
+    const previousSetting = await this.prisma.platformSetting.findUnique({
+      where: { key: SETTING_KEY },
+    });
+    const previousItems = Array.isArray(previousSetting?.value)
+      ? (previousSetting.value as unknown as MarketPriceItem[])
+      : [];
+    const hasPriceChange =
+      previousItems.length !== normalized.length ||
+      normalized.some((item) => {
+        const prev = previousItems.find((p) => p.key === item.key);
+        return !prev || Number(prev.price) !== Number(item.price);
+      });
+
     await this.prisma.platformSetting.upsert({
       where: { key: SETTING_KEY },
       create: {
@@ -138,6 +158,37 @@ export class MarketPricesService {
         value: normalized as unknown as Prisma.InputJsonValue,
       },
     });
+
+    // Append snapshot to price history ONLY when an actual price change occurred (capped at 90 snapshots)
+    if (hasPriceChange) {
+      try {
+        const existingHistory = await this.prisma.platformSetting.findUnique({
+          where: { key: HISTORY_SETTING_KEY },
+        });
+        const currentSnapshots = Array.isArray(existingHistory?.value)
+          ? (existingHistory.value as unknown as MarketPriceHistorySnapshot[])
+          : [];
+        const nextSnapshots: MarketPriceHistorySnapshot[] = [
+          { recordedAt: nowIso, items: normalized },
+          ...currentSnapshots,
+        ].slice(0, 90);
+        await this.prisma.platformSetting.upsert({
+          where: { key: HISTORY_SETTING_KEY },
+          create: {
+            key: HISTORY_SETTING_KEY,
+            value: nextSnapshots as unknown as Prisma.InputJsonValue,
+            description:
+              'Historical snapshots of building materials market prices',
+          },
+          update: {
+            value: nextSnapshots as unknown as Prisma.InputJsonValue,
+          },
+        });
+        await this.redis.del(HISTORY_CACHE_KEY).catch(() => undefined);
+      } catch {
+        // Non-blocking history recording
+      }
+    }
 
     // Sync variable-priced listings linked via `attributes.marketPriceKey`
     let syncedListingsCount = 0;
@@ -199,5 +250,42 @@ export class MarketPricesService {
       syncedListingsCount,
       updatedAt: nowIso,
     };
+  }
+
+  async getBuildingMaterialsPriceHistory(
+    materialKey?: string,
+  ): Promise<MarketPriceHistorySnapshot[]> {
+    const snapshots = await this.redis.getOrSet(
+      HISTORY_CACHE_KEY,
+      120,
+      async () => {
+        const setting = await this.prisma.platformSetting.findUnique({
+          where: { key: HISTORY_SETTING_KEY },
+        });
+        if (Array.isArray(setting?.value) && setting.value.length > 0) {
+          return setting.value as unknown as MarketPriceHistorySnapshot[];
+        }
+        const current = await this.getBuildingMaterialsPrices();
+        return [
+          {
+            recordedAt:
+              current[0]?.updatedAt ?? new Date().toISOString(),
+            items: current,
+          },
+        ];
+      },
+    );
+
+    const normalizedKey = materialKey?.trim();
+    if (!normalizedKey) {
+      return snapshots;
+    }
+
+    return snapshots
+      .map((snap) => ({
+        recordedAt: snap.recordedAt,
+        items: snap.items.filter((item) => item.key === normalizedKey),
+      }))
+      .filter((snap) => snap.items.length > 0);
   }
 }

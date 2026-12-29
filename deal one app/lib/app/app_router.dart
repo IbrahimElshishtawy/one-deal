@@ -48,6 +48,7 @@ import 'package:market_space/features/cars_maintenance/presentation/pages/repair
 import 'package:market_space/features/cars_maintenance/presentation/pages/vehicle_profile_and_history_page.dart';
 import 'package:market_space/features/categories/presentation/screens/section_categories_page.dart';
 import 'package:market_space/features/building_materials/presentation/pages/building_materials_shell_page.dart';
+import 'package:market_space/features/building_materials/presentation/pages/buyer/bm_buyer_pages.dart';
 import 'package:market_space/features/conversations/domain/entities/conversation_entity.dart';
 import 'package:market_space/features/conversations/presentation/pages/chat_settings_page.dart';
 import 'package:market_space/features/conversations/presentation/pages/conversation_chat_page.dart';
@@ -1306,6 +1307,215 @@ class AppRouter {
                 child: const BuildingMaterialsShellPage(
                   initialTabId: SectionNavigationRegistry.fulfillmentTabId,
                 ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerProfile,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsBuyerProfilePage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerProjectLocations,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsProjectLocationsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerSavedSuppliers,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsSavedSuppliersPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerFavorites,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsFavoritesPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerPurchaseHistory,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsPurchaseHistoryPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerPurchaseRequests,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsPurchaseRequestsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerReceivedQuotations,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsReceivedQuotationsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerQuotationsComparison,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsQuotationsComparisonPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerInvoicesDocuments,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsInvoicesDocumentsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerPaymentsBalances,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsPaymentsBalancesPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerSupplyHistory,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsSupplyHistoryPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerMyProjects,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsMyProjectsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerProjectBoq,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsProjectBoqPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerProjectBudget,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsProjectBudgetPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerSupplySchedules,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsSupplySchedulesPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerMilestoneSupply,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsMilestoneSupplyPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerPriceIndex,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsPriceIndexPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerSupplierComparison,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsSupplierComparisonPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerPriceHistory,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: BuildingMaterialsPriceHistoryPage(
+                  initialMaterialKey: state.uri.queryParameters['key'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerSupportHelp,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsSupportHelpPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerSectionSettings,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsSectionSettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerNotificationSettings,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsNotificationSettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.bmBuyerSwitchToSeller,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuildingMaterialsSwitchToSellerPage(),
               ),
         ),
         GoRoute(

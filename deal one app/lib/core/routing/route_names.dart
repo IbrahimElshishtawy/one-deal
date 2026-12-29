@@ -100,6 +100,50 @@ class RouteNames {
       '/building-materials/seller/inventory';
   static const String buildingMaterialsSellerFulfillment =
       '/building-materials/seller/fulfillment';
+  static const String bmBuyerProfile = '/building-materials/buyer/profile';
+  static const String bmBuyerProjectLocations =
+      '/building-materials/buyer/project-locations';
+  static const String bmBuyerSavedSuppliers =
+      '/building-materials/buyer/saved-suppliers';
+  static const String bmBuyerFavorites = '/building-materials/buyer/favorites';
+  static const String bmBuyerPurchaseHistory =
+      '/building-materials/buyer/purchase-history';
+  static const String bmBuyerPurchaseRequests =
+      '/building-materials/buyer/purchase-requests';
+  static const String bmBuyerReceivedQuotations =
+      '/building-materials/buyer/received-quotations';
+  static const String bmBuyerQuotationsComparison =
+      '/building-materials/buyer/quotations-comparison';
+  static const String bmBuyerInvoicesDocuments =
+      '/building-materials/buyer/invoices-documents';
+  static const String bmBuyerPaymentsBalances =
+      '/building-materials/buyer/payments-balances';
+  static const String bmBuyerSupplyHistory =
+      '/building-materials/buyer/supply-history';
+  static const String bmBuyerMyProjects =
+      '/building-materials/buyer/my-projects';
+  static const String bmBuyerProjectBoq =
+      '/building-materials/buyer/project-boq';
+  static const String bmBuyerProjectBudget =
+      '/building-materials/buyer/project-budget';
+  static const String bmBuyerSupplySchedules =
+      '/building-materials/buyer/supply-schedules';
+  static const String bmBuyerMilestoneSupply =
+      '/building-materials/buyer/milestone-supply';
+  static const String bmBuyerPriceIndex =
+      '/building-materials/buyer/price-index';
+  static const String bmBuyerSupplierComparison =
+      '/building-materials/buyer/supplier-comparison';
+  static const String bmBuyerPriceHistory =
+      '/building-materials/buyer/price-history';
+  static const String bmBuyerSupportHelp =
+      '/building-materials/buyer/support-help';
+  static const String bmBuyerSectionSettings =
+      '/building-materials/buyer/section-settings';
+  static const String bmBuyerNotificationSettings =
+      '/building-materials/buyer/notification-settings';
+  static const String bmBuyerSwitchToSeller =
+      '/building-materials/buyer/switch-to-seller';
   static const String acServiceDetail = '/home-services/ac-service-detail';
   static const String homeServicesCatalog = '/home-services/catalog';
   static const String homeServicesBookings = '/home-services/bookings';

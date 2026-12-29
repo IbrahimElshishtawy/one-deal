@@ -173,7 +173,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('bm_buyer_purchase_orders')));
       await tester.pumpAndSettle();
-      expect(navigatedRoute, RouteNames.buyerTransactionCenter);
+      expect(navigatedRoute, RouteNames.bmBuyerPurchaseRequests);
     });
 
     testWidgets('Renders Seller Drawer for verified supplier and switches to Buyer mode', (

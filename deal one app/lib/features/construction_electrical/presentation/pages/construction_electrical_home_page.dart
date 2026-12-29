@@ -101,7 +101,7 @@ class _ConstructionElectricalHomePageState
     ref
         .read(activityHubControllerProvider.notifier)
         .selectTab(ActivityHubTab.cart);
-    context.push(
+    context.go(
       RouteNames.activityHubFor(
         tab: 'cart',
         categorySlug: ConstructionElectricalHomePage.sectionSlug,

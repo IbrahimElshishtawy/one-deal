@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   IsArray,
@@ -69,6 +69,14 @@ export class MarketPricesController {
   @ApiOperation({ summary: 'Get live daily building materials market prices' })
   getBuildingMaterialsPrices() {
     return this.marketPrices.getBuildingMaterialsPrices();
+  }
+
+  @Get('market-prices/building-materials/history')
+  @ApiOperation({
+    summary: 'Get historical snapshots of building materials market prices',
+  })
+  getBuildingMaterialsPriceHistory(@Query('key') key?: string) {
+    return this.marketPrices.getBuildingMaterialsPriceHistory(key);
   }
 
   @Put('admin/market-prices/building-materials')

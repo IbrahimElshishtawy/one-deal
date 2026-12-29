@@ -19,6 +19,34 @@ export class UpdateUserSettingsDto {
   preferredTheme?: 'system' | 'light' | 'dark';
 }
 
+export class UpdateBuildingMaterialsWorkspaceDto {
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  bmProjectLocations?: Record<string, unknown>[];
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  bmSavedSupplierIds?: string[];
+
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  bmBoqItems?: Record<string, unknown>[];
+
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  bmBudgetTargets?: Record<string, unknown>[];
+
+  @ApiPropertyOptional({ type: Object })
+  @IsOptional()
+  @IsObject()
+  bmSectionSettings?: Record<string, unknown>;
+}
+
 export class UpdateUserNotificationPreferencesDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() inAppEnabled?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() pushEnabled?: boolean;

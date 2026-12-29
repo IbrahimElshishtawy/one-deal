@@ -99,43 +99,43 @@ class BuildingMaterialsDrawerConfig {
         const BuildingMaterialsDrawerFeatureFlags(),
   }) {
     final rawSections = <BuildingMaterialsDrawerSection>[
-      BuildingMaterialsDrawerSection(
+      const BuildingMaterialsDrawerSection(
         id: 'bm_buyer_account',
         titleAr: 'حسابي',
         titleEn: 'My Account',
         icon: Icons.person_outline_rounded,
         items: [
-          const BuildingMaterialsDrawerItem(
+          BuildingMaterialsDrawerItem(
             id: 'bm_buyer_profile',
             labelAr: 'الملف الشخصي',
             labelEn: 'Profile',
             icon: Icons.person_outline_rounded,
-            route: RouteNames.profile,
+            route: RouteNames.bmBuyerProfile,
           ),
-          const BuildingMaterialsDrawerItem(
+          BuildingMaterialsDrawerItem(
             id: 'bm_buyer_project_addresses',
             labelAr: 'عناوين مواقع المشاريع',
             labelEn: 'Project Site Addresses',
             icon: Icons.location_on_outlined,
-            action: BuildingMaterialsDrawerAction.openLocationSelector,
+            route: RouteNames.bmBuyerProjectLocations,
           ),
           BuildingMaterialsDrawerItem(
             id: 'bm_buyer_saved_suppliers',
             labelAr: 'الموردون المحفوظون',
             labelEn: 'Saved Suppliers',
             icon: Icons.store_mall_directory_outlined,
-            route: RouteNames.departmentStoresFor(sectionSlug),
+            route: RouteNames.bmBuyerSavedSuppliers,
           ),
           BuildingMaterialsDrawerItem(
             id: 'bm_buyer_favorites',
             labelAr: 'المفضلة',
             labelEn: 'Favorites',
             icon: Icons.favorite_outline_rounded,
-            route: RouteNames.scopedFavoritesFor(sectionSlug),
+            route: RouteNames.bmBuyerFavorites,
           ),
         ],
       ),
-      BuildingMaterialsDrawerSection(
+      const BuildingMaterialsDrawerSection(
         id: 'bm_buyer_procurement',
         titleAr: 'إدارة المشتريات',
         titleEn: 'Procurement Management',
@@ -146,18 +146,15 @@ class BuildingMaterialsDrawerConfig {
             labelAr: 'سجل المشتريات',
             labelEn: 'Purchase History',
             icon: Icons.history_rounded,
-            route: RouteNames.activityHubFor(
-              tab: 'orders',
-              categorySlug: sectionSlug,
-            ),
+            route: RouteNames.bmBuyerPurchaseHistory,
             requiredCapability: NavigationCapability.authenticated,
           ),
-          const BuildingMaterialsDrawerItem(
+          BuildingMaterialsDrawerItem(
             id: 'bm_buyer_purchase_orders',
             labelAr: 'طلبات الشراء',
             labelEn: 'Purchase Orders',
             icon: Icons.receipt_long_outlined,
-            route: RouteNames.buyerTransactionCenter,
+            route: RouteNames.bmBuyerPurchaseRequests,
             requiredCapability: NavigationCapability.authenticated,
           ),
           BuildingMaterialsDrawerItem(
@@ -165,58 +162,55 @@ class BuildingMaterialsDrawerConfig {
             labelAr: 'عروض الأسعار المستلمة',
             labelEn: 'Received Quotations',
             icon: Icons.request_quote_outlined,
-            route: RouteNames.activityHubFor(
-              tab: 'rfq',
-              categorySlug: sectionSlug,
-            ),
+            route: RouteNames.bmBuyerReceivedQuotations,
             requiredCapability: NavigationCapability.authenticated,
           ),
-          const BuildingMaterialsDrawerItem(
+          BuildingMaterialsDrawerItem(
             id: 'bm_buyer_compare_quotes',
             labelAr: 'مقارنة عروض الأسعار',
             labelEn: 'Compare Quotations',
             icon: Icons.compare_arrows_rounded,
-            route: RouteNames.compare,
+            route: RouteNames.bmBuyerQuotationsComparison,
           ),
-          const BuildingMaterialsDrawerItem(
+          BuildingMaterialsDrawerItem(
             id: 'bm_buyer_invoices_docs',
             labelAr: 'الفواتير والمستندات',
             labelEn: 'Invoices & Documents',
             icon: Icons.description_outlined,
-            route: RouteNames.buyerTransactionCenter,
+            route: RouteNames.bmBuyerInvoicesDocuments,
             requiredCapability: NavigationCapability.authenticated,
           ),
-          const BuildingMaterialsDrawerItem(
+          BuildingMaterialsDrawerItem(
             id: 'bm_buyer_payments_dues',
             labelAr: 'المدفوعات والمستحقات',
             labelEn: 'Payments & Dues',
             icon: Icons.account_balance_wallet_outlined,
-            route: RouteNames.buyerTransactionCenter,
+            route: RouteNames.bmBuyerPaymentsBalances,
             requiredCapability: NavigationCapability.authenticated,
           ),
-          const BuildingMaterialsDrawerItem(
+          BuildingMaterialsDrawerItem(
             id: 'bm_buyer_supply_log',
             labelAr: 'سجل التوريدات',
             labelEn: 'Supply & Delivery Log',
             icon: Icons.local_shipping_outlined,
-            route: RouteNames.buyerTransactionCenter,
+            route: RouteNames.bmBuyerSupplyHistory,
             requiredCapability: NavigationCapability.authenticated,
           ),
         ],
       ),
       if (flags.boqProjectsEnabled)
-        BuildingMaterialsDrawerSection(
+        const BuildingMaterialsDrawerSection(
           id: 'bm_buyer_projects',
           titleAr: 'إدارة المشاريع',
           titleEn: 'Project Management',
           icon: Icons.architecture_outlined,
           items: [
-            const BuildingMaterialsDrawerItem(
+            BuildingMaterialsDrawerItem(
               id: 'bm_buyer_my_projects',
               labelAr: 'مشاريعي',
               labelEn: 'My Projects',
               icon: Icons.folder_special_outlined,
-              route: RouteNames.buyerTransactionCenter,
+              route: RouteNames.bmBuyerMyProjects,
               requiredCapability: NavigationCapability.authenticated,
             ),
             BuildingMaterialsDrawerItem(
@@ -224,26 +218,23 @@ class BuildingMaterialsDrawerConfig {
               labelAr: 'قوائم احتياجات ومواد المشروع (BOQ)',
               labelEn: 'Project BOQ & Material Lists',
               icon: Icons.checklist_rounded,
-              route: RouteNames.activityHubFor(
-                tab: 'rfq',
-                categorySlug: sectionSlug,
-              ),
+              route: RouteNames.bmBuyerProjectBoq,
               requiredCapability: NavigationCapability.authenticated,
             ),
-            const BuildingMaterialsDrawerItem(
+            BuildingMaterialsDrawerItem(
               id: 'bm_buyer_project_budget',
               labelAr: 'ميزانية المشروع',
               labelEn: 'Project Budget',
               icon: Icons.pie_chart_outline_rounded,
-              route: RouteNames.buyerTransactionCenter,
+              route: RouteNames.bmBuyerProjectBudget,
               requiredCapability: NavigationCapability.authenticated,
             ),
-            const BuildingMaterialsDrawerItem(
+            BuildingMaterialsDrawerItem(
               id: 'bm_buyer_supply_schedules',
               labelAr: 'جداول التوريد',
               labelEn: 'Supply Schedules',
               icon: Icons.calendar_month_outlined,
-              route: RouteNames.buyerTransactionCenter,
+              route: RouteNames.bmBuyerSupplySchedules,
               requiredCapability: NavigationCapability.authenticated,
             ),
             BuildingMaterialsDrawerItem(
@@ -251,10 +242,7 @@ class BuildingMaterialsDrawerConfig {
               labelAr: 'طلبات التوريد المرحلية',
               labelEn: 'Phased Supply Requests',
               icon: Icons.timeline_rounded,
-              route: RouteNames.activityHubFor(
-                tab: 'rfq',
-                categorySlug: sectionSlug,
-              ),
+              route: RouteNames.bmBuyerMilestoneSupply,
               requiredCapability: NavigationCapability.authenticated,
             ),
           ],
@@ -271,21 +259,21 @@ class BuildingMaterialsDrawerConfig {
               labelAr: 'مؤشر أسعار مواد البناء',
               labelEn: 'Building Materials Price Index',
               icon: Icons.show_chart_rounded,
-              route: RouteNames.buildingMaterials,
+              route: RouteNames.bmBuyerPriceIndex,
             ),
             const BuildingMaterialsDrawerItem(
               id: 'bm_buyer_compare_suppliers',
               labelAr: 'مقارنة أسعار الموردين',
               labelEn: 'Compare Supplier Prices',
               icon: Icons.balance_rounded,
-              route: RouteNames.compare,
+              route: RouteNames.bmBuyerSupplierComparison,
             ),
             const BuildingMaterialsDrawerItem(
               id: 'bm_buyer_price_history',
               labelAr: 'سجل تغير الأسعار',
               labelEn: 'Price Change History',
               icon: Icons.history_toggle_off_rounded,
-              route: RouteNames.buildingMaterials,
+              route: RouteNames.bmBuyerPriceHistory,
               isBackendSupported: true,
             ),
             BuildingMaterialsDrawerItem(
@@ -293,7 +281,7 @@ class BuildingMaterialsDrawerConfig {
               labelAr: 'تنبيهات الأسعار',
               labelEn: 'Price Alerts',
               icon: Icons.notifications_active_outlined,
-              route: RouteNames.globalNotifications,
+              route: RouteNames.bmBuyerNotificationSettings,
               requiredCapability: NavigationCapability.authenticated,
               isBackendSupported: flags.priceAlertsEnabled,
             ),
@@ -310,28 +298,28 @@ class BuildingMaterialsDrawerConfig {
             labelAr: 'الدعم والمساعدة',
             labelEn: 'Support & Help',
             icon: Icons.support_agent_rounded,
-            route: RouteNames.helpCenter,
+            route: RouteNames.bmBuyerSupportHelp,
           ),
           BuildingMaterialsDrawerItem(
             id: 'bm_buyer_section_settings',
             labelAr: 'إعدادات القسم',
             labelEn: 'Section Settings',
             icon: Icons.tune_rounded,
-            action: BuildingMaterialsDrawerAction.openSettingsSheet,
+            route: RouteNames.bmBuyerSectionSettings,
           ),
           BuildingMaterialsDrawerItem(
             id: 'bm_buyer_notification_settings',
             labelAr: 'إعدادات الإشعارات',
             labelEn: 'Notification Settings',
             icon: Icons.notifications_none_rounded,
-            route: RouteNames.globalNotifications,
+            route: RouteNames.bmBuyerNotificationSettings,
           ),
           BuildingMaterialsDrawerItem(
             id: 'bm_buyer_switch_to_seller',
             labelAr: 'التبديل إلى وضع البائع',
             labelEn: 'Switch to Seller Mode',
             icon: Icons.swap_horiz_rounded,
-            action: BuildingMaterialsDrawerAction.switchToSellerMode,
+            route: RouteNames.bmBuyerSwitchToSeller,
           ),
         ],
       ),

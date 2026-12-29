@@ -45,9 +45,9 @@ class EngineeringBuyerRemoteDataSource {
       '$_basePath/locations',
       queryParameters: {'page': page, 'limit': limit},
     );
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringSavedLocationEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringSavedLocationEntity.fromJson)
+        .toList();
   }
 
   Future<EngineeringSavedLocationEntity> createSavedLocation(
@@ -137,9 +137,9 @@ class EngineeringBuyerRemoteDataSource {
         'limit': limit,
       },
     );
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringTransactionSummaryEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringTransactionSummaryEntity.fromJson)
+        .toList();
   }
 
   Future<List<EngineeringDocumentEntity>> listDocuments({
@@ -157,9 +157,9 @@ class EngineeringBuyerRemoteDataSource {
         'limit': limit,
       },
     );
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringDocumentEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringDocumentEntity.fromJson)
+        .toList();
   }
 
   Future<EngineeringReviewsBundle> listReviews() async {
@@ -173,10 +173,17 @@ class EngineeringBuyerRemoteDataSource {
         : const <Map>[];
     return EngineeringReviewsBundle(
       submitted: submittedRaw
-          .map((e) => EngineeringReviewEntity.fromJson(Map<String, dynamic>.from(e)))
+          .map(
+            (e) =>
+                EngineeringReviewEntity.fromJson(Map<String, dynamic>.from(e)),
+          )
           .toList(),
       pending: pendingRaw
-          .map((e) => PendingEngineeringReviewEntity.fromJson(Map<String, dynamic>.from(e)))
+          .map(
+            (e) => PendingEngineeringReviewEntity.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
           .toList(),
     );
   }
@@ -205,9 +212,9 @@ class EngineeringBuyerRemoteDataSource {
       '$_basePath/comparisons',
       data: {'targetType': targetType, 'ids': ids},
     );
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringComparisonItemEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringComparisonItemEntity.fromJson)
+        .toList();
   }
 
   Future<List<EngineeringProjectSummaryEntity>> listProjects({
@@ -218,9 +225,9 @@ class EngineeringBuyerRemoteDataSource {
       '$_basePath/projects',
       queryParameters: {'page': page, 'limit': limit},
     );
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringProjectSummaryEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringProjectSummaryEntity.fromJson)
+        .toList();
   }
 
   Future<EngineeringProjectSummaryEntity> createProject({
@@ -239,7 +246,7 @@ class EngineeringBuyerRemoteDataSource {
           'description': description.trim(),
         if (address != null && address.trim().isNotEmpty)
           'address': address.trim(),
-        if (estimatedBudget != null) 'estimatedBudget': estimatedBudget,
+        'estimatedBudget': ?estimatedBudget,
       },
     );
     return EngineeringProjectSummaryEntity.fromJson(
@@ -283,7 +290,7 @@ class EngineeringBuyerRemoteDataSource {
       data: {
         'decision': decision,
         if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-        if (expectedVersion != null) 'expectedVersion': expectedVersion,
+        'expectedVersion': ?expectedVersion,
       },
     );
   }
@@ -311,7 +318,7 @@ class EngineeringBuyerRemoteDataSource {
       data: {
         'decision': decision,
         if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-        if (expectedVersion != null) 'expectedVersion': expectedVersion,
+        'expectedVersion': ?expectedVersion,
       },
     );
   }
@@ -328,9 +335,9 @@ class EngineeringBuyerRemoteDataSource {
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       },
     );
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringProjectFileEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringProjectFileEntity.fromJson)
+        .toList();
   }
 
   Future<List<EngineeringAppointmentEntity>> listAppointments({
@@ -342,9 +349,9 @@ class EngineeringBuyerRemoteDataSource {
         if (status != null && status != 'ALL') 'status': status,
       },
     );
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringAppointmentEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringAppointmentEntity.fromJson)
+        .toList();
   }
 
   Future<void> cancelAppointment({
@@ -374,8 +381,8 @@ class EngineeringBuyerRemoteDataSource {
 
   Future<List<EngineeringDisputeEntity>> listDisputes() async {
     final response = await _apiClient.get('$_basePath/disputes');
-    return _unwrapItems(
-      response.data,
-    ).map(EngineeringDisputeEntity.fromJson).toList();
+    return _unwrapItems(response.data)
+        .map(EngineeringDisputeEntity.fromJson)
+        .toList();
   }
 }

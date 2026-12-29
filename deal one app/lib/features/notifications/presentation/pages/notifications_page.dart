@@ -52,16 +52,16 @@ class NotificationsPage extends ConsumerWidget {
       context.go('${RouteNames.activityHub}?tab=bookings');
       return;
     }
+    if (rawType.contains('rfq') || rawType.contains('quotation')) {
+      context.go(RouteNames.buyerTransactionCenter);
+      return;
+    }
     final target = item.targetRoute?.trim();
     if (target != null &&
         target.startsWith('/') &&
         !target.startsWith('//') &&
         Uri.tryParse(target) != null) {
-      if (RouteNames.isShellBranchLocation(target)) {
-        context.go(target);
-      } else {
-        context.push(target);
-      }
+      context.go(target);
     }
   }
 

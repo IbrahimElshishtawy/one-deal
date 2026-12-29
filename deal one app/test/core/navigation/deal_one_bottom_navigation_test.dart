@@ -193,6 +193,14 @@ class _StubRfqRepo implements RfqRepository {
       throw UnimplementedError();
 
   @override
+  Future<RfqRequestEntity> getRfqById(String rfqId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<RfqRequestEntity> updateRfq(String rfqId, UpdateRfqPayload payload) =>
+      throw UnimplementedError();
+
+  @override
   Future<List<RfqRequestEntity>> getMyRfqs() async => const [];
 
   @override
