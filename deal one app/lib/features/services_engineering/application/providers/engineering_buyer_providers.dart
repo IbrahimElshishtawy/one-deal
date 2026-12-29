@@ -83,3 +83,20 @@ final engineeringProjectLibraryProvider = FutureProvider.autoDispose
         );
   },
 );
+
+final engineeringAppointmentsProvider = FutureProvider.autoDispose
+    .family<List<EngineeringAppointmentEntity>, String>((ref, status) {
+  return ref.watch(engineeringBuyerRepositoryProvider).listAppointments(
+        status: status,
+      );
+});
+
+final engineeringPreferencesProvider =
+    FutureProvider.autoDispose<EngineeringPreferencesEntity>((ref) {
+  return ref.watch(engineeringBuyerRepositoryProvider).getPreferences();
+});
+
+final engineeringDisputesProvider =
+    FutureProvider.autoDispose<List<EngineeringDisputeEntity>>((ref) {
+  return ref.watch(engineeringBuyerRepositoryProvider).listDisputes();
+});

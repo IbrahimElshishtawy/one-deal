@@ -648,3 +648,137 @@ class EngineeringProjectFileEntity {
     );
   }
 }
+
+class EngineeringAppointmentEntity {
+  final String id;
+  final String providerAccountId;
+  final String? projectId;
+  final String appointmentType;
+  final String address;
+  final DateTime? scheduledAt;
+  final int durationMinutes;
+  final String status;
+  final String? notes;
+  final String? reportFileId;
+  final int version;
+
+  const EngineeringAppointmentEntity({
+    required this.id,
+    required this.providerAccountId,
+    this.projectId,
+    required this.appointmentType,
+    required this.address,
+    this.scheduledAt,
+    this.durationMinutes = 60,
+    required this.status,
+    this.notes,
+    this.reportFileId,
+    this.version = 1,
+  });
+
+  factory EngineeringAppointmentEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringAppointmentEntity(
+      id: (json['id'] ?? '').toString(),
+      providerAccountId: (json['providerAccountId'] ?? '').toString(),
+      projectId: json['projectId']?.toString(),
+      appointmentType: (json['appointmentType'] ?? 'SITE_INSPECTION').toString(),
+      address: (json['address'] ?? '').toString(),
+      scheduledAt: DateTime.tryParse((json['scheduledAt'] ?? '').toString()),
+      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 60,
+      status: (json['status'] ?? 'PENDING_CONFIRMATION').toString(),
+      notes: json['notes']?.toString(),
+      reportFileId: json['reportFileId']?.toString(),
+      version: (json['version'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+class EngineeringPreferencesEntity {
+  final int searchRadiusKm;
+  final List<String> preferredSpecialties;
+  final bool showEngineers;
+  final bool showOffices;
+  final bool notifyQuotes;
+  final bool notifyAppointments;
+  final bool notifyProjectUpdates;
+
+  const EngineeringPreferencesEntity({
+    this.searchRadiusKm = 25,
+    this.preferredSpecialties = const [],
+    this.showEngineers = true,
+    this.showOffices = true,
+    this.notifyQuotes = true,
+    this.notifyAppointments = true,
+    this.notifyProjectUpdates = true,
+  });
+
+  factory EngineeringPreferencesEntity.fromJson(Map<String, dynamic> json) {
+    final vis = json['providerVisibility'] is Map
+        ? Map<String, dynamic>.from(json['providerVisibility'] as Map)
+        : const <String, dynamic>{};
+    final notif = json['notificationPrefs'] is Map
+        ? Map<String, dynamic>.from(json['notificationPrefs'] as Map)
+        : const <String, dynamic>{};
+    final specs = json['preferredSpecialties'] is List
+        ? (json['preferredSpecialties'] as List).map((e) => e.toString()).toList()
+        : const <String>[];
+    return EngineeringPreferencesEntity(
+      searchRadiusKm: (json['searchRadiusKm'] as num?)?.toInt() ?? 25,
+      preferredSpecialties: specs,
+      showEngineers: vis['engineers'] != false,
+      showOffices: vis['offices'] != false,
+      notifyQuotes: notif['quotes'] != false,
+      notifyAppointments: notif['appointments'] != false,
+      notifyProjectUpdates: notif['projectUpdates'] != false,
+    );
+  }
+
+  Map<String, dynamic> toUpdateJson() => {
+        'searchRadiusKm': searchRadiusKm,
+        'preferredSpecialties': preferredSpecialties,
+        'providerVisibility': {
+          'engineers': showEngineers,
+          'offices': showOffices,
+        },
+        'notificationPrefs': {
+          'quotes': notifyQuotes,
+          'appointments': notifyAppointments,
+          'projectUpdates': notifyProjectUpdates,
+        },
+      };
+}
+
+class EngineeringDisputeEntity {
+  final String id;
+  final String reference;
+  final String transactionId;
+  final String status;
+  final String category;
+  final String reason;
+  final String? resolutionDecision;
+  final String? resolutionNotes;
+
+  const EngineeringDisputeEntity({
+    required this.id,
+    required this.reference,
+    required this.transactionId,
+    required this.status,
+    required this.category,
+    required this.reason,
+    this.resolutionDecision,
+    this.resolutionNotes,
+  });
+
+  factory EngineeringDisputeEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringDisputeEntity(
+      id: (json['id'] ?? '').toString(),
+      reference: (json['reference'] ?? '').toString(),
+      transactionId: (json['transactionId'] ?? '').toString(),
+      status: (json['status'] ?? 'OPEN').toString(),
+      category: (json['category'] ?? 'OTHER').toString(),
+      reason: (json['reason'] ?? '').toString(),
+      resolutionDecision: json['resolutionDecision']?.toString(),
+      resolutionNotes: json['resolutionNotes']?.toString(),
+    );
+  }
+}

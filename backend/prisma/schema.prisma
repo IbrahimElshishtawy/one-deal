@@ -6478,3 +6478,75 @@ model EngineeringProjectFileVersion {
   @@index([fileId, versionNumber(sort: Desc)], name: "idx_eng_file_versions_file")
   @@map("engineering_project_file_versions")
 }
+
+// -------------------------------------------------------------
+// ENGINEERING SERVICES BUYER — APPOINTMENTS & INSPECTIONS (PHASE 6)
+// -------------------------------------------------------------
+
+enum EngineeringAppointmentType {
+  SITE_INSPECTION
+  CONSULTATION
+  HANDOVER_INSPECTION
+  SUPERVISION_VISIT
+}
+
+enum EngineeringAppointmentStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  RESCHEDULE_REQUESTED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model EngineeringAppointment {
+  id                 String                       @id @default(uuid()) @db.Uuid
+  buyerUserId        String                       @map("buyer_user_id") @db.Uuid
+  providerAccountId  String                       @map("provider_account_id") @db.Uuid
+  projectId          String?                      @map("project_id") @db.Uuid
+  transactionId      String?                      @map("transaction_id") @db.Uuid
+  listingId          String?                      @map("listing_id") @db.Uuid
+  savedLocationId    String?                      @map("saved_location_id") @db.Uuid
+  sectionSlug        String                       @default("services") @map("section_slug") @db.VarChar(40)
+  appointmentType    EngineeringAppointmentType   @default(SITE_INSPECTION) @map("appointment_type")
+  address            String                       @db.VarChar(500)
+  latitude           Float?
+  longitude          Float?
+  scheduledAt        DateTime                     @map("scheduled_at") @db.Timestamptz
+  durationMinutes    Int                          @default(60) @map("duration_minutes")
+  status             EngineeringAppointmentStatus @default(PENDING_CONFIRMATION)
+  notes              String?                      @db.Text
+  cancellationReason String?                      @map("cancellation_reason") @db.Text
+  reportFileId       String?                      @map("report_file_id") @db.Uuid
+  version            Int                          @default(1)
+  createdAt          DateTime                     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([buyerUserId, status, scheduledAt(sort: Desc)], name: "idx_eng_appointments_buyer")
+  @@index([providerAccountId, scheduledAt], name: "idx_eng_appointments_provider_slot")
+  @@index([projectId], name: "idx_eng_appointments_project")
+  @@map("engineering_appointments")
+}
+
+// -------------------------------------------------------------
+// ENGINEERING SERVICES BUYER — SECTION SETTINGS & PREFERENCES (PHASE 7)
+// -------------------------------------------------------------
+
+model EngineeringBuyerPreference {
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @unique @map("user_id") @db.Uuid
+  sectionSlug           String   @default("services") @map("section_slug") @db.VarChar(40)
+  preferredSpecialties  String[] @default([]) @map("preferred_specialties")
+  preferredServiceTypes String[] @default([]) @map("preferred_service_types")
+  searchRadiusKm        Int      @default(25) @map("search_radius_km")
+  providerVisibility    Json     @default("{}") @map("provider_visibility")
+  contactPrefs          Json     @default("{}") @map("contact_prefs")
+  privacyPrefs          Json     @default("{}") @map("privacy_prefs")
+  notificationPrefs     Json     @default("{}") @map("notification_prefs")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([sectionSlug], name: "idx_eng_buyer_prefs_section")
+  @@map("engineering_buyer_preferences")
+}

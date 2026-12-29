@@ -27,6 +27,7 @@ import { ViewingsPage } from './features/viewings/ViewingsPage';
 import { RealEstateOperationsPage } from './features/real-estate-operations/RealEstateOperationsPage';
 import { CategoriesPage } from './features/categories/CategoriesPage';
 import { AutomotiveOpsPage } from './features/automotive/AutomotiveOpsPage';
+import { EngineeringOpsPage } from './features/engineering-ops/EngineeringOpsPage';
 import { FilterBuilderPage } from './features/filters/FilterBuilderPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { VerificationPage } from './features/verification/VerificationPage';
@@ -299,6 +300,22 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="categories.read">
               <CategoriesPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/engineering-ops"
+          element={
+            <PagePermissionGuard
+              anyOf={[
+                'engineering.projects.read',
+                'engineering.appointments.read',
+                'engineering.providers.review',
+                'engineering.disputes.manage',
+                'engineering.section_config.manage',
+              ]}
+            >
+              <EngineeringOpsPage />
             </PagePermissionGuard>
           }
         />

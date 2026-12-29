@@ -332,4 +332,50 @@ class EngineeringBuyerRemoteDataSource {
       response.data,
     ).map(EngineeringProjectFileEntity.fromJson).toList();
   }
+
+  Future<List<EngineeringAppointmentEntity>> listAppointments({
+    String? status,
+  }) async {
+    final response = await _apiClient.get(
+      '$_basePath/appointments',
+      queryParameters: {
+        if (status != null && status != 'ALL') 'status': status,
+      },
+    );
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringAppointmentEntity.fromJson).toList();
+  }
+
+  Future<void> cancelAppointment({
+    required String appointmentId,
+    required String reason,
+  }) async {
+    await _apiClient.post(
+      '$_basePath/appointments/$appointmentId/cancel',
+      data: {'reason': reason.trim()},
+    );
+  }
+
+  Future<EngineeringPreferencesEntity> getPreferences() async {
+    final response = await _apiClient.get('$_basePath/preferences');
+    return EngineeringPreferencesEntity.fromJson(_unwrapObject(response.data));
+  }
+
+  Future<EngineeringPreferencesEntity> updatePreferences(
+    EngineeringPreferencesEntity prefs,
+  ) async {
+    final response = await _apiClient.patch(
+      '$_basePath/preferences',
+      data: prefs.toUpdateJson(),
+    );
+    return EngineeringPreferencesEntity.fromJson(_unwrapObject(response.data));
+  }
+
+  Future<List<EngineeringDisputeEntity>> listDisputes() async {
+    final response = await _apiClient.get('$_basePath/disputes');
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringDisputeEntity.fromJson).toList();
+  }
 }

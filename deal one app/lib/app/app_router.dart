@@ -126,8 +126,9 @@ import 'package:market_space/features/seller_verification/presentation/pages/ver
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
-import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_buyer_foundation_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_appointments_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_comparison_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_disputes_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_documents_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_favorites_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_project_budget_page.dart';
@@ -135,6 +136,7 @@ import 'package:market_space/features/services_engineering/presentation/pages/bu
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_projects_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_reviews_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_saved_locations_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_section_settings_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_transactions_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_consultations_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_services_shell_page.dart';
@@ -935,7 +937,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const EngineeringConsultationsPage(),
+                child: const EngineeringAppointmentsPage(),
               ),
         ),
         GoRoute(
@@ -1009,16 +1011,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const EngineeringBuyerFoundationPage(
-                  routeKey: 'disputes',
-                  titleAr: 'النزاعات والشكاوى',
-                  titleEn: 'Disputes & Complaints',
-                  subtitleAr:
-                      'إدارة النزاعات المرتبطة بتعاملاتك الهندسية، إرفاق الأدلة، ومتابعة قرار الإدارة (المرحلة السابعة).',
-                  subtitleEn:
-                      'Manage disputes tied to your engineering transactions, submit evidence, and track resolutions (Phase 7).',
-                  icon: Icons.gavel_rounded,
-                ),
+                child: const EngineeringDisputesPage(),
               ),
         ),
         GoRoute(
@@ -1028,16 +1021,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const EngineeringBuyerFoundationPage(
-                  routeKey: 'settings',
-                  titleAr: 'إعدادات القسم',
-                  titleEn: 'Section Settings',
-                  subtitleAr:
-                      'التخصصات المفضلة، نطاق البحث الجغرافي، وتفضيلات عرض المهندسين والمكاتب (المرحلة السابعة).',
-                  subtitleEn:
-                      'Preferred specialties, search radius, and engineer/office visibility preferences (Phase 7).',
-                  icon: Icons.tune_rounded,
-                ),
+                child: const EngineeringSectionSettingsPage(),
               ),
         ),
         GoRoute(

@@ -219,6 +219,72 @@ export const ADMIN_PERMISSION_CATALOG: PermissionCatalogItem[] = [
     descriptionAr: 'اختيار وترتيب وتفعيل وجدولة الخدمات المميزة',
   },
 
+  // Engineering Services Operations (Phase 9 RBAC)
+  {
+    key: 'engineering.projects.read',
+    module: 'engineering',
+    labelEn: 'Read Engineering Projects',
+    labelAr: 'عرض المشاريع الهندسية',
+    descriptionEn: 'View engineering projects, milestones, and member summaries',
+    descriptionAr: 'عرض المشاريع الهندسية والمراحل وملخصات الأعضاء',
+  },
+  {
+    key: 'engineering.projects.manage',
+    module: 'engineering',
+    labelEn: 'Manage Engineering Projects',
+    labelAr: 'إدارة المشاريع الهندسية',
+    descriptionEn: 'Intervene on reported engineering projects and memberships',
+    descriptionAr: 'التدخل في المشاريع الهندسية المبلغ عنها وإدارة العضويات',
+  },
+  {
+    key: 'engineering.appointments.read',
+    module: 'engineering',
+    labelEn: 'Read Engineering Appointments',
+    labelAr: 'عرض المعاينات والمواعيد الهندسية',
+    descriptionEn: 'View engineering inspection appointments and status history',
+    descriptionAr: 'عرض المعاينات والمواعيد الهندسية وسجل حالاتها',
+  },
+  {
+    key: 'engineering.appointments.manage',
+    module: 'engineering',
+    labelEn: 'Manage Engineering Appointments',
+    labelAr: 'إدارة المعاينات والمواعيد الهندسية',
+    descriptionEn: 'Resolve appointment escalations and cancellation policies',
+    descriptionAr: 'معالجة تصعيدات المواعيد وسياسات الإلغاء',
+  },
+  {
+    key: 'engineering.providers.review',
+    module: 'engineering',
+    labelEn: 'Review Engineering Providers',
+    labelAr: 'مراجعة مقدمي الخدمات الهندسية',
+    descriptionEn: 'Review engineering provider onboarding applications and credentials',
+    descriptionAr: 'مراجعة طلبات انضمام المهندسين والمكاتب الهندسية',
+  },
+  {
+    key: 'engineering.documents.read',
+    module: 'engineering',
+    labelEn: 'Read Engineering Documents',
+    labelAr: 'الاطلاع على المستندات الهندسية',
+    descriptionEn: 'Audited read access to engineering documents during dispute review',
+    descriptionAr: 'اطلاع موثق على المستندات الهندسية أثناء مراجعة النزاعات',
+  },
+  {
+    key: 'engineering.disputes.manage',
+    module: 'engineering',
+    labelEn: 'Manage Engineering Disputes',
+    labelAr: 'إدارة نزاعات الخدمات الهندسية',
+    descriptionEn: 'Investigate and resolve engineering service transaction disputes',
+    descriptionAr: 'التحقيق في نزاعات معاملات الخدمات الهندسية والفصل فيها',
+  },
+  {
+    key: 'engineering.section_config.manage',
+    module: 'engineering',
+    labelEn: 'Manage Engineering Section Config',
+    labelAr: 'إدارة إعدادات قسم الخدمات الهندسية',
+    descriptionEn: 'Configure engineering specialties, service types, and section policies',
+    descriptionAr: 'ضبط التخصصات الهندسية وأنواع الخدمات وسياسات القسم',
+  },
+
   // Live Property Viewings
   {
     key: 'viewings.read',

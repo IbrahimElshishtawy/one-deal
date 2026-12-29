@@ -101,4 +101,19 @@ abstract class EngineeringBuyerRepository {
     String? category,
     String? search,
   });
+
+  Future<List<EngineeringAppointmentEntity>> listAppointments({
+    String? status,
+  });
+
+  Future<void> cancelAppointment({
+    required String appointmentId,
+    required String reason,
+  });
+
+  Future<EngineeringPreferencesEntity> getPreferences();
+  Future<EngineeringPreferencesEntity> updatePreferences(
+    EngineeringPreferencesEntity prefs,
+  );
+  Future<List<EngineeringDisputeEntity>> listDisputes();
 }

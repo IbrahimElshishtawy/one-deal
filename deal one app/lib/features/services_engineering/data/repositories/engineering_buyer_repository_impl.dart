@@ -194,4 +194,31 @@ class EngineeringBuyerRepositoryImpl implements EngineeringBuyerRepository {
         category: category,
         search: search,
       );
+
+  @override
+  Future<List<EngineeringAppointmentEntity>> listAppointments({
+    String? status,
+  }) =>
+      _remote.listAppointments(status: status);
+
+  @override
+  Future<void> cancelAppointment({
+    required String appointmentId,
+    required String reason,
+  }) =>
+      _remote.cancelAppointment(appointmentId: appointmentId, reason: reason);
+
+  @override
+  Future<EngineeringPreferencesEntity> getPreferences() =>
+      _remote.getPreferences();
+
+  @override
+  Future<EngineeringPreferencesEntity> updatePreferences(
+    EngineeringPreferencesEntity prefs,
+  ) =>
+      _remote.updatePreferences(prefs);
+
+  @override
+  Future<List<EngineeringDisputeEntity>> listDisputes() =>
+      _remote.listDisputes();
 }

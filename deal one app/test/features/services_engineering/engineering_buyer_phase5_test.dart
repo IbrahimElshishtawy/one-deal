@@ -140,6 +140,26 @@ class _Phase5FakeRepo implements EngineeringBuyerRepository {
     EngineeringLocationInput input,
   ) =>
       throw UnimplementedError();
+  @override
+  Future<List<EngineeringAppointmentEntity>> listAppointments({
+    String? status,
+  }) async =>
+      const [];
+  @override
+  Future<void> cancelAppointment({
+    required String appointmentId,
+    required String reason,
+  }) async {}
+  @override
+  Future<EngineeringPreferencesEntity> getPreferences() async =>
+      const EngineeringPreferencesEntity();
+  @override
+  Future<EngineeringPreferencesEntity> updatePreferences(
+    EngineeringPreferencesEntity prefs,
+  ) async =>
+      prefs;
+  @override
+  Future<List<EngineeringDisputeEntity>> listDisputes() async => const [];
 }
 
 Widget _wrapRtl(Widget child, EngineeringBuyerRepository repo) {

@@ -56,12 +56,22 @@ import {
   ListProjectFilesQueryDto,
   UpdateFileVisibilityDto,
 } from './dto/engineering-budget-library.dto';
+import {
+  CancelAppointmentDto,
+  CompleteAppointmentDto,
+  CreateEngineeringAppointmentDto,
+  ListAppointmentsQueryDto,
+  RescheduleAppointmentDto,
+} from './dto/engineering-appointments.dto';
+import { UpdateEngineeringPreferencesDto } from './dto/engineering-preferences.dto';
+import { EngineeringAppointmentsService } from './engineering-appointments.service';
 import { EngineeringBudgetService } from './engineering-budget.service';
 import { EngineeringCommerceService } from './engineering-commerce.service';
 import { EngineeringFavoritesService } from './engineering-favorites.service';
 import { EngineeringLibraryService } from './engineering-library.service';
 import { EngineeringLocationsService } from './engineering-locations.service';
 import { EngineeringProjectsService } from './engineering-projects.service';
+import { EngineeringSettingsDisputesService } from './engineering-settings-disputes.service';
 
 @ApiTags('Engineering Services Buyer')
 @ApiBearerAuth('BearerAuth')
@@ -75,6 +85,8 @@ export class EngineeringBuyerController {
     private readonly projectsService: EngineeringProjectsService,
     private readonly budgetService: EngineeringBudgetService,
     private readonly libraryService: EngineeringLibraryService,
+    private readonly appointmentsService: EngineeringAppointmentsService,
+    private readonly settingsDisputesService: EngineeringSettingsDisputesService,
   ) {}
 
   // =========================================================================
@@ -520,5 +532,89 @@ export class EngineeringBuyerController {
     @Param('fileId', ParseUUIDPipe) fileId: string,
   ) {
     return this.libraryService.authorizeFileDownload(user.id, projectId, fileId);
+  }
+
+  // =========================================================================
+  // PHASE 6: APPOINTMENTS & INSPECTIONS
+  // =========================================================================
+
+  @Get('appointments')
+  @ApiOperation({ summary: 'List engineering appointments & inspections for buyer' })
+  listAppointments(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListAppointmentsQueryDto,
+  ) {
+    return this.appointmentsService.listBuyerAppointments(user.id, query);
+  }
+
+  @Post('appointments')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Request an engineering inspection / appointment' })
+  createAppointment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateEngineeringAppointmentDto,
+  ) {
+    return this.appointmentsService.createAppointment(user.id, dto);
+  }
+
+  @Post('appointments/:id/reschedule')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Request rescheduling an engineering appointment' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  rescheduleAppointment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RescheduleAppointmentDto,
+  ) {
+    return this.appointmentsService.rescheduleAppointment(user.id, id, dto);
+  }
+
+  @Post('appointments/:id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel an engineering appointment' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  cancelAppointment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CancelAppointmentDto,
+  ) {
+    return this.appointmentsService.cancelAppointment(user.id, id, dto);
+  }
+
+  @Post('appointments/:id/complete')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Mark an inspection completed and optionally link report file' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  completeAppointment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CompleteAppointmentDto,
+  ) {
+    return this.appointmentsService.completeAppointment(user.id, id, dto);
+  }
+
+  // =========================================================================
+  // PHASE 7: SECTION PREFERENCES & ENGINEERING DISPUTES
+  // =========================================================================
+
+  @Get('preferences')
+  @ApiOperation({ summary: 'Get Engineering Services section preferences for buyer' })
+  getPreferences(@CurrentUser() user: AuthenticatedUser) {
+    return this.settingsDisputesService.getMyPreferences(user.id);
+  }
+
+  @Patch('preferences')
+  @ApiOperation({ summary: 'Update Engineering Services section preferences for buyer' })
+  updatePreferences(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateEngineeringPreferencesDto,
+  ) {
+    return this.settingsDisputesService.updateMyPreferences(user.id, dto);
+  }
+
+  @Get('disputes')
+  @ApiOperation({ summary: 'List buyer disputes strictly scoped to Engineering Services' })
+  listDisputes(@CurrentUser() user: AuthenticatedUser) {
+    return this.settingsDisputesService.listBuyerDisputes(user.id);
   }
 }
