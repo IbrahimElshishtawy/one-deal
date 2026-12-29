@@ -650,25 +650,79 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                  Builder(
+                    builder: (context) {
+                      final cat = (item.categorySlug).toLowerCase();
+                      final isDirectCommerce = cat.contains('appliance') ||
+                          cat.contains('decor') ||
+                          cat.contains('furniture') ||
+                          cat.contains('kitchen') ||
+                          cat.contains('home') ||
+                          cat.contains('electronics') ||
+                          cat.contains('lighting');
+                      return SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: Icon(
+                            isDirectCommerce
+                                ? Icons.add_shopping_cart_rounded
+                                : Icons.shopping_bag_outlined,
+                          ),
+                          label: Text(
+                            isDirectCommerce
+                                ? (isArabic ? 'أضف إلى السلة' : 'Add to Cart')
+                                : (isArabic
+                                      ? 'إرسال طلب شراء'
+                                      : 'Send Purchase Request'),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          onPressed: () async {
+                            if (!AuthActionGuard.requireAuth(context, ref)) {
+                              return;
+                            }
+                            if (isDirectCommerce) {
+                              try {
+                                await ref.read(apiClientProvider).post(
+                                  '/cart/items',
+                                  data: {'listingId': item.id, 'quantity': 1},
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        isArabic
+                                            ? 'تمت إضافة المنتج إلى السلة'
+                                            : 'Added to cart',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        isArabic
+                                            ? 'تعذر إضافة المنتج إلى السلة'
+                                            : 'Failed to add to cart',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            } else {
+                              PurchaseRequestSheet.show(context, listing: item);
+                            }
+                          },
                         ),
-                      ),
-                      icon: const Icon(Icons.shopping_bag_outlined),
-                      label: Text(
-                        isArabic ? 'إرسال طلب شراء' : 'Send Purchase Request',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      onPressed: () {
-                        if (!AuthActionGuard.requireAuth(context, ref)) return;
-                        PurchaseRequestSheet.show(context, listing: item);
-                      },
-                    ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 10),
                   _buildSectorActivityActions(context, ref, item),
@@ -756,35 +810,19 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                         },
                       ),
                     ),
-                    if (contactResult.whatsappUrl != null) ...[
-                      const SizedBox(width: 8),
-                      IconButton(
-                        style: IconButton.styleFrom(
-                          backgroundColor: const Color(0xFF25D366),
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: const Icon(Icons.chat),
-                        onPressed: () async {
-                          final uri = Uri.tryParse(contactResult.whatsappUrl!);
-                          if (uri != null && await canLaunchUrl(uri)) {
-                            await launchUrl(
-                              uri,
-                              mode: LaunchMode.externalApplication,
-                            );
-                          } else if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  isArabic
-                                      ? 'تعذر فتح واتساب'
-                                      : 'Unable to open WhatsApp',
-                                ),
-                              ),
-                            );
-                          }
-                        },
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: isArabic ? 'محادثة داخل التطبيق' : 'In-App Chat',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       ),
-                    ],
+                      icon: const Icon(Icons.chat_bubble_rounded),
+                      onPressed: () {
+                        if (!AuthActionGuard.requireAuth(context, ref)) return;
+                        context.push('/conversations?listingId=${item.id}');
+                      },
+                    ),
                   ],
                 );
               }

@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:market_space/core/design_system/deal_one_promo_banner.dart';
 import 'package:market_space/core/design_system/deal_one_section_chrome.dart';
 import 'package:market_space/core/design_system/loading/loading.dart';
@@ -14,14 +12,14 @@ import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/utils/responsive_utils.dart';
 import 'package:market_space/features/appliances_decor/application/providers/electronics_decor_config_provider.dart';
+import 'package:market_space/features/appliances_decor/bundles/application/providers/smart_bundles_providers.dart';
+import 'package:market_space/features/appliances_decor/bundles/presentation/widgets/smart_bundles_strip.dart';
 import 'package:market_space/features/appliances_decor/discovery/application/providers/appliances_discovery_providers.dart';
 import 'package:market_space/features/appliances_decor/discovery/domain/models/appliances_discovery_models.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/pages/editorial_collection_detail_page.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/discovery_highlights_strip.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/discovery_masonry_grid.dart';
 import 'package:market_space/features/appliances_decor/discovery/presentation/widgets/editorial_collections_strip.dart';
-import 'package:market_space/features/appliances_decor/bundles/application/providers/smart_bundles_providers.dart';
-import 'package:market_space/features/appliances_decor/bundles/presentation/widgets/smart_bundles_strip.dart';
 import 'package:market_space/features/appliances_decor/pre_owned/application/providers/pre_owned_providers.dart';
 import 'package:market_space/features/appliances_decor/pre_owned/presentation/widgets/verified_pre_owned_strip.dart';
 import 'package:market_space/features/appliances_decor/presentation/theme/commerce_design_tokens.dart';
@@ -35,9 +33,9 @@ import 'package:market_space/features/appliances_decor/rooms/presentation/widget
 import 'package:market_space/features/appliances_decor/shop_the_look/application/providers/shop_the_look_providers.dart';
 import 'package:market_space/features/appliances_decor/shop_the_look/presentation/widgets/interactive_look_viewer.dart';
 import 'package:market_space/features/categories/presentation/providers/categories_providers.dart';
-import 'package:market_space/features/membership/presentation/widgets/section_membership_banner.dart';
 import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Unified, Role-Aware Appliances & Decor Home Screen.
 /// - Clean RTL AppBar (title + governorate selector | notifications + drawer).
@@ -198,10 +196,12 @@ class _AppliancesDecorHomePageState
     SectionFilterState currentFilters,
     QuickCategoryItemConfig category,
   ) {
-    final discoveryCtrl =
-        ref.read(appliancesDiscoveryControllerProvider.notifier);
-    final currentDiscovery =
-        ref.read(appliancesDiscoveryControllerProvider).filter;
+    final discoveryCtrl = ref.read(
+      appliancesDiscoveryControllerProvider.notifier,
+    );
+    final currentDiscovery = ref
+        .read(appliancesDiscoveryControllerProvider)
+        .filter;
 
     if (category.id == 'all') {
       controller.applyFilters(
@@ -260,10 +260,12 @@ class _AppliancesDecorHomePageState
           ? currentFilters.copyWith(clearCondition: true)
           : currentFilters.copyWith(condition: targetCondition),
     );
-    final discoveryCtrl =
-        ref.read(appliancesDiscoveryControllerProvider.notifier);
-    final currentDiscovery =
-        ref.read(appliancesDiscoveryControllerProvider).filter;
+    final discoveryCtrl = ref.read(
+      appliancesDiscoveryControllerProvider.notifier,
+    );
+    final currentDiscovery = ref
+        .read(appliancesDiscoveryControllerProvider)
+        .filter;
     discoveryCtrl.applyFilter(
       isSelected
           ? currentDiscovery.copyWith(clearCondition: true)
@@ -284,10 +286,12 @@ class _AppliancesDecorHomePageState
       updated[key] = true;
     }
     controller.applyFilters(currentFilters.copyWith(dynamicFilters: updated));
-    final discoveryCtrl =
-        ref.read(appliancesDiscoveryControllerProvider.notifier);
-    final currentDiscovery =
-        ref.read(appliancesDiscoveryControllerProvider).filter;
+    final discoveryCtrl = ref.read(
+      appliancesDiscoveryControllerProvider.notifier,
+    );
+    final currentDiscovery = ref
+        .read(appliancesDiscoveryControllerProvider)
+        .filter;
     if (key == 'hasDiscount') {
       discoveryCtrl.applyFilter(
         currentDiscovery.copyWith(hasDiscount: nextVal),
@@ -387,11 +391,10 @@ class _AppliancesDecorHomePageState
                 onCategoryTap: (qc) =>
                     _selectCategory(controller, state.filters, qc),
                 onResetQuickFilters: () {
-                  final nextDynamic = Map<String, dynamic>.from(
-                    state.filters.dynamicFilters,
-                  )
-                    ..remove('flashDeal')
-                    ..remove('hasWarranty');
+                  final nextDynamic =
+                      Map<String, dynamic>.from(state.filters.dynamicFilters)
+                        ..remove('flashDeal')
+                        ..remove('hasWarranty');
                   controller.applyFilters(
                     state.filters.copyWith(
                       clearCondition: true,
@@ -399,51 +402,48 @@ class _AppliancesDecorHomePageState
                     ),
                   );
                 },
-                onConditionToggle: (cond) =>
-                    _toggleConditionQuickFilter(controller, state.filters, cond),
+                onConditionToggle: (cond) => _toggleConditionQuickFilter(
+                  controller,
+                  state.filters,
+                  cond,
+                ),
                 onDynamicFilterToggle: (key) =>
                     _toggleDynamicQuickFilter(controller, state.filters, key),
               ),
             ),
 
-            const SliverToBoxAdapter(
-              child: SectionMembershipBanner(
-                sectionSlug: AppliancesDecorHomePage.sectionSlug,
+            if (state.isInitialLoading && feed == null)
+              const SliverToBoxAdapter(
+                child: ProductGridSkeleton(
+                  itemCount: 4,
+                  shrinkWrap: true,
+                  padding: EdgeInsets.all(16),
+                ),
+              )
+            else if (state.error != null && feed == null)
+              SliverToBoxAdapter(
+                child: DealOneSectionErrorCard(
+                  error: state.error!,
+                  onRetry: () => controller.loadInitial(forceRefresh: true),
+                ),
+              )
+            else if (feed != null) ...[
+              ..._buildDynamicHomeSlivers(
+                context: context,
+                isArabic: isArabic,
+                hPad: hPad,
+                state: state,
+                controller: controller,
+                remoteConfig: remoteConfig,
               ),
-            ),
-
-              if (state.isInitialLoading && feed == null)
-                const SliverToBoxAdapter(
-                  child: ProductGridSkeleton(
-                    itemCount: 4,
-                    shrinkWrap: true,
-                    padding: EdgeInsets.all(16),
-                  ),
-                )
-              else if (state.error != null && feed == null)
-                SliverToBoxAdapter(
-                  child: DealOneSectionErrorCard(
-                    error: state.error!,
-                    onRetry: () => controller.loadInitial(forceRefresh: true),
-                  ),
-                )
-              else if (feed != null) ...[
-                ..._buildDynamicHomeSlivers(
-                  context: context,
-                  isArabic: isArabic,
-                  hPad: hPad,
-                  state: state,
-                  controller: controller,
-                  remoteConfig: remoteConfig,
+              const SliverToBoxAdapter(
+                child: RecentlyViewedSectionWidget(
+                  categorySlug: AppliancesDecorHomePage.sectionSlug,
+                  titleAr: 'منتجات شاهدتها مؤخراً',
+                  titleEn: 'Recently Viewed',
                 ),
-                const SliverToBoxAdapter(
-                  child: RecentlyViewedSectionWidget(
-                    categorySlug: AppliancesDecorHomePage.sectionSlug,
-                    titleAr: 'منتجات شاهدتها مؤخراً',
-                    titleEn: 'Recently Viewed',
-                  ),
-                ),
-              ],
+              ),
+            ],
 
             // Exact safe-area + curved bottom nav clearance (no clipping, no overlap)
             SliverToBoxAdapter(
@@ -800,9 +800,8 @@ class _AppliancesDecorHomePageState
                 child: VerifiedPreOwnedStrip(
                   items: preOwnedItems.take(section.maxItems).toList(),
                   horizontalPadding: hPad,
-                  onItemTap: (item) => context.push(
-                    '${RouteNames.listingDetail}/${item.id}',
-                  ),
+                  onItemTap: (item) =>
+                      context.push('${RouteNames.listingDetail}/${item.id}'),
                 ),
               ),
             );
@@ -817,4 +816,3 @@ class _AppliancesDecorHomePageState
     return slivers;
   }
 }
-

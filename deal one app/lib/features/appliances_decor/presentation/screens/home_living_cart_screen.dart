@@ -10,10 +10,7 @@ import 'package:market_space/core/routing/route_names.dart';
 final _homeLivingCartProvider =
     FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
       final api = ref.watch(apiClientProvider);
-      final res = await api.get(
-        '/cart',
-        queryParameters: {'sectionSlug': 'home-appliances'},
-      );
+      final res = await api.get('/cart');
       final raw = res.data;
       if (raw is Map && raw['data'] is Map) {
         return Map<String, dynamic>.from(raw['data'] as Map);

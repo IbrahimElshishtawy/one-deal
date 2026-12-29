@@ -92,6 +92,15 @@ class AppliancesDrawer extends StatelessWidget {
       featureAvailable: true,
     ),
     DrawerItemConfig(
+      id: 'drawer_app_join_seller',
+      labelAr: 'انضم كتاجر في القسم',
+      labelEn: 'Join as a Merchant',
+      icon: Icons.storefront_outlined,
+      route: RouteNames.sectionOnboardingFor(slug),
+      categoryContext: slug,
+      featureAvailable: true,
+    ),
+    DrawerItemConfig(
       id: 'drawer_app_create_listing',
       labelAr: 'إضافة منتج جديد',
       labelEn: 'Create Listing',

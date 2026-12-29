@@ -137,19 +137,44 @@ class _StoreDiscoveryCard extends StatelessWidget {
     final hasLogo = store.logoUrl != null && store.logoUrl!.trim().isNotEmpty;
 
     return SizedBox(
-      width: 176,
+      width: 210,
       child: Material(
-        color: CommerceDesignTokens.surfaceOf(context),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
           key: Key('appliances_store_card_${store.id}'),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.all(10),
+          borderRadius: BorderRadius.circular(18),
+          child: Ink(
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: CommerceDesignTokens.borderOf(context)),
+              borderRadius: BorderRadius.circular(18),
+              gradient: isDark
+                  ? const LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [Color(0xFF1D222C), Color(0xFF12151C)],
+                    )
+                  : const LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [Color(0xFFFFFFFF), Color(0xFFF6F7FA)],
+                    ),
+              border: Border.all(
+                color: store.isVerified
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+                    : CommerceDesignTokens.borderOf(context),
+                width: 1.1,
+              ),
+              boxShadow: isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.32),
+                        blurRadius: 12,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,57 +185,70 @@ class _StoreDiscoveryCard extends StatelessWidget {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        ClipOval(
-                          child: hasLogo
-                              ? AppNetworkImage(
-                                  imageUrl: store.logoUrl!,
-                                  width: 40,
-                                  height: 40,
-                                  fit: BoxFit.cover,
-                                )
-                              : Container(
-                                  width: 40,
-                                  height: 40,
-                                  color: isDark
-                                      ? const Color(0xFF1F242D)
-                                      : CommerceDesignTokens.surfaceMutedLight,
-                                  child: Icon(
-                                    Icons.storefront_rounded,
-                                    size: 20,
+                        Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFF59E0B), Color(0xFF38BDF8)],
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: hasLogo
+                                ? AppNetworkImage(
+                                    imageUrl: store.logoUrl!,
+                                    width: 42,
+                                    height: 42,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Container(
+                                    width: 42,
+                                    height: 42,
                                     color: isDark
-                                        ? Colors.white70
-                                        : CommerceDesignTokens.primary,
+                                        ? const Color(0xFF1F242D)
+                                        : CommerceDesignTokens.surfaceMutedLight,
+                                    child: Icon(
+                                      Icons.storefront_rounded,
+                                      size: 20,
+                                      color: isDark
+                                          ? Colors.white70
+                                          : CommerceDesignTokens.primary,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
                         if (store.isVerified)
                           PositionedDirectional(
-                            bottom: -1,
-                            end: -1,
+                            bottom: -3,
+                            end: -3,
                             child: Container(
-                              width: 15,
-                              height: 15,
+                              width: 17,
+                              height: 17,
                               decoration: BoxDecoration(
-                                color: CommerceDesignTokens.surfaceOf(context),
+                                color: isDark
+                                    ? const Color(0xFF12151C)
+                                    : Colors.white,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
                                 Icons.verified_rounded,
-                                size: 13,
+                                size: 15,
                                 color: Color(0xFF38BDF8),
                               ),
                             ),
                           ),
                       ],
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         store.displayName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 13,
+                          height: 1.25,
                           fontWeight: FontWeight.w700,
                           color: CommerceDesignTokens.textPrimaryOf(context),
                         ),
@@ -220,29 +258,68 @@ class _StoreDiscoveryCard extends StatelessWidget {
                 ),
                 Row(
                   children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      size: 13,
-                      color: CommerceDesignTokens.textSecondaryOf(context),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        isArabic
-                            ? '${store.listingsCount} منتج'
-                            : '${store.listingsCount} products',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: CommerceDesignTokens.textSecondaryOf(context),
-                        ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.inventory_2_rounded,
+                            size: 12,
+                            color: Color(0xFFF59E0B),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            isArabic
+                                ? '${store.listingsCount} منتج'
+                                : '${store.listingsCount} items',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFF59E0B),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: CommerceDesignTokens.textSecondaryOf(context),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            isArabic ? 'زيارة' : 'Visit',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: CommerceDesignTokens.textPrimaryOf(context),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 10,
+                            color: CommerceDesignTokens.textSecondaryOf(context),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

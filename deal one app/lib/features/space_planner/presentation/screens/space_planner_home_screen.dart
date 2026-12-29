@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/drawer/config/categories/appliances_drawer.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/space_planner/data/repositories/space_planner_repository.dart';
 import 'package:market_space/features/space_planner/domain/models/space_planner_models.dart';
@@ -21,27 +22,30 @@ class SpacePlannerHomeScreen extends ConsumerWidget {
 
     return Scaffold(
       drawer: const AppliancesDrawer(),
+      bottomNavigationBar: const DealOneSectionBottomNav(
+        sectionId: 'home-appliances',
+      ),
       appBar: AppBar(
         title: const Text('نسّق مساحتك'),
         actions: [
+          IconButton(
+            tooltip: 'مساحة جديدة',
+            icon: const Icon(Icons.add_home_work_outlined),
+            onPressed: () async {
+              final createdId =
+                  await context.push<String>(RouteNames.spacePlannerCreate);
+              ref.invalidate(spacePlannerProjectsProvider);
+              if (createdId != null && context.mounted) {
+                context.push(RouteNames.spacePlannerProjectFor(createdId));
+              }
+            },
+          ),
           IconButton(
             tooltip: 'التصميمات المحفوظة',
             icon: const Icon(Icons.bookmarks_outlined),
             onPressed: () => context.push(RouteNames.appliancesSavedDesigns),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final createdId =
-              await context.push<String>(RouteNames.spacePlannerCreate);
-          ref.invalidate(spacePlannerProjectsProvider);
-          if (createdId != null && context.mounted) {
-            context.push(RouteNames.spacePlannerProjectFor(createdId));
-          }
-        },
-        icon: const Icon(Icons.add_home_work_outlined),
-        label: const Text('مساحة جديدة'),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(spacePlannerProjectsProvider),

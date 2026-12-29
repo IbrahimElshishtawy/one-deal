@@ -1,3 +1,5 @@
+// ignore_for_file: use_null_aware_elements
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/network/api_client.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -52,7 +54,8 @@ class AppliancesBuyerQuickActionsRepository {
       '/home-appliances/saved-designs',
       data: {
         'title': title,
-        if (sourceLookDesignId != null) 'sourceLookDesignId': sourceLookDesignId,
+        if (sourceLookDesignId != null)
+          'sourceLookDesignId': sourceLookDesignId,
         if (roomSlug != null) 'roomSlug': roomSlug,
         if (description != null) 'description': description,
         if (imageUrl != null) 'imageUrl': imageUrl,
@@ -67,11 +70,16 @@ class AppliancesBuyerQuickActionsRepository {
   }
 
   Future<SavedDesignModel> duplicateSavedDesign(String id) async {
-    final res = await _apiClient.post('/home-appliances/saved-designs/$id/duplicate');
+    final res = await _apiClient.post(
+      '/home-appliances/saved-designs/$id/duplicate',
+    );
     return SavedDesignModel.fromJson(_unwrapMap(res.data));
   }
 
-  Future<Map<String, dynamic>> toggleShareDesign(String id, bool isPublic) async {
+  Future<Map<String, dynamic>> toggleShareDesign(
+    String id,
+    bool isPublic,
+  ) async {
     final res = await _apiClient.post(
       '/home-appliances/saved-designs/$id/share',
       data: {'isPublic': isPublic},
@@ -80,30 +88,44 @@ class AppliancesBuyerQuickActionsRepository {
   }
 
   Future<Map<String, dynamic>> addDesignItemsToCart(String id) async {
-    final res = await _apiClient.post('/home-appliances/saved-designs/$id/add-to-cart');
+    final res = await _apiClient.post(
+      '/home-appliances/saved-designs/$id/add-to-cart',
+    );
     return _unwrapMap(res.data);
   }
 
   // --- Module 05: Invoices & Warranties ---
 
-  Future<List<Map<String, dynamic>>> listInvoices({int page = 1, int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> listInvoices({
+    int page = 1,
+    int limit = 20,
+  }) async {
     final res = await _apiClient.get(
       '/home-appliances/invoices',
       queryParameters: {'page': page, 'limit': limit},
     );
     final map = _unwrapMap(res.data);
     final list = map['items'] is List ? map['items'] as List : const [];
-    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
-  Future<List<Map<String, dynamic>>> listWarranties({int page = 1, int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> listWarranties({
+    int page = 1,
+    int limit = 20,
+  }) async {
     final res = await _apiClient.get(
       '/home-appliances/warranties',
       queryParameters: {'page': page, 'limit': limit},
     );
     final map = _unwrapMap(res.data);
     final list = map['items'] is List ? map['items'] as List : const [];
-    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   Future<Map<String, dynamic>> claimWarranty(
@@ -119,18 +141,26 @@ class AppliancesBuyerQuickActionsRepository {
 
   // --- Module 06: Returns & Refunds ---
 
-  Future<List<Map<String, dynamic>>> listReturns({int page = 1, int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> listReturns({
+    int page = 1,
+    int limit = 20,
+  }) async {
     final res = await _apiClient.get(
       '/home-appliances/returns',
       queryParameters: {'page': page, 'limit': limit},
     );
     final map = _unwrapMap(res.data);
     final list = map['items'] is List ? map['items'] as List : const [];
-    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   Future<Map<String, dynamic>> cancelReturn(String returnId) async {
-    final res = await _apiClient.post('/home-appliances/returns/$returnId/cancel');
+    final res = await _apiClient.post(
+      '/home-appliances/returns/$returnId/cancel',
+    );
     return _unwrapMap(res.data);
   }
 
@@ -143,14 +173,20 @@ class AppliancesBuyerQuickActionsRepository {
     );
   }
 
-  Future<List<Map<String, dynamic>>> listRecentlyViewed({int page = 1, int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> listRecentlyViewed({
+    int page = 1,
+    int limit = 20,
+  }) async {
     final res = await _apiClient.get(
       '/home-appliances/recently-viewed',
       queryParameters: {'page': page, 'limit': limit},
     );
     final map = _unwrapMap(res.data);
     final list = map['items'] is List ? map['items'] as List : const [];
-    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   Future<void> deleteRecentlyViewedItem(String listingId) async {
@@ -163,14 +199,20 @@ class AppliancesBuyerQuickActionsRepository {
 
   // --- Module 08: Technical Support ---
 
-  Future<List<Map<String, dynamic>>> listSupportTickets({int page = 1, int limit = 20}) async {
+  Future<List<Map<String, dynamic>>> listSupportTickets({
+    int page = 1,
+    int limit = 20,
+  }) async {
     final res = await _apiClient.get(
       '/home-appliances/support/tickets',
       queryParameters: {'page': page, 'limit': limit},
     );
     final map = _unwrapMap(res.data);
     final list = map['items'] is List ? map['items'] as List : const [];
-    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   Future<Map<String, dynamic>> createSupportTicket({
@@ -210,12 +252,14 @@ class AppliancesBuyerQuickActionsRepository {
   }
 
   Future<Map<String, dynamic>> closeSupportTicket(String ticketId) async {
-    final res = await _apiClient.post('/home-appliances/support/tickets/$ticketId/close');
+    final res = await _apiClient.post(
+      '/home-appliances/support/tickets/$ticketId/close',
+    );
     return _unwrapMap(res.data);
   }
 }
 
 final appliancesBuyerQuickActionsRepositoryProvider =
     Provider<AppliancesBuyerQuickActionsRepository>((ref) {
-  return AppliancesBuyerQuickActionsRepository(ref.read(apiClientProvider));
-});
+      return AppliancesBuyerQuickActionsRepository(ref.read(apiClientProvider));
+    });

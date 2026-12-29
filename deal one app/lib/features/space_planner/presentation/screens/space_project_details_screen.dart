@@ -168,17 +168,27 @@ class _ProjectShoppingTab extends ConsumerWidget {
                             onPressed: allItemIds.isEmpty
                                 ? null
                                 : () async {
-                                    final res = await ref
-                                        .read(spacePlannerRepositoryProvider)
-                                        .addProjectItemsToCart(projectId);
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'تمت إضافة ${res['addedCount'] ?? 0} منتج إلى السلة',
+                                    try {
+                                      final res = await ref
+                                          .read(spacePlannerRepositoryProvider)
+                                          .addProjectItemsToCart(projectId);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'تمت إضافة ${res['addedCount'] ?? 0} منتج إلى السلة',
+                                            ),
                                           ),
-                                        ),
-                                      );
+                                        );
+                                      }
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('تعذر إضافة المنتجات للسلة، حاول مرة أخرى'),
+                                          ),
+                                        );
+                                      }
                                     }
                                   },
                             icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
@@ -188,23 +198,33 @@ class _ProjectShoppingTab extends ConsumerWidget {
                             onPressed: allItemIds.isEmpty
                                 ? null
                                 : () async {
-                                    final res = await ref
-                                        .read(spacePlannerRepositoryProvider)
-                                        .createMultiStoreQuotes(
-                                          projectId: projectId,
-                                          itemIds: allItemIds,
-                                          idempotencyKey:
-                                              'q_${DateTime.now().millisecondsSinceEpoch}',
-                                        );
-                                    ref.invalidate(_spaceShoppingListProvider(projectId));
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'تم إرسال طلبات عروض أسعار إلى ${res['storeRequestsCount'] ?? 0} متجر',
+                                    try {
+                                      final res = await ref
+                                          .read(spacePlannerRepositoryProvider)
+                                          .createMultiStoreQuotes(
+                                            projectId: projectId,
+                                            itemIds: allItemIds,
+                                            idempotencyKey:
+                                                'q_${DateTime.now().millisecondsSinceEpoch}',
+                                          );
+                                      ref.invalidate(_spaceShoppingListProvider(projectId));
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'تم إرسال طلبات عروض أسعار إلى ${res['storeRequestsCount'] ?? 0} متجر',
+                                            ),
                                           ),
-                                        ),
-                                      );
+                                        );
+                                      }
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('تعذر إرسال طلب عرض السعر، حاول مرة أخرى'),
+                                          ),
+                                        );
+                                      }
                                     }
                                   },
                             icon: const Icon(Icons.request_quote_outlined, size: 18),
