@@ -31,3 +31,26 @@ final engineeringFavoritesProvider = FutureProvider.autoDispose
         );
   },
 );
+
+final engineeringTransactionsProvider = FutureProvider.autoDispose
+    .family<List<EngineeringTransactionSummaryEntity>, String>(
+  (ref, statusBucket) {
+    return ref.watch(engineeringBuyerRepositoryProvider).listTransactions(
+          statusBucket: statusBucket,
+        );
+  },
+);
+
+final engineeringDocumentsProvider = FutureProvider.autoDispose
+    .family<List<EngineeringDocumentEntity>, String>(
+  (ref, category) {
+    return ref.watch(engineeringBuyerRepositoryProvider).listDocuments(
+          category: category,
+        );
+  },
+);
+
+final engineeringReviewsProvider =
+    FutureProvider.autoDispose<EngineeringReviewsBundle>((ref) {
+  return ref.watch(engineeringBuyerRepositoryProvider).listReviews();
+});

@@ -186,3 +186,152 @@ class EngineeringFavoriteItemEntity {
     );
   }
 }
+
+class EngineeringTransactionSummaryEntity {
+  final String id;
+  final String transactionType;
+  final String currentStatus;
+  final bool isDisputed;
+  final String? conversationId;
+  final double? agreedAmount;
+  final String currency;
+  final String? agreementStatus;
+  final String? paymentStatus;
+  final DateTime? updatedAt;
+
+  const EngineeringTransactionSummaryEntity({
+    required this.id,
+    required this.transactionType,
+    required this.currentStatus,
+    this.isDisputed = false,
+    this.conversationId,
+    this.agreedAmount,
+    this.currency = 'EGP',
+    this.agreementStatus,
+    this.paymentStatus,
+    this.updatedAt,
+  });
+
+  factory EngineeringTransactionSummaryEntity.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return EngineeringTransactionSummaryEntity(
+      id: (json['id'] ?? '').toString(),
+      transactionType: (json['transactionType'] ?? '').toString(),
+      currentStatus: (json['currentStatus'] ?? '').toString(),
+      isDisputed: json['isDisputed'] == true,
+      conversationId: json['conversationId']?.toString(),
+      agreedAmount: (json['agreedAmount'] as num?)?.toDouble(),
+      currency: (json['currency'] ?? 'EGP').toString(),
+      agreementStatus: json['agreementStatus']?.toString(),
+      paymentStatus: json['paymentStatus']?.toString(),
+      updatedAt: DateTime.tryParse((json['updatedAt'] ?? '').toString()),
+    );
+  }
+}
+
+class EngineeringDocumentEntity {
+  final String id;
+  final String category; // agreement, quote, payment
+  final String transactionId;
+  final String title;
+  final String? providerName;
+  final String status;
+  final int versionNumber;
+  final double amount;
+  final String currency;
+  final DateTime? updatedAt;
+
+  const EngineeringDocumentEntity({
+    required this.id,
+    required this.category,
+    required this.transactionId,
+    required this.title,
+    this.providerName,
+    required this.status,
+    this.versionNumber = 1,
+    this.amount = 0,
+    this.currency = 'EGP',
+    this.updatedAt,
+  });
+
+  factory EngineeringDocumentEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringDocumentEntity(
+      id: (json['id'] ?? '').toString(),
+      category: (json['category'] ?? 'agreement').toString(),
+      transactionId: (json['transactionId'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      providerName: json['providerName']?.toString(),
+      status: (json['status'] ?? '').toString(),
+      versionNumber: (json['versionNumber'] as num?)?.toInt() ?? 1,
+      amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      currency: (json['currency'] ?? 'EGP').toString(),
+      updatedAt: DateTime.tryParse((json['updatedAt'] ?? '').toString()),
+    );
+  }
+}
+
+class EngineeringReviewEntity {
+  final String id;
+  final String listingId;
+  final String? serviceTitle;
+  final String? providerName;
+  final int rating;
+  final String? comment;
+  final String? sellerReply;
+  final DateTime? createdAt;
+
+  const EngineeringReviewEntity({
+    required this.id,
+    required this.listingId,
+    this.serviceTitle,
+    this.providerName,
+    required this.rating,
+    this.comment,
+    this.sellerReply,
+    this.createdAt,
+  });
+
+  factory EngineeringReviewEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringReviewEntity(
+      id: (json['id'] ?? '').toString(),
+      listingId: (json['listingId'] ?? '').toString(),
+      serviceTitle: json['serviceTitle']?.toString(),
+      providerName: json['providerName']?.toString(),
+      rating: (json['rating'] as num?)?.toInt() ?? 5,
+      comment: json['comment']?.toString(),
+      sellerReply: json['sellerReply']?.toString(),
+      createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()),
+    );
+  }
+}
+
+class PendingEngineeringReviewEntity {
+  final String transactionId;
+  final String listingId;
+  final DateTime? completedAt;
+
+  const PendingEngineeringReviewEntity({
+    required this.transactionId,
+    required this.listingId,
+    this.completedAt,
+  });
+
+  factory PendingEngineeringReviewEntity.fromJson(Map<String, dynamic> json) {
+    return PendingEngineeringReviewEntity(
+      transactionId: (json['transactionId'] ?? '').toString(),
+      listingId: (json['listingId'] ?? '').toString(),
+      completedAt: DateTime.tryParse((json['completedAt'] ?? '').toString()),
+    );
+  }
+}
+
+class EngineeringReviewsBundle {
+  final List<EngineeringReviewEntity> submitted;
+  final List<PendingEngineeringReviewEntity> pending;
+
+  const EngineeringReviewsBundle({
+    this.submitted = const [],
+    this.pending = const [],
+  });
+}

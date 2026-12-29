@@ -96,12 +96,18 @@ Module: `backend/src/modules/engineering-services/` (registered in `AppModule`, 
 | **Backend Build (`npm run build`)** | **Verified** | `nest build` exited 0 with 0 TypeScript errors. |
 | **Profile Reuse (No Duplicate User Model)** | **Verified** | `/home-services/buyer/profile` reuses `ProfileScreen` and `/home-services/buyer/security` reuses `AccountSecurityPage`. |
 | **Flutter Saved Locations CRUD + Google Maps** | **Verified with limitations** | `flutter analyze` (0 issues) and widget tests (22/22 passed) verify CRUD, default toggle, empty/error states, and RTL. Google Maps native rendering requires device/emulator smoke test. |
-| **Flutter Favorites 3-Tab Navigation (`_openItem`)** | **Requires correction** | `EngineeringFavoritesPage._openItem` pushes `RouteNames.homeServiceProviderDetail` for Engineers/Offices, but `homeServiceProviderDetail` is **not registered as a `GoRoute`** in `app_router.dart`. Must be wired to the registered Seller Profile route before final Phase 2 sign-off. |
+| **Flutter Favorites 3-Tab Navigation (`_openItem`)** | **Verified** | Fixed in Phase 2.1: `EngineeringFavoritesPage.resolveDestination` routes `services` → `RouteNames.listingDetailFor(id)` (`/listings/:id`) and both `engineers` & `offices` → registered `RouteNames.sellerPublicProfileFor(id)` (`/sellers/:sellerId` → `SellerPublicProfilePage`). Invalid/empty `targetId` displays a localized `SnackBar` without crashing or navigating. Covered by widget tests. |
 | **Git Hygiene & Protected Files** | **Verified** | All 4 pre-existing local modified files untouched; no commit/push/reset/stash performed. |
 
-### 7.3 Gate Decision
-**Status: CONDITIONAL — 1 item (`Requires correction`) + 1 item (`Not verified` at live DB runtime)** before final Phase 2 sign-off:
-1. **Fix `EngineeringFavoritesPage._openItem`** to navigate to the registered Seller/Provider Profile route in `app_router.dart` instead of the unregistered `homeServiceProviderDetail` constant.
-2. **Apply migration on an isolated test DB** to runtime-verify `uq_engineering_saved_locations_user_default` and foreign key cascades.
+### 7.3 Phase 2.1 Update — Isolated Test DB Setup Steps (Migration Runtime Verification)
+- **Redacted DB Target Found:** `backend/.env` → `postgresql://<redacted>@localhost:5432/marketspace?schema=public` (primary dev DB with 8 pending migrations). No `.env.test` or `TEST_DATABASE_URL` exists.
+- **Action Taken:** Did **not** apply migrations to `marketspace` or Production.
+- **How to run isolated Migration & Partial Unique Index verification safely:**
+  1. Create an isolated PostgreSQL database: `createdb marketspace_test`
+  2. Run migrations strictly against it: `DATABASE_URL="postgresql://<user>:<pass>@localhost:5432/marketspace_test?schema=public" npx prisma migrate deploy`
+  3. Verify `uq_engineering_saved_locations_user_default` by inserting two `is_default = true` rows for the same `(user_id, 'services')` (must fail with PostgreSQL `23505` unique violation) and one `is_default = true` row for a different `user_id` (must succeed).
+- **Clear Separation of Results:**
+  - **Code, Static Analysis, Build & Automated Unit/Widget Tests:** **Verified** (`flutter analyze`: 0 issues; Flutter tests: **23/23 passed**; Backend Jest: **8/8 passed**; `nest build`: 0 errors; `prisma validate & generate`: passed).
+  - **Live PostgreSQL Migration & Partial Unique Index Runtime:** **Not verified** (blocked on provisioning an isolated `marketspace_test` database).
 
-Stopped here as instructed — **Phase 3 has NOT been started.**
+Stopped after Phase 2.1 as instructed — **Phase 3 has NOT been started.**

@@ -59,4 +59,45 @@ class EngineeringBuyerRepositoryImpl implements EngineeringBuyerRepository {
   @override
   Future<void> removeProviderFavorite(String accountId) =>
       _remote.removeProviderFavorite(accountId);
+
+  @override
+  Future<List<EngineeringTransactionSummaryEntity>> listTransactions({
+    String statusBucket = 'all',
+    int page = 1,
+    int limit = 20,
+  }) =>
+      _remote.listTransactions(
+        statusBucket: statusBucket,
+        page: page,
+        limit: limit,
+      );
+
+  @override
+  Future<List<EngineeringDocumentEntity>> listDocuments({
+    String category = 'all',
+    String? search,
+    int page = 1,
+    int limit = 20,
+  }) =>
+      _remote.listDocuments(
+        category: category,
+        search: search,
+        page: page,
+        limit: limit,
+      );
+
+  @override
+  Future<EngineeringReviewsBundle> listReviews() => _remote.listReviews();
+
+  @override
+  Future<void> submitReview({
+    required String transactionId,
+    required int rating,
+    String? comment,
+  }) =>
+      _remote.submitReview(
+        transactionId: transactionId,
+        rating: rating,
+        comment: comment,
+      );
 }

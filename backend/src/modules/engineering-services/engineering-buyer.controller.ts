@@ -30,6 +30,13 @@ import {
   UpdateEngineeringLocationDto,
 } from './dto/engineering-location.dto';
 import { ListEngineeringFavoritesQueryDto } from './dto/engineering-favorites.dto';
+import {
+  EngineeringCompareDto,
+  ListEngineeringDocumentsQueryDto,
+  ListEngineeringTransactionsQueryDto,
+  SubmitEngineeringReviewDto,
+} from './dto/engineering-phase3.dto';
+import { EngineeringCommerceService } from './engineering-commerce.service';
 import { EngineeringFavoritesService } from './engineering-favorites.service';
 import { EngineeringLocationsService } from './engineering-locations.service';
 
@@ -41,6 +48,7 @@ export class EngineeringBuyerController {
   constructor(
     private readonly locationsService: EngineeringLocationsService,
     private readonly favoritesService: EngineeringFavoritesService,
+    private readonly commerceService: EngineeringCommerceService,
   ) {}
 
   // =========================================================================
@@ -161,5 +169,64 @@ export class EngineeringBuyerController {
     @Param('accountId', ParseUUIDPipe) accountId: string,
   ) {
     return this.favoritesService.removeProviderFavorite(user.id, accountId);
+  }
+
+  // =========================================================================
+  // PHASE 3: TRANSACTIONS, DOCUMENT CENTER, COMPARISON & REVIEWS
+  // =========================================================================
+
+  @Get('transactions')
+  @ApiOperation({
+    summary: 'List section-isolated engineering transactions for current buyer',
+  })
+  listTransactions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListEngineeringTransactionsQueryDto,
+  ) {
+    return this.commerceService.listBuyerTransactions(user.id, query);
+  }
+
+  @Get('documents')
+  @ApiOperation({
+    summary:
+      'Unified Engineering Document Center (agreements, quotes, payment receipts)',
+  })
+  listDocuments(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListEngineeringDocumentsQueryDto,
+  ) {
+    return this.commerceService.listBuyerDocuments(user.id, query);
+  }
+
+  @Post('comparisons')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Compare engineering services, approved providers, or same-request offers',
+  })
+  compareItems(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: EngineeringCompareDto,
+  ) {
+    return this.commerceService.compareItems(user.id, dto);
+  }
+
+  @Get('reviews')
+  @ApiOperation({
+    summary: 'List submitted and pending engineering reviews for current buyer',
+  })
+  listReviews(@CurrentUser() user: AuthenticatedUser) {
+    return this.commerceService.listBuyerReviews(user.id);
+  }
+
+  @Post('reviews')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Submit a verified review for a completed engineering transaction',
+  })
+  submitReview(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SubmitEngineeringReviewDto,
+  ) {
+    return this.commerceService.submitBuyerReview(user.id, dto);
   }
 }

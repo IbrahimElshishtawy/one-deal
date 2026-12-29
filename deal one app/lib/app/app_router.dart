@@ -127,8 +127,11 @@ import 'package:market_space/core/navigation/config/section_navigation_registry.
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_buyer_foundation_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_documents_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_favorites_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_reviews_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_saved_locations_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_transactions_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_consultations_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_services_shell_page.dart';
 import 'package:market_space/features/settings/presentation/pages/account_security_page.dart';
@@ -908,7 +911,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const BuyerTransactionCenterScreen(),
+                child: const EngineeringTransactionsPage(),
               ),
         ),
         GoRoute(
@@ -947,16 +950,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const EngineeringBuyerFoundationPage(
-                  routeKey: 'documents',
-                  titleAr: 'الاتفاقات والمستندات',
-                  titleEn: 'Agreements & Documents',
-                  subtitleAr:
-                      'مركز الاتفاقات والعقود وعروض الأسعار والفواتير ومحاضر الاستلام المعتمدة (المرحلة الثالثة).',
-                  subtitleEn:
-                      'Document Center for agreements, approved quotes, invoices, and handover records (Phase 3).',
-                  icon: Icons.description_outlined,
-                ),
+                child: const EngineeringDocumentsPage(),
               ),
         ),
         GoRoute(
@@ -976,16 +970,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const EngineeringBuyerFoundationPage(
-                  routeKey: 'reviews',
-                  titleAr: 'تقييماتي ومراجعاتي',
-                  titleEn: 'My Ratings & Reviews',
-                  subtitleAr:
-                      'عرض التقييمات المرسلة والمنتظرة للمهندسين والمكاتب والخدمات المكتملة (المرحلة الثالثة).',
-                  subtitleEn:
-                      'View submitted and pending reviews for engineers, offices, and completed services (Phase 3).',
-                  icon: Icons.star_outline_rounded,
-                ),
+                child: const EngineeringReviewsPage(),
               ),
         ),
         GoRoute(

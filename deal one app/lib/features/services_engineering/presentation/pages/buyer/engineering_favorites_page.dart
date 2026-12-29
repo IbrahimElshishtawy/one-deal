@@ -19,7 +19,23 @@ import 'package:market_space/shared/widgets/app_network_image.dart';
 /// Backed by `/api/v1/engineering-services/favorites` with server-enforced
 /// `sectionSlug = services` isolation.
 class EngineeringFavoritesPage extends ConsumerStatefulWidget {
-  const EngineeringFavoritesPage({super.key});
+  final ValueChanged<String>? onNavigate;
+
+  const EngineeringFavoritesPage({super.key, this.onNavigate});
+
+  /// Resolves the registered GoRouter destination for a favorited item.
+  /// Returns `null` when [item.targetId] is empty/invalid.
+  static String? resolveDestination(EngineeringFavoriteItemEntity item) {
+    final targetId = item.targetId.trim();
+    if (targetId.isEmpty) return null;
+    switch (item.tab) {
+      case EngineeringFavoritesTab.services:
+        return RouteNames.listingDetailFor(targetId);
+      case EngineeringFavoritesTab.engineers:
+      case EngineeringFavoritesTab.offices:
+        return RouteNames.sellerPublicProfileFor(targetId);
+    }
+  }
 
   @override
   ConsumerState<EngineeringFavoritesPage> createState() =>
@@ -57,13 +73,25 @@ class _EngineeringFavoritesPageState
   }
 
   void _openItem(EngineeringFavoriteItemEntity item) {
-    if (item.tab == EngineeringFavoritesTab.services) {
-      context.push(RouteNames.listingDetailFor(item.targetId));
-    } else {
-      context.push(
-        '${RouteNames.homeServiceProviderDetail}?accountId=${Uri.encodeQueryComponent(item.targetId)}',
+    final isArabic = Directionality.of(context) == TextDirection.rtl;
+    final destination = EngineeringFavoritesPage.resolveDestination(item);
+    if (destination == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تعذر فتح هذا العنصر لعدم توفر معرّف صالح'
+                : 'Unable to open this item due to an invalid identifier',
+          ),
+        ),
       );
+      return;
     }
+    if (widget.onNavigate != null) {
+      widget.onNavigate!(destination);
+      return;
+    }
+    context.push(destination);
   }
 
   @override

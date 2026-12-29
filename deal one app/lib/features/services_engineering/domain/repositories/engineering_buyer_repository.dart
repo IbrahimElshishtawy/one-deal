@@ -30,4 +30,25 @@ abstract class EngineeringBuyerRepository {
   Future<void> removeServiceFavorite(String listingId);
   Future<void> addProviderFavorite(String accountId);
   Future<void> removeProviderFavorite(String accountId);
+
+  Future<List<EngineeringTransactionSummaryEntity>> listTransactions({
+    String statusBucket = 'all',
+    int page = 1,
+    int limit = 20,
+  });
+
+  Future<List<EngineeringDocumentEntity>> listDocuments({
+    String category = 'all',
+    String? search,
+    int page = 1,
+    int limit = 20,
+  });
+
+  Future<EngineeringReviewsBundle> listReviews();
+
+  Future<void> submitReview({
+    required String transactionId,
+    required int rating,
+    String? comment,
+  });
 }

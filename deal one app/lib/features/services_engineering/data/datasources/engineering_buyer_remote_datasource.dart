@@ -123,4 +123,77 @@ class EngineeringBuyerRemoteDataSource {
   Future<void> removeProviderFavorite(String accountId) async {
     await _apiClient.delete('$_basePath/favorites/providers/$accountId');
   }
+
+  Future<List<EngineeringTransactionSummaryEntity>> listTransactions({
+    String statusBucket = 'all',
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final response = await _apiClient.get(
+      '$_basePath/transactions',
+      queryParameters: {
+        'statusBucket': statusBucket,
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringTransactionSummaryEntity.fromJson).toList();
+  }
+
+  Future<List<EngineeringDocumentEntity>> listDocuments({
+    String category = 'all',
+    String? search,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final response = await _apiClient.get(
+      '$_basePath/documents',
+      queryParameters: {
+        'category': category,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringDocumentEntity.fromJson).toList();
+  }
+
+  Future<EngineeringReviewsBundle> listReviews() async {
+    final response = await _apiClient.get('$_basePath/reviews');
+    final obj = _unwrapObject(response.data);
+    final submittedRaw = obj['submitted'] is List
+        ? (obj['submitted'] as List).whereType<Map>()
+        : const <Map>[];
+    final pendingRaw = obj['pending'] is List
+        ? (obj['pending'] as List).whereType<Map>()
+        : const <Map>[];
+    return EngineeringReviewsBundle(
+      submitted: submittedRaw
+          .map((e) => EngineeringReviewEntity.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      pending: pendingRaw
+          .map((e) => PendingEngineeringReviewEntity.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+
+  Future<void> submitReview({
+    required String transactionId,
+    required int rating,
+    String? comment,
+  }) async {
+    await _apiClient.post(
+      '$_basePath/reviews',
+      data: {
+        'transactionId': transactionId,
+        'rating': rating,
+        if (comment != null && comment.trim().isNotEmpty)
+          'comment': comment.trim(),
+      },
+    );
+  }
 }

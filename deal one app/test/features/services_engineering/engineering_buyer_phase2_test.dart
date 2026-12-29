@@ -275,5 +275,83 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('دار الهندسة للاستشارات'), findsOneWidget);
     });
+
+    testWidgets(
+      'navigates each favorite type to its registered GoRoute and handles invalid targetId safely',
+      (tester) async {
+        final navigated = <String>[];
+        final repo = _FakeEngineeringBuyerRepository(
+          favorites: {
+            EngineeringFavoritesTab.services: const [
+              EngineeringFavoriteItemEntity(
+                favoriteId: 'f1',
+                targetId: 'srv-101',
+                tab: EngineeringFavoritesTab.services,
+                title: 'إشراف هندسي',
+              ),
+              EngineeringFavoriteItemEntity(
+                favoriteId: 'f-bad',
+                targetId: '',
+                tab: EngineeringFavoritesTab.services,
+                title: 'عنصر بدون معرف',
+              ),
+            ],
+            EngineeringFavoritesTab.engineers: const [
+              EngineeringFavoriteItemEntity(
+                favoriteId: 'f2',
+                targetId: 'eng-202',
+                tab: EngineeringFavoritesTab.engineers,
+                title: 'م. كريم طارق',
+              ),
+            ],
+            EngineeringFavoritesTab.offices: const [
+              EngineeringFavoriteItemEntity(
+                favoriteId: 'f3',
+                targetId: 'off-303',
+                tab: EngineeringFavoritesTab.offices,
+                title: 'مكتب النيل الهندسي',
+              ),
+            ],
+          },
+        );
+
+        await tester.pumpWidget(
+          _wrapRtl(
+            EngineeringFavoritesPage(onNavigate: navigated.add),
+            repo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Service -> /listings/srv-101
+        await tester.tap(find.byKey(const Key('eng_favorite_item_srv-101')));
+        await tester.pump();
+        expect(navigated.last, '/listings/srv-101');
+
+        // 2. Invalid targetId -> shows SnackBar, does not crash or navigate
+        final countBeforeInvalid = navigated.length;
+        await tester.tap(find.byKey(const Key('eng_favorite_item_')));
+        await tester.pumpAndSettle();
+        expect(navigated.length, countBeforeInvalid);
+        expect(
+          find.text('تعذر فتح هذا العنصر لعدم توفر معرّف صالح'),
+          findsOneWidget,
+        );
+
+        // 3. Engineer -> /sellers/eng-202
+        await tester.tap(find.byKey(const Key('eng_favorites_tab_engineers')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('eng_favorite_item_eng-202')));
+        await tester.pump();
+        expect(navigated.last, '/sellers/eng-202');
+
+        // 4. Office -> /sellers/off-303
+        await tester.tap(find.byKey(const Key('eng_favorites_tab_offices')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('eng_favorite_item_off-303')));
+        await tester.pump();
+        expect(navigated.last, '/sellers/off-303');
+      },
+    );
   });
 }
