@@ -46,6 +46,8 @@ COPY --from=builder /app/dist ./dist
 COPY backend/prisma ./prisma
 COPY backend/scripts ./scripts
 
+RUN mkdir -p /app/public/uploads && chown -R node:node /app/public
+
 USER node
 
 EXPOSE 3000
