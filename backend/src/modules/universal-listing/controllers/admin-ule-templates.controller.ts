@@ -21,12 +21,22 @@ import {
   RollbackUleTemplateDto,
   SaveUleTemplateDraftDto,
 } from '../dto/ule-templates.dto';
+import { UleDiscoveryService } from '../services/ule-discovery.service';
 import { UleTemplateBuilderService } from '../services/template-builder.service';
 
 @Controller('admin/ule')
 @UseGuards(AdminJwtAuthGuard, PermissionsGuard)
 export class AdminUleTemplatesController {
-  constructor(private readonly templateBuilder: UleTemplateBuilderService) {}
+  constructor(
+    private readonly templateBuilder: UleTemplateBuilderService,
+    private readonly discoveryService: UleDiscoveryService,
+  ) {}
+
+  @Get('discovery-analytics')
+  @AnyPermissions('analytics.read', 'listing_templates.view')
+  getDiscoveryAnalytics() {
+    return this.discoveryService.getDiscoveryAnalytics();
+  }
 
   @Get('overview')
   @AnyPermissions(

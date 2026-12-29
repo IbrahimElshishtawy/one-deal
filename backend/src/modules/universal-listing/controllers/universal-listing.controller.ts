@@ -16,8 +16,13 @@ import { UleActionType } from '@prisma/client';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { ExecuteUleActionDto } from '../dto/ule-action-execution.dto';
 import { ValidateUleAttributesDto } from '../dto/ule-attributes.dto';
+import {
+  UleRecommendationsQueryDto,
+  UleSearchQueryDto,
+} from '../dto/ule-discovery.dto';
 import { UleActionExecutionService } from '../services/action-execution.service';
 import { UleAttributeEngineService } from '../services/attribute-engine.service';
+import { UleDiscoveryService } from '../services/ule-discovery.service';
 import { UleViewerContext } from '../services/action-policy-evaluator.service';
 import { UleSectionRegistryService } from '../services/section-registry.service';
 import { UniversalListingDetailsService } from '../services/universal-listing-details.service';
@@ -30,7 +35,38 @@ export class UniversalListingController {
     private readonly sectionRegistry: UleSectionRegistryService,
     private readonly actionExecution: UleActionExecutionService,
     private readonly attributeEngine: UleAttributeEngineService,
+    private readonly discoveryService: UleDiscoveryService,
   ) {}
+
+  @Get('search')
+  @ApiOperation({
+    summary:
+      'Universal section-isolated search with validated ULE dynamic attribute filters and bounded pagination',
+  })
+  searchListings(@Query() query: UleSearchQueryDto) {
+    return this.discoveryService.searchListings(query);
+  }
+
+  @Get('recommendations')
+  @ApiOperation({
+    summary:
+      'Bounded recommendations (trending, new_arrivals, featured, recently_viewed, location_popular) with deterministic fallback',
+  })
+  getRecommendations(
+    @Query() query: UleRecommendationsQueryDto,
+    @Req() req: { user?: { id?: string; sub?: string } },
+  ) {
+    const userId = req?.user?.id ?? req?.user?.sub ?? null;
+    return this.discoveryService.getRecommendations(query, userId);
+  }
+
+  @Get('sections/:sectionSlug/filters')
+  @ApiOperation({
+    summary: 'Get published filterable ULE dynamic attributes for a section',
+  })
+  getSectionFilters(@Param('sectionSlug') sectionSlug: string) {
+    return this.discoveryService.getSectionFilters(sectionSlug);
+  }
 
   @Get('sections')
   @ApiOperation({ summary: 'List all 6 canonical ULE sections' })
