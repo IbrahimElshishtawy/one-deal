@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -295,6 +296,7 @@ class _AutomotiveCatalogPageState extends ConsumerState<AutomotiveCatalogPage> {
                               itemBuilder: (_, i) {
                                 final item = _items[i];
                                 final id = (item['id'] ?? '').toString();
+                                final imageUrl = _extractListingImageUrl(item);
                                 return Material(
                                   color: AutomotiveDarkTokens.surface,
                                   shape: RoundedRectangleBorder(
@@ -304,61 +306,105 @@ class _AutomotiveCatalogPageState extends ConsumerState<AutomotiveCatalogPage> {
                                   clipBehavior: Clip.antiAlias,
                                   child: InkWell(
                                     onTap: () => context.push('/listings/$id'),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(14),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            item['title']?.toString() ?? '',
-                                            style: const TextStyle(
-                                              color: AutomotiveDarkTokens.textPrimary,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            '${item['price'] ?? '—'} ${item['currency'] ?? 'EGP'}',
-                                            style: const TextStyle(
-                                              color: AutomotiveDarkTokens.amber,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Row(
-                                            children: [
-                                              OutlinedButton.icon(
-                                                onPressed: () async {
-                                                  await ref
-                                                      .read(automotiveEcosystemDatasourceProvider)
-                                                      .addOrReplaceComparisonCar(id);
-                                                  if (context.mounted) {
-                                                    ScaffoldMessenger.of(context).showSnackBar(
-                                                      SnackBar(
-                                                        content: Text(_isAr
-                                                            ? 'تمت الإضافة للمقارنة'
-                                                            : 'Added to comparison'),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        SizedBox(
+                                          height: 170,
+                                          width: double.infinity,
+                                          child: imageUrl != null
+                                              ? CachedNetworkImage(
+                                                  imageUrl: imageUrl,
+                                                  fit: BoxFit.cover,
+                                                  placeholder: (_, _) => Container(
+                                                    color: AutomotiveDarkTokens.surfaceElevated,
+                                                    child: const Center(
+                                                      child: Icon(
+                                                        Icons.directions_car_outlined,
+                                                        color: AutomotiveDarkTokens.amber,
+                                                        size: 36,
                                                       ),
-                                                    );
-                                                  }
-                                                },
-                                                icon: const Icon(Icons.compare_arrows, size: 16),
-                                                label: Text(_isAr ? 'مقارنة' : 'Compare'),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              ElevatedButton(
-                                                onPressed: () => context.push('/listings/$id'),
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: AutomotiveDarkTokens.amber,
-                                                  foregroundColor: Colors.black,
+                                                    ),
+                                                  ),
+                                                  errorWidget: (_, _, _) => Container(
+                                                    color: AutomotiveDarkTokens.surfaceElevated,
+                                                    child: const Center(
+                                                      child: Icon(
+                                                        Icons.directions_car_outlined,
+                                                        color: AutomotiveDarkTokens.textSecondary,
+                                                        size: 36,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                )
+                                              : Container(
+                                                  color: AutomotiveDarkTokens.surfaceElevated,
+                                                  child: const Center(
+                                                    child: Icon(
+                                                      Icons.directions_car_outlined,
+                                                      color: AutomotiveDarkTokens.amber,
+                                                      size: 36,
+                                                    ),
+                                                  ),
                                                 ),
-                                                child: Text(_isAr ? 'التفاصيل' : 'Details'),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.all(14),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item['title']?.toString() ?? '',
+                                                style: const TextStyle(
+                                                  color: AutomotiveDarkTokens.textPrimary,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                '${item['price'] ?? '—'} ${item['currency'] ?? 'EGP'}',
+                                                style: const TextStyle(
+                                                  color: AutomotiveDarkTokens.amber,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 10),
+                                              Row(
+                                                children: [
+                                                  OutlinedButton.icon(
+                                                    onPressed: () async {
+                                                      await ref
+                                                          .read(automotiveEcosystemDatasourceProvider)
+                                                          .addOrReplaceComparisonCar(id);
+                                                      if (context.mounted) {
+                                                        ScaffoldMessenger.of(context).showSnackBar(
+                                                          SnackBar(
+                                                            content: Text(_isAr
+                                                                ? 'تمت الإضافة للمقارنة'
+                                                                : 'Added to comparison'),
+                                                          ),
+                                                        );
+                                                      }
+                                                    },
+                                                    icon: const Icon(Icons.compare_arrows, size: 16),
+                                                    label: Text(_isAr ? 'مقارنة' : 'Compare'),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  ElevatedButton(
+                                                    onPressed: () => context.push('/listings/$id'),
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor: AutomotiveDarkTokens.amber,
+                                                      foregroundColor: Colors.black,
+                                                    ),
+                                                    child: Text(_isAr ? 'التفاصيل' : 'Details'),
+                                                  ),
+                                                ],
                                               ),
                                             ],
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 );
@@ -369,5 +415,29 @@ class _AutomotiveCatalogPageState extends ConsumerState<AutomotiveCatalogPage> {
         ],
       ),
     );
+  }
+
+  String? _extractListingImageUrl(Map<String, dynamic> item) {
+    final direct = item['thumbnailUrl'] ??
+        item['primaryImageUrl'] ??
+        item['imageUrl'] ??
+        item['coverUrl'];
+    if (direct is String && direct.trim().isNotEmpty) return direct.trim();
+    final media = item['media'];
+    if (media is List && media.isNotEmpty) {
+      final first = media.first;
+      if (first is Map) {
+        final url = first['thumbnailUrl'] ?? first['publicUrl'] ?? first['url'];
+        if (url is String && url.trim().isNotEmpty) return url.trim();
+      } else if (first is String && first.trim().isNotEmpty) {
+        return first.trim();
+      }
+    }
+    final images = item['images'];
+    if (images is List && images.isNotEmpty && images.first is String) {
+      final s = (images.first as String).trim();
+      if (s.isNotEmpty) return s;
+    }
+    return null;
   }
 }

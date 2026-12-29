@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { EmergencyRequestStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../core/database/prisma.service';
 
@@ -291,32 +292,45 @@ export class AutomotiveOpsService {
       throw new BadRequestException('Selected emergency service type is unavailable');
     }
 
-    const reference = `SOS-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+    const reference = `SOS-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString('hex').toUpperCase()}`;
     const nowIso = new Date().toISOString();
 
-    return this.prisma.emergencyServiceRequest.create({
-      data: {
-        reference,
-        idempotencyKey: idemKey,
-        userId,
-        serviceTypeId: serviceType.id,
-        status: EmergencyRequestStatus.PENDING,
-        latitude: dto.latitude,
-        longitude: dto.longitude,
-        locationAccuracy: dto.locationAccuracy ?? null,
-        locationAddress: dto.locationAddress?.trim() || null,
-        vehicleInfo: (dto.vehicleInfo ?? {}) as Prisma.InputJsonValue,
-        problemType: dto.problemType.trim(),
-        notes: dto.notes?.trim() || null,
-        contactPhone: dto.contactPhone?.trim() || null,
-        contactName: dto.contactName?.trim() || null,
-        statusHistory: [
-          { status: EmergencyRequestStatus.CREATED, at: nowIso, actor: userId },
-          { status: EmergencyRequestStatus.PENDING, at: nowIso, actor: 'system' },
-        ] as Prisma.InputJsonValue,
-      },
-      include: { serviceType: true },
-    });
+    try {
+      return await this.prisma.emergencyServiceRequest.create({
+        data: {
+          reference,
+          idempotencyKey: idemKey,
+          userId,
+          serviceTypeId: serviceType.id,
+          status: EmergencyRequestStatus.PENDING,
+          latitude: Number(dto.latitude),
+          longitude: Number(dto.longitude),
+          locationAccuracy: dto.locationAccuracy ?? null,
+          locationAddress: dto.locationAddress?.trim() || null,
+          vehicleInfo: (dto.vehicleInfo ?? {}) as Prisma.InputJsonValue,
+          problemType: dto.problemType.trim(),
+          notes: dto.notes?.trim() || null,
+          contactPhone: dto.contactPhone?.trim() || null,
+          contactName: dto.contactName?.trim() || null,
+          statusHistory: [
+            { status: EmergencyRequestStatus.CREATED, at: nowIso, actor: userId },
+            { status: EmergencyRequestStatus.PENDING, at: nowIso, actor: 'system' },
+          ] as Prisma.InputJsonValue,
+        },
+        include: { serviceType: true },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2002' && idemKey) {
+        const existing = await this.prisma.emergencyServiceRequest.findUnique({
+          where: { idempotencyKey: idemKey },
+          include: { serviceType: true },
+        });
+        if (existing && existing.userId === userId) {
+          return { ...existing, idempotentReplay: true };
+        }
+      }
+      throw err;
+    }
   }
 
   async listUserEmergencyRequests(userId: string, page = 1, limit = 20) {

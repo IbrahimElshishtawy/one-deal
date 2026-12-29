@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -37,6 +39,7 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
   late final String _idempotencyKey;
   bool _submitting = false;
   bool _locating = false;
+  bool _requiresLogin = false;
   List<Map<String, dynamic>> _garageVehicles = const [];
   Map<String, dynamic>? _submittedRequest;
   String? _errorMessage;
@@ -202,6 +205,7 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
     setState(() {
       _submitting = true;
       _errorMessage = null;
+      _requiresLogin = false;
     });
     try {
       final res = await ref.read(apiClientProvider).post(
@@ -235,10 +239,32 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
         });
       }
     } catch (e) {
+      String msg = 'تعذر إرسال طلب الطوارئ، يرجى المحاولة مرة أخرى.';
+      bool needsLogin = false;
+      if (e is DioException) {
+        final code = e.response?.statusCode;
+        if (code == 401) {
+          msg = 'انتهت جلسة تسجيل الدخول، يرجى تسجيل الدخول مرة أخرى لإرسال الطلب.';
+          needsLogin = true;
+        } else if (code == 400 || code == 422) {
+          msg = 'يرجى التأكد من صحة البيانات المدخلة (الموقع ورقم التواصل) والمحاولة مرة أخرى.';
+        } else if (code == 404) {
+          msg = 'خدمة الطوارئ غير متاحة حاليًا، يرجى المحاولة لاحقًا.';
+        } else if (code == 429) {
+          msg = 'تم إرسال عدة طلبات في وقت قصير، يرجى الانتظار قليلًا ثم المحاولة.';
+        } else if (code != null && code >= 500) {
+          msg = 'حدث خطأ مؤقت في الخادم، يرجى المحاولة مرة أخرى بعد قليل.';
+        } else if (e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.connectionError) {
+          msg = 'تعذر الاتصال بالإنترنت، يرجى التحقق من الشبكة والمحاولة مرة أخرى.';
+        }
+      }
       if (mounted) {
         setState(() {
           _submitting = false;
-          _errorMessage = 'تعذر إرسال طلب الطوارئ، يرجى المحاولة مرة أخرى.';
+          _errorMessage = msg;
+          _requiresLogin = needsLogin;
         });
       }
     }
@@ -270,9 +296,21 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
                         color: DealOneTokens.dangerRed.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(color: DealOneTokens.dangerRed),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _errorMessage!,
+                            style: const TextStyle(color: DealOneTokens.dangerRed),
+                          ),
+                          if (_requiresLogin) ...[
+                            const SizedBox(height: 8),
+                            FilledButton.tonal(
+                              onPressed: () => context.push('/login'),
+                              child: const Text('تسجيل الدخول الآن'),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -405,10 +443,18 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
                   TextFormField(
                     controller: _phoneCtrl,
                     keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
                     decoration: const InputDecoration(
                       labelText: 'رقم التواصل',
+                      hintText: '01xxxxxxxxx',
                       border: OutlineInputBorder(),
                     ),
+                    validator: (v) {
+                      final trimmed = (v ?? '').trim();
+                      if (trimmed.isEmpty) return 'يرجى إدخال رقم التواصل';
+                      if (trimmed.length < 8) return 'رقم التواصل غير مكتمل';
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
