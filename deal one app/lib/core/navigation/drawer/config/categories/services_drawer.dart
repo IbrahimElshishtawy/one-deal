@@ -187,6 +187,14 @@ class ServicesDrawer extends ConsumerWidget {
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final drawerWidth = (screenWidth * 0.84).clamp(276.0, 356.0);
+    final currentPath = GoRouter.maybeOf(context)
+            ?.routerDelegate
+            .currentConfiguration
+            .uri
+            .path ??
+        '';
+    bool isRouteActive(String route) =>
+        currentPath.isNotEmpty && currentPath == route;
 
     return Drawer(
       key: const Key('deal_one_navigation_drawer_services'),
@@ -194,7 +202,7 @@ class ServicesDrawer extends ConsumerWidget {
       backgroundColor: DealOneTokens.pageBgOf(context),
       child: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl * 1.5),
           children: [
             // ===============================================================
             // HEADER — User Profile & Buyer/Seller Mode Switcher
@@ -262,7 +270,27 @@ class ServicesDrawer extends ConsumerWidget {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 3),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  _HeaderBadge(
+                                    key: const Key('services_drawer_mode_badge'),
+                                    label: isSellerMode
+                                        ? (isArabic ? 'وضع مقدم الخدمة' : 'Provider Mode')
+                                        : (isArabic ? 'وضع المشتري' : 'Buyer Mode'),
+                                    highlight: !isSellerMode,
+                                  ),
+                                  _HeaderBadge(
+                                    key: const Key('services_drawer_section_badge'),
+                                    label: isArabic
+                                        ? 'الخدمات الهندسية'
+                                        : 'Engineering Services',
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
                               InkWell(
                                 key: const Key(
                                   'services_drawer_change_location',
@@ -418,22 +446,24 @@ class ServicesDrawer extends ConsumerWidget {
                 key: const Key('services_buyer_profile'),
                 icon: Icons.person_outline_rounded,
                 label: isArabic ? 'الملف الشخصي' : 'Profile',
-                onTap: () => _navigate(context, RouteNames.profile),
+                isActive: isRouteActive(RouteNames.engineeringProfile),
+                onTap: () => _navigate(context, RouteNames.engineeringProfile),
               ),
               _DrawerTile(
                 key: const Key('services_buyer_addresses'),
                 icon: Icons.location_on_outlined,
                 label: isArabic ? 'عناويني ومواقعي' : 'Addresses & Locations',
-                onTap: () => _openLocationSafely(context, ref),
+                isActive: isRouteActive(RouteNames.engineeringSavedLocations),
+                onTap: () =>
+                    _navigate(context, RouteNames.engineeringSavedLocations),
               ),
               _DrawerTile(
                 key: const Key('services_buyer_favorites'),
                 icon: Icons.favorite_outline_rounded,
-                label: isArabic
-                    ? 'المفضلة (الخدمات • المهندسون • المكاتب)'
-                    : 'Favorites (Services • Engineers • Offices)',
+                label: isArabic ? 'المفضلة' : 'Favorites',
+                isActive: isRouteActive(RouteNames.engineeringFavorites),
                 onTap: () =>
-                    _navigate(context, RouteNames.scopedFavoritesFor(slug)),
+                    _navigate(context, RouteNames.engineeringFavorites),
               ),
 
               const Divider(height: 16, indent: 16, endIndent: 16),
@@ -448,8 +478,27 @@ class ServicesDrawer extends ConsumerWidget {
                 key: const Key('services_buyer_transactions'),
                 icon: Icons.receipt_long_outlined,
                 label: isArabic ? 'سجل التعاملات' : 'Transaction History',
+                isActive: isRouteActive(RouteNames.engineeringTransactions),
                 onTap: () =>
-                    _navigate(context, RouteNames.buyerTransactionCenter),
+                    _navigate(context, RouteNames.engineeringTransactions),
+              ),
+              _DrawerTile(
+                key: const Key('services_buyer_projects'),
+                icon: Icons.architecture_rounded,
+                label: isArabic ? 'مشاريعي الهندسية' : 'My Engineering Projects',
+                isActive: isRouteActive(RouteNames.engineeringProjects),
+                onTap: () =>
+                    _navigate(context, RouteNames.engineeringProjects),
+              ),
+              _DrawerTile(
+                key: const Key('services_buyer_appointments'),
+                icon: Icons.calendar_month_outlined,
+                label: isArabic
+                    ? 'المعاينات والمواعيد'
+                    : 'Inspections & Appointments',
+                isActive: isRouteActive(RouteNames.engineeringAppointments),
+                onTap: () =>
+                    _navigate(context, RouteNames.engineeringAppointments),
               ),
               _DrawerTile(
                 key: const Key('services_buyer_agreements'),
@@ -457,25 +506,56 @@ class ServicesDrawer extends ConsumerWidget {
                 label: isArabic
                     ? 'الاتفاقات والمستندات'
                     : 'Agreements & Documents',
+                isActive: isRouteActive(RouteNames.engineeringDocuments),
                 onTap: () =>
-                    _navigate(context, RouteNames.buyerTransactionCenter),
+                    _navigate(context, RouteNames.engineeringDocuments),
               ),
               _DrawerTile(
                 key: const Key('services_buyer_comparison'),
                 icon: Icons.compare_arrows_rounded,
                 label: isArabic ? 'مقارنة الخدمات' : 'Service Comparison',
-                onTap: () => _navigate(context, RouteNames.compare),
+                isActive: isRouteActive(RouteNames.engineeringComparison),
+                onTap: () =>
+                    _navigate(context, RouteNames.engineeringComparison),
               ),
               _DrawerTile(
                 key: const Key('services_buyer_reviews'),
                 icon: Icons.star_outline_rounded,
                 label: isArabic ? 'تقييماتي ومراجعاتي' : 'My Reviews',
-                onTap: () => _navigate(context, RouteNames.myActivity),
+                isActive: isRouteActive(RouteNames.engineeringReviews),
+                onTap: () => _navigate(context, RouteNames.engineeringReviews),
               ),
 
               const Divider(height: 16, indent: 16, endIndent: 16),
 
-              // Group 3 — المساعدة والإعدادات (Help & Settings)
+              // Group 3 — إدارة مشاريعي (My Projects Management)
+              _DrawerGroupHeader(
+                key: const Key('services_drawer_buyer_projects_group'),
+                title: isArabic ? 'إدارة مشاريعي' : 'My Projects Management',
+                icon: Icons.engineering_outlined,
+              ),
+              _DrawerTile(
+                key: const Key('services_buyer_project_budget'),
+                icon: Icons.account_balance_wallet_outlined,
+                label: isArabic
+                    ? 'ميزانية وتكاليف مشاريعي'
+                    : 'Project Budgets & Costs',
+                isActive: isRouteActive(RouteNames.engineeringProjectBudget),
+                onTap: () =>
+                    _navigate(context, RouteNames.engineeringProjectBudget),
+              ),
+              _DrawerTile(
+                key: const Key('services_buyer_project_library'),
+                icon: Icons.folder_copy_outlined,
+                label: isArabic ? 'مكتبتي الهندسية' : 'My Engineering Library',
+                isActive: isRouteActive(RouteNames.engineeringProjectLibrary),
+                onTap: () =>
+                    _navigate(context, RouteNames.engineeringProjectLibrary),
+              ),
+
+              const Divider(height: 16, indent: 16, endIndent: 16),
+
+              // Group 4 — المساعدة والإعدادات (Help & Settings)
               _DrawerGroupHeader(
                 key: const Key('services_drawer_buyer_settings_group'),
                 title: isArabic ? 'المساعدة والإعدادات' : 'Help & Settings',
@@ -485,25 +565,46 @@ class ServicesDrawer extends ConsumerWidget {
                 key: const Key('services_buyer_support'),
                 icon: Icons.support_agent_rounded,
                 label: isArabic ? 'الدعم والمساعدة' : 'Support & Help',
-                onTap: () => _navigate(context, RouteNames.helpCenter),
+                isActive: isRouteActive(RouteNames.engineeringSupport),
+                onTap: () => _navigate(context, RouteNames.engineeringSupport),
+              ),
+              _DrawerTile(
+                key: const Key('services_buyer_disputes'),
+                icon: Icons.gavel_rounded,
+                label: isArabic ? 'النزاعات والشكاوى' : 'Disputes & Complaints',
+                isActive: isRouteActive(RouteNames.engineeringDisputes),
+                onTap: () => _navigate(context, RouteNames.engineeringDisputes),
               ),
               _DrawerTile(
                 key: const Key('services_buyer_section_settings'),
                 icon: Icons.tune_rounded,
                 label: isArabic ? 'إعدادات القسم' : 'Section Settings',
-                onTap: () => _openSettingsSafely(context),
+                isActive: isRouteActive(RouteNames.engineeringSettings),
+                onTap: () =>
+                    _navigate(context, RouteNames.engineeringSettings),
               ),
               _DrawerTile(
                 key: const Key('services_buyer_notification_settings'),
                 icon: Icons.notifications_none_rounded,
                 label: isArabic ? 'إعدادات الإشعارات' : 'Notification Settings',
-                onTap: () =>
-                    _navigate(context, RouteNames.globalNotifications),
+                isActive:
+                    isRouteActive(RouteNames.engineeringNotificationSettings),
+                onTap: () => _navigate(
+                  context,
+                  RouteNames.engineeringNotificationSettings,
+                ),
+              ),
+              _DrawerTile(
+                key: const Key('services_buyer_security'),
+                icon: Icons.shield_outlined,
+                label: isArabic ? 'الأمان والخصوصية' : 'Security & Privacy',
+                isActive: isRouteActive(RouteNames.engineeringSecurity),
+                onTap: () => _navigate(context, RouteNames.engineeringSecurity),
               ),
 
               const Divider(height: 16, indent: 16, endIndent: 16),
 
-              // Group 4 — تبديل الوضع (Mode Switch)
+              // Group 5 — تبديل الوضع (Mode Switch)
               _DrawerGroupHeader(
                 key: const Key('services_drawer_buyer_mode_group'),
                 title: isArabic ? 'تبديل الوضع' : 'Mode Switch',
@@ -799,11 +900,51 @@ class _DrawerGroupHeader extends StatelessWidget {
   }
 }
 
+class _HeaderBadge extends StatelessWidget {
+  final String label;
+  final bool highlight;
+
+  const _HeaderBadge({
+    super.key,
+    required this.label,
+    this.highlight = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: highlight
+            ? DealOneTokens.amberWarm.withValues(alpha: 0.20)
+            : Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: highlight
+              ? DealOneTokens.amberWarm.withValues(alpha: 0.55)
+              : Colors.white.withValues(alpha: 0.18),
+        ),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: highlight ? DealOneTokens.amberWarm : Colors.white,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
 class _DrawerTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool isDestructive;
+  final bool isActive;
 
   const _DrawerTile({
     super.key,
@@ -811,6 +952,7 @@ class _DrawerTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.isDestructive = false,
+    this.isActive = false,
   });
 
   @override
@@ -818,24 +960,37 @@ class _DrawerTile extends StatelessWidget {
     final isDark = AppColors.isDark(context);
     final fg = isDestructive
         ? const Color(0xFFEF4444)
-        : (isDark ? AppColors.darkTextPrimary : DealOneDesignColors.navy);
+        : isActive
+            ? DealOneTokens.amberWarm
+            : (isDark ? AppColors.darkTextPrimary : DealOneDesignColors.navy);
 
-    return ListTile(
-      dense: true,
-      visualDensity: const VisualDensity(vertical: -1),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      leading: Icon(icon, size: 20, color: fg),
-      title: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-          color: fg,
+    return Container(
+      margin: isActive
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 1)
+          : EdgeInsets.zero,
+      decoration: isActive
+          ? BoxDecoration(
+              color: DealOneTokens.amberWarm.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            )
+          : null,
+      child: ListTile(
+        dense: true,
+        visualDensity: const VisualDensity(vertical: -1),
+        contentPadding: EdgeInsets.symmetric(horizontal: isActive ? 12 : 16),
+        leading: Icon(icon, size: 20, color: fg),
+        title: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+            color: fg,
+          ),
         ),
+        onTap: onTap,
       ),
-      onTap: onTap,
     );
   }
 }

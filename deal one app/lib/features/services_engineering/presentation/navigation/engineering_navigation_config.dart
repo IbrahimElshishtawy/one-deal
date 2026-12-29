@@ -82,6 +82,42 @@ class EngineeringNavigationConfig {
     RouteNames.engineeringSellerRequests,
     RouteNames.engineeringSellerConversations,
     RouteNames.engineeringSellerProjects,
+    RouteNames.engineeringProfile,
+    RouteNames.engineeringSavedLocations,
+    RouteNames.engineeringFavorites,
+    RouteNames.engineeringTransactions,
+    RouteNames.engineeringProjects,
+    RouteNames.engineeringAppointments,
+    RouteNames.engineeringDocuments,
+    RouteNames.engineeringComparison,
+    RouteNames.engineeringReviews,
+    RouteNames.engineeringProjectBudget,
+    RouteNames.engineeringProjectLibrary,
+    RouteNames.engineeringSupport,
+    RouteNames.engineeringDisputes,
+    RouteNames.engineeringSettings,
+    RouteNames.engineeringNotificationSettings,
+    RouteNames.engineeringSecurity,
+  };
+
+  /// Dedicated Buyer Drawer routes for Engineering Services (section-isolated).
+  static const Set<String> buyerDrawerRoutes = {
+    RouteNames.engineeringProfile,
+    RouteNames.engineeringSavedLocations,
+    RouteNames.engineeringFavorites,
+    RouteNames.engineeringTransactions,
+    RouteNames.engineeringProjects,
+    RouteNames.engineeringAppointments,
+    RouteNames.engineeringDocuments,
+    RouteNames.engineeringComparison,
+    RouteNames.engineeringReviews,
+    RouteNames.engineeringProjectBudget,
+    RouteNames.engineeringProjectLibrary,
+    RouteNames.engineeringSupport,
+    RouteNames.engineeringDisputes,
+    RouteNames.engineeringSettings,
+    RouteNames.engineeringNotificationSettings,
+    RouteNames.engineeringSecurity,
   };
 
   /// Strictly filters [requests] to Engineering Services only — never mixes

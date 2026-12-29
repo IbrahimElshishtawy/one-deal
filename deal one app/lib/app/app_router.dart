@@ -126,6 +126,7 @@ import 'package:market_space/features/seller_verification/presentation/pages/ver
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_buyer_foundation_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_consultations_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/engineering_services_shell_page.dart';
 import 'package:market_space/features/settings/presentation/pages/account_security_page.dart';
@@ -865,6 +866,244 @@ class AppRouter {
                 child: const EngineeringServicesShellPage(
                   initialTabId: SectionNavigationRegistry.myProjectsTabId,
                 ),
+              ),
+        ),
+        // Engineering Services — Dedicated Buyer Hub Routes (Section-Isolated)
+        GoRoute(
+          path: RouteNames.engineeringProfile,
+          name: RouteNames.engineeringProfileName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const ProfileScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSavedLocations,
+          name: RouteNames.engineeringSavedLocationsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringBuyerFoundationPage(
+                  routeKey: 'saved_locations',
+                  titleAr: 'عناويني ومواقعي',
+                  titleEn: 'My Addresses & Locations',
+                  subtitleAr:
+                      'إدارة مواقعك الهندسية والمنازل والمشاريع عبر خرائط جوجل (جاهز للربط في المرحلة الثانية).',
+                  subtitleEn:
+                      'Manage your engineering sites, homes, and project locations via Google Maps (Phase 2 integration).',
+                  icon: Icons.location_on_outlined,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringFavorites,
+          name: RouteNames.engineeringFavoritesName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const FavoritesScreen(
+                  scope: CategoryScope.services,
+                  showSectionBottomNav: false,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringTransactions,
+          name: RouteNames.engineeringTransactionsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const BuyerTransactionCenterScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringProjects,
+          name: RouteNames.engineeringProjectsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringBuyerFoundationPage(
+                  routeKey: 'projects',
+                  titleAr: 'مشاريعي الهندسية',
+                  titleEn: 'My Engineering Projects',
+                  subtitleAr:
+                      'مركز إدارة المشاريع الهندسية، المراحل، المهندسين المشاركين، والمتابعة اليومية (المرحلة الرابعة).',
+                  subtitleEn:
+                      'Engineering Projects Center for milestones, assigned engineers, and live progress tracking (Phase 4).',
+                  icon: Icons.architecture_rounded,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringAppointments,
+          name: RouteNames.engineeringAppointmentsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringConsultationsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringDocuments,
+          name: RouteNames.engineeringDocumentsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringBuyerFoundationPage(
+                  routeKey: 'documents',
+                  titleAr: 'الاتفاقات والمستندات',
+                  titleEn: 'Agreements & Documents',
+                  subtitleAr:
+                      'مركز الاتفاقات والعقود وعروض الأسعار والفواتير ومحاضر الاستلام المعتمدة (المرحلة الثالثة).',
+                  subtitleEn:
+                      'Document Center for agreements, approved quotes, invoices, and handover records (Phase 3).',
+                  icon: Icons.description_outlined,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringComparison,
+          name: RouteNames.engineeringComparisonName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const ProductComparisonScreen(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringReviews,
+          name: RouteNames.engineeringReviewsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringBuyerFoundationPage(
+                  routeKey: 'reviews',
+                  titleAr: 'تقييماتي ومراجعاتي',
+                  titleEn: 'My Ratings & Reviews',
+                  subtitleAr:
+                      'عرض التقييمات المرسلة والمنتظرة للمهندسين والمكاتب والخدمات المكتملة (المرحلة الثالثة).',
+                  subtitleEn:
+                      'View submitted and pending reviews for engineers, offices, and completed services (Phase 3).',
+                  icon: Icons.star_outline_rounded,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringProjectBudget,
+          name: RouteNames.engineeringProjectBudgetName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: EngineeringBuyerFoundationPage(
+                  routeKey: 'project_budget',
+                  titleAr: 'ميزانية وتكاليف مشاريعي',
+                  titleEn: 'Project Budgets & Costs',
+                  subtitleAr:
+                      'متابعة الميزانية المعتمدة، قيمة الاتفاقات، المدفوعات الفعلية، وطلبات التكاليف الإضافية (المرحلة الخامسة).',
+                  subtitleEn:
+                      'Track approved budgets, agreed contracts, actual payments, and change orders (Phase 5).',
+                  icon: Icons.account_balance_wallet_outlined,
+                  projectId: state.uri.queryParameters['projectId'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringProjectLibrary,
+          name: RouteNames.engineeringProjectLibraryName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: EngineeringBuyerFoundationPage(
+                  routeKey: 'project_library',
+                  titleAr: 'مكتبتي الهندسية',
+                  titleEn: 'My Engineering Library',
+                  subtitleAr:
+                      'المخططات المعمارية والإنشائية وملفات CAD وPDF وتقارير المعاينة والتنفيذ (المرحلة الخامسة).',
+                  subtitleEn:
+                      'Architectural & structural drawings, CAD/PDF files, and inspection reports (Phase 5).',
+                  icon: Icons.folder_copy_outlined,
+                  projectId: state.uri.queryParameters['projectId'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSupport,
+          name: RouteNames.engineeringSupportName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const HelpCenterPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringDisputes,
+          name: RouteNames.engineeringDisputesName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringBuyerFoundationPage(
+                  routeKey: 'disputes',
+                  titleAr: 'النزاعات والشكاوى',
+                  titleEn: 'Disputes & Complaints',
+                  subtitleAr:
+                      'إدارة النزاعات المرتبطة بتعاملاتك الهندسية، إرفاق الأدلة، ومتابعة قرار الإدارة (المرحلة السابعة).',
+                  subtitleEn:
+                      'Manage disputes tied to your engineering transactions, submit evidence, and track resolutions (Phase 7).',
+                  icon: Icons.gavel_rounded,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSettings,
+          name: RouteNames.engineeringSettingsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const EngineeringBuyerFoundationPage(
+                  routeKey: 'settings',
+                  titleAr: 'إعدادات القسم',
+                  titleEn: 'Section Settings',
+                  subtitleAr:
+                      'التخصصات المفضلة، نطاق البحث الجغرافي، وتفضيلات عرض المهندسين والمكاتب (المرحلة السابعة).',
+                  subtitleEn:
+                      'Preferred specialties, search radius, and engineer/office visibility preferences (Phase 7).',
+                  icon: Icons.tune_rounded,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringNotificationSettings,
+          name: RouteNames.engineeringNotificationSettingsName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const NotificationSettingsPage(),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringSecurity,
+          name: RouteNames.engineeringSecurityName,
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AccountSecurityPage(),
               ),
         ),
         // Deep links for Engineering Services Requests, Quotes & Projects

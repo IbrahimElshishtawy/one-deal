@@ -101,6 +101,7 @@ class SessionRouteGuard implements RouteGuard {
 
   static bool isProtectedPath(String path) =>
       protectedRoutes.contains(path) ||
+      path.startsWith('/home-services/buyer/') ||
       path.startsWith('${RouteNames.sellerCenter}/') ||
       path.startsWith('${RouteNames.mySupportRequests}/') ||
       path.startsWith('/seller/') ||

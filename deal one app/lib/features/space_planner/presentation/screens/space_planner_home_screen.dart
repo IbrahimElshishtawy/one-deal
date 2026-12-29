@@ -24,6 +24,7 @@ class SpacePlannerHomeScreen extends ConsumerWidget {
       drawer: const AppliancesDrawer(),
       bottomNavigationBar: const DealOneSectionBottomNav(
         sectionId: 'home-appliances',
+        activeTabId: 'shop_the_look',
       ),
       appBar: AppBar(
         title: const Text('نسّق مساحتك'),

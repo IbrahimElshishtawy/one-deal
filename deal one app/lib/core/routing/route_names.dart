@@ -140,6 +140,36 @@ class RouteNames {
   static const String engineeringSellerProjects =
       '/home-services/seller/projects';
 
+  // Engineering Services — Dedicated Buyer Hub Routes (Section-Isolated)
+  static const String engineeringProfile = '/home-services/buyer/profile';
+  static const String engineeringSavedLocations =
+      '/home-services/buyer/locations';
+  static const String engineeringFavorites = '/home-services/buyer/favorites';
+  static const String engineeringTransactions =
+      '/home-services/buyer/transactions';
+  static const String engineeringProjects = '/home-services/buyer/projects';
+  static const String engineeringAppointments =
+      '/home-services/buyer/appointments';
+  static const String engineeringDocuments = '/home-services/buyer/documents';
+  static const String engineeringComparison = '/home-services/buyer/comparison';
+  static const String engineeringReviews = '/home-services/buyer/reviews';
+  static const String engineeringProjectBudget =
+      '/home-services/buyer/projects/budget';
+  static const String engineeringProjectLibrary =
+      '/home-services/buyer/projects/library';
+  static const String engineeringSupport = '/home-services/buyer/support';
+  static const String engineeringDisputes = '/home-services/buyer/disputes';
+  static const String engineeringSettings = '/home-services/buyer/settings';
+  static const String engineeringNotificationSettings =
+      '/home-services/buyer/notifications/settings';
+  static const String engineeringSecurity = '/home-services/buyer/security';
+
+  static String engineeringProjectBudgetFor(String projectId) =>
+      '$engineeringProjectBudget?projectId=${Uri.encodeQueryComponent(projectId)}';
+
+  static String engineeringProjectLibraryFor(String projectId) =>
+      '$engineeringProjectLibrary?projectId=${Uri.encodeQueryComponent(projectId)}';
+
   static String engineeringRequestDetailFor(String requestId) =>
       '/home-services/requests/${Uri.encodeComponent(requestId)}';
 
@@ -458,6 +488,26 @@ class RouteNames {
       'engineering_seller_conversations';
   static const String engineeringSellerProjectsName =
       'engineering_seller_projects';
+  static const String engineeringProfileName = 'engineering_profile';
+  static const String engineeringSavedLocationsName =
+      'engineering_saved_locations';
+  static const String engineeringFavoritesName = 'engineering_favorites';
+  static const String engineeringTransactionsName = 'engineering_transactions';
+  static const String engineeringProjectsName = 'engineering_projects';
+  static const String engineeringAppointmentsName = 'engineering_appointments';
+  static const String engineeringDocumentsName = 'engineering_documents';
+  static const String engineeringComparisonName = 'engineering_comparison';
+  static const String engineeringReviewsName = 'engineering_reviews';
+  static const String engineeringProjectBudgetName =
+      'engineering_project_budget';
+  static const String engineeringProjectLibraryName =
+      'engineering_project_library';
+  static const String engineeringSupportName = 'engineering_support';
+  static const String engineeringDisputesName = 'engineering_disputes';
+  static const String engineeringSettingsName = 'engineering_settings';
+  static const String engineeringNotificationSettingsName =
+      'engineering_notification_settings';
+  static const String engineeringSecurityName = 'engineering_security';
   static const String carsName = 'cars';
   static const String carsDetailName = 'cars_detail';
   static const String carsBrowseName = 'cars_browse';

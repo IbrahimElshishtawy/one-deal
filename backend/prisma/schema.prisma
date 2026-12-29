@@ -129,8 +129,10 @@ model User {
   proposedOffers          Offer[]                  @relation("ProposerOffers")
   negotiationThreads      NegotiationThread[]      @relation("BuyerNegotiationThreads")
   negotiationMessages     NegotiationMessage[]     @relation("NegotiationMessageSender")
-  transactionParticipants TransactionParticipant[] @relation("UserTransactionParticipants")
-  agreementAcceptances    AgreementAcceptance[]    @relation("UserAgreementAcceptances")
+  transactionParticipants     TransactionParticipant[]     @relation("UserTransactionParticipants")
+  agreementAcceptances        AgreementAcceptance[]        @relation("UserAgreementAcceptances")
+  engineeringSavedLocations   EngineeringSavedLocation[]   @relation("UserEngineeringSavedLocations")
+  engineeringProviderFavorites EngineeringProviderFavorite[] @relation("UserEngineeringProviderFavorites")
 
   @@map("users")
 }
@@ -297,8 +299,9 @@ model Account {
   @@index([verificationStatus, verificationTier, isActive])
   @@index([verificationExpiresAt])
   sellerOffers            Offer[]                  @relation("SellerAccountOffers")
-  negotiationThreads      NegotiationThread[]      @relation("SellerNegotiationThreads")
-  transactionParticipants TransactionParticipant[] @relation("AccountTransactionParticipants")
+  negotiationThreads          NegotiationThread[]          @relation("SellerNegotiationThreads")
+  transactionParticipants     TransactionParticipant[]     @relation("AccountTransactionParticipants")
+  engineeringFavoritedBy      EngineeringProviderFavorite[] @relation("AccountEngineeringFavorites")
 
   @@map("accounts")
 }
@@ -6139,4 +6142,61 @@ model ProjectActivityEvent {
 
   @@index([projectId, createdAt(sort: Desc)], name: "idx_project_activity_project")
   @@map("project_activity_events")
+}
+
+// -------------------------------------------------------------
+// ENGINEERING SERVICES BUYER — SAVED LOCATIONS & PROVIDER FAVORITES
+// -------------------------------------------------------------
+
+enum EngineeringLocationType {
+  HOME
+  OFFICE
+  PROJECT_SITE
+  WORK_SITE
+  OTHER
+}
+
+enum EngineeringProviderKind {
+  ENGINEER
+  OFFICE
+}
+
+model EngineeringSavedLocation {
+  id              String                  @id @default(uuid()) @db.Uuid
+  userId          String                  @map("user_id") @db.Uuid
+  sectionSlug     String                  @default("services") @map("section_slug") @db.VarChar(40)
+  label           String                  @db.VarChar(120)
+  locationType    EngineeringLocationType @default(PROJECT_SITE) @map("location_type")
+  address         String                  @db.VarChar(500)
+  governorateName String?                 @map("governorate_name") @db.VarChar(120)
+  cityName        String?                 @map("city_name") @db.VarChar(120)
+  latitude        Float
+  longitude       Float
+  placeId         String?                 @map("place_id") @db.VarChar(200)
+  notes           String?                 @db.Text
+  isDefault       Boolean                 @default(false) @map("is_default")
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation("UserEngineeringSavedLocations", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sectionSlug, isDefault(sort: Desc), updatedAt(sort: Desc)], name: "idx_eng_saved_locations_user_section")
+  @@map("engineering_saved_locations")
+}
+
+model EngineeringProviderFavorite {
+  id           String                  @id @default(uuid()) @db.Uuid
+  userId       String                  @map("user_id") @db.Uuid
+  accountId    String                  @map("account_id") @db.Uuid
+  sectionSlug  String                  @default("services") @map("section_slug") @db.VarChar(40)
+  providerKind EngineeringProviderKind @map("provider_kind")
+  createdAt    DateTime                @default(now()) @map("created_at") @db.Timestamptz
+
+  user    User    @relation("UserEngineeringProviderFavorites", fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation("AccountEngineeringFavorites", fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, accountId], name: "uq_eng_provider_favorite_user_account")
+  @@index([userId, sectionSlug, providerKind, createdAt(sort: Desc)], name: "idx_eng_provider_favorites_user_kind")
+  @@index([accountId], name: "idx_eng_provider_favorites_account")
+  @@map("engineering_provider_favorites")
 }

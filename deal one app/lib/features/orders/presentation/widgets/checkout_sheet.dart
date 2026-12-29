@@ -112,15 +112,42 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
                 Text(
                   isAr
                       ? 'إتمام الطلب — ${widget.sellerDisplayName}'
                       : 'Checkout — ${widget.sellerDisplayName}',
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
+                const SizedBox(height: 10),
+                // Classic E-Commerce Step Bar
+                Row(
+                  children: [
+                    _StepBadge(number: '1', label: isAr ? 'التوصيل' : 'Delivery', active: true),
+                    const Expanded(child: Divider(indent: 6, endIndent: 6)),
+                    _StepBadge(number: '2', label: isAr ? 'الدفع' : 'Payment', active: true),
+                    const Expanded(child: Divider(indent: 6, endIndent: 6)),
+                    _StepBadge(number: '3', label: isAr ? 'التأكيد' : 'Confirm', active: false),
+                  ],
+                ),
                 const SizedBox(height: 14),
+                Text(
+                  isAr ? '1. بيانات المستلم وعنوان التوصيل' : '1. Delivery Address',
+                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
                 TextFormField(
                   controller: _nameCtrl,
                   decoration: _fieldDecoration(
@@ -179,34 +206,64 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                       ? (isAr ? 'مطلوب' : 'Required')
                       : null,
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _paymentMethod,
-                  decoration: _fieldDecoration(
-                    isAr ? 'طريقة الدفع' : 'Payment Method',
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'CASH_ON_DELIVERY',
-                      child: Text(isAr ? 'الدفع عند الاستلام' : 'Cash on Delivery'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'BANK_TRANSFER',
-                      child: Text(isAr ? 'تحويل بنكي' : 'Bank Transfer'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'WALLET_TRANSFER',
-                      child: Text(isAr ? 'تحويل محفظة' : 'Wallet Transfer'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'ONLINE_GATEWAY',
-                      child: Text(isAr ? 'دفع إلكتروني' : 'Online Gateway'),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => _paymentMethod = v);
-                  },
+                const SizedBox(height: 14),
+                Text(
+                  isAr ? '2. اختر طريقة الدفع' : '2. Payment Method',
+                  style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
+                const SizedBox(height: 8),
+                ...[
+                  ('CASH_ON_DELIVERY', isAr ? 'الدفع عند الاستلام' : 'Cash on Delivery', Icons.payments_outlined),
+                  ('BANK_TRANSFER', isAr ? 'تحويل بنكي' : 'Bank Transfer', Icons.account_balance_outlined),
+                  ('WALLET_TRANSFER', isAr ? 'محفظة إلكترونية' : 'Mobile Wallet', Icons.account_balance_wallet_outlined),
+                  ('ONLINE_GATEWAY', isAr ? 'بطاقة بنكية (دفع إلكتروني)' : 'Online Card Payment', Icons.credit_card_rounded),
+                ].map((opt) {
+                  final selected = _paymentMethod == opt.$1;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => _paymentMethod = opt.$1),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        color: selected
+                            ? theme.colorScheme.primaryContainer.withValues(alpha: 0.25)
+                            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                        border: Border.all(
+                          color: selected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.outlineVariant,
+                          width: selected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            selected
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.radio_button_off_rounded,
+                            size: 20,
+                            color: selected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 10),
+                          Icon(opt.$3, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              opt.$2,
+                              style: TextStyle(
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
                 if (_error != null) ...[
                   const SizedBox(height: 10),
                   Text(
@@ -229,6 +286,52 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _StepBadge extends StatelessWidget {
+  final String number;
+  final String label;
+  final bool active;
+
+  const _StepBadge({
+    required this.number,
+    required this.label,
+    required this.active,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(
+          radius: 11,
+          backgroundColor: active
+              ? theme.colorScheme.primary
+              : theme.colorScheme.surfaceContainerHighest,
+          child: Text(
+            number,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: active
+                  ? theme.colorScheme.onPrimary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+          ),
+        ),
+      ],
     );
   }
 }
