@@ -2,10 +2,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/building_materials/presentation/widgets/bm_buyer_page_shell.dart';
-import 'package:market_space/features/construction_electrical/presentation/providers/materials_home_providers.dart';
 import 'package:market_space/features/construction_electrical/presentation/theme/materials_dark_tokens.dart';
+
+final _bmSupplierListingsProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+      final api = ref.watch(apiClientProvider);
+      final res = await api.get(
+        '/listings',
+        queryParameters: const {
+          'categorySlug': 'building-materials',
+          'limit': 30,
+        },
+      );
+      final raw = res.data;
+      if (raw is List) {
+        return raw
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      if (raw is Map) {
+        final map = Map<String, dynamic>.from(raw);
+        final candidate = map['data'] ?? map['items'];
+        if (candidate is List) {
+          return candidate
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+        if (candidate is Map && candidate['items'] is List) {
+          return (candidate['items'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+      return const [];
+    });
 
 /// Page 18/23 — Supplier Price Comparison Page
 class BuildingMaterialsSupplierComparisonPage extends ConsumerStatefulWidget {
@@ -23,7 +59,7 @@ class _BuildingMaterialsSupplierComparisonPageState
 
   @override
   Widget build(BuildContext context) {
-    final feedAsync = ref.watch(materialsHomeFeedProvider);
+    final listingsAsync = ref.watch(_bmSupplierListingsProvider);
 
     return BmBuyerPageScaffold(
       title: 'مقارنة أسعار الموردين',
@@ -49,30 +85,34 @@ class _BuildingMaterialsSupplierComparisonPageState
             ),
           ),
           Expanded(
-            child: feedAsync.when(
+            child: listingsAsync.when(
               loading: () => const BmLoadingView(),
               error: (_, _) => BmErrorState(
                 message: 'تعذر تحميل أسعار الموردين.',
-                onRetry: () => ref.invalidate(materialsHomeFeedProvider),
+                onRetry: () => ref.invalidate(_bmSupplierListingsProvider),
               ),
-              data: (feed) {
-                var products = List.of(feed.mostRequested);
+              data: (rawItems) {
+                var items = List<Map<String, dynamic>>.from(rawItems);
                 if (_query.isNotEmpty) {
-                  products = products
-                      .where(
-                        (p) =>
-                            p.title.contains(_query) ||
-                            p.brandOrSupplier.contains(_query),
-                      )
-                      .toList();
+                  items = items.where((p) {
+                    final title = '${p['titleAr'] ?? p['title'] ?? ''}';
+                    final seller = p['seller'] is Map
+                        ? '${(p['seller'] as Map)['name'] ?? ''}'
+                        : '${p['sellerName'] ?? ''}';
+                    return title.contains(_query) || seller.contains(_query);
+                  }).toList();
                 }
-                products.sort(
+                double priceOf(Map<String, dynamic> p) => (p['price'] is num)
+                    ? (p['price'] as num).toDouble()
+                    : double.tryParse('${p['price'] ?? 0}') ?? 0;
+
+                items.sort(
                   (a, b) => _sortAsc
-                      ? a.price.compareTo(b.price)
-                      : b.price.compareTo(a.price),
+                      ? priceOf(a).compareTo(priceOf(b))
+                      : priceOf(b).compareTo(priceOf(a)),
                 );
 
-                if (products.isEmpty) {
+                if (items.isEmpty) {
                   return const BmEmptyState(
                     icon: Icons.balance_rounded,
                     title: 'لا توجد عروض موردين للمقارنة',
@@ -80,24 +120,41 @@ class _BuildingMaterialsSupplierComparisonPageState
                   );
                 }
 
-                final lowestPrice = products
-                    .map((p) => p.price)
-                    .reduce((a, b) => a < b ? a : b);
+                final positivePrices = items
+                    .map(priceOf)
+                    .where((p) => p > 0)
+                    .toList();
+                final lowestPrice = positivePrices.isEmpty
+                    ? 0.0
+                    : positivePrices.reduce((a, b) => a < b ? a : b);
 
                 return RefreshIndicator(
                   color: MaterialsDarkTokens.amber,
                   onRefresh: () async =>
-                      ref.invalidate(materialsHomeFeedProvider),
+                      ref.invalidate(_bmSupplierListingsProvider),
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: products.length,
+                    itemCount: items.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (_, idx) {
-                      final p = products[idx];
-                      final isBest = p.price == lowestPrice && p.price > 0;
+                      final p = items[idx];
+                      final id = '${p['id'] ?? ''}';
+                      final title =
+                          '${p['titleAr'] ?? p['title'] ?? 'مادة بناء'}';
+                      final sellerName = p['seller'] is Map
+                          ? '${(p['seller'] as Map)['name'] ?? 'مورد معتمد'}'
+                          : '${p['sellerName'] ?? 'مورد معتمد'}';
+                      final price = priceOf(p);
+                      final currency = '${p['currency'] ?? 'EGP'}';
+                      final isBest =
+                          lowestPrice > 0 && price == lowestPrice;
+
                       return BmSurfaceCard(
-                        onTap: () =>
-                            context.push(RouteNames.listingDetailFor(p.id)),
+                        onTap: id.isEmpty
+                            ? null
+                            : () => context.push(
+                                RouteNames.listingDetailFor(id),
+                              ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -105,7 +162,7 @@ class _BuildingMaterialsSupplierComparisonPageState
                               children: [
                                 Expanded(
                                   child: Text(
-                                    p.title,
+                                    title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -127,16 +184,14 @@ class _BuildingMaterialsSupplierComparisonPageState
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  p.brandOrSupplier.isNotEmpty
-                                      ? p.brandOrSupplier
-                                      : 'مورد معتمد',
+                                  sellerName,
                                   style: const TextStyle(
                                     color: MaterialsDarkTokens.textSecondary,
                                     fontSize: 12.5,
                                   ),
                                 ),
                                 Text(
-                                  '${p.price.toStringAsFixed(0)} ${p.currency}',
+                                  '${price.toStringAsFixed(0)} $currency',
                                   style: const TextStyle(
                                     color: MaterialsDarkTokens.amber,
                                     fontWeight: FontWeight.w800,

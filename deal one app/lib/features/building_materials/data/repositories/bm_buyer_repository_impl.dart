@@ -143,7 +143,7 @@ class BmBuyerRepositoryImpl implements BmBuyerRepository {
   Future<void> createSupportTicket({
     required String subject,
     required String message,
-    String category = 'BUILDING_MATERIALS',
+    String category = 'general',
   }) => _remote.createSupportTicket(
     subject: subject,
     message: message,

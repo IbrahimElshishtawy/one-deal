@@ -1,6 +1,8 @@
 import {
+  IsArray,
   IsBoolean,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,

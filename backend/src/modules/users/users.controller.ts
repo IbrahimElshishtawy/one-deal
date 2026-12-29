@@ -20,6 +20,7 @@ import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import {
   DeleteAccountDto,
+  UpdateBuildingMaterialsWorkspaceDto,
   UpdateUserNotificationPreferencesDto,
   UpdateUserSettingsDto,
 } from './dto/user-settings.dto';
@@ -84,6 +85,30 @@ export class UsersController {
     @Body() dto: UpdateUserSettingsDto,
   ) {
     return this.usersService.updateUserSettings(user.id, dto);
+  }
+
+  @Get('me/building-materials-workspace')
+  @ApiOperation({
+    summary:
+      'Get authenticated buyer Building Materials workspace (locations, BOQ, budgets, saved suppliers, section settings)',
+  })
+  @ApiResponse({ status: 200, description: 'Workspace returned' })
+  async getMyBmWorkspace(@CurrentUser() user: AuthenticatedUser) {
+    return this.usersService.getBuildingMaterialsWorkspace(user.id);
+  }
+
+  @Patch('me/building-materials-workspace')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Update authenticated buyer Building Materials workspace (strictly owner-scoped)',
+  })
+  @ApiResponse({ status: 200, description: 'Workspace updated' })
+  async updateMyBmWorkspace(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateBuildingMaterialsWorkspaceDto,
+  ) {
+    return this.usersService.updateBuildingMaterialsWorkspace(user.id, dto);
   }
 
   @Get('me/notifications/preferences')

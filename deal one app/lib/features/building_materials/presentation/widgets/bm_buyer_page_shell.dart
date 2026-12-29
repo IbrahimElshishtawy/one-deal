@@ -135,20 +135,17 @@ class BmSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: MaterialsDarkTokens.surface,
+    final content = Padding(padding: padding, child: child);
+    return Material(
+      color: MaterialsDarkTokens.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MaterialsDarkTokens.border),
+        side: const BorderSide(color: MaterialsDarkTokens.border),
       ),
-      child: child,
-    );
-    if (onTap == null) return card;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: card,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : InkWell(onTap: onTap, child: content),
     );
   }
 }

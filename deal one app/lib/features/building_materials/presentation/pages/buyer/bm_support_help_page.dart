@@ -76,8 +76,15 @@ class _BuildingMaterialsSupportHelpPageState
                   foregroundColor: Colors.black,
                 ),
                 onPressed: () {
-                  if (subjectCtrl.text.trim().isEmpty ||
-                      msgCtrl.text.trim().isEmpty) {
+                  if (subjectCtrl.text.trim().length < 4 ||
+                      msgCtrl.text.trim().length < 10) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'يرجى إدخال عنوان (4 أحرف على الأقل) وتفاصيل (10 أحرف على الأقل).',
+                        ),
+                      ),
+                    );
                     return;
                   }
                   Navigator.of(ctx).pop(true);

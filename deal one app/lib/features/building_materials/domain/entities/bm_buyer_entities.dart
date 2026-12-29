@@ -343,20 +343,21 @@ class BmNotificationPrefs {
   Map<String, dynamic> toJson() => {
     'pushEnabled': pushEnabled,
     'emailEnabled': emailEnabled,
-    'smsEnabled': smsEnabled,
-    'rfqQuotes': rfqQuotes,
-    'orderUpdates': orderUpdates,
-    'priceAlerts': priceAlerts,
+    'inAppEnabled': !smsEnabled || pushEnabled,
+    'newInteraction': rfqQuotes,
+    'appointmentUpdates': orderUpdates,
+    'promotionalNotifications': priceAlerts,
   };
 
   factory BmNotificationPrefs.fromJson(Map<String, dynamic> json) {
     return BmNotificationPrefs(
       pushEnabled: json['pushEnabled'] != false,
       emailEnabled: json['emailEnabled'] != false,
-      smsEnabled: json['smsEnabled'] == true,
-      rfqQuotes: json['rfqQuotes'] != false,
-      orderUpdates: json['orderUpdates'] != false,
-      priceAlerts: json['priceAlerts'] != false,
+      smsEnabled: json['inAppEnabled'] == false,
+      rfqQuotes: (json['newInteraction'] ?? json['rfqQuotes']) != false,
+      orderUpdates: (json['appointmentUpdates'] ?? json['orderUpdates']) != false,
+      priceAlerts:
+          (json['promotionalNotifications'] ?? json['priceAlerts']) != false,
     );
   }
 }

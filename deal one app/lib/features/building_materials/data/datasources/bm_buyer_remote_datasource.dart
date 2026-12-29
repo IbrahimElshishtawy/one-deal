@@ -44,12 +44,15 @@ class BmBuyerRemoteDataSource {
   }
 
   Future<Map<String, dynamic>> fetchUserSettings() async {
-    final res = await _apiClient.get('/users/me/settings');
+    final res = await _apiClient.get('/users/me/building-materials-workspace');
     return _unwrapMap(res.data);
   }
 
   Future<void> patchUserSettings(Map<String, dynamic> patch) async {
-    await _apiClient.patch('/users/me/settings', data: patch);
+    await _apiClient.patch(
+      '/users/me/building-materials-workspace',
+      data: patch,
+    );
   }
 
   Future<BmNotificationPrefs> fetchNotificationPrefs() async {
@@ -65,20 +68,89 @@ class BmBuyerRemoteDataSource {
   }
 
   Future<List<BmMarketPriceEntry>> fetchMarketPrices() async {
-    final res = await _apiClient.get('/market-prices/building-materials');
-    return _unwrapList(res.data).map(BmMarketPriceEntry.fromJson).toList();
+    try {
+      final res = await _apiClient.get('/market-prices/building-materials');
+      final list = _unwrapList(res.data)
+          .map(BmMarketPriceEntry.fromJson)
+          .toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {
+      // Fallback to home section market-prices endpoint if not yet deployed
+    }
+
+    try {
+      final res = await _apiClient.get(
+        '/home/sections/building-materials/market-prices',
+      );
+      final list = _unwrapList(res.data)
+          .map(BmMarketPriceEntry.fromJson)
+          .toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {
+      // Fallback to live published building-materials listings
+    }
+
+    final listingsRes = await _apiClient.get(
+      '/listings',
+      queryParameters: const {
+        'categorySlug': 'building-materials',
+        'limit': 20,
+      },
+    );
+    final nowIso = DateTime.now().toIso8601String();
+    return _unwrapList(listingsRes.data).map((raw) {
+      final id = '${raw['id'] ?? ''}';
+      final title = '${raw['titleAr'] ?? raw['title'] ?? 'مادة بناء'}';
+      final price = (raw['price'] is num)
+          ? (raw['price'] as num).toDouble()
+          : double.tryParse('${raw['price'] ?? 0}') ?? 0;
+      return BmMarketPriceEntry(
+        key: id,
+        nameAr: title,
+        nameEn: '${raw['titleEn'] ?? title}',
+        price: price,
+        unitAr: '${raw['unitAr'] ?? 'ج.م'}',
+        unitEn: '${raw['unitEn'] ?? 'EGP'}',
+        currency: '${raw['currency'] ?? 'EGP'}',
+        changePercent: 0,
+        trend: 'stable',
+        updatedAt: '${raw['updatedAt'] ?? nowIso}',
+      );
+    }).toList();
   }
 
   Future<List<BmPriceHistorySnapshot>> fetchPriceHistory({
     String? materialKey,
   }) async {
-    final res = await _apiClient.get(
-      '/market-prices/building-materials/history',
-      queryParameters: {
-        if (materialKey != null && materialKey.isNotEmpty) 'key': materialKey,
-      },
-    );
-    return _unwrapList(res.data).map(BmPriceHistorySnapshot.fromJson).toList();
+    try {
+      final res = await _apiClient.get(
+        '/market-prices/building-materials/history',
+        queryParameters: {
+          if (materialKey != null && materialKey.isNotEmpty) 'key': materialKey,
+        },
+      );
+      final list = _unwrapList(res.data)
+          .map(BmPriceHistorySnapshot.fromJson)
+          .toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {
+      // Fallback to current live market prices snapshot if /history is not yet deployed
+    }
+
+    final current = await fetchMarketPrices();
+    final filtered = (materialKey == null || materialKey.isEmpty)
+        ? current
+        : current.where((e) => e.key == materialKey).toList();
+    if (filtered.isEmpty) return const [];
+    return [
+      BmPriceHistorySnapshot(
+        recordedAt:
+            filtered.first.updatedAt.isNotEmpty
+                ? filtered.first.updatedAt
+                : DateTime.now().toIso8601String(),
+        items: filtered,
+      ),
+    ];
   }
 
   Future<List<BmPurchaseRequestItem>> fetchMyPurchaseRequests() async {
@@ -103,7 +175,7 @@ class BmBuyerRemoteDataSource {
   Future<void> createSupportTicket({
     required String subject,
     required String message,
-    String category = 'BUILDING_MATERIALS',
+    String category = 'general',
   }) async {
     await _apiClient.post(
       '/support/tickets',

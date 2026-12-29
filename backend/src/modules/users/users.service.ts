@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../core/database/prisma.service';
 import { VerificationTier } from '../../core/enums/domain.enums';
@@ -16,6 +17,7 @@ import {
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import {
   DeleteAccountDto,
+  UpdateBuildingMaterialsWorkspaceDto,
   UpdateUserNotificationPreferencesDto,
   UpdateUserSettingsDto,
 } from './dto/user-settings.dto';
@@ -215,6 +217,65 @@ export class UsersService {
     }
 
     return this.getUserSettings(userId);
+  }
+
+  async getBuildingMaterialsWorkspace(userId: string) {
+    const key = `bm_buyer_workspace:${userId}`;
+    const row = await this.prisma.platformSetting.findUnique({
+      where: { key },
+    });
+    if (
+      row?.value &&
+      typeof row.value === 'object' &&
+      !Array.isArray(row.value)
+    ) {
+      return row.value as Record<string, unknown>;
+    }
+    return {
+      bmProjectLocations: [],
+      bmSavedSupplierIds: [],
+      bmBoqItems: [],
+      bmBudgetTargets: [],
+      bmSectionSettings: {},
+    };
+  }
+
+  async updateBuildingMaterialsWorkspace(
+    userId: string,
+    dto: UpdateBuildingMaterialsWorkspaceDto,
+  ) {
+    const key = `bm_buyer_workspace:${userId}`;
+    const existing = await this.getBuildingMaterialsWorkspace(userId);
+    const next: Record<string, unknown> = {
+      ...existing,
+      ...(dto.bmProjectLocations !== undefined
+        ? { bmProjectLocations: dto.bmProjectLocations }
+        : {}),
+      ...(dto.bmSavedSupplierIds !== undefined
+        ? { bmSavedSupplierIds: dto.bmSavedSupplierIds }
+        : {}),
+      ...(dto.bmBoqItems !== undefined ? { bmBoqItems: dto.bmBoqItems } : {}),
+      ...(dto.bmBudgetTargets !== undefined
+        ? { bmBudgetTargets: dto.bmBudgetTargets }
+        : {}),
+      ...(dto.bmSectionSettings !== undefined
+        ? { bmSectionSettings: dto.bmSectionSettings }
+        : {}),
+    };
+
+    await this.prisma.platformSetting.upsert({
+      where: { key },
+      create: {
+        key,
+        value: next as Prisma.InputJsonValue,
+        description: `Building Materials buyer workspace for user ${userId}`,
+      },
+      update: {
+        value: next as Prisma.InputJsonValue,
+      },
+    });
+
+    return next;
   }
 
   async getNotificationPreferences(userId: string) {
