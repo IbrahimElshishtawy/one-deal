@@ -253,6 +253,20 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'categories.read',
       },
       {
+        id: 'automotive-ecosystem',
+        to: '/automotive-ecosystem',
+        labelAr: 'منظومة السيارات والصيانة',
+        labelEn: 'Automotive Ecosystem',
+        icon: Sliders,
+        anyOfPermissions: [
+          'automotive.reports.read',
+          'automotive.vehicles.read',
+          'automotive.inspections.read',
+          'automotive.maintenance.read',
+          'automotive.settings.manage',
+        ],
+      },
+      {
         id: 'automotive-ops',
         to: '/automotive-ops',
         labelAr: 'السيارات والخدمات وإعدادات الإعلانات',

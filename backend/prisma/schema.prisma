@@ -5291,6 +5291,11 @@ model GarageVehicle {
   warrantyExpiresAt   DateTime? @map("warranty_expires_at") @db.Timestamptz
   nextServiceDueAt    DateTime? @map("next_service_due_at") @db.Timestamptz
   nextServiceDueKm    Int?      @map("next_service_due_km")
+  purchaseDate        DateTime? @map("purchase_date") @db.Timestamptz
+  ownershipInfo       Json      @default("{}") @map("ownership_info")
+  insuranceInfo       Json      @default("{}") @map("insurance_info")
+  registrationExpiry  DateTime? @map("registration_expiry") @db.Timestamptz
+  linkedTransactionId String?   @map("linked_transaction_id") @db.Uuid
   isArchived          Boolean   @default(false) @map("is_archived")
   archivedAt          DateTime? @map("archived_at") @db.Timestamptz
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
@@ -5301,6 +5306,9 @@ model GarageVehicle {
   historyRecords      VehicleHistoryRecord[]
   maintenanceRequests MaintenanceRequest[]
   workOrders          RepairWorkOrder[]
+  inspectionRequests  VehicleInspectionRequest[]
+  warranties          VehicleWarranty[]
+  invoices            MaintenanceInvoice[]
 
   @@index([ownerUserId, isArchived, createdAt(sort: Desc)], name: "idx_garage_vehicles_owner")
   @@index([ownerUserId, vin], name: "idx_garage_vehicles_owner_vin")
@@ -5317,13 +5325,16 @@ model VehicleDocument {
   mimeType         String?             @map("mime_type") @db.VarChar(100)
   fileSizeBytes    Int?                @map("file_size_bytes")
   isSensitive      Boolean             @default(true) @map("is_sensitive")
+  isShareable      Boolean             @default(false) @map("is_shareable")
+  storageKey       String?             @map("storage_key") @db.VarChar(500)
   issuedAt         DateTime?           @map("issued_at") @db.Timestamptz
   expiresAt        DateTime?           @map("expires_at") @db.Timestamptz
   notes            String?             @db.Text
   createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  vehicle GarageVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicle   GarageVehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  auditLogs VehicleDocumentAuditLog[]
 
   @@index([vehicleId, documentType], name: "idx_vehicle_docs_vehicle_type")
   @@index([ownerUserId], name: "idx_vehicle_docs_owner")
@@ -6751,4 +6762,288 @@ model UleActionPolicy {
   @@unique([sectionSlug, listingTypeId, actionType], name: "uq_ule_action_policy_scope")
   @@index([sectionSlug, isEnabled, priority], name: "idx_ule_action_policies_section")
   @@map("ule_action_policies")
+}
+
+// ============================================================================
+// AUTOMOTIVE ECOSYSTEM — INQUIRIES, INSPECTIONS, VIEWINGS, INVOICES, WARRANTIES
+// ============================================================================
+
+enum CarInquiryStatus {
+  NEW
+  WAITING_RESPONSE
+  REPLIED
+  NEGOTIATING
+  CONVERTED
+  CLOSED
+  CANCELLED
+}
+
+enum VehicleInspectionStatus {
+  PENDING
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum VehicleAppointmentStatus {
+  UPCOMING
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+}
+
+enum MaintenanceInvoiceStatus {
+  DRAFT
+  ISSUED
+  PENDING_PAYMENT
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+  VOID
+  REFUNDED
+}
+
+enum VehicleWarrantyType {
+  ORIGINAL_VEHICLE
+  SPARE_PARTS
+  MAINTENANCE_WORK
+  EXTENDED
+}
+
+enum VehicleWarrantyClaimStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+model AutomotiveComparisonSet {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @map("user_id") @db.Uuid
+  listingIds Json     @default("[]") @map("listing_ids")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("automotive_comparison_sets")
+}
+
+model AutomotiveSearchHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  queryText   String?  @map("query_text") @db.VarChar(300)
+  filtersJson Json     @default("{}") @map("filters_json")
+  resultCount Int      @default(0) @map("result_count")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, createdAt(sort: Desc)], name: "idx_auto_search_hist_user_created")
+  @@map("automotive_search_history")
+}
+
+model CarInquiry {
+  id                  String           @id @default(uuid()) @db.Uuid
+  reference           String           @unique @db.VarChar(40)
+  idempotencyKey      String?          @unique @map("idempotency_key") @db.VarChar(120)
+  listingId           String           @map("listing_id") @db.Uuid
+  buyerUserId         String           @map("buyer_user_id") @db.Uuid
+  sellerUserId        String           @map("seller_user_id") @db.Uuid
+  conversationId      String?          @map("conversation_id") @db.Uuid
+  buyerRequestId      String?          @map("buyer_request_id") @db.Uuid
+  status              CarInquiryStatus @default(NEW)
+  subject             String           @db.VarChar(200)
+  question            String           @db.Text
+  lastReplySummary    String?          @map("last_reply_summary") @db.Text
+  lastRepliedAt       DateTime?        @map("last_replied_at") @db.Timestamptz
+  offeredPrice        Decimal?         @map("offered_price") @db.Decimal(14, 2)
+  currency            String           @default("EGP") @db.VarChar(3)
+  cancellationReason  String?          @map("cancellation_reason") @db.Text
+  metadata            Json             @default("{}")
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([buyerUserId, status, createdAt(sort: Desc)], name: "idx_car_inquiry_buyer")
+  @@index([sellerUserId, status, createdAt(sort: Desc)], name: "idx_car_inquiry_seller")
+  @@index([listingId], name: "idx_car_inquiry_listing")
+  @@map("car_inquiries")
+}
+
+model VehicleInspectionRequest {
+  id                String                  @id @default(uuid()) @db.Uuid
+  reference         String                  @unique @db.VarChar(40)
+  idempotencyKey    String?                 @unique @map("idempotency_key") @db.VarChar(120)
+  requesterUserId   String                  @map("requester_user_id") @db.Uuid
+  listingId         String?                 @map("listing_id") @db.Uuid
+  vehicleId         String?                 @map("vehicle_id") @db.Uuid
+  centerAccountId   String?                 @map("center_account_id") @db.Uuid
+  centerName        String?                 @map("center_name") @db.VarChar(160)
+  inspectionType    String                  @default("COMPREHENSIVE") @map("inspection_type") @db.VarChar(60)
+  status            VehicleInspectionStatus @default(PENDING)
+  scheduledAt       DateTime?               @map("scheduled_at") @db.Timestamptz
+  locationAddress   String?                 @map("location_address") @db.VarChar(300)
+  notes             String?                 @db.Text
+  cancellationReason String?                @map("cancellation_reason") @db.Text
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  vehicle GarageVehicle?           @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  report  VehicleInspectionReport?
+
+  @@index([requesterUserId, status, createdAt(sort: Desc)], name: "idx_veh_insp_req_user")
+  @@index([centerAccountId, status], name: "idx_veh_insp_req_center")
+  @@map("vehicle_inspection_requests")
+}
+
+model VehicleInspectionReport {
+  id                   String    @id @default(uuid()) @db.Uuid
+  inspectionRequestId  String    @unique @map("inspection_request_id") @db.Uuid
+  issuerCenterName     String    @map("issuer_center_name") @db.VarChar(160)
+  issuerAccountId      String?   @map("issuer_account_id") @db.Uuid
+  inspectorName        String?   @map("inspector_name") @db.VarChar(120)
+  overallScore         Int?      @map("overall_score")
+  overallSummary       String?   @map("overall_summary") @db.Text
+  engineCondition      Json      @default("{}") @map("engine_condition")
+  transmissionCondition Json     @default("{}") @map("transmission_condition")
+  bodyCondition        Json      @default("{}") @map("body_condition")
+  suspensionBrakes     Json      @default("{}") @map("suspension_brakes")
+  paintAccidents       Json      @default("{}") @map("paint_accidents")
+  defects              Json      @default("[]")
+  recommendations      String?   @db.Text
+  estimatedRepairCost  Decimal?  @map("estimated_repair_cost") @db.Decimal(14, 2)
+  currency             String    @default("EGP") @db.VarChar(3)
+  photoUrls            Json      @default("[]") @map("photo_urls")
+  pdfUrl               String?   @map("pdf_url") @db.VarChar(600)
+  isLocked             Boolean   @default(true) @map("is_locked")
+  issuedAt             DateTime  @default(now()) @map("issued_at") @db.Timestamptz
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  request VehicleInspectionRequest @relation(fields: [inspectionRequestId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_inspection_reports")
+}
+
+model VehicleViewingAppointment {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  reference          String                   @unique @db.VarChar(40)
+  idempotencyKey     String?                  @unique @map("idempotency_key") @db.VarChar(120)
+  listingId          String                   @map("listing_id") @db.Uuid
+  buyerUserId        String                   @map("buyer_user_id") @db.Uuid
+  sellerUserId       String                   @map("seller_user_id") @db.Uuid
+  scheduledAt        DateTime                 @map("scheduled_at") @db.Timestamptz
+  locationAddress    String?                  @map("location_address") @db.VarChar(300)
+  latitude           Float?
+  longitude          Float?
+  status             VehicleAppointmentStatus @default(UPCOMING)
+  buyerNotes         String?                  @map("buyer_notes") @db.Text
+  postViewingNotes   String?                  @map("post_viewing_notes") @db.Text
+  experienceRating   Int?                     @map("experience_rating")
+  attachmentUrls     Json                     @default("[]") @map("attachment_urls")
+  rescheduleCount    Int                      @default(0) @map("reschedule_count")
+  cancellationReason String?                  @map("cancellation_reason") @db.Text
+  cancelledAt        DateTime?                @map("cancelled_at") @db.Timestamptz
+  completedAt        DateTime?                @map("completed_at") @db.Timestamptz
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([buyerUserId, status, scheduledAt(sort: Desc)], name: "idx_veh_appt_buyer")
+  @@index([sellerUserId, status, scheduledAt(sort: Desc)], name: "idx_veh_appt_seller")
+  @@map("vehicle_viewing_appointments")
+}
+
+model VehicleDocumentAuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  documentId   String   @map("document_id") @db.Uuid
+  actorUserId  String   @map("actor_user_id") @db.Uuid
+  actorRole    String   @map("actor_role") @db.VarChar(40)
+  action       String   @db.VarChar(40) // UPLOADED, VIEWED, SIGNED_URL_ISSUED, SHARED, UNSHARED, DELETED
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  document VehicleDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt(sort: Desc)], name: "idx_veh_doc_audit_doc")
+  @@map("vehicle_document_audit_logs")
+}
+
+model MaintenanceInvoice {
+  id                   String                   @id @default(uuid()) @db.Uuid
+  invoiceNumber        String                   @unique @map("invoice_number") @db.VarChar(40)
+  workOrderId          String?                  @map("work_order_id") @db.Uuid
+  quotationId          String?                  @map("quotation_id") @db.Uuid
+  vehicleId            String                   @map("vehicle_id") @db.Uuid
+  buyerUserId          String                   @map("buyer_user_id") @db.Uuid
+  providerAccountId    String                   @map("provider_account_id") @db.Uuid
+  status               MaintenanceInvoiceStatus @default(ISSUED)
+  partsSubtotal        Decimal                  @default(0) @map("parts_subtotal") @db.Decimal(14, 2)
+  laborSubtotal        Decimal                  @default(0) @map("labor_subtotal") @db.Decimal(14, 2)
+  taxAmount            Decimal                  @default(0) @map("tax_amount") @db.Decimal(14, 2)
+  feesAmount           Decimal                  @default(0) @map("fees_amount") @db.Decimal(14, 2)
+  totalAmount          Decimal                  @map("total_amount") @db.Decimal(14, 2)
+  currency             String                   @default("EGP") @db.VarChar(3)
+  lineItems            Json                     @default("[]") @map("line_items")
+  paymentIntentId      String?                  @map("payment_intent_id") @db.Uuid
+  paidAt               DateTime?                @map("paid_at") @db.Timestamptz
+  dueAt                DateTime?                @map("due_at") @db.Timestamptz
+  pdfUrl               String?                  @map("pdf_url") @db.VarChar(600)
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  vehicle GarageVehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+
+  @@index([buyerUserId, status, createdAt(sort: Desc)], name: "idx_maint_inv_buyer")
+  @@index([providerAccountId, status], name: "idx_maint_inv_provider")
+  @@map("maintenance_invoices")
+}
+
+model VehicleWarranty {
+  id                String              @id @default(uuid()) @db.Uuid
+  vehicleId         String              @map("vehicle_id") @db.Uuid
+  ownerUserId       String              @map("owner_user_id") @db.Uuid
+  warrantyType      VehicleWarrantyType @map("warranty_type")
+  providerName      String              @map("provider_name") @db.VarChar(160)
+  providerAccountId String?             @map("provider_account_id") @db.Uuid
+  title             String              @db.VarChar(200)
+  startsAt          DateTime            @map("starts_at") @db.Timestamptz
+  expiresAt         DateTime            @map("expires_at") @db.Timestamptz
+  coverageScope     String              @map("coverage_scope") @db.Text
+  exclusions        String?             @db.Text
+  claimConditions   String?             @map("claim_conditions") @db.Text
+  documentUrls      Json                @default("[]") @map("document_urls")
+  isActive          Boolean             @default(true) @map("is_active")
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  vehicle GarageVehicle          @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  claims  VehicleWarrantyClaim[]
+
+  @@index([vehicleId, expiresAt], name: "idx_veh_warranty_vehicle")
+  @@index([ownerUserId, isActive], name: "idx_veh_warranty_owner")
+  @@map("vehicle_warranties")
+}
+
+model VehicleWarrantyClaim {
+  id                String                     @id @default(uuid()) @db.Uuid
+  claimNumber       String                     @unique @map("claim_number") @db.VarChar(40)
+  warrantyId        String                     @map("warranty_id") @db.Uuid
+  vehicleId         String                     @map("vehicle_id") @db.Uuid
+  ownerUserId       String                     @map("owner_user_id") @db.Uuid
+  status            VehicleWarrantyClaimStatus @default(SUBMITTED)
+  issueSummary      String                     @map("issue_summary") @db.VarChar(250)
+  issueDescription  String                     @map("issue_description") @db.Text
+  claimedAmount     Decimal?                   @map("claimed_amount") @db.Decimal(14, 2)
+  approvedAmount    Decimal?                   @map("approved_amount") @db.Decimal(14, 2)
+  currency          String                     @default("EGP") @db.VarChar(3)
+  attachmentUrls    Json                       @default("[]") @map("attachment_urls")
+  reviewerNotes     String?                    @map("reviewer_notes") @db.Text
+  reviewedByAdminId String?                    @map("reviewed_by_admin_id") @db.Uuid
+  reviewedAt        DateTime?                  @map("reviewed_at") @db.Timestamptz
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  warranty VehicleWarranty @relation(fields: [warrantyId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, status, createdAt(sort: Desc)], name: "idx_veh_claim_owner")
+  @@index([warrantyId, status], name: "idx_veh_claim_warranty")
+  @@map("vehicle_warranty_claims")
 }

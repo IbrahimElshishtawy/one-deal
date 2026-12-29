@@ -32,7 +32,14 @@ import 'package:market_space/features/search/presentation/providers/search_provi
 class CarsMaintenanceHomePage extends ConsumerStatefulWidget {
   static const String sectionSlug = AutomotiveRepository.sectionSlug;
 
-  const CarsMaintenanceHomePage({super.key});
+  final bool embeddedInShell;
+  final VoidCallback? onOpenDrawer;
+
+  const CarsMaintenanceHomePage({
+    super.key,
+    this.embeddedInShell = false,
+    this.onOpenDrawer,
+  });
 
   @override
   ConsumerState<CarsMaintenanceHomePage> createState() =>
@@ -145,11 +152,13 @@ class _CarsMaintenanceHomePageState
       key: _scaffoldKey,
       backgroundColor: AutomotiveDarkTokens.canvas,
       extendBody: true,
-      drawer: const CarsProductionDrawer(),
-      bottomNavigationBar: const DealOneSectionBottomNav(
-        sectionId: CarsMaintenanceHomePage.sectionSlug,
-        activeTabId: 'home',
-      ),
+      drawer: widget.embeddedInShell ? null : const CarsProductionDrawer(),
+      bottomNavigationBar: widget.embeddedInShell
+          ? null
+          : const DealOneSectionBottomNav(
+              sectionId: CarsMaintenanceHomePage.sectionSlug,
+              activeTabId: 'home',
+            ),
       body: RefreshIndicator(
         color: AutomotiveDarkTokens.amber,
         backgroundColor: AutomotiveDarkTokens.surface,
@@ -167,7 +176,13 @@ class _CarsMaintenanceHomePageState
               onLocationTap: () => showLocationSelectorSheet(context, ref),
               onNotificationsTap: () =>
                   context.push(RouteNames.globalNotifications),
-              onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
+              onDrawerTap: () {
+                if (widget.onOpenDrawer != null) {
+                  widget.onOpenDrawer!();
+                } else {
+                  _scaffoldKey.currentState?.openDrawer();
+                }
+              },
               onBannerCtaTap: _handleBannerCta,
             ),
 

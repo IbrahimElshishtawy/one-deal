@@ -28,6 +28,7 @@ import { ViewingsPage } from './features/viewings/ViewingsPage';
 import { RealEstateOperationsPage } from './features/real-estate-operations/RealEstateOperationsPage';
 import { CategoriesPage } from './features/categories/CategoriesPage';
 import { AutomotiveOpsPage } from './features/automotive/AutomotiveOpsPage';
+import { AutomotiveEcosystemPage } from './features/automotive/AutomotiveEcosystemPage';
 import { EngineeringOpsPage } from './features/engineering-ops/EngineeringOpsPage';
 import { FilterBuilderPage } from './features/filters/FilterBuilderPage';
 import { ReportsPage } from './features/reports/ReportsPage';
@@ -331,6 +332,22 @@ function ProtectedRoutes() {
               ]}
             >
               <EngineeringOpsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/automotive-ecosystem"
+          element={
+            <PagePermissionGuard
+              anyOf={[
+                'automotive.reports.read',
+                'automotive.vehicles.read',
+                'automotive.inspections.read',
+                'automotive.maintenance.read',
+                'automotive.settings.manage',
+              ]}
+            >
+              <AutomotiveEcosystemPage />
             </PagePermissionGuard>
           }
         />

@@ -245,6 +245,10 @@ class RouteNames {
       '/home-services/consultations/${Uri.encodeComponent(consultationId)}';
 
   static const String cars = '/cars';
+  static const String carsReels = '/cars/reels';
+  static const String carsMaintenance = '/cars/maintenance';
+  static const String carsGarage = '/cars/garage';
+  static const String carsCompare = '/cars/compare';
   static const String carsDetail = '/cars/detail';
   static const String carsBrowse = '/cars/browse';
   static const String fashion = '/fashion';

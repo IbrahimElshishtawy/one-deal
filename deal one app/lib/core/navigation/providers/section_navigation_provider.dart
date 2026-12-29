@@ -90,6 +90,11 @@ final engineeringServicesModeOverrideProvider =
 final buildingMaterialsModeOverrideProvider =
     StateProvider<RealEstateUserMode?>((ref) => null);
 
+/// Optional user-selected mode override inside the Automotive (Cars & Maintenance) section.
+/// Null = default (seller when approved, buyer otherwise).
+final automotiveModeOverrideProvider =
+    StateProvider<RealEstateUserMode?>((ref) => null);
+
 /// Resolves the dynamic, role-aware [SectionNavigationConfig] for a category slug.
 final sectionNavigationConfigProvider =
     Provider.family<SectionNavigationConfig, String>((ref, sectionId) {
@@ -103,7 +108,9 @@ final sectionNavigationConfigProvider =
               ? ref.watch(engineeringServicesModeOverrideProvider)
               : normalized == MapCategoryRegistry.buildingMaterialsSlug
                   ? ref.watch(buildingMaterialsModeOverrideProvider)
-                  : null;
+                  : normalized == MapCategoryRegistry.carsSlug
+                      ? ref.watch(automotiveModeOverrideProvider)
+                      : null;
   return SectionNavigationRegistry.resolveConfig(
     sectionId,
     capabilities,

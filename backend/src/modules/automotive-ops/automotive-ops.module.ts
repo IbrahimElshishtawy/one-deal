@@ -9,6 +9,14 @@ import { AutomotiveWorkspaceService } from './automotive-workspace.service';
 import { AutomotiveWorkspaceController } from './automotive-workspace.controller';
 import { AutomotiveMaintenanceService } from './automotive-maintenance.service';
 import { AutomotiveMaintenanceController } from './automotive-maintenance.controller';
+import { AutomotiveActivityService } from './automotive-activity.service';
+import { AutomotiveActivityController } from './automotive-activity.controller';
+import { AutomotivePurchaseService } from './automotive-purchase.service';
+import { AutomotivePurchaseController } from './automotive-purchase.controller';
+import { AutomotiveEcosystemMaintenanceService } from './automotive-ecosystem-maintenance.service';
+import { AutomotiveEcosystemMaintenanceController } from './automotive-ecosystem-maintenance.controller';
+import { AdminAutomotiveEcosystemService } from './admin-automotive-ecosystem.service';
+import { AdminAutomotiveEcosystemController } from './admin-automotive-ecosystem.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -18,18 +26,30 @@ import { AutomotiveMaintenanceController } from './automotive-maintenance.contro
     AutomotiveGarageController,
     AutomotiveWorkspaceController,
     AutomotiveMaintenanceController,
+    AutomotiveActivityController,
+    AutomotivePurchaseController,
+    AutomotiveEcosystemMaintenanceController,
+    AdminAutomotiveEcosystemController,
   ],
   providers: [
     AutomotiveOpsService,
     AutomotiveGarageService,
     AutomotiveWorkspaceService,
     AutomotiveMaintenanceService,
+    AutomotiveActivityService,
+    AutomotivePurchaseService,
+    AutomotiveEcosystemMaintenanceService,
+    AdminAutomotiveEcosystemService,
   ],
   exports: [
     AutomotiveOpsService,
     AutomotiveGarageService,
     AutomotiveWorkspaceService,
     AutomotiveMaintenanceService,
+    AutomotiveActivityService,
+    AutomotivePurchaseService,
+    AutomotiveEcosystemMaintenanceService,
+    AdminAutomotiveEcosystemService,
   ],
 })
 export class AutomotiveOpsModule {}

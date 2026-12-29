@@ -40,6 +40,9 @@ class SectionNavigationRegistry {
   static const String quotationsTabId = 'quotations';
   static const String inventoryTabId = 'inventory';
   static const String fulfillmentTabId = 'fulfillment';
+  static const String reelsTabId = 'reels';
+  static const String garageTabId = 'garage';
+  static const String compareTabId = 'compare';
 
   static const SectionNavigationConfig defaultConfig = SectionNavigationConfig(
     sectionId: 'deal_one',
@@ -132,7 +135,10 @@ class SectionNavigationRegistry {
           forceBuyerMode: forceBuyerMode,
         );
       case MapCategoryRegistry.carsSlug:
-        return _buildCarsConfig(capabilities);
+        return _buildCarsConfig(
+          capabilities,
+          forceBuyerMode: forceBuyerMode,
+        );
       case MapCategoryRegistry.fashionSlug:
         return _buildFashionConfig(capabilities);
       default:
@@ -718,15 +724,75 @@ class SectionNavigationRegistry {
     );
   }
 
-  /// E. Cars & Maintenance:
-  /// 1. Home | 2. Explore | 3. Map | 4. Maintenance | 5. My Services / My Listings (activated) / Favorites (buyer)
+  /// E. Cars & Maintenance (Automotive):
+  /// - Buyer mode (5-tab exact order):
+  ///   1. الرئيسية (Home) | 2. Reels | 3. الصيانة (Maintenance) | 4. جراجي (My Garage) | 5. المقارنة (Compare)
+  /// - Seller mode (strictly isolated):
+  ///   Preserves Seller / Maintenance Provider management navigation.
   static SectionNavigationConfig _buildCarsConfig(
-    AccountCapabilities capabilities,
-  ) {
+    AccountCapabilities capabilities, {
+    bool forceBuyerMode = false,
+  }) {
     const slug = MapCategoryRegistry.carsSlug;
     final isMaintenanceProvider =
         capabilities.canManageAutomotiveMaintenanceServices;
     final isCarSeller = capabilities.canManageAutomotiveListings;
+    final isSellerMode =
+        (isMaintenanceProvider || isCarSeller) && !forceBuyerMode;
+
+    if (!isSellerMode) {
+      return const SectionNavigationConfig(
+        sectionId: slug,
+        sectionName: 'السيارات والصيانة',
+        items: [
+          NavigationItemConfig(
+            id: homeTabId,
+            label: 'الرئيسية',
+            labelEn: 'Home',
+            activeIcon: Icons.home_rounded,
+            inactiveIcon: Icons.home_outlined,
+            destination: RouteNames.cars,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: reelsTabId,
+            label: 'Reels',
+            labelEn: 'Reels',
+            activeIcon: Icons.play_circle_filled_rounded,
+            inactiveIcon: Icons.play_circle_outline_rounded,
+            destination: RouteNames.carsReels,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: maintenanceTabId,
+            label: 'الصيانة',
+            labelEn: 'Maintenance',
+            activeIcon: Icons.car_repair_rounded,
+            inactiveIcon: Icons.car_repair_outlined,
+            destination: RouteNames.carsMaintenance,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: garageTabId,
+            label: 'جراجي',
+            labelEn: 'My Garage',
+            activeIcon: Icons.garage_rounded,
+            inactiveIcon: Icons.garage_outlined,
+            destination: RouteNames.carsGarage,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: compareTabId,
+            label: 'المقارنة',
+            labelEn: 'Compare',
+            activeIcon: Icons.compare_arrows_rounded,
+            inactiveIcon: Icons.compare_arrows_outlined,
+            destination: RouteNames.carsCompare,
+            categoryContext: slug,
+          ),
+        ],
+      );
+    }
 
     return SectionNavigationConfig(
       sectionId: slug,
