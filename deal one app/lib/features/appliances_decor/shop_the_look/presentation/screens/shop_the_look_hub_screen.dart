@@ -87,10 +87,10 @@ final _shopTheLookListProvider = FutureProvider.autoDispose
         // Fall through to dynamic room looks built from real section listings.
       }
 
-      // 2. Build interactive shoppable room looks from real home-appliances listings.
+      // 2. Build interactive shoppable room looks from real listings.
       final listingsRes = await api.get(
         '/listings',
-        queryParameters: {'sectionSlug': 'home-appliances', 'limit': 24},
+        queryParameters: {'limit': 24},
       );
       final raw = listingsRes.data;
       final unwrapped = raw is Map && raw['data'] != null ? raw['data'] : raw;

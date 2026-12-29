@@ -116,13 +116,13 @@ class AppliancesSupportScreen extends ConsumerWidget {
                             runSpacing: 8,
                             children: [
                               FilledButton.tonalIcon(
-                                onPressed: () => _openReplyDialog(
+                                onPressed: () => _openTicketChatSheet(
                                   context,
                                   ref,
-                                  t['id'].toString(),
+                                  t,
                                 ),
-                                icon: const Icon(Icons.reply_rounded, size: 18),
-                                label: const Text('إرسال رد'),
+                                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                                label: const Text('محادثة الدعم'),
                               ),
                               OutlinedButton.icon(
                                 onPressed: () async {
@@ -242,49 +242,153 @@ class AppliancesSupportScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _openReplyDialog(
+  Future<void> _openTicketChatSheet(
     BuildContext context,
     WidgetRef ref,
-    String ticketId,
+    Map<String, dynamic> ticket,
   ) async {
     final msgCtrl = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ticketId = ticket['id'].toString();
+    final messages = <Map<String, dynamic>>[
+      {
+        'sender': 'BUYER',
+        'message': (ticket['description'] ?? '').toString(),
+      },
+      if (ticket['responses'] is List)
+        ...(ticket['responses'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e)),
+    ];
+    bool sending = false;
+
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('إرسال رد على التذكرة'),
-        content: TextField(
-          controller: msgCtrl,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'اكتب ردك هنا',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('إرسال'),
-          ),
-        ],
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final theme = Theme.of(ctx);
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                12 + MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: SizedBox(
+                height: MediaQuery.of(ctx).size.height * 0.65,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'محادثة الدعم • #${ticket['referenceNumber'] ?? ''}',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    Text(
+                      'الجهة: ${_partyLabel((ticket['responsibleParty'] ?? '').toString())}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const Divider(height: 16),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: messages.length,
+                        itemBuilder: (_, i) {
+                          final m = messages[i];
+                          final isBuyer = m['sender'] == 'BUYER';
+                          return Align(
+                            alignment: isBuyer
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isBuyer
+                                    ? theme.colorScheme.primaryContainer
+                                    : theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                (m['message'] ?? '').toString(),
+                                style: TextStyle(
+                                  color: isBuyer
+                                      ? theme.colorScheme.onPrimaryContainer
+                                      : theme.colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: msgCtrl,
+                            decoration: const InputDecoration(
+                              hintText: 'اكتب رسالتك لفريق الدعم...',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          onPressed: sending
+                              ? null
+                              : () async {
+                                  final text = msgCtrl.text.trim();
+                                  if (text.isEmpty) return;
+                                  setState(() => sending = true);
+                                  try {
+                                    await ref
+                                        .read(appliancesBuyerQuickActionsRepositoryProvider)
+                                        .replySupportTicket(ticketId, text);
+                                    msgCtrl.clear();
+                                    setState(() {
+                                      messages.add({
+                                        'sender': 'BUYER',
+                                        'message': text,
+                                      });
+                                    });
+                                    ref.invalidate(_appliancesSupportTicketsProvider);
+                                  } catch (_) {
+                                    if (ctx.mounted) {
+                                      ScaffoldMessenger.of(ctx).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('تعذر إرسال الرسالة'),
+                                        ),
+                                      );
+                                    }
+                                  } finally {
+                                    setState(() => sending = false);
+                                  }
+                                },
+                          icon: sending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Icon(
+                                  Icons.send_rounded,
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
-    if (ok == true && msgCtrl.text.trim().isNotEmpty) {
-      try {
-        await ref
-            .read(appliancesBuyerQuickActionsRepositoryProvider)
-            .replySupportTicket(ticketId, msgCtrl.text.trim());
-        ref.invalidate(_appliancesSupportTicketsProvider);
-      } catch (_) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذر إرسال الرد')),
-          );
-        }
-      }
-    }
   }
 }

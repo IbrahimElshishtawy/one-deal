@@ -69,19 +69,35 @@ class SpacePlannerRepository {
     String? query,
     int limit = 20,
   }) async {
-    final res = await _apiClient.get(
-      '/listings',
-      queryParameters: {
-        'limit': limit,
-        if (query != null && query.trim().isNotEmpty) 'search': query.trim(),
-      },
+    final trimmed = query?.trim() ?? '';
+    if (trimmed.isNotEmpty) {
+      final res = await _apiClient.get(
+        '/listings',
+        queryParameters: {'limit': limit, 'q': trimmed},
+      );
+      final raw = res.data;
+      final data = raw is Map && raw['data'] != null ? raw['data'] : raw;
+      final list = data is List
+          ? data
+          : (data is Map && data['items'] is List ? data['items'] as List : const []);
+      final matched = list
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      if (matched.isNotEmpty) return matched;
+    }
+
+    // Default / fallback: real Home Appliances & Decor discovery catalog
+    final discRes = await _apiClient.get(
+      '/marketplace/electronics-decor/discovery',
+      queryParameters: {'limit': limit},
     );
-    final raw = res.data;
-    final data = raw is Map && raw['data'] != null ? raw['data'] : raw;
-    final list = data is List
-        ? data
-        : (data is Map && data['items'] is List ? data['items'] as List : const []);
-    return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    final discData = _unwrapMap(discRes.data);
+    final items = discData['items'] is List ? discData['items'] as List : const [];
+    return items
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   Future<Map<String, dynamic>> addShoppingItem({

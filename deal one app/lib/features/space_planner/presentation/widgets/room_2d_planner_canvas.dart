@@ -11,11 +11,13 @@ class Room2dPlannerCanvas extends StatefulWidget {
     int expectedVersion,
     List<RoomElementModel> elements,
   ) onSaveLayout;
+  final void Function(String query)? onFindMatchingProducts;
 
   const Room2dPlannerCanvas({
     super.key,
     required this.room,
     required this.onSaveLayout,
+    this.onFindMatchingProducts,
   });
 
   @override
@@ -178,12 +180,32 @@ class _Room2dPlannerCanvasState extends State<Room2dPlannerCanvas>
                 icon: const Icon(Icons.redo_rounded),
               ),
               FilterChip(
-                label: const Text('الشبكة'),
+                label: Text(
+                  'الشبكة',
+                  style: TextStyle(
+                    color: _snapToGrid
+                        ? theme.colorScheme.onPrimary
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+                checkmarkColor: theme.colorScheme.onPrimary,
                 selected: _snapToGrid,
                 onSelected: (v) => setState(() => _snapToGrid = v),
               ),
               const SizedBox(width: 8),
               if (_selectedId != null) ...[
+                if (widget.onFindMatchingProducts != null)
+                  FilledButton.tonalIcon(
+                    onPressed: () {
+                      final sel = _elements.firstWhere(
+                        (e) => e.id == _selectedId,
+                        orElse: () => _elements.first,
+                      );
+                      widget.onFindMatchingProducts!(sel.label);
+                    },
+                    icon: const Icon(Icons.search_rounded, size: 18),
+                    label: const Text('منتجات مشابهة'),
+                  ),
                 IconButton(
                   tooltip: 'تدوير 45°',
                   onPressed: _rotateSelected,

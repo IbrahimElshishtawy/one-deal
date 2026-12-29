@@ -62,6 +62,13 @@ class SpaceProjectDetailsScreen extends ConsumerWidget {
               if (project.rooms.isNotEmpty)
                 Room2dPlannerCanvas(
                   room: project.rooms.first,
+                  onFindMatchingProducts: (query) =>
+                      _ProjectShoppingTab.openProductPickerSheet(
+                    context,
+                    ref,
+                    projectId,
+                    initialQuery: query,
+                  ),
                   onSaveLayout: (version, elements) {
                     return ref
                         .read(spacePlannerRepositoryProvider)
@@ -149,7 +156,11 @@ class _ProjectShoppingTab extends ConsumerWidget {
                         children: [
                           FilledButton.tonalIcon(
                             onPressed: () =>
-                                _openProductPickerSheet(context, ref, projectId),
+                                _ProjectShoppingTab.openProductPickerSheet(
+                              context,
+                              ref,
+                              projectId,
+                            ),
                             icon: const Icon(Icons.add_circle_outline, size: 18),
                             label: const Text('إضافة / اقتراح منتجات'),
                           ),
@@ -229,15 +240,38 @@ class _ProjectShoppingTab extends ConsumerWidget {
                             style: theme.textTheme.titleSmall,
                           ),
                           const Divider(),
-                          ...items.whereType<Map>().map((i) => ListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                title: Text((i['currentTitle'] ?? '').toString()),
-                                subtitle: Text(
-                                  'الكمية: ${i['quantity'] ?? 1} • الحالة: ${i['effectiveStatus'] ?? ''}',
-                                ),
-                                trailing: Text('${i['lineTotal'] ?? 0} ج.م'),
-                              )),
+                          ...items.whereType<Map>().map((i) {
+                            final img = (i['imageUrl'] ?? '').toString();
+                            return ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: img.isNotEmpty
+                                    ? Image.network(
+                                        img,
+                                        width: 48,
+                                        height: 48,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const SizedBox(
+                                          width: 48,
+                                          height: 48,
+                                          child: Icon(Icons.inventory_2_outlined),
+                                        ),
+                                      )
+                                    : const SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: Icon(Icons.inventory_2_outlined),
+                                      ),
+                              ),
+                              title: Text((i['currentTitle'] ?? '').toString()),
+                              subtitle: Text(
+                                'الكمية: ${i['quantity'] ?? 1} • الحالة: ${i['effectiveStatus'] ?? ''}',
+                              ),
+                              trailing: Text('${i['lineTotal'] ?? 0} ج.م'),
+                            );
+                          }),
                         ],
                       ),
                     ),
@@ -250,12 +284,13 @@ class _ProjectShoppingTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _openProductPickerSheet(
+  static Future<void> openProductPickerSheet(
     BuildContext context,
     WidgetRef ref,
-    String projectId,
-  ) async {
-    final searchCtrl = TextEditingController();
+    String projectId, {
+    String? initialQuery,
+  }) async {
+    final searchCtrl = TextEditingController(text: initialQuery ?? '');
     List<Map<String, dynamic>> results = [];
     bool loading = true;
 
@@ -281,7 +316,7 @@ class _ProjectShoppingTab extends ConsumerWidget {
           builder: (ctx, setState) {
             if (!initialized) {
               initialized = true;
-              load(setState);
+              load(setState, initialQuery);
             }
             return SafeArea(
               child: Padding(
@@ -324,7 +359,35 @@ class _ProjectShoppingTab extends ConsumerWidget {
                                     separatorBuilder: (_, _) => const Divider(height: 1),
                                     itemBuilder: (_, idx) {
                                       final p = results[idx];
+                                      final media = p['media'] is List && (p['media'] as List).isNotEmpty
+                                          ? (p['media'] as List).first
+                                          : null;
+                                      final img = (p['primaryImage'] ??
+                                              p['imageUrl'] ??
+                                              (media is Map ? media['publicUrl'] : null) ??
+                                              '')
+                                          .toString();
                                       return ListTile(
+                                        leading: ClipRRect(
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: img.isNotEmpty
+                                              ? Image.network(
+                                                  img,
+                                                  width: 48,
+                                                  height: 48,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, _, _) => const SizedBox(
+                                                    width: 48,
+                                                    height: 48,
+                                                    child: Icon(Icons.image_outlined),
+                                                  ),
+                                                )
+                                              : const SizedBox(
+                                                  width: 48,
+                                                  height: 48,
+                                                  child: Icon(Icons.image_outlined),
+                                                ),
+                                        ),
                                         title: Text(
                                           (p['title'] ?? '').toString(),
                                           maxLines: 1,
