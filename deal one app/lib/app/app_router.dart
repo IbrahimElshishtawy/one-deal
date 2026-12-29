@@ -130,6 +130,8 @@ import 'package:market_space/features/services_engineering/presentation/pages/bu
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_comparison_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_documents_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_favorites_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_project_budget_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_project_library_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_projects_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_reviews_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_saved_locations_page.dart';
@@ -973,16 +975,8 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: EngineeringBuyerFoundationPage(
-                  routeKey: 'project_budget',
-                  titleAr: 'ميزانية وتكاليف مشاريعي',
-                  titleEn: 'Project Budgets & Costs',
-                  subtitleAr:
-                      'متابعة الميزانية المعتمدة، قيمة الاتفاقات، المدفوعات الفعلية، وطلبات التكاليف الإضافية (المرحلة الخامسة).',
-                  subtitleEn:
-                      'Track approved budgets, agreed contracts, actual payments, and change orders (Phase 5).',
-                  icon: Icons.account_balance_wallet_outlined,
-                  projectId: state.uri.queryParameters['projectId'],
+                child: EngineeringProjectBudgetPage(
+                  initialProjectId: state.uri.queryParameters['projectId'],
                 ),
               ),
         ),
@@ -993,16 +987,8 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: EngineeringBuyerFoundationPage(
-                  routeKey: 'project_library',
-                  titleAr: 'مكتبتي الهندسية',
-                  titleEn: 'My Engineering Library',
-                  subtitleAr:
-                      'المخططات المعمارية والإنشائية وملفات CAD وPDF وتقارير المعاينة والتنفيذ (المرحلة الخامسة).',
-                  subtitleEn:
-                      'Architectural & structural drawings, CAD/PDF files, and inspection reports (Phase 5).',
-                  icon: Icons.folder_copy_outlined,
-                  projectId: state.uri.queryParameters['projectId'],
+                child: EngineeringProjectLibraryPage(
+                  initialProjectId: state.uri.queryParameters['projectId'],
                 ),
               ),
         ),

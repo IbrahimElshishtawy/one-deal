@@ -66,3 +66,20 @@ final engineeringProjectDetailProvider = FutureProvider.autoDispose
       .watch(engineeringBuyerRepositoryProvider)
       .getProjectDetail(projectId);
 });
+
+final engineeringProjectBudgetProvider = FutureProvider.autoDispose
+    .family<EngineeringBudgetSummaryEntity, String>((ref, projectId) {
+  return ref
+      .watch(engineeringBuyerRepositoryProvider)
+      .getBudgetSummary(projectId);
+});
+
+final engineeringProjectLibraryProvider = FutureProvider.autoDispose
+    .family<List<EngineeringProjectFileEntity>, ({String projectId, String category})>(
+  (ref, args) {
+    return ref.watch(engineeringBuyerRepositoryProvider).listProjectFiles(
+          projectId: args.projectId,
+          category: args.category,
+        );
+  },
+);

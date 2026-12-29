@@ -196,6 +196,25 @@ class _FakeEngineeringBuyerRepository implements EngineeringBuyerRepository {
     String? reason,
     int? expectedVersion,
   }) async {}
+
+  @override
+  Future<EngineeringBudgetSummaryEntity> getBudgetSummary(String projectId) =>
+      throw UnimplementedError();
+  @override
+  Future<void> decideChangeOrder({
+    required String projectId,
+    required String changeOrderId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  }) async {}
+  @override
+  Future<List<EngineeringProjectFileEntity>> listProjectFiles({
+    required String projectId,
+    String? category,
+    String? search,
+  }) async =>
+      const [];
 }
 
 Widget _wrapRtl(Widget child, EngineeringBuyerRepository repo) {

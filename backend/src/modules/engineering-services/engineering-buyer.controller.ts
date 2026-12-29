@@ -47,8 +47,19 @@ import {
   UpdateEngineeringProjectDto,
   UpdateMilestoneProgressDto,
 } from './dto/engineering-projects.dto';
+import {
+  AddFileVersionDto,
+  CreateBudgetItemDto,
+  CreateChangeOrderDto,
+  CreateProjectFileDto,
+  DecideChangeOrderDto,
+  ListProjectFilesQueryDto,
+  UpdateFileVisibilityDto,
+} from './dto/engineering-budget-library.dto';
+import { EngineeringBudgetService } from './engineering-budget.service';
 import { EngineeringCommerceService } from './engineering-commerce.service';
 import { EngineeringFavoritesService } from './engineering-favorites.service';
+import { EngineeringLibraryService } from './engineering-library.service';
 import { EngineeringLocationsService } from './engineering-locations.service';
 import { EngineeringProjectsService } from './engineering-projects.service';
 
@@ -62,6 +73,8 @@ export class EngineeringBuyerController {
     private readonly favoritesService: EngineeringFavoritesService,
     private readonly commerceService: EngineeringCommerceService,
     private readonly projectsService: EngineeringProjectsService,
+    private readonly budgetService: EngineeringBudgetService,
+    private readonly libraryService: EngineeringLibraryService,
   ) {}
 
   // =========================================================================
@@ -383,5 +396,129 @@ export class EngineeringBuyerController {
       milestoneId,
       dto,
     );
+  }
+
+  // =========================================================================
+  // PHASE 5: PROJECT BUDGET & ENGINEERING LIBRARY
+  // =========================================================================
+
+  @Get('projects/:projectId/budget/summary')
+  @ApiOperation({ summary: 'Get project budget summary & change orders' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  getBudgetSummary(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.budgetService.getBudgetSummary(user.id, projectId);
+  }
+
+  @Post('projects/:projectId/budget/items')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a project budget item (owner only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  createBudgetItem(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: CreateBudgetItemDto,
+  ) {
+    return this.budgetService.createBudgetItem(user.id, projectId, dto);
+  }
+
+  @Post('projects/:projectId/budget/change-orders')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Request a project change order / additional cost' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  createChangeOrder(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: CreateChangeOrderDto,
+  ) {
+    return this.budgetService.createChangeOrder(user.id, projectId, dto);
+  }
+
+  @Post('projects/:projectId/budget/change-orders/:changeOrderId/decide')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Approve or reject a change order (owner only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  @ApiParam({ name: 'changeOrderId', format: 'uuid' })
+  decideChangeOrder(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('changeOrderId', ParseUUIDPipe) changeOrderId: string,
+    @Body() dto: DecideChangeOrderDto,
+  ) {
+    return this.budgetService.decideChangeOrder(
+      user.id,
+      projectId,
+      changeOrderId,
+      dto,
+    );
+  }
+
+  @Get('projects/:projectId/files')
+  @ApiOperation({ summary: 'List authorized engineering project library files' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  listProjectFiles(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Query() query: ListProjectFilesQueryDto,
+  ) {
+    return this.libraryService.listProjectFiles(user.id, projectId, query);
+  }
+
+  @Post('projects/:projectId/files')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register a new engineering project file' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  createProjectFile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: CreateProjectFileDto,
+  ) {
+    return this.libraryService.createProjectFile(user.id, projectId, dto);
+  }
+
+  @Post('projects/:projectId/files/:fileId/versions')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Add a new version to an engineering project file' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  @ApiParam({ name: 'fileId', format: 'uuid' })
+  addFileVersion(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('fileId', ParseUUIDPipe) fileId: string,
+    @Body() dto: AddFileVersionDto,
+  ) {
+    return this.libraryService.addFileVersion(user.id, projectId, fileId, dto);
+  }
+
+  @Patch('projects/:projectId/files/:fileId/visibility')
+  @ApiOperation({ summary: 'Update file visibility permissions (owner only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  @ApiParam({ name: 'fileId', format: 'uuid' })
+  updateFileVisibility(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('fileId', ParseUUIDPipe) fileId: string,
+    @Body() dto: UpdateFileVisibilityDto,
+  ) {
+    return this.libraryService.updateFileVisibility(
+      user.id,
+      projectId,
+      fileId,
+      dto,
+    );
+  }
+
+  @Get('projects/:projectId/files/:fileId/download')
+  @ApiOperation({ summary: 'Authorize and return short-lived download info for a file' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  @ApiParam({ name: 'fileId', format: 'uuid' })
+  authorizeFileDownload(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('fileId', ParseUUIDPipe) fileId: string,
+  ) {
+    return this.libraryService.authorizeFileDownload(user.id, projectId, fileId);
   }
 }

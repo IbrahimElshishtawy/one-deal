@@ -162,4 +162,36 @@ class EngineeringBuyerRepositoryImpl implements EngineeringBuyerRepository {
         reason: reason,
         expectedVersion: expectedVersion,
       );
+
+  @override
+  Future<EngineeringBudgetSummaryEntity> getBudgetSummary(String projectId) =>
+      _remote.getBudgetSummary(projectId);
+
+  @override
+  Future<void> decideChangeOrder({
+    required String projectId,
+    required String changeOrderId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  }) =>
+      _remote.decideChangeOrder(
+        projectId: projectId,
+        changeOrderId: changeOrderId,
+        decision: decision,
+        reason: reason,
+        expectedVersion: expectedVersion,
+      );
+
+  @override
+  Future<List<EngineeringProjectFileEntity>> listProjectFiles({
+    required String projectId,
+    String? category,
+    String? search,
+  }) =>
+      _remote.listProjectFiles(
+        projectId: projectId,
+        category: category,
+        search: search,
+      );
 }

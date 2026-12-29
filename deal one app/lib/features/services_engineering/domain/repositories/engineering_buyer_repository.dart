@@ -85,4 +85,20 @@ abstract class EngineeringBuyerRepository {
     String? reason,
     int? expectedVersion,
   });
+
+  Future<EngineeringBudgetSummaryEntity> getBudgetSummary(String projectId);
+
+  Future<void> decideChangeOrder({
+    required String projectId,
+    required String changeOrderId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  });
+
+  Future<List<EngineeringProjectFileEntity>> listProjectFiles({
+    required String projectId,
+    String? category,
+    String? search,
+  });
 }

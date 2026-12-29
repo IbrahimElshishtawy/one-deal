@@ -6257,6 +6257,9 @@ model EngineeringProject {
   transactions EngineeringProjectTransaction[]
   members      EngineeringProjectMember[]
   milestones   EngineeringProjectMilestone[]
+  budgetItems  EngineeringProjectBudgetItem[]
+  changeOrders EngineeringProjectChangeOrder[]
+  files        EngineeringProjectFile[]
 
   @@index([ownerUserId, sectionSlug, status, updatedAt(sort: Desc)], name: "idx_eng_projects_owner_section")
   @@map("engineering_projects")
@@ -6340,4 +6343,138 @@ model EngineeringProjectMilestoneUpdate {
 
   @@index([milestoneId, createdAt(sort: Desc)], name: "idx_eng_milestone_updates_milestone")
   @@map("engineering_project_milestone_updates")
+}
+
+// -------------------------------------------------------------
+// ENGINEERING SERVICES BUYER — PROJECT BUDGET & LIBRARY (PHASE 5)
+// -------------------------------------------------------------
+
+enum EngineeringBudgetCategory {
+  DESIGN
+  STRUCTURAL
+  MEP
+  SUPERVISION
+  MATERIALS
+  EXECUTION
+  OTHER
+}
+
+enum EngineeringChangeOrderType {
+  ADDITIONAL_COST
+  VARIATION
+  EXPENSE
+}
+
+enum EngineeringChangeOrderStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum EngineeringFileCategory {
+  ARCHITECTURAL
+  STRUCTURAL
+  ELECTRICAL
+  MECHANICAL
+  CAD
+  PDF
+  SITE_PHOTOS
+  INSPECTION_REPORT
+  EXECUTION_REPORT
+  CONTRACT
+  HANDOVER
+  OTHER
+}
+
+enum EngineeringFileVisibility {
+  OWNER_ONLY
+  PROJECT_MEMBERS
+  SPECIFIC_TRANSACTION
+}
+
+model EngineeringProjectBudgetItem {
+  id           String                    @id @default(uuid()) @db.Uuid
+  projectId    String                    @map("project_id") @db.Uuid
+  milestoneId  String?                   @map("milestone_id") @db.Uuid
+  category     EngineeringBudgetCategory @default(OTHER)
+  title        String                    @db.VarChar(200)
+  quotedAmount Decimal                   @map("quoted_amount") @db.Decimal(14, 2)
+  currency     String                    @default("EGP") @db.VarChar(3)
+  notes        String?                   @db.Text
+  version      Int                       @default(1)
+  createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project EngineeringProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, category], name: "idx_eng_budget_items_project_cat")
+  @@index([milestoneId], name: "idx_eng_budget_items_milestone")
+  @@map("engineering_project_budget_items")
+}
+
+model EngineeringProjectChangeOrder {
+  id                String                       @id @default(uuid()) @db.Uuid
+  projectId         String                       @map("project_id") @db.Uuid
+  transactionId     String?                      @map("transaction_id") @db.Uuid
+  milestoneId       String?                      @map("milestone_id") @db.Uuid
+  type              EngineeringChangeOrderType   @default(ADDITIONAL_COST)
+  title             String                       @db.VarChar(200)
+  reason            String                       @db.Text
+  amount            Decimal                      @db.Decimal(14, 2)
+  currency          String                       @default("EGP") @db.VarChar(3)
+  status            EngineeringChangeOrderStatus @default(PENDING_APPROVAL)
+  requestedByUserId String                       @map("requested_by_user_id") @db.Uuid
+  decidedByUserId   String?                      @map("decided_by_user_id") @db.Uuid
+  decisionReason    String?                      @map("decision_reason") @db.Text
+  decidedAt         DateTime?                    @map("decided_at") @db.Timestamptz
+  version           Int                          @default(1)
+  createdAt         DateTime                     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project EngineeringProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status, createdAt(sort: Desc)], name: "idx_eng_change_orders_project_status")
+  @@map("engineering_project_change_orders")
+}
+
+model EngineeringProjectFile {
+  id                   String                    @id @default(uuid()) @db.Uuid
+  projectId            String                    @map("project_id") @db.Uuid
+  milestoneId          String?                   @map("milestone_id") @db.Uuid
+  transactionId        String?                   @map("transaction_id") @db.Uuid
+  uploadedByUserId     String                    @map("uploaded_by_user_id") @db.Uuid
+  category             EngineeringFileCategory   @default(OTHER)
+  title                String                    @db.VarChar(200)
+  currentVersionNumber Int                       @default(1) @map("current_version_number")
+  visibility           EngineeringFileVisibility @default(PROJECT_MEMBERS)
+  deletedAt            DateTime?                 @map("deleted_at") @db.Timestamptz
+  createdAt            DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project  EngineeringProject              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions EngineeringProjectFileVersion[]
+
+  @@index([projectId, category, updatedAt(sort: Desc)], name: "idx_eng_files_project_cat")
+  @@index([milestoneId], name: "idx_eng_files_milestone")
+  @@map("engineering_project_files")
+}
+
+model EngineeringProjectFileVersion {
+  id               String   @id @default(uuid()) @db.Uuid
+  fileId           String   @map("file_id") @db.Uuid
+  versionNumber    Int      @map("version_number")
+  storageKey       String   @map("storage_key") @db.VarChar(500)
+  mimeType         String   @map("mime_type") @db.VarChar(120)
+  sizeBytes        Int      @map("size_bytes")
+  checksumSha256   String?  @map("checksum_sha256") @db.VarChar(64)
+  uploadedByUserId String   @map("uploaded_by_user_id") @db.Uuid
+  changeNote       String?  @map("change_note") @db.Text
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  file EngineeringProjectFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([fileId, versionNumber], name: "uq_eng_file_version")
+  @@index([fileId, versionNumber(sort: Desc)], name: "idx_eng_file_versions_file")
+  @@map("engineering_project_file_versions")
 }

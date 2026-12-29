@@ -523,3 +523,128 @@ class EngineeringProjectDetailEntity {
     );
   }
 }
+
+class EngineeringChangeOrderEntity {
+  final String id;
+  final String title;
+  final String reason;
+  final String type;
+  final double amount;
+  final String currency;
+  final String status;
+  final int version;
+
+  const EngineeringChangeOrderEntity({
+    required this.id,
+    required this.title,
+    required this.reason,
+    required this.type,
+    required this.amount,
+    this.currency = 'EGP',
+    required this.status,
+    this.version = 1,
+  });
+
+  factory EngineeringChangeOrderEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringChangeOrderEntity(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      reason: (json['reason'] ?? '').toString(),
+      type: (json['type'] ?? 'ADDITIONAL_COST').toString(),
+      amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      currency: (json['currency'] ?? 'EGP').toString(),
+      status: (json['status'] ?? 'PENDING_APPROVAL').toString(),
+      version: (json['version'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+class EngineeringBudgetSummaryEntity {
+  final String projectId;
+  final String currency;
+  final double originalEstimatedBudget;
+  final double agreedContractsTotal;
+  final double approvedAdditionalCosts;
+  final double paidAmount;
+  final double pendingPaymentAmount;
+  final double remainingBalance;
+  final List<EngineeringChangeOrderEntity> changeOrders;
+
+  const EngineeringBudgetSummaryEntity({
+    required this.projectId,
+    this.currency = 'EGP',
+    this.originalEstimatedBudget = 0,
+    this.agreedContractsTotal = 0,
+    this.approvedAdditionalCosts = 0,
+    this.paidAmount = 0,
+    this.pendingPaymentAmount = 0,
+    this.remainingBalance = 0,
+    this.changeOrders = const [],
+  });
+
+  factory EngineeringBudgetSummaryEntity.fromJson(Map<String, dynamic> json) {
+    final ordersRaw = json['changeOrders'] is List
+        ? (json['changeOrders'] as List).whereType<Map>()
+        : const <Map>[];
+    return EngineeringBudgetSummaryEntity(
+      projectId: (json['projectId'] ?? '').toString(),
+      currency: (json['currency'] ?? 'EGP').toString(),
+      originalEstimatedBudget:
+          (json['originalEstimatedBudget'] as num?)?.toDouble() ?? 0,
+      agreedContractsTotal:
+          (json['agreedContractsTotal'] as num?)?.toDouble() ?? 0,
+      approvedAdditionalCosts:
+          (json['approvedAdditionalCosts'] as num?)?.toDouble() ?? 0,
+      paidAmount: (json['paidAmount'] as num?)?.toDouble() ?? 0,
+      pendingPaymentAmount:
+          (json['pendingPaymentAmount'] as num?)?.toDouble() ?? 0,
+      remainingBalance: (json['remainingBalance'] as num?)?.toDouble() ?? 0,
+      changeOrders: ordersRaw
+          .map(
+            (e) => EngineeringChangeOrderEntity.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class EngineeringProjectFileEntity {
+  final String id;
+  final String projectId;
+  final String title;
+  final String category;
+  final int currentVersionNumber;
+  final String visibility;
+  final String? mimeType;
+  final int? sizeBytes;
+
+  const EngineeringProjectFileEntity({
+    required this.id,
+    required this.projectId,
+    required this.title,
+    required this.category,
+    this.currentVersionNumber = 1,
+    this.visibility = 'PROJECT_MEMBERS',
+    this.mimeType,
+    this.sizeBytes,
+  });
+
+  factory EngineeringProjectFileEntity.fromJson(Map<String, dynamic> json) {
+    final latest = json['latestVersion'] is Map
+        ? Map<String, dynamic>.from(json['latestVersion'] as Map)
+        : const <String, dynamic>{};
+    return EngineeringProjectFileEntity(
+      id: (json['id'] ?? '').toString(),
+      projectId: (json['projectId'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      category: (json['category'] ?? 'OTHER').toString(),
+      currentVersionNumber:
+          (json['currentVersionNumber'] as num?)?.toInt() ?? 1,
+      visibility: (json['visibility'] ?? 'PROJECT_MEMBERS').toString(),
+      mimeType: latest['mimeType']?.toString(),
+      sizeBytes: (latest['sizeBytes'] as num?)?.toInt(),
+    );
+  }
+}

@@ -287,4 +287,49 @@ class EngineeringBuyerRemoteDataSource {
       },
     );
   }
+
+  Future<EngineeringBudgetSummaryEntity> getBudgetSummary(
+    String projectId,
+  ) async {
+    final response = await _apiClient.get(
+      '$_basePath/projects/$projectId/budget/summary',
+    );
+    return EngineeringBudgetSummaryEntity.fromJson(
+      _unwrapObject(response.data),
+    );
+  }
+
+  Future<void> decideChangeOrder({
+    required String projectId,
+    required String changeOrderId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  }) async {
+    await _apiClient.post(
+      '$_basePath/projects/$projectId/budget/change-orders/$changeOrderId/decide',
+      data: {
+        'decision': decision,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        if (expectedVersion != null) 'expectedVersion': expectedVersion,
+      },
+    );
+  }
+
+  Future<List<EngineeringProjectFileEntity>> listProjectFiles({
+    required String projectId,
+    String? category,
+    String? search,
+  }) async {
+    final response = await _apiClient.get(
+      '$_basePath/projects/$projectId/files',
+      queryParameters: {
+        if (category != null && category != 'ALL') 'category': category,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+      },
+    );
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringProjectFileEntity.fromJson).toList();
+  }
 }
