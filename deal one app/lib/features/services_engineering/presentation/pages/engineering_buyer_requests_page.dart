@@ -162,8 +162,9 @@ class _EngineeringBuyerRequestsPageState
                         ),
                         const SizedBox(height: 14),
                         FilledButton.icon(
-                          onPressed: () =>
-                              context.push(RouteNames.buyerTransactionCenter),
+                          onPressed: () => context.push(
+                            '${RouteNames.buyerTransactionCenter}?section=services',
+                          ),
                           icon: const Icon(Icons.add_rounded, size: 18),
                           label: Text(
                             isArabic
@@ -221,7 +222,9 @@ class _EngineeringBuyerRequestsPageState
           IconButton(
             tooltip: isArabic ? 'مركز المعاملات' : 'Transaction Center',
             icon: const Icon(Icons.account_balance_wallet_outlined),
-            onPressed: () => context.push(RouteNames.buyerTransactionCenter),
+            onPressed: () => context.push(
+              '${RouteNames.buyerTransactionCenter}?section=services',
+            ),
           ),
         ],
       ),

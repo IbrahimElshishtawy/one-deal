@@ -15,6 +15,7 @@ import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 import 'package:market_space/features/services_engineering/domain/entities/services_home_entities.dart';
 import 'package:market_space/features/services_engineering/domain/repositories/home_services_repository.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/urgent_home_service_flow_page.dart';
 import 'package:market_space/features/services_engineering/presentation/providers/services_home_providers.dart';
 import 'package:market_space/features/services_engineering/presentation/theme/services_dark_tokens.dart';
 import 'package:market_space/features/services_engineering/presentation/widgets/engineering_showcase_sections.dart';
@@ -135,19 +136,17 @@ class _ServicesEngineeringHomePageState
   }
 
   void _handleUrgentTap(UrgentServiceOption option, String locationLabel) {
-    final gov = ref.read(selectedGovernorateProvider);
-    showUrgentServiceBookingSheet(
-      context,
-      option: option,
-      locationLabel: locationLabel,
-      onConfirmBooking: (phone, notes) {
-        return ref.read(requestUrgentServiceUseCaseProvider)(
-          type: option.type,
-          phoneNumber: phone,
-          addressNotes: notes,
-          governorateId: gov?.id,
-        );
-      },
+    final mappedType = switch (option.type) {
+      UrgentServiceType.electrician => 'electrical',
+      UrgentServiceType.acMaintenance => 'ac',
+      UrgentServiceType.plumber => 'plumbing',
+    };
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => UrgentHomeServiceFlowPage(
+          initialServiceType: mappedType,
+        ),
+      ),
     );
   }
 

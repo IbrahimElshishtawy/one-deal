@@ -12,6 +12,7 @@ import 'package:market_space/features/activity_hub/domain/entities/booking_entit
 import 'package:market_space/features/activity_hub/presentation/utils/activity_hub_l10n.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/activity_filter_bar.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_card.dart';
+import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_detail_page.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_empty_state.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_backend_notice_banner.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_error_widget.dart';
@@ -206,26 +207,48 @@ class BookingsTabView extends ConsumerWidget {
                                   const SizedBox(height: 10),
                               itemBuilder: (context, index) {
                                 final booking = filtered[index];
-                                return BookingCard(
-                                  booking: booking,
-                                  onViewListingTap: booking.listingId != null
-                                      ? () => context.push(
-                                          '/listings/${booking.listingId}',
-                                        )
-                                      : null,
-                                  onContactTap: booking.canContactProvider
-                                      ? () => context.push(
-                                          RouteNames.conversations,
-                                        )
-                                      : null,
-                                  onCancelTap: booking.canCancel
-                                      ? () => _confirmCancel(
-                                          context,
-                                          ref,
-                                          booking.id,
-                                          isSeller,
-                                        )
-                                      : null,
+                                return GestureDetector(
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => BookingDetailPage(
+                                        booking: booking,
+                                        onContactTap: booking.canContactProvider
+                                            ? () => context.push(
+                                                RouteNames.conversations,
+                                              )
+                                            : null,
+                                        onCancelTap: booking.canCancel
+                                            ? () => _confirmCancel(
+                                                context,
+                                                ref,
+                                                booking.id,
+                                                isSeller,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                  child: BookingCard(
+                                    booking: booking,
+                                    onViewListingTap: booking.listingId != null
+                                        ? () => context.push(
+                                            '/listings/${booking.listingId}',
+                                          )
+                                        : null,
+                                    onContactTap: booking.canContactProvider
+                                        ? () => context.push(
+                                            RouteNames.conversations,
+                                          )
+                                        : null,
+                                    onCancelTap: booking.canCancel
+                                        ? () => _confirmCancel(
+                                            context,
+                                            ref,
+                                            booking.id,
+                                            isSeller,
+                                          )
+                                        : null,
+                                  ),
                                 );
                               },
                             ),

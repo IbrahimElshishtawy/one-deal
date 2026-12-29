@@ -24,16 +24,19 @@ class CartPriceSummary extends StatelessWidget {
     final secondaryText = ActivityHubTheme.textSecondaryOf(context);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        12,
+        16,
+        12 + MediaQuery.paddingOf(context).bottom + 92,
+      ),
       decoration: BoxDecoration(
         color: ActivityHubTheme.cardSurfaceOf(context),
         border: Border(
           top: BorderSide(color: ActivityHubTheme.borderOf(context)),
         ),
       ),
-      child: SafeArea(
-        top: false,
-        child: Row(
+      child: Row(
           children: [
             Expanded(
               child: Column(
@@ -71,12 +74,11 @@ class CartPriceSummary extends StatelessWidget {
             const SizedBox(width: 12),
             ActivityActionButton(
               label: l10n.cartCheckoutAction,
-              icon: Icons.chat_bubble_outline_rounded,
+              icon: Icons.shopping_bag_outlined,
               onPressed: onCheckoutPressed,
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }

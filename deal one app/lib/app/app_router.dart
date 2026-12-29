@@ -2452,7 +2452,9 @@ class AppRouter {
                 context: context,
                 state: state,
                 style: CinematicTransitionStyle.glide,
-                child: const BuyerTransactionCenterScreen(),
+                child: BuyerTransactionCenterScreen(
+                  initialSectionSlug: state.uri.queryParameters['section'],
+                ),
               ),
         ),
         GoRoute(

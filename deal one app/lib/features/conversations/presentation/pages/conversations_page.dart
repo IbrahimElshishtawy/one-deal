@@ -30,8 +30,13 @@ import 'package:market_space/features/conversations/presentation/widgets/inbox/i
 /// independent reusable widgets and synchronized with `chatSettingsProvider`.
 class ConversationsPage extends ConsumerStatefulWidget {
   final String? sectionSlug;
+  final bool embeddedInShell;
 
-  const ConversationsPage({super.key, this.sectionSlug});
+  const ConversationsPage({
+    super.key,
+    this.sectionSlug,
+    this.embeddedInShell = false,
+  });
 
   @override
   ConsumerState<ConversationsPage> createState() => _ConversationsPageState();
@@ -169,10 +174,12 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
               RouteNames.root
         : RouteNames.root;
 
+    final hideBottomNav = insideShell || widget.embeddedInShell;
+
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
-      extendBody: !insideShell && hasSectionContext,
-      bottomNavigationBar: insideShell
+      extendBody: !hideBottomNav && hasSectionContext,
+      bottomNavigationBar: hideBottomNav
           ? null
           : hasSectionContext
           ? DealOneSectionBottomNav(

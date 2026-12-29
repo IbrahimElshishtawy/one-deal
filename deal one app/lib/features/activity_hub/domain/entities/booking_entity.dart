@@ -130,6 +130,7 @@ class BookingEntity {
 /// Payload for requesting a new booking/viewing/inspection.
 class CreateBookingPayload {
   final String? listingId;
+  final String? providerAccountId;
   final String title;
   final String providerName;
   final BookingCategory category;
@@ -142,6 +143,7 @@ class CreateBookingPayload {
 
   const CreateBookingPayload({
     this.listingId,
+    this.providerAccountId,
     required this.title,
     required this.providerName,
     required this.category,

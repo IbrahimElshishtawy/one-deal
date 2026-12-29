@@ -474,14 +474,17 @@ class _DealOneCurvedNavBarState extends State<DealOneCurvedNavBar>
           )
         : barBody;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        isSmall ? 10 : 14,
-        0,
-        isSmall ? 10 : 14,
-        bottomInset + 10,
-      ),
-      child: wrappedBarBody,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        wrappedBarBody,
+        if (bottomInset > 0)
+          Container(
+            width: double.infinity,
+            height: bottomInset,
+            color: barBg,
+          ),
+      ],
     );
   }
 }
@@ -871,21 +874,13 @@ class DealOneCurvedNavPainter extends CustomPainter {
       path.lineTo(size.width - maxCorner, topOverhang);
     }
 
-    // Rounded outer perimeter for floating pill appearance.
+    // Docked full-width bottom perimeter (rounded top corners, flush bottom edge).
     path.arcToPoint(
       Offset(size.width, topOverhang + maxCorner),
       radius: Radius.circular(maxCorner),
     );
-    path.lineTo(size.width, size.height - maxCorner);
-    path.arcToPoint(
-      Offset(size.width - maxCorner, size.height),
-      radius: Radius.circular(maxCorner),
-    );
-    path.lineTo(maxCorner, size.height);
-    path.arcToPoint(
-      Offset(0, size.height - maxCorner),
-      radius: Radius.circular(maxCorner),
-    );
+    path.lineTo(size.width, size.height);
+    path.lineTo(0, size.height);
     path.lineTo(0, topOverhang + maxCorner);
     path.arcToPoint(
       Offset(maxCorner, topOverhang),

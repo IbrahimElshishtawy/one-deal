@@ -5,7 +5,9 @@ import 'package:market_space/features/transactions/domain/entities/transaction_c
 import 'package:market_space/features/transactions/presentation/screens/request_offers_screen.dart';
 
 class BuyerTransactionCenterScreen extends ConsumerWidget {
-  const BuyerTransactionCenterScreen({super.key});
+  final String? initialSectionSlug;
+
+  const BuyerTransactionCenterScreen({super.key, this.initialSectionSlug});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -94,7 +96,7 @@ class BuyerTransactionCenterScreen extends ConsumerWidget {
   void _showCreateRequestSheet(BuildContext context, WidgetRef ref) {
     final titleCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-    String selectedSection = 'appliances-decor';
+    String selectedSection = initialSectionSlug ?? 'appliances-decor';
 
     showModalBottomSheet<void>(
       context: context,

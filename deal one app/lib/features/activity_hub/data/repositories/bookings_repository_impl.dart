@@ -82,6 +82,9 @@ class BookingsRepositoryImpl implements BookingsRepository {
       data: {
         if (payload.listingId != null && payload.listingId!.isNotEmpty)
           'listingId': payload.listingId,
+        if (payload.providerAccountId != null &&
+            payload.providerAccountId!.isNotEmpty)
+          'providerAccountId': payload.providerAccountId,
         'bookingType': _backendBookingType(payload.type),
         'scheduledDate':
             '${payload.date.year.toString().padLeft(4, '0')}-${payload.date.month.toString().padLeft(2, '0')}-${payload.date.day.toString().padLeft(2, '0')}',

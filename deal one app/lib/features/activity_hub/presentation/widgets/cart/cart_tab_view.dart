@@ -22,8 +22,10 @@ import 'package:market_space/features/activity_hub/presentation/widgets/shared/a
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_error_widget.dart';
 import 'package:market_space/features/activity_hub/presentation/widgets/shared/activity_loading_widget.dart';
 import 'package:market_space/features/favorites/presentation/providers/favorites_providers.dart';
+import 'package:market_space/features/listings/presentation/providers/listings_providers.dart';
 import 'package:market_space/features/orders/application/providers/orders_providers.dart';
 import 'package:market_space/features/orders/domain/entities/order_entity.dart';
+import 'package:market_space/features/orders/presentation/widgets/checkout_sheet.dart';
 
 class CartTabView extends ConsumerWidget {
   const CartTabView({super.key});
@@ -223,8 +225,36 @@ class CartTabView extends ConsumerWidget {
             if (filtered.isNotEmpty)
               CartPriceSummary(
                 summary: summary,
-                onCheckoutPressed: () {
-                  context.push('/listings/${filtered.first.listingId}');
+                onCheckoutPressed: () async {
+                  if (!AuthActionGuard.requireAuth(context, ref)) return;
+                  final firstItem = filtered.first;
+                  try {
+                    final listing = await ref.read(
+                      listingDetailsFamily(firstItem.listingId).future,
+                    );
+                    if (!context.mounted) return;
+                    final sellerAccountId = listing.accountId;
+                    if (sellerAccountId == null || sellerAccountId.isEmpty) {
+                      context.push('/listings/${firstItem.listingId}');
+                      return;
+                    }
+                    final createdOrder = await showModalBottomSheet<OrderEntity>(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder: (_) => CheckoutSheet(
+                        sellerAccountId: sellerAccountId,
+                        sellerDisplayName: firstItem.sellerName,
+                      ),
+                    );
+                    if (createdOrder != null && context.mounted) {
+                      ref.read(cartProvider.notifier).loadCart(refresh: true);
+                    }
+                  } catch (_) {
+                    if (context.mounted) {
+                      context.push('/listings/${firstItem.listingId}');
+                    }
+                  }
                 },
               ),
           ],

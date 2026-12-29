@@ -105,6 +105,7 @@ class _EngineeringServicesShellPageState
             const ConversationsPage(
               key: PageStorageKey<String>('eng_seller_conversations_tab'),
               sectionSlug: slug,
+              embeddedInShell: true,
             ),
             EngineeringSellerProjectsPage(
               key: const PageStorageKey<String>('eng_seller_projects_tab'),
@@ -136,6 +137,7 @@ class _EngineeringServicesShellPageState
             const ConversationsPage(
               key: PageStorageKey<String>('eng_buyer_conversations_tab'),
               sectionSlug: slug,
+              embeddedInShell: true,
             ),
           ];
 

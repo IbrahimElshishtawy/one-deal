@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/navigation/drawer/config/categories/services_drawer.dart';
@@ -8,6 +9,7 @@ import 'package:market_space/features/activity_hub/application/providers/booking
 import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
 import 'package:market_space/features/activity_hub/domain/repositories/bookings_repository.dart';
 import 'package:market_space/features/services_engineering/presentation/navigation/engineering_navigation_config.dart';
+import 'package:market_space/features/services_engineering/presentation/providers/services_home_providers.dart';
 import 'package:market_space/features/services_engineering/presentation/theme/services_dark_tokens.dart';
 
 /// Independent "My Consultations" center for Engineering Services buyers.
@@ -77,15 +79,44 @@ class _EngineeringConsultationsPageState
         ? const [
             'استشارة إنشائية',
             'تصميم معماري',
+            'تصميم داخلي وديكور',
             'أعمال كهرباء وميكانيكا (MEP)',
+            'تكييف وتبريد (HVAC)',
+            'سباكة وصرف صحي',
+            'تشطيبات ومقاولات عامة',
             'إشراف هندسي ومعاينة موقع',
+            'ترميم وتدعيم مباني',
+            'مساحة ورفع مساحي',
+            'تنسيق حدائق ولاندسكيب',
+            'تراخيص وموافقات هندسية',
+            'حصر كميات وتسعير (BOQ)',
+            'طاقة شمسية وأنظمة ذكية',
           ]
         : const [
             'Structural Consultation',
             'Architectural Design',
+            'Interior Design & Decor',
             'MEP Engineering',
+            'HVAC & Cooling',
+            'Plumbing & Sanitary',
+            'Finishing & General Contracting',
             'Site Supervision & Inspection',
+            'Structural Restoration & Retrofitting',
+            'Land Surveying',
+            'Landscape Architecture',
+            'Building Permits & Licensing',
+            'Quantity Surveying & BOQ',
+            'Solar Energy & Smart Home',
           ];
+
+    var locatingGps = false;
+    final feed = ref.read(servicesHomeFeedProvider).valueOrNull;
+    final providers = feed?.providers ?? const [];
+    String? selectedProviderId =
+        providers.isNotEmpty ? providers.first.id : null;
+    String selectedProviderName = providers.isNotEmpty
+        ? providers.first.name
+        : (isArabic ? 'مقدم استشارة هندسية' : 'Engineering Consultant');
 
     await showModalBottomSheet<void>(
       context: context,
@@ -118,6 +149,38 @@ class _EngineeringConsultationsPageState
                       ),
                     ),
                     const SizedBox(height: 12),
+                    if (providers.isNotEmpty) ...[
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedProviderId,
+                        dropdownColor: ServicesDarkTokens.surfaceElevated,
+                        decoration: InputDecoration(
+                          labelText: isArabic
+                              ? 'المهندس / المكتب الهندسي'
+                              : 'Engineer / Office',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        items: providers
+                            .map(
+                              (p) => DropdownMenuItem(
+                                value: p.id,
+                                child: Text(p.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            final match = providers.firstWhere((p) => p.id == val);
+                            setSheetState(() {
+                              selectedProviderId = val;
+                              selectedProviderName = match.name;
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     DropdownButtonFormField<String>(
                       initialValue: selectedSpecialty,
                       dropdownColor: ServicesDarkTokens.surfaceElevated,
@@ -175,6 +238,48 @@ class _EngineeringConsultationsPageState
                           labelText: isArabic ? 'عنوان الموقع' : 'Site Address',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
+                          ),
+                          suffixIcon: IconButton(
+                            tooltip: isArabic
+                                ? 'تحديد الموقع من GPS'
+                                : 'Use GPS Location',
+                            onPressed: locatingGps
+                                ? null
+                                : () async {
+                                    setSheetState(() => locatingGps = true);
+                                    try {
+                                      var perm =
+                                          await Geolocator.checkPermission();
+                                      if (perm == LocationPermission.denied) {
+                                        perm = await Geolocator
+                                            .requestPermission();
+                                      }
+                                      if (perm == LocationPermission.always ||
+                                          perm ==
+                                              LocationPermission.whileInUse) {
+                                        final pos =
+                                            await Geolocator.getCurrentPosition(
+                                          locationSettings:
+                                              const LocationSettings(
+                                            accuracy: LocationAccuracy.high,
+                                          ),
+                                        );
+                                        addressController.text =
+                                            'GPS: ${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}';
+                                      }
+                                    } finally {
+                                      setSheetState(() => locatingGps = false);
+                                    }
+                                  },
+                            icon: locatingGps
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.my_location_rounded),
                           ),
                         ),
                       ),
@@ -234,12 +339,11 @@ class _EngineeringConsultationsPageState
                         key: const Key('submit_engineering_consultation_btn'),
                         onPressed: () async {
                           final payload = CreateBookingPayload(
+                            providerAccountId: selectedProviderId,
                             category: BookingCategory.servicesEngineering,
                             type: BookingType.engineering,
                             title: selectedSpecialty,
-                            providerName: isArabic
-                                ? 'مقدم استشارة هندسية'
-                                : 'Engineering Consultant',
+                            providerName: selectedProviderName,
                             date: selectedDate,
                             timeSlot: selectedTime,
                             address: isRemote
