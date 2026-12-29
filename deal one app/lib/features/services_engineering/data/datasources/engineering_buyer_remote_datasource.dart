@@ -1,0 +1,126 @@
+import 'package:market_space/core/network/api_client.dart';
+import 'package:market_space/features/services_engineering/domain/entities/engineering_buyer_entities.dart';
+
+class EngineeringBuyerRemoteDataSource {
+  final ApiClient _apiClient;
+
+  const EngineeringBuyerRemoteDataSource(this._apiClient);
+
+  static const String _basePath = '/engineering-services';
+
+  Map<String, dynamic> _unwrapObject(dynamic raw) {
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      if (map['data'] is Map) {
+        return Map<String, dynamic>.from(map['data'] as Map);
+      }
+      return map;
+    }
+    return const <String, dynamic>{};
+  }
+
+  List<Map<String, dynamic>> _unwrapItems(dynamic raw) {
+    final obj = _unwrapObject(raw);
+    final items = obj['items'];
+    if (items is List) {
+      return items
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<List<EngineeringSavedLocationEntity>> listSavedLocations({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final response = await _apiClient.get(
+      '$_basePath/locations',
+      queryParameters: {'page': page, 'limit': limit},
+    );
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringSavedLocationEntity.fromJson).toList();
+  }
+
+  Future<EngineeringSavedLocationEntity> createSavedLocation(
+    EngineeringLocationInput input,
+  ) async {
+    final response = await _apiClient.post(
+      '$_basePath/locations',
+      data: input.toJson(),
+    );
+    return EngineeringSavedLocationEntity.fromJson(
+      _unwrapObject(response.data),
+    );
+  }
+
+  Future<EngineeringSavedLocationEntity> updateSavedLocation(
+    String id,
+    EngineeringLocationInput input,
+  ) async {
+    final response = await _apiClient.patch(
+      '$_basePath/locations/$id',
+      data: input.toJson(),
+    );
+    return EngineeringSavedLocationEntity.fromJson(
+      _unwrapObject(response.data),
+    );
+  }
+
+  Future<EngineeringSavedLocationEntity> setDefaultLocation(String id) async {
+    final response = await _apiClient.post(
+      '$_basePath/locations/$id/set-default',
+    );
+    return EngineeringSavedLocationEntity.fromJson(
+      _unwrapObject(response.data),
+    );
+  }
+
+  Future<void> deleteSavedLocation(String id) async {
+    await _apiClient.delete('$_basePath/locations/$id');
+  }
+
+  Future<List<EngineeringFavoriteItemEntity>> listFavorites({
+    required EngineeringFavoritesTab tab,
+    String? search,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final response = await _apiClient.get(
+      '$_basePath/favorites',
+      queryParameters: {
+        'tab': tab.apiValue,
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        'page': page,
+        'limit': limit,
+      },
+    );
+    return _unwrapItems(response.data)
+        .map((e) => EngineeringFavoriteItemEntity.fromJson(e, tab))
+        .toList();
+  }
+
+  Future<void> addServiceFavorite(String listingId) async {
+    await _apiClient.post('$_basePath/favorites/services/$listingId');
+  }
+
+  Future<void> removeServiceFavorite(String listingId) async {
+    await _apiClient.delete('$_basePath/favorites/services/$listingId');
+  }
+
+  Future<void> addProviderFavorite(String accountId) async {
+    await _apiClient.post('$_basePath/favorites/providers/$accountId');
+  }
+
+  Future<void> removeProviderFavorite(String accountId) async {
+    await _apiClient.delete('$_basePath/favorites/providers/$accountId');
+  }
+}

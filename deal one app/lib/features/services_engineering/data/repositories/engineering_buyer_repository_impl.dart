@@ -1,0 +1,62 @@
+import 'package:market_space/features/services_engineering/data/datasources/engineering_buyer_remote_datasource.dart';
+import 'package:market_space/features/services_engineering/domain/entities/engineering_buyer_entities.dart';
+import 'package:market_space/features/services_engineering/domain/repositories/engineering_buyer_repository.dart';
+
+class EngineeringBuyerRepositoryImpl implements EngineeringBuyerRepository {
+  final EngineeringBuyerRemoteDataSource _remote;
+
+  const EngineeringBuyerRepositoryImpl(this._remote);
+
+  @override
+  Future<List<EngineeringSavedLocationEntity>> listSavedLocations({
+    int page = 1,
+    int limit = 20,
+  }) =>
+      _remote.listSavedLocations(page: page, limit: limit);
+
+  @override
+  Future<EngineeringSavedLocationEntity> createSavedLocation(
+    EngineeringLocationInput input,
+  ) =>
+      _remote.createSavedLocation(input);
+
+  @override
+  Future<EngineeringSavedLocationEntity> updateSavedLocation(
+    String id,
+    EngineeringLocationInput input,
+  ) =>
+      _remote.updateSavedLocation(id, input);
+
+  @override
+  Future<EngineeringSavedLocationEntity> setDefaultLocation(String id) =>
+      _remote.setDefaultLocation(id);
+
+  @override
+  Future<void> deleteSavedLocation(String id) =>
+      _remote.deleteSavedLocation(id);
+
+  @override
+  Future<List<EngineeringFavoriteItemEntity>> listFavorites({
+    required EngineeringFavoritesTab tab,
+    String? search,
+    int page = 1,
+    int limit = 20,
+  }) =>
+      _remote.listFavorites(tab: tab, search: search, page: page, limit: limit);
+
+  @override
+  Future<void> addServiceFavorite(String listingId) =>
+      _remote.addServiceFavorite(listingId);
+
+  @override
+  Future<void> removeServiceFavorite(String listingId) =>
+      _remote.removeServiceFavorite(listingId);
+
+  @override
+  Future<void> addProviderFavorite(String accountId) =>
+      _remote.addProviderFavorite(accountId);
+
+  @override
+  Future<void> removeProviderFavorite(String accountId) =>
+      _remote.removeProviderFavorite(accountId);
+}

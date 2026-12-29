@@ -61,6 +61,7 @@ import { TransactionPaymentsModule } from './modules/transaction-payments/transa
 import { FulfillmentModule } from './modules/fulfillment/fulfillment.module';
 import { DisputesModule } from './modules/disputes/disputes.module';
 import { SpacePlannerModule } from './modules/space-planner/space-planner.module';
+import { EngineeringServicesModule } from './modules/engineering-services/engineering-services.module';
 import { AutomotiveOpsModule } from './modules/automotive-ops/automotive-ops.module';
 import { FashionOpsModule } from './modules/fashion-ops/fashion-ops.module';
 
@@ -137,6 +138,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     FulfillmentModule,
     DisputesModule,
     SpacePlannerModule,
+    EngineeringServicesModule,
     ...(isPaymentsEnabled ? [PaymentsModule] : []),
   ],
   controllers: [HealthController],
