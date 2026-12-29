@@ -40,6 +40,7 @@ import 'package:market_space/features/auth/presentation/pages/sign_up/sign_up_pa
 import 'package:market_space/features/auth/presentation/pages/account_blocked/account_blocked_page.dart';
 import 'package:market_space/features/auth/presentation/pages/verification_success/verification_success_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_buyer_shell_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_catalog_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_favorites_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_comparison_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_history_page.dart';
@@ -1616,6 +1617,21 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: const RepairWorkOrdersPage(),
+              ),
+        ),
+        GoRoute(
+          path: '/cars/catalog',
+          name: 'carsCatalog',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: AutomotiveCatalogPage(
+                  initialBrand: state.uri.queryParameters['brand'],
+                  initialCategory: state.uri.queryParameters['category'],
+                  initialMode: state.uri.queryParameters['mode'] ?? 'all',
+                  title: state.uri.queryParameters['title'],
+                ),
               ),
         ),
         GoRoute(

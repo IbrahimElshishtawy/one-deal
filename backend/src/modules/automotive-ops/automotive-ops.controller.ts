@@ -18,6 +18,7 @@ import {
   CurrentUser,
 } from '../auth/decorators/current-user.decorator';
 import { AutomotiveOpsService } from './automotive-ops.service';
+import { CreateEmergencyRequestDto } from './dto/automotive-ecosystem.dto';
 
 @ApiTags('Automotive, Featured Services & Section Config')
 @Controller()
@@ -37,20 +38,7 @@ export class AutomotiveOpsController {
   @ApiOperation({ summary: 'Create a roadside emergency request with idempotency support' })
   createEmergencyRequest(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: {
-      serviceTypeSlug?: string;
-      serviceTypeId?: string;
-      latitude: number;
-      longitude: number;
-      locationAccuracy?: number;
-      locationAddress?: string;
-      vehicleInfo?: Record<string, unknown>;
-      problemType: string;
-      notes?: string;
-      contactPhone?: string;
-      contactName?: string;
-      idempotencyKey?: string;
-    },
+    @Body() body: CreateEmergencyRequestDto,
   ) {
     return this.service.createEmergencyRequest(user.id, body);
   }

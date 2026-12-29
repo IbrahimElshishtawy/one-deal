@@ -345,3 +345,59 @@ export class AdminUpdateAutomotiveConfigDto {
   @IsString()
   reason?: string;
 }
+
+export class CreateEmergencyRequestDto {
+  @IsOptional()
+  @IsString()
+  serviceTypeSlug?: string;
+
+  @IsOptional()
+  @IsUUID()
+  serviceTypeId?: string;
+
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  latitude!: number;
+
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  longitude!: number;
+
+  @IsOptional()
+  @IsNumber()
+  locationAccuracy?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  locationAddress?: string;
+
+  @IsOptional()
+  @IsObject()
+  vehicleInfo?: Record<string, unknown>;
+
+  @IsString()
+  @MaxLength(120)
+  problemType!: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  contactPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  contactName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  idempotencyKey?: string;
+}

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -35,6 +36,8 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
 
   late final String _idempotencyKey;
   bool _submitting = false;
+  bool _locating = false;
+  List<Map<String, dynamic>> _garageVehicles = const [];
   Map<String, dynamic>? _submittedRequest;
   String? _errorMessage;
 
@@ -44,6 +47,104 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
     _idempotencyKey =
         'sos_${widget.serviceSlug}_${DateTime.now().millisecondsSinceEpoch}';
     _problemCtrl.text = _defaultProblemForSlug(widget.serviceSlug);
+    _prefillQuickData();
+  }
+
+  Future<void> _prefillQuickData() async {
+    try {
+      final api = ref.read(apiClientProvider);
+      final results = await Future.wait([
+        api.get('/automotive/garage/vehicles', queryParameters: {'includeArchived': false}),
+        api.get('/users/me'),
+      ]);
+      final garageRaw = results[0].data;
+      final garageData = garageRaw is Map<String, dynamic> && garageRaw['data'] is Map<String, dynamic>
+          ? garageRaw['data'] as Map<String, dynamic>
+          : (garageRaw is Map<String, dynamic> ? garageRaw : const <String, dynamic>{});
+      final vehicles = (garageData['vehicles'] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+
+      final userRaw = results[1].data;
+      final userData = userRaw is Map<String, dynamic> && userRaw['data'] is Map<String, dynamic>
+          ? userRaw['data'] as Map<String, dynamic>
+          : (userRaw is Map<String, dynamic> ? userRaw : const <String, dynamic>{});
+      final phone = (userData['phone'] ?? '').toString();
+
+      if (!mounted) return;
+      setState(() {
+        _garageVehicles = vehicles;
+        if (_phoneCtrl.text.trim().isEmpty && phone.isNotEmpty) {
+          _phoneCtrl.text = phone;
+        }
+        if (vehicles.length == 1 && _vehicleBrandCtrl.text.trim().isEmpty) {
+          _applyGarageVehicle(vehicles.first);
+        }
+      });
+    } catch (_) {
+      // Non-blocking quick autofill
+    }
+  }
+
+  void _applyGarageVehicle(Map<String, dynamic> v) {
+    _vehicleBrandCtrl.text = (v['make'] ?? '').toString();
+    _vehicleModelCtrl.text = (v['model'] ?? '').toString();
+    _plateCtrl.text = (v['plateNumber'] ?? '').toString();
+    setState(() {});
+  }
+
+  Future<void> _detectCurrentLocation() async {
+    setState(() {
+      _locating = true;
+      _errorMessage = null;
+    });
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(() {
+            _locating = false;
+            _errorMessage = 'يرجى السماح بصلاحية الموقع لتحديد موقعك تلقائيًا.';
+          });
+        }
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+      if (!mounted) return;
+      setState(() {
+        _latCtrl.text = pos.latitude.toStringAsFixed(6);
+        _lngCtrl.text = pos.longitude.toStringAsFixed(6);
+        if (_addressCtrl.text.trim().isEmpty) {
+          _addressCtrl.text =
+              'موقعي الحالي (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})';
+        }
+        _locating = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _locating = false;
+          _errorMessage = 'تعذر تحديد الموقع تلقائيًا، يمكنك كتابة أقرب معلم يدويًا.';
+        });
+      }
+    }
+  }
+
+  List<String> _quickProblemsForSlug(String slug) {
+    switch (slug) {
+      case 'fuel-delivery':
+        return const ['نفاد بنزين 92', 'نفاد بنزين 95', 'نفاد سولار'];
+      case 'battery-jumpstart':
+        return const ['البطارية لا تدور', 'نسيت الأنوار مفتوحة', 'شحن فوري للبطارية'];
+      default:
+        return const ['عطل مفاجئ على الطريق', 'حادث سير', 'إطار تالف', 'سخونة المحرك'];
+    }
   }
 
   @override
@@ -176,6 +277,55 @@ class _EmergencyRequestPageState extends ConsumerState<EmergencyRequestPage> {
                     ),
                     const SizedBox(height: 12),
                   ],
+                  // 1-Tap GPS Location Detection
+                  FilledButton.icon(
+                    onPressed: _locating ? null : _detectCurrentLocation,
+                    icon: Icon(_locating ? Icons.gps_not_fixed : Icons.my_location),
+                    label: Text(
+                      _locating ? 'جاري تحديد موقعك...' : 'تحديد موقعي تلقائيًا بـ GPS (ضغطة واحدة)',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // 1-Tap Pick from My Garage
+                  if (_garageVehicles.isNotEmpty) ...[
+                    const Text(
+                      'اختر سيارتك من جراجي (ملء تلقائي):',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final v in _garageVehicles)
+                          ActionChip(
+                            avatar: const Icon(Icons.directions_car, size: 16),
+                            label: Text('${v['make'] ?? ''} ${v['model'] ?? ''}'),
+                            onPressed: () => _applyGarageVehicle(v),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  // 1-Tap Quick Problem Chips
+                  const Text(
+                    'اختيار سريع لنوع المشكلة:',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final p in _quickProblemsForSlug(widget.serviceSlug))
+                        ChoiceChip(
+                          label: Text(p),
+                          selected: _problemCtrl.text.trim() == p,
+                          onSelected: (_) => setState(() => _problemCtrl.text = p),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _addressCtrl,
                     decoration: const InputDecoration(

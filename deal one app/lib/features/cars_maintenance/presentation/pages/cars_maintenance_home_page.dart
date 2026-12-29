@@ -228,10 +228,18 @@ class _CarsMaintenanceHomePageState
                   child: BrandsAvatarRail(
                     brands: brands,
                     selectedBrandSlug: filters.brandSlug,
-                    onBrandSelected: (slug) => ref
-                        .read(automotiveFilterProvider.notifier)
-                        .setBrand(slug),
-                    onViewAllTap: () => _openSearch(),
+                    onBrandSelected: (slug) {
+                      ref.read(automotiveFilterProvider.notifier).setBrand(slug);
+                      if (slug != null && slug.isNotEmpty && slug != 'all') {
+                        context.push(
+                          Uri(
+                            path: '/cars/catalog',
+                            queryParameters: {'mode': 'brands', 'brand': slug},
+                          ).toString(),
+                        );
+                      }
+                    },
+                    onViewAllTap: () => context.push('/cars/catalog?mode=brands'),
                   ),
                 ),
 
@@ -240,14 +248,23 @@ class _CarsMaintenanceHomePageState
                   child: AutomotiveCategoriesGrid(
                     categories: categories,
                     selectedCategorySlug: filters.categorySlug,
-                    onCategoryTap: (cat) => ref
-                        .read(automotiveFilterProvider.notifier)
-                        .setCategory(cat.slug),
-                    onViewAllTap: () => context.push(
-                      RouteNames.sectionCategoriesFor(
-                        CarsMaintenanceHomePage.sectionSlug,
-                      ),
-                    ),
+                    onCategoryTap: (cat) {
+                      ref
+                          .read(automotiveFilterProvider.notifier)
+                          .setCategory(cat.slug);
+                      context.push(
+                        Uri(
+                          path: '/cars/catalog',
+                          queryParameters: {
+                            'mode': 'categories',
+                            'category': cat.slug,
+                            'title': cat.nameAr,
+                          },
+                        ).toString(),
+                      );
+                    },
+                    onViewAllTap: () =>
+                        context.push('/cars/catalog?mode=categories'),
                   ),
                 ),
 
