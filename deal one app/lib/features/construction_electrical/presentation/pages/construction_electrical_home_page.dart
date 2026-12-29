@@ -11,6 +11,7 @@ import 'package:market_space/features/activity_hub/application/providers/cart_pr
 import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/construction_electrical/domain/entities/materials_home_entities.dart';
 import 'package:market_space/features/construction_electrical/domain/repositories/building_materials_repository.dart';
+import 'package:market_space/features/construction_electrical/presentation/pages/building_material_category_page.dart';
 import 'package:market_space/features/construction_electrical/presentation/providers/materials_home_providers.dart';
 import 'package:market_space/features/construction_electrical/presentation/theme/materials_dark_tokens.dart';
 import 'package:market_space/features/construction_electrical/presentation/widgets/market_price_ticker_bar.dart';
@@ -301,9 +302,15 @@ class _ConstructionElectricalHomePageState
                   child: MaterialsCategoriesGrid(
                     categories: categories,
                     selectedCategorySlug: filters.categorySlug,
-                    onCategoryTap: (cat) => ref
-                        .read(materialsFilterProvider.notifier)
-                        .setCategory(cat.slug),
+                    onCategoryTap: (cat) => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BuildingMaterialCategoryPage(
+                          categorySlug: cat.slug,
+                          titleAr: cat.nameAr,
+                          suppliers: suppliers,
+                        ),
+                      ),
+                    ),
                     onViewAllTap: () => context.push(
                       RouteNames.sectionCategoriesFor(
                         ConstructionElectricalHomePage.sectionSlug,

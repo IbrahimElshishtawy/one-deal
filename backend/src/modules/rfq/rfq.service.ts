@@ -597,10 +597,29 @@ export class RfqService {
         throw new NotFoundException('RFQ not found');
       }
       if (rfq.userId !== userId) {
-        throw new ForbiddenException('Only the RFQ owner can edit a draft RFQ');
+        throw new ForbiddenException('Only the RFQ owner can edit this RFQ');
       }
-      if (rfq.status !== RfqStatus.DRAFT) {
-        throw new BadRequestException('Only DRAFT RFQs can be edited');
+
+      if (rfq.status === RfqStatus.DRAFT) {
+        // Drafts can always be edited by their owner
+      } else if (rfq.status === RfqStatus.SUBMITTED) {
+        const EDIT_WINDOW_MS = 3 * 60 * 60 * 1000;
+        const createdAtMs =
+          rfq.createdAt instanceof Date
+            ? rfq.createdAt.getTime()
+            : new Date(rfq.createdAt).getTime();
+        const isWithinEditWindow =
+          !Number.isNaN(createdAtMs) &&
+          Date.now() - createdAtMs <= EDIT_WINDOW_MS;
+        if (!isWithinEditWindow) {
+          throw new BadRequestException(
+            'RFQ details can only be edited within 3 hours of creation',
+          );
+        }
+      } else {
+        throw new BadRequestException(
+          'Only DRAFT RFQs or SUBMITTED RFQs within 3 hours of creation can be edited',
+        );
       }
 
       return tx.rfqRequest.update({

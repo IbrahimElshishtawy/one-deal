@@ -91,9 +91,27 @@ class RfqNotifier extends StateNotifier<RfqState> {
     try {
       await _repository.createRfq(payload);
       await loadRfqs(refresh: true);
+      if (!mounted) return true;
       state = state.copyWith(isMutating: false);
       return true;
     } catch (e) {
+      if (!mounted) return false;
+      state = state.copyWith(isMutating: false, mutationError: e);
+      return false;
+    }
+  }
+
+  Future<bool> updateRfq(String rfqId, UpdateRfqPayload payload) async {
+    if (state.isMutating) return false;
+    state = state.copyWith(isMutating: true, clearMutationError: true);
+    try {
+      await _repository.updateRfq(rfqId, payload);
+      await loadRfqs(refresh: true);
+      if (!mounted) return true;
+      state = state.copyWith(isMutating: false);
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
       state = state.copyWith(isMutating: false, mutationError: e);
       return false;
     }

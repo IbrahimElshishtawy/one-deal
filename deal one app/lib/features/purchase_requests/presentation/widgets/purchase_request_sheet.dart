@@ -210,24 +210,71 @@ class _PurchaseRequestSheetState extends ConsumerState<PurchaseRequestSheet> {
             ),
           ],
           const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _submitting ? null : _submit,
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _submitting ? null : _submit,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primaryOf(context),
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: AppColors.primaryOf(
+                  context,
+                ).withValues(alpha: 0.72),
+                disabledForegroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                elevation: 0,
+              ),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _submitting
+                    ? Row(
+                        key: const ValueKey('loading'),
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            isArabic
+                                ? 'جاري إرسال الطلب...'
+                                : 'Sending request...',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        key: const ValueKey('idle'),
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.send_rounded, size: 18),
+                          const SizedBox(width: 8),
+                          Text(
+                            isArabic
+                                ? 'تأكيد إرسال الطلب'
+                                : 'Submit Purchase Request',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ),
-            child: _submitting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    isArabic ? 'تأكيد إرسال الطلب' : 'Submit Purchase Request',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
           ),
         ],
       ),

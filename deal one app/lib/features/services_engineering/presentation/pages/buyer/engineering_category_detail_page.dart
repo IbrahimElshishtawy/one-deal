@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
+import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
@@ -110,6 +112,11 @@ class _EngineeringCategoryDetailPageState
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
+      ),
+      bottomNavigationBar: const DealOneSectionBottomNav(
+        sectionId: 'services',
+        activeTabId: SectionNavigationRegistry.homeTabId,
+        allowInsideShell: true,
       ),
       body: SafeArea(
         child: Column(

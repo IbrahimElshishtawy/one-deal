@@ -231,44 +231,11 @@ class _MaterialsHeroSliverAppBarState
                       ),
                       const SizedBox(height: 12),
 
-                      // CTA Button (Start/Right in RTL) + Pagination Dots (End/Left in RTL)
-                      Row(
-                        children: [
-                          Material(
-                            color: MaterialsDarkTokens.amber,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () => widget.onBannerCtaTap(activeBanner),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 9,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      activeBanner.ctaLabel,
-                                      style: const TextStyle(
-                                        color: Color(0xFF111317),
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 16,
-                                      color: Color(0xFF111317),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          if (banners.length > 1)
+                      // Pagination Dots (End/Left in RTL)
+                      if (banners.length > 1)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: List.generate(banners.length, (i) {

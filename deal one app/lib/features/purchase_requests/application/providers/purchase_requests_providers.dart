@@ -17,10 +17,12 @@ class BuyerPurchaseRequestsNotifier
           : const AsyncValue.loading());
 
   void setEmpty() {
+    if (!mounted) return;
     state = const AsyncValue.data([]);
   }
 
   Future<void> load() async {
+    if (!mounted) return;
     final repo = _repository;
     if (repo == null) {
       state = const AsyncValue.data([]);
@@ -29,8 +31,10 @@ class BuyerPurchaseRequestsNotifier
     state = const AsyncValue.loading();
     try {
       final items = await repo.getMyRequests();
+      if (!mounted) return;
       state = AsyncValue.data(items);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -52,7 +56,9 @@ class BuyerPurchaseRequestsNotifier
       idempotencyKey: idempotencyKey,
       buyerNotes: buyerNotes,
     );
-    await load();
+    if (mounted) {
+      await load();
+    }
     return created;
   }
 
@@ -68,7 +74,9 @@ class BuyerPurchaseRequestsNotifier
       requestId: requestId,
       reason: reason,
     );
-    await load();
+    if (mounted) {
+      await load();
+    }
     return updated;
   }
 }
@@ -98,10 +106,12 @@ class SellerPurchaseRequestsNotifier
           : const AsyncValue.loading());
 
   void setEmpty() {
+    if (!mounted) return;
     state = const AsyncValue.data([]);
   }
 
   Future<void> load() async {
+    if (!mounted) return;
     final repo = _repository;
     if (repo == null) {
       state = const AsyncValue.data([]);
@@ -110,8 +120,10 @@ class SellerPurchaseRequestsNotifier
     state = const AsyncValue.loading();
     try {
       final items = await repo.getSellerRequests();
+      if (!mounted) return;
       state = AsyncValue.data(items);
     } catch (e, st) {
+      if (!mounted) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -132,7 +144,9 @@ class SellerPurchaseRequestsNotifier
       sellerNotes: sellerNotes,
       rejectionReason: rejectionReason,
     );
-    await load();
+    if (mounted) {
+      await load();
+    }
     return updated;
   }
 }

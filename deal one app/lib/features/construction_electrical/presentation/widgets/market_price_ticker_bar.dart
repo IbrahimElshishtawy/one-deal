@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +10,7 @@ import 'package:market_space/features/construction_electrical/presentation/theme
 /// - Slim horizontal scrollable strip (`#14171C`) with subtle top/bottom border.
 /// - Green up-arrow / red down-arrow indicators & `FontFeature.tabularFigures()`.
 /// - Tapping an item opens a daily prices detail bottom sheet or filters by category.
-class MarketPriceTickerBar extends StatelessWidget {
+class MarketPriceTickerBar extends StatefulWidget {
   final List<MarketPriceTickerItem> items;
   final ValueChanged<MarketPriceTickerItem>? onItemTap;
 
@@ -20,7 +21,39 @@ class MarketPriceTickerBar extends StatelessWidget {
   });
 
   @override
+  State<MarketPriceTickerBar> createState() => _MarketPriceTickerBarState();
+}
+
+class _MarketPriceTickerBarState extends State<MarketPriceTickerBar> {
+  final ScrollController _scrollController = ScrollController();
+  Timer? _autoScrollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoScrollTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      if (!_scrollController.hasClients) return;
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      if (maxExtent <= 0) return;
+      final next = _scrollController.offset + 1.2;
+      if (next >= maxExtent) {
+        _scrollController.jumpTo(0);
+      } else {
+        _scrollController.jumpTo(next);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoScrollTimer?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
     if (items.isEmpty) return const SizedBox.shrink();
     final formatter = NumberFormat('#,##0', 'en_US');
 
@@ -65,12 +98,13 @@ class MarketPriceTickerBar extends StatelessWidget {
               ),
             ),
 
-            // Horizontally scrollable live ticker items
+            // Horizontally auto-scrolling live ticker items
             Expanded(
               child: ListView.separated(
+                controller: _scrollController,
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                itemCount: items.length,
+                itemCount: items.length * 2,
                 separatorBuilder: (_, _) => const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8),
                   child: Center(
@@ -84,7 +118,7 @@ class MarketPriceTickerBar extends StatelessWidget {
                   ),
                 ),
                 itemBuilder: (context, index) {
-                  final item = items[index];
+                  final item = items[index % items.length];
                   final isUp = item.trend == PriceTrend.up;
                   final isDown = item.trend == PriceTrend.down;
                   final trendColor = isUp
@@ -96,8 +130,8 @@ class MarketPriceTickerBar extends StatelessWidget {
 
                   return InkWell(
                     onTap: () {
-                      if (onItemTap != null) {
-                        onItemTap!(item);
+                      if (widget.onItemTap != null) {
+                        widget.onItemTap!(item);
                       } else {
                         showMarketPricesDetailSheet(context, items: items);
                       }

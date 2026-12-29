@@ -3,6 +3,7 @@ import 'package:market_space/features/activity_hub/domain/entities/rfq_entity.da
 class RfqQuotationDto {
   final String id;
   final String rfqId;
+  final String? supplierAccountId;
   final String supplierName;
   final double totalPrice;
   final String currency;
@@ -16,6 +17,7 @@ class RfqQuotationDto {
   const RfqQuotationDto({
     required this.id,
     required this.rfqId,
+    this.supplierAccountId,
     required this.supplierName,
     required this.totalPrice,
     this.currency = 'EGP',
@@ -31,6 +33,9 @@ class RfqQuotationDto {
     return RfqQuotationDto(
       id: json['id']?.toString() ?? '',
       rfqId: json['rfqId']?.toString() ?? json['rfq_id']?.toString() ?? '',
+      supplierAccountId:
+          json['supplierAccountId']?.toString() ??
+          json['supplier_account_id']?.toString(),
       supplierName:
           json['supplierName']?.toString() ??
           json['supplier_name']?.toString() ??
@@ -56,6 +61,7 @@ class RfqQuotationDto {
     return RfqQuotationEntity(
       id: id,
       rfqId: rfqId,
+      supplierAccountId: supplierAccountId,
       supplierName: supplierName,
       totalPrice: totalPrice,
       currency: currency,

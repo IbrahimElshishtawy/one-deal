@@ -14,7 +14,7 @@ import {
 } from '../types/ule.types';
 import { isWorkflowCompatibleWithAction, validateTemplateSlots } from '../validation/uleValidation';
 
-type UleTab = 'overview' | 'builder' | 'attributes' | 'policies';
+type UleTab = 'overview' | 'builder' | 'attributes' | 'policies' | 'market_prices';
 
 export function UleManagementPage() {
   const queryClient = useQueryClient();
@@ -23,6 +23,18 @@ export function UleManagementPage() {
   const [editingTemplate, setEditingTemplate] = useState<UlePageTemplate | null>(null);
   const [draftSlots, setDraftSlots] = useState<UleTemplateSlot[]>([]);
   const [builderErrors, setBuilderErrors] = useState<string[]>([]);
+  const [marketPricesDraft, setMarketPricesDraft] = useState<
+    Array<{
+      key: string;
+      nameAr: string;
+      nameEn: string;
+      price: number;
+      unitAr: string;
+      unitEn: string;
+      changePercent: number;
+    }>
+  >([]);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const overviewQuery = useQuery({
     queryKey: ['ule', 'overview'],
@@ -45,6 +57,37 @@ export function UleManagementPage() {
     queryKey: ['ule', 'policies', selectedSection],
     queryFn: () => uleApi.listActionPolicies(selectedSection),
     enabled: activeTab === 'policies',
+  });
+
+  const marketPricesQuery = useQuery({
+    queryKey: ['ule', 'market-prices'],
+    queryFn: async () => {
+      const data = await uleApi.getBuildingMaterialsMarketPrices();
+      setMarketPricesDraft(
+        data.map((d) => ({
+          key: d.key,
+          nameAr: d.nameAr,
+          nameEn: d.nameEn,
+          price: d.price,
+          unitAr: d.unitAr,
+          unitEn: d.unitEn,
+          changePercent: d.changePercent,
+        })),
+      );
+      return data;
+    },
+    enabled: activeTab === 'market_prices',
+  });
+
+  const saveMarketPricesMutation = useMutation({
+    mutationFn: () =>
+      uleApi.updateBuildingMaterialsMarketPrices(marketPricesDraft),
+    onSuccess: (res) => {
+      setSyncNotice(
+        `تم تحديث أسعار السوق ومزامنة ${res.syncedListingsCount} منتج مرتبط بالسعر المتغير.`,
+      );
+      queryClient.invalidateQueries({ queryKey: ['ule', 'market-prices'] });
+    },
   });
 
   const saveDraftMutation = useMutation({
@@ -139,6 +182,7 @@ export function UleManagementPage() {
               ['builder', 'باني القوالب'],
               ['attributes', 'الخصائص الديناميكية'],
               ['policies', 'سياسات الإجراءات'],
+              ['market_prices', 'أسعار السوق اليوم'],
             ] as const
           ).map(([id, label]) => (
             <Button
@@ -152,7 +196,7 @@ export function UleManagementPage() {
         </div>
       </div>
 
-      {activeTab !== 'overview' && (
+      {activeTab !== 'overview' && activeTab !== 'market_prices' && (
         <div className="flex flex-wrap gap-2">
           {ULE_SECTIONS.map((sec) => (
             <Button
@@ -465,6 +509,84 @@ export function UleManagementPage() {
                 </div>
               );
             })}
+          </div>
+        </Card>
+      )}
+
+      {activeTab === 'market_prices' && (
+        <Card className="p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold">
+                مؤشر أسعار السوق اليوم — مواد البناء والتأسيس
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                تحديث الأسعار هنا يحدّث الشريط المتحرك في التطبيق ويضبط تلقائياً أسعار المنتجات المرتبطة بـ <code>marketPriceKey</code>.
+              </p>
+            </div>
+            <PermissionGate permission="listing_configuration.manage">
+              <Button
+                variant="primary"
+                onClick={() => saveMarketPricesMutation.mutate()}
+                disabled={saveMarketPricesMutation.isPending}
+              >
+                حفظ وتحديث الأسعار
+              </Button>
+            </PermissionGate>
+          </div>
+
+          {syncNotice && (
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+              {syncNotice}
+            </div>
+          )}
+
+          {marketPricesQuery.isLoading && <LoadingState />}
+          <div className="space-y-3">
+            {marketPricesDraft.map((item, idx) => (
+              <div
+                key={item.key}
+                className="grid grid-cols-1 gap-2 rounded-lg border border-border p-3 md:grid-cols-4"
+              >
+                <div>
+                  <div className="text-xs text-muted-foreground">الخامة ({item.key})</div>
+                  <div className="font-semibold">{item.nameAr}</div>
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground">السعر ({item.unitAr})</label>
+                  <input
+                    type="number"
+                    className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                    value={item.price}
+                    onChange={(e) => {
+                      const next = [...marketPricesDraft];
+                      next[idx] = { ...next[idx], price: Number(e.target.value) };
+                      setMarketPricesDraft(next);
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground">نسبة التغير (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-sm"
+                    value={item.changePercent}
+                    onChange={(e) => {
+                      const next = [...marketPricesDraft];
+                      next[idx] = {
+                        ...next[idx],
+                        changePercent: Number(e.target.value),
+                      };
+                      setMarketPricesDraft(next);
+                    }}
+                  />
+                </div>
+                <div className="flex items-end text-xs text-muted-foreground">
+                  الوحدة: {item.unitAr}
+                </div>
+              </div>
+            ))}
           </div>
         </Card>
       )}

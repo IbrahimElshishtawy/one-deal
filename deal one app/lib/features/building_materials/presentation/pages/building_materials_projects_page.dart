@@ -6,6 +6,7 @@ import 'package:market_space/core/navigation/config/section_navigation_registry.
 import 'package:market_space/core/navigation/drawer/config/categories/building_materials_drawer.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/building_materials/presentation/pages/building_materials_supply_tracking_page.dart';
 import 'package:market_space/features/activity_hub/application/providers/rfq_provider.dart';
 import 'package:market_space/features/construction_electrical/presentation/theme/materials_dark_tokens.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
@@ -142,8 +143,12 @@ class _BuildingMaterialsProjectsPageState
                       side: const BorderSide(color: MaterialsDarkTokens.border),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    onPressed: () =>
-                        context.push(RouteNames.buyerTransactionCenter),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            const BuildingMaterialsSupplyTrackingPage(),
+                      ),
+                    ),
                     icon: const Icon(Icons.local_shipping_outlined, size: 18),
                     label: const Text(
                       'متابعة التوريدات',

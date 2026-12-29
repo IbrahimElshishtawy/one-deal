@@ -61,4 +61,37 @@ export const uleApi = {
     isEnabled: boolean;
     workflowCode?: string;
   }) => apiClient.put<UleActionPolicy>('/admin/ule/action-policies', payload),
+
+  getBuildingMaterialsMarketPrices: () =>
+    apiClient.get<
+      Array<{
+        key: string;
+        nameAr: string;
+        nameEn: string;
+        price: number;
+        unitAr: string;
+        unitEn: string;
+        currency: string;
+        changePercent: number;
+        trend: 'up' | 'down' | 'stable';
+        updatedAt: string;
+      }>
+    >('/market-prices/building-materials'),
+
+  updateBuildingMaterialsMarketPrices: (
+    items: Array<{
+      key: string;
+      nameAr: string;
+      nameEn: string;
+      price: number;
+      unitAr: string;
+      unitEn: string;
+      currency?: string;
+      changePercent?: number;
+    }>,
+  ) =>
+    apiClient.put<{ syncedListingsCount: number; updatedAt: string }>(
+      '/admin/market-prices/building-materials',
+      { items },
+    ),
 };

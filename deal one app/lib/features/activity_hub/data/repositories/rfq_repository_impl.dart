@@ -71,6 +71,17 @@ class RfqRepositoryImpl implements RfqRepository {
   }
 
   @override
+  Future<RfqRequestEntity> getRfqById(String rfqId) async {
+    final client = apiClient;
+    if (client == null) {
+      throw UnsupportedError('RFQ API client is not configured.');
+    }
+
+    final response = await client.get(ApiEndpoints.rfqById(rfqId));
+    return RfqRequestDto.fromJson(_unwrapObject(response.data)).toEntity();
+  }
+
+  @override
   Future<RfqRequestEntity> createRfq(CreateRfqPayload payload) async {
     final client = apiClient;
     if (client == null) {
@@ -81,13 +92,38 @@ class RfqRepositoryImpl implements RfqRepository {
       ApiEndpoints.rfqs,
       data: {
         'title': payload.title,
-        'materials': payload.materials,
-        'quantity': payload.quantity,
+        if (payload.materials.isNotEmpty) 'materials': payload.materials,
+        if (payload.quantity.isNotEmpty) 'quantity': payload.quantity,
         'deliveryLocation': payload.deliveryLocation,
         if (payload.description != null && payload.description!.isNotEmpty)
           'description': payload.description,
+        if (payload.requiredByDate != null &&
+            payload.requiredByDate!.isNotEmpty)
+          'requiredByDate': payload.requiredByDate,
+        if (payload.additionalNotes != null &&
+            payload.additionalNotes!.isNotEmpty)
+          'additionalNotes': payload.additionalNotes,
         if (payload.listingIds.isNotEmpty) 'listingIds': payload.listingIds,
+        if (payload.items.isNotEmpty)
+          'items': payload.items.map((i) => i.toJson()).toList(),
       },
+    );
+    return RfqRequestDto.fromJson(_unwrapObject(response.data)).toEntity();
+  }
+
+  @override
+  Future<RfqRequestEntity> updateRfq(
+    String rfqId,
+    UpdateRfqPayload payload,
+  ) async {
+    final client = apiClient;
+    if (client == null) {
+      throw UnsupportedError('RFQ API client is not configured.');
+    }
+
+    final response = await client.patch(
+      ApiEndpoints.rfqById(rfqId),
+      data: payload.toJson(),
     );
     return RfqRequestDto.fromJson(_unwrapObject(response.data)).toEntity();
   }

@@ -6,10 +6,10 @@ import 'package:market_space/core/navigation/drawer/config/categories/building_m
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
 import 'package:market_space/features/activity_hub/application/providers/rfq_provider.dart';
-import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/activity_hub/domain/entities/rfq_entity.dart';
+import 'package:market_space/features/building_materials/presentation/pages/building_materials_rfq_quotations_page.dart';
+import 'package:market_space/features/building_materials/presentation/pages/create_building_materials_rfq_page.dart';
 import 'package:market_space/features/construction_electrical/presentation/theme/materials_dark_tokens.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 
@@ -66,16 +66,26 @@ class _BuildingMaterialsRfqPageState
     }
   }
 
-  void _openCreateRfq() {
-    ref
-        .read(activityHubControllerProvider.notifier)
-        .selectTab(ActivityHubTab.rfq);
-    context.push(
-      RouteNames.activityHubFor(
-        tab: 'rfq',
-        categorySlug: MapCategoryRegistry.buildingMaterialsSlug,
+  Future<void> _openCreateRfq() async {
+    final created = await Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const CreateBuildingMaterialsRfqPage(),
       ),
     );
+    if (created == true && mounted) {
+      ref.read(rfqProvider.notifier).loadRfqs(refresh: true);
+    }
+  }
+
+  Future<void> _openEditRfq(RfqRequestEntity rfq) async {
+    final updated = await Navigator.of(context, rootNavigator: true).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => CreateBuildingMaterialsRfqPage(existingRfq: rfq),
+      ),
+    );
+    if (updated == true && mounted) {
+      ref.read(rfqProvider.notifier).loadRfqs(refresh: true);
+    }
   }
 
   @override
@@ -270,8 +280,18 @@ class _BuildingMaterialsRfqPageState
                       final rfq = filtered[index];
                       return _RfqCard(
                         rfq: rfq,
-                        onTap: () =>
-                            context.push(RouteNames.buyerTransactionCenter),
+                        onTap: () {
+                          Navigator.of(context, rootNavigator: true).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  BuildingMaterialsRfqQuotationsPage(
+                                    rfqId: rfq.id,
+                                    initialRfq: rfq,
+                                  ),
+                            ),
+                          );
+                        },
+                        onEdit: rfq.canEdit ? () => _openEditRfq(rfq) : null,
                       );
                     },
                   ),
@@ -288,8 +308,21 @@ class _BuildingMaterialsRfqPageState
 class _RfqCard extends StatelessWidget {
   final RfqRequestEntity rfq;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
 
-  const _RfqCard({required this.rfq, required this.onTap});
+  const _RfqCard({
+    required this.rfq,
+    required this.onTap,
+    this.onEdit,
+  });
+
+  String _formatRemaining(Duration d) {
+    final hours = d.inHours;
+    final mins = d.inMinutes.remainder(60);
+    if (hours > 0 && mins > 0) return '$hours س $mins د';
+    if (hours > 0) return '$hours ساعة';
+    return '$mins دقيقة';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -385,6 +418,36 @@ class _RfqCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                const Spacer(),
+                if (onEdit != null)
+                  TextButton.icon(
+                    onPressed: onEdit,
+                    style: TextButton.styleFrom(
+                      foregroundColor: MaterialsDarkTokens.amber,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 15),
+                    label: Text(
+                      'تعديل (${_formatRemaining(rfq.remainingEditWindow)})',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  )
+                else if (rfq.status == RfqStatus.submitted)
+                  const Text(
+                    'مغلق للتعديل',
+                    style: TextStyle(
+                      color: MaterialsDarkTokens.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
               ],
             ),
           ],

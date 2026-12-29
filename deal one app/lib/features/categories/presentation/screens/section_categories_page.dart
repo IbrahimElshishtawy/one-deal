@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/design_system/deal_one_ui_states.dart';
-import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
-import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/core/theme/app_radii.dart';
 import 'package:market_space/core/theme/app_spacing.dart';
@@ -64,13 +62,7 @@ class SectionCategoriesPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: DealOneTokens.pageBgOf(context),
-      extendBody: true,
-      bottomNavigationBar: DealOneSectionBottomNav(
-        sectionId: normalizedSlug,
-        activeTabId: SectionNavigationRegistry.categoriesTabId,
-      ),
       body: SafeArea(
-        bottom: false,
         child: Column(
           children: [
             DealOneSubPageHeader(
@@ -86,7 +78,10 @@ class SectionCategoriesPage extends ConsumerWidget {
                       ref.invalidate(categoryBySlugProvider(normalizedSlug)),
                 ),
                 data: (category) {
-                  final children = category.subcategories;
+                  final children = _mergeBuildingMaterialCategories(
+                    normalizedSlug,
+                    category.subcategories,
+                  );
                   return RefreshIndicator(
                     color: DealOneTokens.navy,
                     onRefresh: () async {
@@ -96,7 +91,7 @@ class SectionCategoriesPage extends ConsumerWidget {
                       key: PageStorageKey<String>(
                         'section_categories_scroll_$normalizedSlug',
                       ),
-                      padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 110),
+                      padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 28),
                       children: [
                         _AllCategoryBannerCard(
                           category: category,
@@ -249,8 +244,47 @@ class _SubcategoryTile extends StatelessWidget {
     required this.onTap,
   });
 
+  ({IconData icon, Color color}) _styleForSlug(String slug, String nameAr) {
+    final s = '${slug.toLowerCase()} $nameAr';
+    if (s.contains('steel') || s.contains('حديد')) {
+      return (icon: Icons.view_week_rounded, color: const Color(0xFF94A3B8));
+    }
+    if (s.contains('cement') || s.contains('أسمنت') || s.contains('جبس')) {
+      return (icon: Icons.inventory_2_rounded, color: const Color(0xFFF59E0B));
+    }
+    if (s.contains('brick') || s.contains('طوب') || s.contains('بلوك')) {
+      return (icon: Icons.grid_view_rounded, color: const Color(0xFFEF4444));
+    }
+    if (s.contains('electr') || s.contains('كهرب') || s.contains('كابلات')) {
+      return (icon: Icons.bolt_rounded, color: const Color(0xFFEAB308));
+    }
+    if (s.contains('plumb') || s.contains('سباك') || s.contains('مواسير')) {
+      return (icon: Icons.plumbing_rounded, color: const Color(0xFF38BDF8));
+    }
+    if (s.contains('paint') || s.contains('دهان') || s.contains('عوازل') || s.contains('عزل')) {
+      return (icon: Icons.format_paint_rounded, color: const Color(0xFFA855F7));
+    }
+    if (s.contains('sand') || s.contains('رمل') || s.contains('زلط') || s.contains('خرسان')) {
+      return (icon: Icons.terrain_rounded, color: const Color(0xFFD97706));
+    }
+    if (s.contains('ceramic') || s.contains('سيراميك') || s.contains('رخام') || s.contains('بورسلين')) {
+      return (icon: Icons.layers_rounded, color: const Color(0xFF14B8A6));
+    }
+    if (s.contains('wood') || s.contains('خشب') || s.contains('أبواب')) {
+      return (icon: Icons.door_front_door_outlined, color: const Color(0xFFB45309));
+    }
+    if (s.contains('alum') || s.contains('ألوميتال') || s.contains('زجاج')) {
+      return (icon: Icons.window_rounded, color: const Color(0xFF60A5FA));
+    }
+    if (s.contains('tool') || s.contains('عدد') || s.contains('معدات')) {
+      return (icon: Icons.handyman_rounded, color: const Color(0xFF22C55E));
+    }
+    return (icon: Icons.construction_rounded, color: const Color(0xFFF59E0B));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final style = _styleForSlug(category.slug, category.nameAr);
     return Material(
       color: DealOneTokens.cardSurfaceOf(context),
       borderRadius: AppRadii.lg,
@@ -261,20 +295,42 @@ class _SubcategoryTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: AppRadii.lg,
-            border: Border.all(color: DealOneTokens.cardBorderOf(context)),
+            border: Border.all(
+              color: style.color.withValues(alpha: 0.25),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(Icons.category_rounded, color: DealOneTokens.navy, size: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: style.color.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(style.icon, color: style.color, size: 20),
+                  ),
+                  Icon(
+                    isArabic
+                        ? Icons.arrow_back_ios_new_rounded
+                        : Icons.arrow_forward_ios_rounded,
+                    size: 13,
+                    color: DealOneTokens.textSecondaryOf(context),
+                  ),
+                ],
+              ),
               Text(
                 isArabic ? category.nameAr : category.nameEn,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: DealOneTokens.textPrimaryOf(context),
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13.5,
                 ),
               ),
@@ -284,4 +340,36 @@ class _SubcategoryTile extends StatelessWidget {
       ),
     );
   }
+}
+
+List<CategoryItem> _mergeBuildingMaterialCategories(
+  String normalizedSlug,
+  List<CategoryItem> backendItems,
+) {
+  if (normalizedSlug != 'building-materials') return backendItems;
+
+  const extraCategories = <({String slug, String ar, String en})>[
+    (slug: 'sand-gravel-concrete', ar: 'رمل وزلط وخرسانة جاهزة', en: 'Sand, Gravel & Concrete'),
+    (slug: 'ceramics-porcelain-marble', ar: 'سيراميك وبورسلين ورخام', en: 'Ceramics, Porcelain & Marble'),
+    (slug: 'wood-doors-windows', ar: 'أخشاب وأبواب وشبابيك', en: 'Wood, Doors & Windows'),
+    (slug: 'aluminum-glass', ar: 'ألوميتال وزجاج', en: 'Aluminum & Glass'),
+    (slug: 'waterproofing-insulation', ar: 'عزل مائي وحراري', en: 'Waterproofing & Insulation'),
+    (slug: 'construction-tools-equipment', ar: 'عدد ومعدات البناء', en: 'Construction Tools & Equipment'),
+  ];
+
+  final existingSlugs = backendItems.map((e) => e.slug.toLowerCase()).toSet();
+  final merged = <CategoryItem>[...backendItems];
+  for (final extra in extraCategories) {
+    if (!existingSlugs.contains(extra.slug)) {
+      merged.add(
+        CategoryItem(
+          id: extra.slug,
+          slug: extra.slug,
+          nameAr: extra.ar,
+          nameEn: extra.en,
+        ),
+      );
+    }
+  }
+  return merged;
 }
