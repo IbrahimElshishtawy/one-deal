@@ -54,3 +54,15 @@ final engineeringReviewsProvider =
     FutureProvider.autoDispose<EngineeringReviewsBundle>((ref) {
   return ref.watch(engineeringBuyerRepositoryProvider).listReviews();
 });
+
+final engineeringProjectsProvider =
+    FutureProvider.autoDispose<List<EngineeringProjectSummaryEntity>>((ref) {
+  return ref.watch(engineeringBuyerRepositoryProvider).listProjects();
+});
+
+final engineeringProjectDetailProvider = FutureProvider.autoDispose
+    .family<EngineeringProjectDetailEntity, String>((ref, projectId) {
+  return ref
+      .watch(engineeringBuyerRepositoryProvider)
+      .getProjectDetail(projectId);
+});

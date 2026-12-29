@@ -6200,3 +6200,144 @@ model EngineeringProviderFavorite {
   @@index([accountId], name: "idx_eng_provider_favorites_account")
   @@map("engineering_provider_favorites")
 }
+
+// -------------------------------------------------------------
+// ENGINEERING SERVICES BUYER — PROJECTS, MEMBERS & MILESTONES (PHASE 4)
+// -------------------------------------------------------------
+
+enum EngineeringProjectStatus {
+  DRAFT
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum EngineeringMemberStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  REVOKED
+}
+
+enum EngineeringMilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  BLOCKED
+  CANCELLED
+}
+
+model EngineeringProject {
+  id              String                   @id @default(uuid()) @db.Uuid
+  ownerUserId     String                   @map("owner_user_id") @db.Uuid
+  sectionSlug     String                   @default("services") @map("section_slug") @db.VarChar(40)
+  name            String                   @db.VarChar(200)
+  projectTypeKey  String                   @map("project_type_key") @db.VarChar(80)
+  specialtyKey    String?                  @map("specialty_key") @db.VarChar(80)
+  description     String?                  @db.Text
+  savedLocationId String?                  @map("saved_location_id") @db.Uuid
+  address         String?                  @db.VarChar(500)
+  latitude        Float?
+  longitude       Float?
+  estimatedBudget Decimal?                 @map("estimated_budget") @db.Decimal(14, 2)
+  currency        String                   @default("EGP") @db.VarChar(3)
+  startDate       DateTime?                @map("start_date") @db.Date
+  expectedEndDate DateTime?                @map("expected_end_date") @db.Date
+  status          EngineeringProjectStatus @default(PLANNING)
+  version         Int                      @default(1)
+  deletedAt       DateTime?                @map("deleted_at") @db.Timestamptz
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  transactions EngineeringProjectTransaction[]
+  members      EngineeringProjectMember[]
+  milestones   EngineeringProjectMilestone[]
+
+  @@index([ownerUserId, sectionSlug, status, updatedAt(sort: Desc)], name: "idx_eng_projects_owner_section")
+  @@map("engineering_projects")
+}
+
+model EngineeringProjectTransaction {
+  id            String   @id @default(uuid()) @db.Uuid
+  projectId     String   @map("project_id") @db.Uuid
+  transactionId String   @map("transaction_id") @db.Uuid
+  linkedByUserId String  @map("linked_by_user_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  project EngineeringProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, transactionId], name: "uq_eng_project_transaction")
+  @@index([transactionId], name: "idx_eng_project_tx_tx_id")
+  @@map("engineering_project_transactions")
+}
+
+model EngineeringProjectMember {
+  id              String                  @id @default(uuid()) @db.Uuid
+  projectId       String                  @map("project_id") @db.Uuid
+  accountId       String?                 @map("account_id") @db.Uuid
+  userId          String?                 @map("user_id") @db.Uuid
+  transactionId   String?                 @map("transaction_id") @db.Uuid
+  role            String                  @db.VarChar(60)
+  permissionsJson Json                    @default("{}") @map("permissions_json")
+  status          EngineeringMemberStatus @default(PENDING)
+  invitedByUserId String                  @map("invited_by_user_id") @db.Uuid
+  respondedAt     DateTime?               @map("responded_at") @db.Timestamptz
+  revokedAt       DateTime?               @map("revoked_at") @db.Timestamptz
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project EngineeringProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status], name: "idx_eng_project_members_project_status")
+  @@index([userId, status], name: "idx_eng_project_members_user")
+  @@map("engineering_project_members")
+}
+
+model EngineeringProjectMilestone {
+  id                String                     @id @default(uuid()) @db.Uuid
+  projectId         String                     @map("project_id") @db.Uuid
+  transactionId     String?                    @map("transaction_id") @db.Uuid
+  assignedAccountId String?                    @map("assigned_account_id") @db.Uuid
+  title             String                     @db.VarChar(200)
+  description       String?                    @db.Text
+  sortOrder         Int                        @default(0) @map("sort_order")
+  startDate         DateTime?                  @map("start_date") @db.Date
+  expectedEndDate   DateTime?                  @map("expected_end_date") @db.Date
+  completedAt       DateTime?                  @map("completed_at") @db.Timestamptz
+  progressPercent   Int                        @default(0) @map("progress_percent")
+  status            EngineeringMilestoneStatus @default(PENDING)
+  attachmentsJson   Json                       @default("[]") @map("attachments_json")
+  providerNotes     String?                    @map("provider_notes") @db.Text
+  buyerNotes        String?                    @map("buyer_notes") @db.Text
+  version           Int                        @default(1)
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  project EngineeringProject                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  updates EngineeringProjectMilestoneUpdate[]
+
+  @@index([projectId, sortOrder], name: "idx_eng_milestones_project_order")
+  @@map("engineering_project_milestones")
+}
+
+model EngineeringProjectMilestoneUpdate {
+  id              String                      @id @default(uuid()) @db.Uuid
+  milestoneId     String                      @map("milestone_id") @db.Uuid
+  actorUserId     String                      @map("actor_user_id") @db.Uuid
+  action          String                      @db.VarChar(60)
+  previousStatus  EngineeringMilestoneStatus? @map("previous_status")
+  newStatus       EngineeringMilestoneStatus? @map("new_status")
+  progressPercent Int?                        @map("progress_percent")
+  note            String?                     @db.Text
+  createdAt       DateTime                    @default(now()) @map("created_at") @db.Timestamptz
+
+  milestone EngineeringProjectMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+
+  @@index([milestoneId, createdAt(sort: Desc)], name: "idx_eng_milestone_updates_milestone")
+  @@map("engineering_project_milestone_updates")
+}

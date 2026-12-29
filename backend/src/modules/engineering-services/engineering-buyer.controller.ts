@@ -36,9 +36,21 @@ import {
   ListEngineeringTransactionsQueryDto,
   SubmitEngineeringReviewDto,
 } from './dto/engineering-phase3.dto';
+import {
+  CreateEngineeringProjectDto,
+  CreateMilestoneDto,
+  InviteProjectMemberDto,
+  LinkProjectTransactionDto,
+  ListEngineeringProjectsQueryDto,
+  RespondInvitationDto,
+  ReviewMilestoneDto,
+  UpdateEngineeringProjectDto,
+  UpdateMilestoneProgressDto,
+} from './dto/engineering-projects.dto';
 import { EngineeringCommerceService } from './engineering-commerce.service';
 import { EngineeringFavoritesService } from './engineering-favorites.service';
 import { EngineeringLocationsService } from './engineering-locations.service';
+import { EngineeringProjectsService } from './engineering-projects.service';
 
 @ApiTags('Engineering Services Buyer')
 @ApiBearerAuth('BearerAuth')
@@ -49,6 +61,7 @@ export class EngineeringBuyerController {
     private readonly locationsService: EngineeringLocationsService,
     private readonly favoritesService: EngineeringFavoritesService,
     private readonly commerceService: EngineeringCommerceService,
+    private readonly projectsService: EngineeringProjectsService,
   ) {}
 
   // =========================================================================
@@ -228,5 +241,147 @@ export class EngineeringBuyerController {
     @Body() dto: SubmitEngineeringReviewDto,
   ) {
     return this.commerceService.submitBuyerReview(user.id, dto);
+  }
+
+  // =========================================================================
+  // PHASE 4: ENGINEERING PROJECTS, MEMBERS & MILESTONES
+  // =========================================================================
+
+  @Get('projects')
+  @ApiOperation({ summary: 'List engineering projects owned or joined by user' })
+  listProjects(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListEngineeringProjectsQueryDto,
+  ) {
+    return this.projectsService.listMyProjects(user.id, query);
+  }
+
+  @Post('projects')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new engineering project' })
+  createProject(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateEngineeringProjectDto,
+  ) {
+    return this.projectsService.createProject(user.id, dto);
+  }
+
+  @Get('projects/:projectId')
+  @ApiOperation({ summary: 'Get engineering project details, members & milestones' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  getProjectDetail(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+  ) {
+    return this.projectsService.getProjectDetail(user.id, projectId);
+  }
+
+  @Patch('projects/:projectId')
+  @ApiOperation({ summary: 'Update an engineering project (owner only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  updateProject(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: UpdateEngineeringProjectDto,
+  ) {
+    return this.projectsService.updateProject(user.id, projectId, dto);
+  }
+
+  @Post('projects/:projectId/transactions')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Link an owned engineering transaction to a project' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  linkTransaction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: LinkProjectTransactionDto,
+  ) {
+    return this.projectsService.linkTransaction(user.id, projectId, dto);
+  }
+
+  @Post('projects/:projectId/members/invite')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Invite a member to an engineering project' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  inviteMember(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: InviteProjectMemberDto,
+  ) {
+    return this.projectsService.inviteMember(user.id, projectId, dto);
+  }
+
+  @Post('projects/invitations/:memberId/respond')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Accept or reject a project invitation' })
+  @ApiParam({ name: 'memberId', format: 'uuid' })
+  respondInvitation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('memberId', ParseUUIDPipe) memberId: string,
+    @Body() dto: RespondInvitationDto,
+  ) {
+    return this.projectsService.respondToInvitation(user.id, memberId, dto);
+  }
+
+  @Delete('projects/:projectId/members/:memberId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Revoke a project member (owner only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  @ApiParam({ name: 'memberId', format: 'uuid' })
+  revokeMember(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('memberId', ParseUUIDPipe) memberId: string,
+  ) {
+    return this.projectsService.revokeMember(user.id, projectId, memberId);
+  }
+
+  @Post('projects/:projectId/milestones')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a project milestone (owner only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  createMilestone(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Body() dto: CreateMilestoneDto,
+  ) {
+    return this.projectsService.createMilestone(user.id, projectId, dto);
+  }
+
+  @Patch('projects/:projectId/milestones/:milestoneId/progress')
+  @ApiOperation({ summary: 'Update milestone progress (accepted member only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  @ApiParam({ name: 'milestoneId', format: 'uuid' })
+  updateMilestoneProgress(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
+    @Body() dto: UpdateMilestoneProgressDto,
+  ) {
+    return this.projectsService.updateMilestoneProgress(
+      user.id,
+      projectId,
+      milestoneId,
+      dto,
+    );
+  }
+
+  @Post('projects/:projectId/milestones/:milestoneId/review')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Approve or reject a submitted milestone (owner only)' })
+  @ApiParam({ name: 'projectId', format: 'uuid' })
+  @ApiParam({ name: 'milestoneId', format: 'uuid' })
+  reviewMilestone(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
+    @Body() dto: ReviewMilestoneDto,
+  ) {
+    return this.projectsService.reviewMilestone(
+      user.id,
+      projectId,
+      milestoneId,
+      dto,
+    );
   }
 }

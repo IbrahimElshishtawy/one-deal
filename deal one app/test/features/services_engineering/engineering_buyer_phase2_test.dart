@@ -129,6 +129,73 @@ class _FakeEngineeringBuyerRepository implements EngineeringBuyerRepository {
           (favorites[tab] ?? []).where((e) => e.targetId != accountId).toList();
     }
   }
+
+  @override
+  Future<List<EngineeringTransactionSummaryEntity>> listTransactions({
+    String statusBucket = 'all',
+    int page = 1,
+    int limit = 20,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<EngineeringDocumentEntity>> listDocuments({
+    String category = 'all',
+    String? search,
+    int page = 1,
+    int limit = 20,
+  }) async =>
+      const [];
+
+  @override
+  Future<EngineeringReviewsBundle> listReviews() async =>
+      const EngineeringReviewsBundle();
+
+  @override
+  Future<void> submitReview({
+    required String transactionId,
+    required int rating,
+    String? comment,
+  }) async {}
+
+  @override
+  Future<List<EngineeringComparisonItemEntity>> compareItems({
+    required String targetType,
+    required List<String> ids,
+  }) async =>
+      const [];
+  @override
+  Future<List<EngineeringProjectSummaryEntity>> listProjects({
+    int page = 1,
+    int limit = 20,
+  }) async =>
+      const [];
+  @override
+  Future<EngineeringProjectSummaryEntity> createProject({
+    required String name,
+    required String projectTypeKey,
+    String? description,
+    String? address,
+    double? estimatedBudget,
+  }) =>
+      throw UnimplementedError();
+  @override
+  Future<EngineeringProjectDetailEntity> getProjectDetail(String projectId) =>
+      throw UnimplementedError();
+  @override
+  Future<void> createMilestone({
+    required String projectId,
+    required String title,
+    String? description,
+  }) async {}
+  @override
+  Future<void> reviewMilestone({
+    required String projectId,
+    required String milestoneId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  }) async {}
 }
 
 Widget _wrapRtl(Widget child, EngineeringBuyerRepository repo) {

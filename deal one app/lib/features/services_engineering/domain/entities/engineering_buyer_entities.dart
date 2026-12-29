@@ -335,3 +335,191 @@ class EngineeringReviewsBundle {
     this.pending = const [],
   });
 }
+
+class EngineeringComparisonItemEntity {
+  final String id;
+  final String title;
+  final String? subtitle;
+  final double? price;
+  final String currency;
+  final String? location;
+  final String? verificationStatus;
+
+  const EngineeringComparisonItemEntity({
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.price,
+    this.currency = 'EGP',
+    this.location,
+    this.verificationStatus,
+  });
+
+  factory EngineeringComparisonItemEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringComparisonItemEntity(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? json['displayName'] ?? json['providerName'] ?? '')
+          .toString(),
+      subtitle: (json['specialty'] ?? json['accountType'] ?? json['status'])
+          ?.toString(),
+      price: (json['price'] as num?)?.toDouble() ??
+          (json['totalAmount'] as num?)?.toDouble(),
+      currency: (json['currency'] ?? 'EGP').toString(),
+      location: json['location']?.toString(),
+      verificationStatus: json['verificationStatus']?.toString(),
+    );
+  }
+}
+
+class EngineeringProjectSummaryEntity {
+  final String id;
+  final String name;
+  final String projectTypeKey;
+  final String? description;
+  final String? address;
+  final double? estimatedBudget;
+  final String currency;
+  final String status;
+  final int milestonesCount;
+  final int membersCount;
+  final int transactionsCount;
+  final int version;
+
+  const EngineeringProjectSummaryEntity({
+    required this.id,
+    required this.name,
+    required this.projectTypeKey,
+    this.description,
+    this.address,
+    this.estimatedBudget,
+    this.currency = 'EGP',
+    this.status = 'PLANNING',
+    this.milestonesCount = 0,
+    this.membersCount = 0,
+    this.transactionsCount = 0,
+    this.version = 1,
+  });
+
+  factory EngineeringProjectSummaryEntity.fromJson(Map<String, dynamic> json) {
+    final counts = json['counts'] is Map
+        ? Map<String, dynamic>.from(json['counts'] as Map)
+        : const <String, dynamic>{};
+    return EngineeringProjectSummaryEntity(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      projectTypeKey: (json['projectTypeKey'] ?? '').toString(),
+      description: json['description']?.toString(),
+      address: json['address']?.toString(),
+      estimatedBudget: (json['estimatedBudget'] as num?)?.toDouble(),
+      currency: (json['currency'] ?? 'EGP').toString(),
+      status: (json['status'] ?? 'PLANNING').toString(),
+      milestonesCount: (counts['milestones'] as num?)?.toInt() ?? 0,
+      membersCount: (counts['members'] as num?)?.toInt() ?? 0,
+      transactionsCount: (counts['transactions'] as num?)?.toInt() ?? 0,
+      version: (json['version'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+class EngineeringProjectMilestoneEntity {
+  final String id;
+  final String title;
+  final String? description;
+  final int progressPercent;
+  final String status;
+  final int version;
+  final String? providerNotes;
+  final String? buyerNotes;
+
+  const EngineeringProjectMilestoneEntity({
+    required this.id,
+    required this.title,
+    this.description,
+    this.progressPercent = 0,
+    this.status = 'PENDING',
+    this.version = 1,
+    this.providerNotes,
+    this.buyerNotes,
+  });
+
+  factory EngineeringProjectMilestoneEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringProjectMilestoneEntity(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      description: json['description']?.toString(),
+      progressPercent: (json['progressPercent'] as num?)?.toInt() ?? 0,
+      status: (json['status'] ?? 'PENDING').toString(),
+      version: (json['version'] as num?)?.toInt() ?? 1,
+      providerNotes: json['providerNotes']?.toString(),
+      buyerNotes: json['buyerNotes']?.toString(),
+    );
+  }
+}
+
+class EngineeringProjectMemberEntity {
+  final String id;
+  final String role;
+  final String status;
+  final String? accountId;
+  final String? userId;
+
+  const EngineeringProjectMemberEntity({
+    required this.id,
+    required this.role,
+    required this.status,
+    this.accountId,
+    this.userId,
+  });
+
+  factory EngineeringProjectMemberEntity.fromJson(Map<String, dynamic> json) {
+    return EngineeringProjectMemberEntity(
+      id: (json['id'] ?? '').toString(),
+      role: (json['role'] ?? '').toString(),
+      status: (json['status'] ?? 'PENDING').toString(),
+      accountId: json['accountId']?.toString(),
+      userId: json['userId']?.toString(),
+    );
+  }
+}
+
+class EngineeringProjectDetailEntity {
+  final EngineeringProjectSummaryEntity summary;
+  final int overallProgressPercent;
+  final List<EngineeringProjectMilestoneEntity> milestones;
+  final List<EngineeringProjectMemberEntity> members;
+
+  const EngineeringProjectDetailEntity({
+    required this.summary,
+    this.overallProgressPercent = 0,
+    this.milestones = const [],
+    this.members = const [],
+  });
+
+  factory EngineeringProjectDetailEntity.fromJson(Map<String, dynamic> json) {
+    final milestonesRaw = json['milestones'] is List
+        ? (json['milestones'] as List).whereType<Map>()
+        : const <Map>[];
+    final membersRaw = json['members'] is List
+        ? (json['members'] as List).whereType<Map>()
+        : const <Map>[];
+    return EngineeringProjectDetailEntity(
+      summary: EngineeringProjectSummaryEntity.fromJson(json),
+      overallProgressPercent:
+          (json['overallProgressPercent'] as num?)?.toInt() ?? 0,
+      milestones: milestonesRaw
+          .map(
+            (e) => EngineeringProjectMilestoneEntity.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
+          .toList(),
+      members: membersRaw
+          .map(
+            (e) => EngineeringProjectMemberEntity.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
+          .toList(),
+    );
+  }
+}

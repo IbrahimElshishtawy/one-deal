@@ -100,4 +100,66 @@ class EngineeringBuyerRepositoryImpl implements EngineeringBuyerRepository {
         rating: rating,
         comment: comment,
       );
+
+  @override
+  Future<List<EngineeringComparisonItemEntity>> compareItems({
+    required String targetType,
+    required List<String> ids,
+  }) =>
+      _remote.compareItems(targetType: targetType, ids: ids);
+
+  @override
+  Future<List<EngineeringProjectSummaryEntity>> listProjects({
+    int page = 1,
+    int limit = 20,
+  }) =>
+      _remote.listProjects(page: page, limit: limit);
+
+  @override
+  Future<EngineeringProjectSummaryEntity> createProject({
+    required String name,
+    required String projectTypeKey,
+    String? description,
+    String? address,
+    double? estimatedBudget,
+  }) =>
+      _remote.createProject(
+        name: name,
+        projectTypeKey: projectTypeKey,
+        description: description,
+        address: address,
+        estimatedBudget: estimatedBudget,
+      );
+
+  @override
+  Future<EngineeringProjectDetailEntity> getProjectDetail(String projectId) =>
+      _remote.getProjectDetail(projectId);
+
+  @override
+  Future<void> createMilestone({
+    required String projectId,
+    required String title,
+    String? description,
+  }) =>
+      _remote.createMilestone(
+        projectId: projectId,
+        title: title,
+        description: description,
+      );
+
+  @override
+  Future<void> reviewMilestone({
+    required String projectId,
+    required String milestoneId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  }) =>
+      _remote.reviewMilestone(
+        projectId: projectId,
+        milestoneId: milestoneId,
+        decision: decision,
+        reason: reason,
+        expectedVersion: expectedVersion,
+      );
 }

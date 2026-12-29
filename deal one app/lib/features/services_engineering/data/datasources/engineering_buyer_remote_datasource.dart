@@ -196,4 +196,95 @@ class EngineeringBuyerRemoteDataSource {
       },
     );
   }
+
+  Future<List<EngineeringComparisonItemEntity>> compareItems({
+    required String targetType,
+    required List<String> ids,
+  }) async {
+    final response = await _apiClient.post(
+      '$_basePath/comparisons',
+      data: {'targetType': targetType, 'ids': ids},
+    );
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringComparisonItemEntity.fromJson).toList();
+  }
+
+  Future<List<EngineeringProjectSummaryEntity>> listProjects({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final response = await _apiClient.get(
+      '$_basePath/projects',
+      queryParameters: {'page': page, 'limit': limit},
+    );
+    return _unwrapItems(
+      response.data,
+    ).map(EngineeringProjectSummaryEntity.fromJson).toList();
+  }
+
+  Future<EngineeringProjectSummaryEntity> createProject({
+    required String name,
+    required String projectTypeKey,
+    String? description,
+    String? address,
+    double? estimatedBudget,
+  }) async {
+    final response = await _apiClient.post(
+      '$_basePath/projects',
+      data: {
+        'name': name.trim(),
+        'projectTypeKey': projectTypeKey.trim(),
+        if (description != null && description.trim().isNotEmpty)
+          'description': description.trim(),
+        if (address != null && address.trim().isNotEmpty)
+          'address': address.trim(),
+        if (estimatedBudget != null) 'estimatedBudget': estimatedBudget,
+      },
+    );
+    return EngineeringProjectSummaryEntity.fromJson(
+      _unwrapObject(response.data),
+    );
+  }
+
+  Future<EngineeringProjectDetailEntity> getProjectDetail(
+    String projectId,
+  ) async {
+    final response = await _apiClient.get('$_basePath/projects/$projectId');
+    return EngineeringProjectDetailEntity.fromJson(
+      _unwrapObject(response.data),
+    );
+  }
+
+  Future<void> createMilestone({
+    required String projectId,
+    required String title,
+    String? description,
+  }) async {
+    await _apiClient.post(
+      '$_basePath/projects/$projectId/milestones',
+      data: {
+        'title': title.trim(),
+        if (description != null && description.trim().isNotEmpty)
+          'description': description.trim(),
+      },
+    );
+  }
+
+  Future<void> reviewMilestone({
+    required String projectId,
+    required String milestoneId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  }) async {
+    await _apiClient.post(
+      '$_basePath/projects/$projectId/milestones/$milestoneId/review',
+      data: {
+        'decision': decision,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        if (expectedVersion != null) 'expectedVersion': expectedVersion,
+      },
+    );
+  }
 }

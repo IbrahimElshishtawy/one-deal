@@ -127,8 +127,10 @@ import 'package:market_space/core/navigation/config/section_navigation_registry.
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_buyer_foundation_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_comparison_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_documents_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_favorites_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_projects_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_reviews_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_saved_locations_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_transactions_page.dart';
@@ -921,16 +923,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const EngineeringBuyerFoundationPage(
-                  routeKey: 'projects',
-                  titleAr: 'مشاريعي الهندسية',
-                  titleEn: 'My Engineering Projects',
-                  subtitleAr:
-                      'مركز إدارة المشاريع الهندسية، المراحل، المهندسين المشاركين، والمتابعة اليومية (المرحلة الرابعة).',
-                  subtitleEn:
-                      'Engineering Projects Center for milestones, assigned engineers, and live progress tracking (Phase 4).',
-                  icon: Icons.architecture_rounded,
-                ),
+                child: const EngineeringProjectsPage(),
               ),
         ),
         GoRoute(
@@ -960,7 +953,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const ProductComparisonScreen(),
+                child: const EngineeringComparisonPage(),
               ),
         ),
         GoRoute(

@@ -51,4 +51,38 @@ abstract class EngineeringBuyerRepository {
     required int rating,
     String? comment,
   });
+
+  Future<List<EngineeringComparisonItemEntity>> compareItems({
+    required String targetType,
+    required List<String> ids,
+  });
+
+  Future<List<EngineeringProjectSummaryEntity>> listProjects({
+    int page = 1,
+    int limit = 20,
+  });
+
+  Future<EngineeringProjectSummaryEntity> createProject({
+    required String name,
+    required String projectTypeKey,
+    String? description,
+    String? address,
+    double? estimatedBudget,
+  });
+
+  Future<EngineeringProjectDetailEntity> getProjectDetail(String projectId);
+
+  Future<void> createMilestone({
+    required String projectId,
+    required String title,
+    String? description,
+  });
+
+  Future<void> reviewMilestone({
+    required String projectId,
+    required String milestoneId,
+    required String decision,
+    String? reason,
+    int? expectedVersion,
+  });
 }
