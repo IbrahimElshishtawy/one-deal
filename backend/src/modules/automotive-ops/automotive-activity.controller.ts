@@ -13,6 +13,11 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser, AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { AutomotiveActivityService } from './automotive-activity.service';
+import {
+  AddComparisonCarDto,
+  MoveFavoriteToCollectionDto,
+  RecordSearchHistoryDto,
+} from './dto/automotive-ecosystem.dto';
 
 @ApiTags('Automotive Activity')
 @ApiBearerAuth()
@@ -47,9 +52,9 @@ export class AutomotiveActivityController {
   moveFavoriteToCollection(
     @CurrentUser() user: AuthenticatedUser,
     @Param('listingId', ParseUUIDPipe) listingId: string,
-    @Body('collectionId') collectionId: string,
+    @Body() body: MoveFavoriteToCollectionDto,
   ) {
-    return this.service.moveFavoriteToCollection(user.id, listingId, collectionId);
+    return this.service.moveFavoriteToCollection(user.id, listingId, body.collectionId);
   }
 
   @Get('comparisons')
@@ -62,7 +67,7 @@ export class AutomotiveActivityController {
   @ApiOperation({ summary: 'Add or replace a car in comparison set' })
   addOrReplaceComparisonCar(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { listingId: string; replaceListingId?: string },
+    @Body() body: AddComparisonCarDto,
   ) {
     return this.service.addOrReplaceComparisonCar(user.id, body);
   }
@@ -90,7 +95,7 @@ export class AutomotiveActivityController {
   @ApiOperation({ summary: 'Record an automotive search with filters' })
   recordSearchHistory(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { queryText?: string; filtersJson?: Record<string, any>; resultCount?: number },
+    @Body() body: RecordSearchHistoryDto,
   ) {
     return this.service.recordSearchHistory(user.id, body);
   }

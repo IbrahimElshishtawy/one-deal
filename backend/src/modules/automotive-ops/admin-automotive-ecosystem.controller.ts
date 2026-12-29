@@ -17,6 +17,11 @@ import { AdminJwtAuthGuard } from '../admin-auth/guards/admin-jwt-auth.guard';
 import { PermissionsGuard } from '../admin-auth/guards/permissions.guard';
 import { Permissions } from '../admin-auth/decorators/permissions.decorator';
 import { AdminAutomotiveEcosystemService } from './admin-automotive-ecosystem.service';
+import {
+  AdminReviewWarrantyClaimDto,
+  AdminSubmitInspectionReportDto,
+  AdminUpdateAutomotiveConfigDto,
+} from './dto/automotive-ecosystem.dto';
 
 interface AdminReq {
   user: { id: string };
@@ -59,7 +64,7 @@ export class AdminAutomotiveEcosystemController {
   submitInspectionReport(
     @Req() req: AdminReq,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: any,
+    @Body() body: AdminSubmitInspectionReportDto,
   ) {
     return this.service.submitInspectionReport(req.user.id, id, body);
   }
@@ -99,7 +104,7 @@ export class AdminAutomotiveEcosystemController {
   reviewWarrantyClaim(
     @Req() req: AdminReq,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { status: VehicleWarrantyClaimStatus; approvedAmount?: number; reviewerNotes: string },
+    @Body() body: AdminReviewWarrantyClaimDto,
   ) {
     return this.service.reviewWarrantyClaim(req.user.id, id, body);
   }
@@ -114,9 +119,9 @@ export class AdminAutomotiveEcosystemController {
   @Permissions('automotive.settings.manage')
   updateConfig(
     @Req() req: AdminReq,
-    @Body() body: { config: Record<string, any>; reason?: string },
+    @Body() body: AdminUpdateAutomotiveConfigDto,
   ) {
-    return this.service.updateConfig(req.user.id, body.config ?? body, body.reason);
+    return this.service.updateConfig(req.user.id, body.config, body.reason);
   }
 
   @Get('rbac-permissions')

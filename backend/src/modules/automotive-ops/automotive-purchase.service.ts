@@ -205,35 +205,46 @@ export class AutomotivePurchaseService {
       throw new BadRequestException('Cannot convert a closed or cancelled inquiry');
     }
 
-    // Create BuyerRequest in existing Transaction Center (idempotent via inquiry.buyerRequestId)
-    const listing = await this.prisma.listing.findUnique({ where: { id: inquiry.listingId } });
-    if (!listing) throw new NotFoundException('Listing not found');
+    // Atomic transaction to prevent double-conversion race conditions
+    return this.prisma.$transaction(async (tx) => {
+      const fresh = await tx.carInquiry.findUnique({ where: { id } });
+      if (!fresh) throw new NotFoundException('Inquiry not found');
+      if (fresh.buyerRequestId) {
+        return {
+          alreadyConverted: true,
+          inquiryId: fresh.id,
+          buyerRequestId: fresh.buyerRequestId,
+        };
+      }
+      const listing = await tx.listing.findUnique({ where: { id: fresh.listingId } });
+      if (!listing) throw new NotFoundException('Listing not found');
 
-    const buyerRequest = await this.prisma.buyerRequest.create({
-      data: {
-        buyerId: userId,
-        sellerId: inquiry.sellerUserId,
-        listingId: inquiry.listingId,
-        title: inquiry.subject,
-        notes: inquiry.question,
-        targetPrice: inquiry.offeredPrice ?? listing.price ?? 0,
-        currency: inquiry.currency || 'EGP',
-      } as any,
-    });
+      const buyerRequest = await tx.buyerRequest.create({
+        data: {
+          buyerId: userId,
+          sellerId: fresh.sellerUserId,
+          listingId: fresh.listingId,
+          title: fresh.subject,
+          notes: fresh.question,
+          targetPrice: fresh.offeredPrice ?? listing.price ?? 0,
+          currency: fresh.currency || 'EGP',
+        } as any,
+      });
 
-    await this.prisma.carInquiry.update({
-      where: { id: inquiry.id },
-      data: {
-        status: CarInquiryStatus.CONVERTED,
+      await tx.carInquiry.update({
+        where: { id: fresh.id },
+        data: {
+          status: CarInquiryStatus.CONVERTED,
+          buyerRequestId: buyerRequest.id,
+        },
+      });
+
+      return {
+        alreadyConverted: false,
+        inquiryId: fresh.id,
         buyerRequestId: buyerRequest.id,
-      },
+      };
     });
-
-    return {
-      alreadyConverted: false,
-      inquiryId: inquiry.id,
-      buyerRequestId: buyerRequest.id,
-    };
   }
 
   // ── Page 6: Vehicle Inspection Reports ────────────────────────────────────

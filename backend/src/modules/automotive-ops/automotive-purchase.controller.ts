@@ -18,6 +18,16 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser, AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { AutomotivePurchaseService } from './automotive-purchase.service';
+import {
+  CancelReasonDto,
+  CompleteAppointmentDto,
+  CreateCarInquiryDto,
+  CreateInspectionRequestDto,
+  CreateViewingAppointmentDto,
+  RescheduleAppointmentDto,
+  ToggleDocumentShareDto,
+  UpdateCarInquiryStatusDto,
+} from './dto/automotive-ecosystem.dto';
 
 @ApiTags('Automotive Purchase Journey')
 @ApiBearerAuth()
@@ -43,14 +53,7 @@ export class AutomotivePurchaseController {
   @ApiOperation({ summary: 'Create a car inquiry linked to Unified Chat' })
   createInquiry(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      listingId: string;
-      subject: string;
-      question: string;
-      offeredPrice?: number;
-      idempotencyKey?: string;
-    },
+    @Body() body: CreateCarInquiryDto,
   ) {
     return this.service.createInquiry(user.id, body);
   }
@@ -66,13 +69,7 @@ export class AutomotivePurchaseController {
   updateInquiryStatus(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body()
-    body: {
-      status: CarInquiryStatus;
-      replySummary?: string;
-      offeredPrice?: number;
-      cancellationReason?: string;
-    },
+    @Body() body: UpdateCarInquiryStatusDto,
   ) {
     return this.service.updateInquiryStatus(user.id, id, body);
   }
@@ -100,18 +97,7 @@ export class AutomotivePurchaseController {
   @ApiOperation({ summary: 'Request a new vehicle inspection' })
   createInspection(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      listingId?: string;
-      vehicleId?: string;
-      centerAccountId?: string;
-      centerName?: string;
-      inspectionType?: string;
-      scheduledAt?: string;
-      locationAddress?: string;
-      notes?: string;
-      idempotencyKey?: string;
-    },
+    @Body() body: CreateInspectionRequestDto,
   ) {
     return this.service.createInspectionRequest(user.id, body);
   }
@@ -127,9 +113,9 @@ export class AutomotivePurchaseController {
   cancelInspection(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('reason') reason?: string,
+    @Body() body: CancelReasonDto,
   ) {
-    return this.service.cancelInspection(user.id, id, reason);
+    return this.service.cancelInspection(user.id, id, body.reason);
   }
 
   // ── Page 7: Vehicle Viewing Appointments ──────────────────────────────────
@@ -149,16 +135,7 @@ export class AutomotivePurchaseController {
   @ApiOperation({ summary: 'Book a vehicle viewing appointment' })
   createAppointment(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      listingId: string;
-      scheduledAt: string;
-      locationAddress?: string;
-      latitude?: number;
-      longitude?: number;
-      buyerNotes?: string;
-      idempotencyKey?: string;
-    },
+    @Body() body: CreateViewingAppointmentDto,
   ) {
     return this.service.createAppointment(user.id, body);
   }
@@ -168,9 +145,9 @@ export class AutomotivePurchaseController {
   rescheduleAppointment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('scheduledAt') scheduledAt: string,
+    @Body() body: RescheduleAppointmentDto,
   ) {
-    return this.service.rescheduleAppointment(user.id, id, scheduledAt);
+    return this.service.rescheduleAppointment(user.id, id, body.scheduledAt);
   }
 
   @Patch('appointments/:id/cancel')
@@ -178,9 +155,9 @@ export class AutomotivePurchaseController {
   cancelAppointment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('reason') reason?: string,
+    @Body() body: CancelReasonDto,
   ) {
-    return this.service.cancelAppointment(user.id, id, reason);
+    return this.service.cancelAppointment(user.id, id, body.reason);
   }
 
   @Patch('appointments/:id/complete')
@@ -188,7 +165,7 @@ export class AutomotivePurchaseController {
   completeAppointment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { postViewingNotes?: string; experienceRating?: number; attachmentUrls?: string[] },
+    @Body() body: CompleteAppointmentDto,
   ) {
     return this.service.completeAppointment(user.id, id, body);
   }
@@ -216,9 +193,9 @@ export class AutomotivePurchaseController {
   toggleShare(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('isShareable') isShareable: boolean,
+    @Body() body: ToggleDocumentShareDto,
   ) {
-    return this.service.toggleDocumentShareable(user.id, id, Boolean(isShareable));
+    return this.service.toggleDocumentShareable(user.id, id, body.isShareable);
   }
 
   @Get('documents/:id/audit-logs')

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_comparison_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_reels_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/cars_maintenance_home_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_discovery_page.dart';
@@ -104,7 +105,7 @@ class _AutomotiveBuyerShellPageState
           AutomotiveReelsPage(onOpenDrawer: _openDrawer),
           const MaintenanceDiscoveryPage(),
           const MyGaragePage(),
-          const ProductComparisonScreen(),
+          const AutomotiveComparisonPage(embeddedInShell: true),
         ],
       ),
     );

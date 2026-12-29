@@ -17,6 +17,10 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser, AuthenticatedUser } from '../auth/decorators/current-user.decorator';
 import { AutomotiveEcosystemMaintenanceService } from './automotive-ecosystem-maintenance.service';
+import {
+  CreateWarrantyClaimDto,
+  CreateWarrantyDto,
+} from './dto/automotive-ecosystem.dto';
 
 @ApiTags('Automotive Invoices, Warranties & Repair History')
 @ApiBearerAuth()
@@ -65,20 +69,7 @@ export class AutomotiveEcosystemMaintenanceController {
   @ApiOperation({ summary: 'Register a vehicle, spare parts, or maintenance warranty' })
   createWarranty(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      vehicleId: string;
-      warrantyType: VehicleWarrantyType;
-      providerName: string;
-      providerAccountId?: string;
-      title: string;
-      startsAt: string;
-      expiresAt: string;
-      coverageScope: string;
-      exclusions?: string;
-      claimConditions?: string;
-      documentUrls?: string[];
-    },
+    @Body() body: CreateWarrantyDto,
   ) {
     return this.service.createWarranty(user.id, body);
   }
@@ -96,14 +87,7 @@ export class AutomotiveEcosystemMaintenanceController {
   @ApiOperation({ summary: 'Submit a new warranty claim' })
   createWarrantyClaim(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    body: {
-      warrantyId: string;
-      issueSummary: string;
-      issueDescription: string;
-      claimedAmount?: number;
-      attachmentUrls?: string[];
-    },
+    @Body() body: CreateWarrantyClaimDto,
   ) {
     return this.service.createWarrantyClaim(user.id, body);
   }

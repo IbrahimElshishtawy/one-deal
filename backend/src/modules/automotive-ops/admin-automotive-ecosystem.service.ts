@@ -37,20 +37,22 @@ export class AdminAutomotiveEcosystemService {
     reason?: string,
     metadata?: Record<string, any>,
   ) {
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          actorId: adminId,
-          actorType: 'ADMIN',
-          action,
-          entityType,
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entityId);
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: adminId,
+        actorType: 'staff',
+        action,
+        targetEntity: entityType,
+        targetId: isUuid ? entityId : null,
+        diffPayload: {
           entityId,
-          metadata: { reason: reason ?? null, ...(metadata ?? {}) },
-        } as any,
-      });
-    } catch {
-      // Fallback if AuditLog schema differs slightly; never silently fail without trace
-    }
+          reason: reason ?? null,
+          ...(metadata ?? {}),
+        },
+      },
+    });
   }
 
   async getOverview() {
