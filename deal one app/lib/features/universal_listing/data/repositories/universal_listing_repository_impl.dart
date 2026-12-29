@@ -144,6 +144,53 @@ class UniversalListingRepositoryImpl implements UniversalListingRepository {
     }
   }
 
+  @override
+  Future<Map<String, dynamic>> validateSectionAttributes({
+    required String sectionSlug,
+    required Map<String, dynamic> values,
+    String? listingTypeId,
+    String? categoryId,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        '/universal-listings/sections/$sectionSlug/validate-attributes',
+        data: {
+          'sectionSlug': sectionSlug,
+          'listingTypeId': ?listingTypeId,
+          'categoryId': ?categoryId,
+          'values': values,
+        },
+      );
+      return UniversalListingDetailsParser.unwrapObject(response.data);
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> saveListingAttributes({
+    required String listingId,
+    required String sectionSlug,
+    required Map<String, dynamic> values,
+    String? listingTypeId,
+    String? categoryId,
+  }) async {
+    try {
+      final response = await apiClient.put(
+        '/universal-listings/$listingId/attributes',
+        data: {
+          'sectionSlug': sectionSlug,
+          'listingTypeId': ?listingTypeId,
+          'categoryId': ?categoryId,
+          'values': values,
+        },
+      );
+      return UniversalListingDetailsParser.unwrapObject(response.data);
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
   UleException _mapDioError(DioException e) {
     final status = e.response?.statusCode;
     if (status == 404) {

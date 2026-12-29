@@ -187,4 +187,25 @@ describe('UleAttributeEngineService', () => {
       }),
     ).rejects.toThrow(ConflictException);
   });
+
+  it('enforces listing ownership on saveListingAttributes (prevents IDOR)', async () => {
+    const { prisma, service } = makeMocks();
+    prisma.listing = {
+      findUnique: jest.fn().mockResolvedValue({
+        id: 'listing-1',
+        accountId: 'acc-owner',
+        attributes: {},
+        deletedAt: null,
+      }),
+    };
+
+    await expect(
+      service.saveListingAttributes(
+        'listing-1',
+        { sectionSlug: 'cars', values: { mileage: 10000 } },
+        'acc-attacker',
+        false,
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
 });

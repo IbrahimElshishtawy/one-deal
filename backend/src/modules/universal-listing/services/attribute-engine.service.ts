@@ -404,7 +404,24 @@ export class UleAttributeEngineService {
   async saveListingAttributes(
     listingId: string,
     dto: ValidateUleAttributesDto,
+    actorAccountId?: string | null,
+    isAdmin = false,
   ) {
+    const listing = await this.prisma.listing.findUnique({
+      where: { id: listingId },
+      select: { id: true, accountId: true, attributes: true, deletedAt: true },
+    });
+    if (!listing || listing.deletedAt) {
+      throw new NotFoundException('Listing not found.');
+    }
+
+    // Strict IDOR / Ownership Enforcement: only listing owner or admin may modify attributes
+    if (!isAdmin && (!actorAccountId || listing.accountId !== actorAccountId)) {
+      throw new BadRequestException(
+        'You do not have permission to modify attributes for this listing.',
+      );
+    }
+
     const validation = await this.validateListingAttributes(dto);
     if (!validation.valid) {
       throw new BadRequestException({
@@ -419,14 +436,6 @@ export class UleAttributeEngineService {
       dto.categoryId,
     );
     const defByKey = new Map(definitions.map((d) => [d.key, d]));
-
-    const listing = await this.prisma.listing.findUnique({
-      where: { id: listingId },
-      select: { id: true, attributes: true },
-    });
-    if (!listing) {
-      throw new NotFoundException('Listing not found.');
-    }
 
     const existingAttrs =
       listing.attributes && typeof listing.attributes === 'object'

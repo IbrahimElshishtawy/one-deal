@@ -6,6 +6,7 @@ import {
   ParseEnumPipe,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -14,7 +15,9 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UleActionType } from '@prisma/client';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { ExecuteUleActionDto } from '../dto/ule-action-execution.dto';
+import { ValidateUleAttributesDto } from '../dto/ule-attributes.dto';
 import { UleActionExecutionService } from '../services/action-execution.service';
+import { UleAttributeEngineService } from '../services/attribute-engine.service';
 import { UleViewerContext } from '../services/action-policy-evaluator.service';
 import { UleSectionRegistryService } from '../services/section-registry.service';
 import { UniversalListingDetailsService } from '../services/universal-listing-details.service';
@@ -26,6 +29,7 @@ export class UniversalListingController {
     private readonly detailsService: UniversalListingDetailsService,
     private readonly sectionRegistry: UleSectionRegistryService,
     private readonly actionExecution: UleActionExecutionService,
+    private readonly attributeEngine: UleAttributeEngineService,
   ) {}
 
   @Get('sections')
@@ -112,6 +116,52 @@ export class UniversalListingController {
   ) {
     const viewer = this.extractViewer(req);
     return this.actionExecution.executeAction(id, actionType, dto, viewer);
+  }
+
+  @Post('sections/:sectionSlug/validate-attributes')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Validate seller dynamic attributes against section ULE definitions',
+  })
+  validateSellerAttributes(
+    @Param('sectionSlug') sectionSlug: string,
+    @Body() dto: ValidateUleAttributesDto,
+  ) {
+    return this.attributeEngine.validateListingAttributes({
+      ...dto,
+      sectionSlug,
+    });
+  }
+
+  @Put(':id/attributes')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Validate and save dynamic ULE attributes for a seller-owned listing (ownership enforced)',
+  })
+  saveSellerListingAttributes(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ValidateUleAttributesDto,
+    @Req()
+    req: {
+      user?: {
+        id?: string;
+        sub?: string;
+        accountId?: string;
+        isVerified?: boolean;
+        role?: string;
+      };
+    },
+  ) {
+    const viewer = this.extractViewer(req);
+    return this.attributeEngine.saveListingAttributes(
+      id,
+      dto,
+      viewer.accountId,
+      Boolean(viewer.isAdmin),
+    );
   }
 
   private extractViewer(req?: {

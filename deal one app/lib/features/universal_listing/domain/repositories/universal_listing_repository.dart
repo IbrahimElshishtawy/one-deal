@@ -47,4 +47,19 @@ abstract class UniversalListingRepository {
     int? quantity,
     String? notes,
   });
+
+  Future<Map<String, dynamic>> validateSectionAttributes({
+    required String sectionSlug,
+    required Map<String, dynamic> values,
+    String? listingTypeId,
+    String? categoryId,
+  });
+
+  Future<Map<String, dynamic>> saveListingAttributes({
+    required String listingId,
+    required String sectionSlug,
+    required Map<String, dynamic> values,
+    String? listingTypeId,
+    String? categoryId,
+  });
 }

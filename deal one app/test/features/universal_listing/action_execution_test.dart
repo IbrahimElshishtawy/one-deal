@@ -59,6 +59,25 @@ class _FakeUleRepo implements UniversalListingRepository {
 
   @override
   Future<List<UleSectionDescriptor>> getSections() async => const [];
+
+  @override
+  Future<Map<String, dynamic>> validateSectionAttributes({
+    required String sectionSlug,
+    required Map<String, dynamic> values,
+    String? listingTypeId,
+    String? categoryId,
+  }) async =>
+      const {'valid': true, 'errors': []};
+
+  @override
+  Future<Map<String, dynamic>> saveListingAttributes({
+    required String listingId,
+    required String sectionSlug,
+    required Map<String, dynamic> values,
+    String? listingTypeId,
+    String? categoryId,
+  }) async =>
+      const {'savedKeys': []};
 }
 
 void main() {
