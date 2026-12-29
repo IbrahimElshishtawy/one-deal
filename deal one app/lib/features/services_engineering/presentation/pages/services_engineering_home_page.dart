@@ -298,9 +298,13 @@ class _ServicesEngineeringHomePageState
                   child: ServicesCategoriesGrid(
                     categories: categories,
                     selectedCategorySlug: filters.categorySlug,
-                    onCategoryTap: (cat) => ref
-                        .read(servicesFilterProvider.notifier)
-                        .setCategory(cat.slug),
+                    onCategoryTap: (cat) => context.push(
+                      RouteNames.engineeringCategoryDetailFor(
+                        cat.slug,
+                        nameAr: cat.nameAr,
+                        nameEn: cat.nameEn,
+                      ),
+                    ),
                     onViewAllTap: () => context.push(
                       RouteNames.sectionCategoriesFor(
                         ServicesEngineeringHomePage.sectionSlug,

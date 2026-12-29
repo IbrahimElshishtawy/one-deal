@@ -163,6 +163,24 @@ class RouteNames {
   static const String engineeringNotificationSettings =
       '/home-services/buyer/notifications/settings';
   static const String engineeringSecurity = '/home-services/buyer/security';
+  static const String engineeringCategoryDetail =
+      '/home-services/category/:slug';
+
+  static String engineeringCategoryDetailFor(
+    String slug, {
+    String? nameAr,
+    String? nameEn,
+  }) {
+    final query = <String, String>{
+      if (nameAr != null && nameAr.isNotEmpty) 'nameAr': nameAr,
+      if (nameEn != null && nameEn.isNotEmpty) 'nameEn': nameEn,
+    };
+    final uri = Uri(
+      path: '/home-services/category/${Uri.encodeComponent(slug)}',
+      queryParameters: query.isEmpty ? null : query,
+    );
+    return uri.toString();
+  }
 
   static String engineeringProjectBudgetFor(String projectId) =>
       '$engineeringProjectBudget?projectId=${Uri.encodeQueryComponent(projectId)}';
@@ -508,6 +526,8 @@ class RouteNames {
   static const String engineeringNotificationSettingsName =
       'engineering_notification_settings';
   static const String engineeringSecurityName = 'engineering_security';
+  static const String engineeringCategoryDetailName =
+      'engineering_category_detail';
   static const String carsName = 'cars';
   static const String carsDetailName = 'cars_detail';
   static const String carsBrowseName = 'cars_browse';

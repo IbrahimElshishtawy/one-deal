@@ -11,6 +11,7 @@ import { LoadingState } from './components/ui';
 import { LoginPage } from './features/auth/LoginPage';
 import { SecurityProfilePage } from './features/auth/SecurityProfilePage';
 import { OverviewPage } from './features/overview/OverviewPage';
+import { UleManagementPage } from './features/ule/pages/UleManagementPage';
 import { UsersPage } from './features/users/UsersPage';
 import { ListingsPage } from './features/listings/ListingsPage';
 import { OrdersPage } from './features/orders/OrdersPage';
@@ -108,6 +109,20 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="analytics.read">
               <OverviewPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/ule"
+          element={
+            <PagePermissionGuard
+              anyOf={[
+                'listing_templates.view',
+                'listing_attributes.manage',
+                'listing_actions.manage',
+              ]}
+            >
+              <UleManagementPage />
             </PagePermissionGuard>
           }
         />

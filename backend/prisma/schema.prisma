@@ -6550,3 +6550,205 @@ model EngineeringBuyerPreference {
   @@index([sectionSlug], name: "idx_eng_buyer_prefs_section")
   @@map("engineering_buyer_preferences")
 }
+
+// -------------------------------------------------------------
+// UNIVERSAL LISTING EXPERIENCE (ULE) — PHASE 1 DOMAIN MODELING
+// Additive-only models; reuses Listing & ListingAttribute.
+// -------------------------------------------------------------
+
+enum UleAttributeDataType {
+  TEXT
+  LONG_TEXT
+  NUMBER
+  DECIMAL
+  BOOLEAN
+  SINGLE_SELECT
+  MULTI_SELECT
+  DATE
+  DATE_RANGE
+  MEASUREMENT
+  DIMENSIONS
+  LOCATION
+  FILE
+  IMAGE
+  URL
+}
+
+enum UleTemplateStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum UleActionType {
+  DIRECT_PURCHASE
+  REQUEST_QUOTE
+  RESERVATION
+  INSTALLMENT_PURCHASE
+  NEGOTIATION
+  COUNTER_OFFER
+  RENTAL_REQUEST
+  SERVICE_BOOKING
+  INSPECTION_BOOKING
+  CUSTOM_PURCHASE_REQUEST
+}
+
+model UleListingType {
+  id                 String   @id @default(uuid()) @db.Uuid
+  sectionSlug        String   @map("section_slug") @db.VarChar(80)
+  code               String   @db.VarChar(80)
+  nameAr             String   @map("name_ar") @db.VarChar(150)
+  nameEn             String   @map("name_en") @db.VarChar(150)
+  descriptionAr      String?  @map("description_ar") @db.Text
+  descriptionEn      String?  @map("description_en") @db.Text
+  defaultListingKind String   @default("product") @map("default_listing_kind") @db.VarChar(40)
+  sortOrder          Int      @default(0) @map("sort_order")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  attributeDefinitions UleAttributeDefinition[]
+  pageTemplates        UlePageTemplate[]
+  actionPolicies       UleActionPolicy[]
+
+  @@unique([sectionSlug, code], name: "uq_ule_listing_type_section_code")
+  @@index([sectionSlug, isActive, sortOrder], name: "idx_ule_listing_types_section")
+  @@map("ule_listing_types")
+}
+
+model UleAttributeGroup {
+  id            String   @id @default(uuid()) @db.Uuid
+  sectionSlug   String   @map("section_slug") @db.VarChar(80)
+  code          String   @db.VarChar(80)
+  nameAr        String   @map("name_ar") @db.VarChar(150)
+  nameEn        String   @map("name_en") @db.VarChar(150)
+  descriptionAr String?  @map("description_ar") @db.Text
+  descriptionEn String?  @map("description_en") @db.Text
+  icon          String?  @db.VarChar(80)
+  sortOrder     Int      @default(0) @map("sort_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  attributes UleAttributeDefinition[]
+
+  @@unique([sectionSlug, code], name: "uq_ule_attr_group_section_code")
+  @@index([sectionSlug, isActive, sortOrder], name: "idx_ule_attr_groups_section")
+  @@map("ule_attribute_groups")
+}
+
+model UleAttributeDefinition {
+  id                  String               @id @default(uuid()) @db.Uuid
+  sectionSlug         String               @map("section_slug") @db.VarChar(80)
+  groupId             String?              @map("group_id") @db.Uuid
+  listingTypeId       String?              @map("listing_type_id") @db.Uuid
+  categoryId          String?              @map("category_id") @db.Uuid
+  key                 String               @db.VarChar(100)
+  labelAr             String               @map("label_ar") @db.VarChar(150)
+  labelEn             String               @map("label_en") @db.VarChar(150)
+  placeholderAr       String?              @map("placeholder_ar") @db.VarChar(200)
+  placeholderEn       String?              @map("placeholder_en") @db.VarChar(200)
+  helpTextAr          String?              @map("help_text_ar") @db.Text
+  helpTextEn          String?              @map("help_text_en") @db.Text
+  dataType            UleAttributeDataType @map("data_type")
+  unit                String?              @db.VarChar(40)
+  isShared            Boolean              @default(false) @map("is_shared")
+  isRequired          Boolean              @default(false) @map("is_required")
+  isFilterable        Boolean              @default(false) @map("is_filterable")
+  isComparable        Boolean              @default(false) @map("is_comparable")
+  isSearchable        Boolean              @default(false) @map("is_searchable")
+  defaultValueJson    Json?                @map("default_value_json")
+  validationRulesJson Json                 @default("{}") @map("validation_rules_json")
+  visibilityRulesJson Json                 @default("{}") @map("visibility_rules_json")
+  allowedValuesJson   Json                 @default("[]") @map("allowed_values_json")
+  sortOrder           Int                  @default(0) @map("sort_order")
+  version             Int                  @default(1)
+  isActive            Boolean              @default(true) @map("is_active")
+  createdByAdminId    String?              @map("created_by_admin_id") @db.Uuid
+  updatedByAdminId    String?              @map("updated_by_admin_id") @db.Uuid
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  group       UleAttributeGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  listingType UleListingType?    @relation(fields: [listingTypeId], references: [id], onDelete: SetNull)
+
+  @@unique([sectionSlug, key], name: "uq_ule_attr_def_section_key")
+  @@index([sectionSlug, isActive, sortOrder], name: "idx_ule_attr_defs_section")
+  @@index([groupId, sortOrder], name: "idx_ule_attr_defs_group")
+  @@index([listingTypeId], name: "idx_ule_attr_defs_listing_type")
+  @@index([categoryId], name: "idx_ule_attr_defs_category")
+  @@map("ule_attribute_definitions")
+}
+
+model UlePageTemplate {
+  id               String            @id @default(uuid()) @db.Uuid
+  sectionSlug      String            @map("section_slug") @db.VarChar(80)
+  listingTypeId    String?           @map("listing_type_id") @db.Uuid
+  code             String            @db.VarChar(100)
+  nameAr           String            @map("name_ar") @db.VarChar(150)
+  nameEn           String            @map("name_en") @db.VarChar(150)
+  status           UleTemplateStatus @default(DRAFT)
+  activeVersionId  String?           @map("active_version_id") @db.Uuid
+  draftVersionId   String?           @map("draft_version_id") @db.Uuid
+  isDefault        Boolean           @default(false) @map("is_default")
+  createdByAdminId String?           @map("created_by_admin_id") @db.Uuid
+  updatedByAdminId String?           @map("updated_by_admin_id") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  listingType UleListingType?          @relation(fields: [listingTypeId], references: [id], onDelete: SetNull)
+  versions    UlePageTemplateVersion[]
+
+  @@unique([sectionSlug, code], name: "uq_ule_page_template_section_code")
+  @@index([sectionSlug, status, isDefault], name: "idx_ule_page_templates_section")
+  @@map("ule_page_templates")
+}
+
+model UlePageTemplateVersion {
+  id                 String            @id @default(uuid()) @db.Uuid
+  templateId         String            @map("template_id") @db.Uuid
+  versionNumber      Int               @map("version_number")
+  status             UleTemplateStatus @default(DRAFT)
+  layoutSchemaJson   Json              @default("{\"sections\":[]}") @map("layout_schema_json")
+  themeOverridesJson Json              @default("{}") @map("theme_overrides_json")
+  changeSummary      String?           @map("change_summary") @db.VarChar(500)
+  publishedAt        DateTime?         @map("published_at") @db.Timestamptz
+  publishedByAdminId String?           @map("published_by_admin_id") @db.Uuid
+  createdByAdminId   String?           @map("created_by_admin_id") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  template UlePageTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, versionNumber], name: "uq_ule_template_version_num")
+  @@index([templateId, status], name: "idx_ule_template_versions_status")
+  @@map("ule_page_template_versions")
+}
+
+model UleActionPolicy {
+  id                   String        @id @default(uuid()) @db.Uuid
+  sectionSlug          String        @map("section_slug") @db.VarChar(80)
+  listingTypeId        String?       @map("listing_type_id") @db.Uuid
+  actionType           UleActionType @map("action_type")
+  labelAr              String?       @map("label_ar") @db.VarChar(120)
+  labelEn              String?       @map("label_en") @db.VarChar(120)
+  isEnabled            Boolean       @default(true) @map("is_enabled")
+  requiresAuth         Boolean       @default(true) @map("requires_auth")
+  requiresVerifiedUser Boolean       @default(false) @map("requires_verified_user")
+  requiresStock        Boolean       @default(false) @map("requires_stock")
+  requiresAdminApproval Boolean      @default(false) @map("requires_admin_approval")
+  sellerCanToggle      Boolean       @default(true) @map("seller_can_toggle")
+  workflowCode         String?       @map("workflow_code") @db.VarChar(80)
+  conditionsJson       Json          @default("{}") @map("conditions_json")
+  priority             Int           @default(0)
+  version              Int           @default(1)
+  updatedByAdminId     String?       @map("updated_by_admin_id") @db.Uuid
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  listingType UleListingType? @relation(fields: [listingTypeId], references: [id], onDelete: SetNull)
+
+  @@unique([sectionSlug, listingTypeId, actionType], name: "uq_ule_action_policy_scope")
+  @@index([sectionSlug, isEnabled, priority], name: "idx_ule_action_policies_section")
+  @@map("ule_action_policies")
+}

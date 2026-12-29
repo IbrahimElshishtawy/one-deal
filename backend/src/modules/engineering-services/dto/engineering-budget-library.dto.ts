@@ -39,7 +39,7 @@ export class CreateBudgetItemDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   milestoneId?: string;
 
   @ApiPropertyOptional({ maxLength: 1000 })
@@ -74,12 +74,12 @@ export class CreateChangeOrderDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   transactionId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   milestoneId?: string;
 }
 
@@ -138,12 +138,12 @@ export class CreateProjectFileDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   milestoneId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   transactionId?: string;
 
   @ApiPropertyOptional({ maxLength: 500 })

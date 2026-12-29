@@ -1043,7 +1043,7 @@ export class AdminMarketplaceService {
       return next;
     });
 
-    await this.invalidateFeedCache();
+    await this.invalidateFeedCache(listingId);
     if (listing.account?.ownerUserId && (this.redis as any)?.del) {
       await (this.redis as any)
         .del(`seller:ads:stats:${listing.account.ownerUserId}`)
@@ -1313,10 +1313,20 @@ export class AdminMarketplaceService {
     ]);
   }
 
-  private async invalidateFeedCache() {
+  private async invalidateFeedCache(listingId?: string) {
     await Promise.all([
       this.redis?.incr?.('listings:feed:ver').catch(() => undefined),
       this.redis?.incr?.('home:feed:ver').catch(() => undefined),
+      ...(listingId
+        ? [
+            this.redis
+              ?.del?.(`listing:detail:v1:${listingId}`)
+              .catch(() => undefined),
+            this.redis
+              ?.del?.(`ule:listing:details:${listingId}`)
+              .catch(() => undefined),
+          ]
+        : []),
     ]);
   }
 }

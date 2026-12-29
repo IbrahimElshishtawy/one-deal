@@ -20,27 +20,27 @@ import {
 
 export class CreateEngineeringAppointmentDto {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4')
+  @IsUUID()
   providerAccountId!: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   projectId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   transactionId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   listingId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   savedLocationId?: string;
 
   @ApiProperty({ enum: EngineeringAppointmentType, default: EngineeringAppointmentType.SITE_INSPECTION })
@@ -118,7 +118,7 @@ export class CancelAppointmentDto {
 export class CompleteAppointmentDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   reportFileId?: string;
 }
 

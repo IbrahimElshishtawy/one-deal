@@ -127,6 +127,7 @@ import 'package:market_space/core/navigation/config/section_navigation_registry.
 import 'package:market_space/core/navigation/providers/section_navigation_provider.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_appointments_page.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_category_detail_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_comparison_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_disputes_page.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/engineering_documents_page.dart';
@@ -1043,6 +1044,25 @@ class AppRouter {
                 state: state,
                 child: const AccountSecurityPage(),
               ),
+        ),
+        GoRoute(
+          path: RouteNames.engineeringCategoryDetail,
+          name: RouteNames.engineeringCategoryDetailName,
+          pageBuilder: (context, state) {
+            final slug = state.pathParameters['slug'] ?? 'services';
+            final nameAr =
+                state.uri.queryParameters['nameAr'] ?? 'الخدمات الهندسية';
+            final nameEn = state.uri.queryParameters['nameEn'] ?? '';
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              child: EngineeringCategoryDetailPage(
+                categorySlug: slug,
+                categoryNameAr: nameAr,
+                categoryNameEn: nameEn,
+              ),
+            );
+          },
         ),
         // Deep links for Engineering Services Requests, Quotes & Projects
         GoRoute(

@@ -660,6 +660,17 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                           cat.contains('home') ||
                           cat.contains('electronics') ||
                           cat.contains('lighting');
+                      final isServiceListing =
+                          item.listingKind.toLowerCase() == 'service' ||
+                          cat.contains('service') ||
+                          cat.contains('engineer') ||
+                          cat.contains('maintenance') ||
+                          cat.contains('moving') ||
+                          cat.contains('plumbing') ||
+                          cat.contains('carpentry') ||
+                          cat.contains('finishing');
+                      final effectiveDirectCommerce =
+                          isDirectCommerce && !isServiceListing;
                       return SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -670,23 +681,27 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                             ),
                           ),
                           icon: Icon(
-                            isDirectCommerce
+                            effectiveDirectCommerce
                                 ? Icons.add_shopping_cart_rounded
-                                : Icons.shopping_bag_outlined,
+                                : isServiceListing
+                                    ? Icons.calendar_month_rounded
+                                    : Icons.shopping_bag_outlined,
                           ),
                           label: Text(
-                            isDirectCommerce
+                            effectiveDirectCommerce
                                 ? (isArabic ? 'أضف إلى السلة' : 'Add to Cart')
-                                : (isArabic
-                                      ? 'إرسال طلب شراء'
-                                      : 'Send Purchase Request'),
+                                : isServiceListing
+                                    ? (isArabic ? 'حجز الخدمة' : 'Book Service')
+                                    : (isArabic
+                                        ? 'إرسال طلب شراء'
+                                        : 'Send Purchase Request'),
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           onPressed: () async {
                             if (!AuthActionGuard.requireAuth(context, ref)) {
                               return;
                             }
-                            if (isDirectCommerce) {
+                            if (effectiveDirectCommerce) {
                               try {
                                 await ref.read(apiClientProvider).post(
                                   '/cart/items',
@@ -716,6 +731,13 @@ class _DetailViewState extends ConsumerState<_DetailView> {
                                   );
                                 }
                               }
+                            } else if (isServiceListing) {
+                              await _openServiceBookingSheet(
+                                context,
+                                ref,
+                                item,
+                                isArabic,
+                              );
                             } else {
                               PurchaseRequestSheet.show(context, listing: item);
                             }
@@ -930,6 +952,250 @@ class _DetailViewState extends ConsumerState<_DetailView> {
         ),
       ),
     );
+  }
+
+  Future<void> _openServiceBookingSheet(
+    BuildContext context,
+    WidgetRef ref,
+    ListingItem item,
+    bool isArabic,
+  ) async {
+    final addressCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    var appointmentType = 'SITE_INSPECTION';
+    var selectedDate = DateTime.now().add(const Duration(days: 1));
+    var selectedTime = const TimeOfDay(hour: 10, minute: 0);
+    var submitting = false;
+    String? errorMsg;
+
+    final booked = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final scheduledAt = DateTime(
+            selectedDate.year,
+            selectedDate.month,
+            selectedDate.day,
+            selectedTime.hour,
+            selectedTime.minute,
+          );
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              MediaQuery.viewInsetsOf(ctx).bottom + 20,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isArabic ? 'حجز الخدمة' : 'Book Service',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(ctx).hintColor,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: appointmentType,
+                    decoration: InputDecoration(
+                      labelText: isArabic ? 'نوع الحجز' : 'Booking Type',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'SITE_INSPECTION',
+                        child: Text(isArabic ? 'معاينة / تنفيذ بالموقع' : 'Site Inspection / Service'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'CONSULTATION',
+                        child: Text(isArabic ? 'استشارة هندسية' : 'Consultation'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'SUPERVISION_VISIT',
+                        child: Text(isArabic ? 'زيارة إشراف' : 'Supervision Visit'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setSheetState(() => appointmentType = v);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: selectedDate,
+                              firstDate: DateTime.now(),
+                              lastDate: DateTime.now().add(
+                                const Duration(days: 90),
+                              ),
+                            );
+                            if (picked != null) {
+                              setSheetState(() => selectedDate = picked);
+                            }
+                          },
+                          icon: const Icon(Icons.calendar_today_rounded, size: 16),
+                          label: Text(
+                            '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final picked = await showTimePicker(
+                              context: ctx,
+                              initialTime: selectedTime,
+                            );
+                            if (picked != null) {
+                              setSheetState(() => selectedTime = picked);
+                            }
+                          },
+                          icon: const Icon(Icons.access_time_rounded, size: 16),
+                          label: Text(selectedTime.format(ctx)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: addressCtrl,
+                    decoration: InputDecoration(
+                      labelText: isArabic ? 'عنوان الموقع' : 'Service Address',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: notesCtrl,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: isArabic
+                          ? 'ملاحظات إضافية (اختياري)'
+                          : 'Notes (Optional)',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(
+                        color: Color(0xFFEF4444),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: submitting
+                          ? null
+                          : () async {
+                              if (addressCtrl.text.trim().isEmpty) {
+                                setSheetState(
+                                  () => errorMsg = isArabic
+                                      ? 'يرجى إدخال عنوان الموقع'
+                                      : 'Please enter the service address',
+                                );
+                                return;
+                              }
+                              setSheetState(() {
+                                submitting = true;
+                                errorMsg = null;
+                              });
+                              try {
+                                await ref.read(apiClientProvider).post(
+                                  '/engineering-services/appointments',
+                                  data: {
+                                    'providerAccountId': item.accountId,
+                                    'listingId': item.id,
+                                    'appointmentType': appointmentType,
+                                    'address': addressCtrl.text.trim(),
+                                    'scheduledAt':
+                                        scheduledAt.toUtc().toIso8601String(),
+                                    if (notesCtrl.text.trim().isNotEmpty)
+                                      'notes': notesCtrl.text.trim(),
+                                  },
+                                );
+                                if (ctx.mounted) Navigator.of(ctx).pop(true);
+                              } catch (e) {
+                                setSheetState(() {
+                                  submitting = false;
+                                  errorMsg = e.toString().contains('409')
+                                      ? (isArabic
+                                          ? 'هذا الموعد محجوز بالفعل، اختر وقتاً آخر'
+                                          : 'This slot is already booked; pick another time')
+                                      : (isArabic
+                                          ? 'تعذر إرسال طلب الحجز، حاول مرة أخرى'
+                                          : 'Failed to submit booking');
+                                });
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        submitting
+                            ? (isArabic ? 'جاري الحجز...' : 'Booking...')
+                            : (isArabic ? 'تأكيد حجز الخدمة' : 'Confirm Booking'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    if (booked == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isArabic
+                ? 'تم إرسال طلب حجز الخدمة بنجاح'
+                : 'Service booking submitted successfully',
+          ),
+        ),
+      );
+      context.push(RouteNames.engineeringAppointments);
+    }
   }
 
   Widget _buildSectorActivityActions(

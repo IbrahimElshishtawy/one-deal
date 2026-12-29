@@ -1825,6 +1825,9 @@ export class ListingsService {
             this.redis
               ?.del?.(`listing:detail:v1:${listingId}`)
               .catch(() => undefined),
+            this.redis
+              ?.del?.(`ule:listing:details:${listingId}`)
+              .catch(() => undefined),
           ]
         : []),
     ]);

@@ -47,7 +47,7 @@ export class CreateEngineeringProjectDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   savedLocationId?: string;
 
   @ApiPropertyOptional({ maxLength: 500 })
@@ -154,24 +154,24 @@ export class ListEngineeringProjectsQueryDto {
 
 export class LinkProjectTransactionDto {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4')
+  @IsUUID()
   transactionId!: string;
 }
 
 export class InviteProjectMemberDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   accountId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   userId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   transactionId?: string;
 
   @ApiProperty({ example: 'lead_engineer', maxLength: 60 })
@@ -214,12 +214,12 @@ export class CreateMilestoneDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   transactionId?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID()
   assignedAccountId?: string;
 
   @ApiPropertyOptional()

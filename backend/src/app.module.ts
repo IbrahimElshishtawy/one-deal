@@ -64,6 +64,7 @@ import { SpacePlannerModule } from './modules/space-planner/space-planner.module
 import { EngineeringServicesModule } from './modules/engineering-services/engineering-services.module';
 import { AutomotiveOpsModule } from './modules/automotive-ops/automotive-ops.module';
 import { FashionOpsModule } from './modules/fashion-ops/fashion-ops.module';
+import { UniversalListingModule } from './modules/universal-listing/universal-listing.module';
 
 import { RedisModule } from './core/redis/redis.module';
 import { MetricsModule } from './core/metrics/metrics.module';
@@ -139,6 +140,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     DisputesModule,
     SpacePlannerModule,
     EngineeringServicesModule,
+    UniversalListingModule,
     ...(isPaymentsEnabled ? [PaymentsModule] : []),
   ],
   controllers: [HealthController],

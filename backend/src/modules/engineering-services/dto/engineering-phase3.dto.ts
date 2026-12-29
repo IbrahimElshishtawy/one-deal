@@ -105,7 +105,7 @@ export class EngineeringCompareDto {
 
 export class SubmitEngineeringReviewDto {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4')
+  @IsUUID()
   transactionId!: string;
 
   @ApiProperty({ minimum: 1, maximum: 5 })
