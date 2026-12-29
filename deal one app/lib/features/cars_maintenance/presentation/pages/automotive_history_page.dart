@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/automotive_ecosystem_providers.dart';
@@ -78,11 +78,10 @@ class _AutomotiveHistoryPageState extends ConsumerState<AutomotiveHistoryPage>
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (ctx, i) {
                   final row = items[i] as Map<String, dynamic>;
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: AutomotiveDarkTokens.surface,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  return Material(
+                    color: AutomotiveDarkTokens.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       leading: const Icon(Icons.history,
                           color: AutomotiveDarkTokens.amber),
@@ -132,11 +131,10 @@ class _AutomotiveHistoryPageState extends ConsumerState<AutomotiveHistoryPage>
                 itemBuilder: (ctx, i) {
                   final row = items[i] as Map<String, dynamic>;
                   final listingId = row['listingId'].toString();
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: AutomotiveDarkTokens.surface,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  return Material(
+                    color: AutomotiveDarkTokens.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       leading: const Icon(Icons.visibility_outlined,
                           color: AutomotiveDarkTokens.amber),

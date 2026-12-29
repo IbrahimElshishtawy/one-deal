@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/automotive_ecosystem_providers.dart';
@@ -98,12 +98,13 @@ class _AutomotiveConversationsPageState
                     final txId = row['activeTransactionId']?.toString();
                     final unread = (row['unreadCount'] as num?)?.toInt() ?? 0;
 
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: AutomotiveDarkTokens.surface,
+                    return Material(
+                      color: AutomotiveDarkTokens.surface,
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white12),
+                        side: const BorderSide(color: Colors.white12),
                       ),
+                      clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         leading: const CircleAvatar(
                           backgroundColor: AutomotiveDarkTokens.surfaceElevated,

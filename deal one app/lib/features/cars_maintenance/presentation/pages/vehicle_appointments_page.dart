@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/automotive_ecosystem_providers.dart';
 import '../theme/automotive_dark_tokens.dart';
@@ -140,25 +140,21 @@ class _VehicleAppointmentsPageState
                             ),
                           if (isUpcoming) ...[
                             const SizedBox(height: 10),
-                            Row(
+                            Wrap(
+                              spacing: 8,
                               children: [
                                 ElevatedButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(
-                                            automotiveEcosystemDatasourceProvider)
-                                        .completeAppointment(id,
-                                            experienceRating: 5);
-                                    ref.invalidate(
-                                        automotiveAppointmentsProvider(_status));
-                                  },
+                                  onPressed: () => _showCompleteDialog(id),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AutomotiveDarkTokens.amber,
                                     foregroundColor: Colors.black,
                                   ),
-                                  child: Text(_isAr ? 'تأكيد الإتمام' : 'Complete'),
+                                  child: Text(_isAr ? 'إتمام وتقييم' : 'Complete & Rate'),
                                 ),
-                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  onPressed: () => _reschedule(id),
+                                  child: Text(_isAr ? 'إعادة جدولة' : 'Reschedule'),
+                                ),
                                 TextButton(
                                   onPressed: () async {
                                     await ref
@@ -186,6 +182,88 @@ class _VehicleAppointmentsPageState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _reschedule(String id) async {
+    final picked = await showDatePicker(
+      context: context,
+      firstDate: DateTime.now().add(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 90)),
+      initialDate: DateTime.now().add(const Duration(days: 2)),
+    );
+    if (picked == null) return;
+    await ref
+        .read(automotiveEcosystemDatasourceProvider)
+        .rescheduleAppointment(id, picked.toUtc().toIso8601String());
+    ref.invalidate(automotiveAppointmentsProvider(_status));
+  }
+
+  Future<void> _showCompleteDialog(String id) async {
+    final notesCtrl = TextEditingController();
+    int rating = 5;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: AutomotiveDarkTokens.surface,
+          title: Text(
+            _isAr ? 'ملاحظات وتقييم المعاينة' : 'Post-Viewing Notes & Rating',
+            style: const TextStyle(color: AutomotiveDarkTokens.textPrimary),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (idx) {
+                  final star = idx + 1;
+                  return IconButton(
+                    icon: Icon(
+                      star <= rating ? Icons.star : Icons.star_border,
+                      color: AutomotiveDarkTokens.amber,
+                    ),
+                    onPressed: () => setDlgState(() => rating = star),
+                  );
+                }),
+              ),
+              TextField(
+                controller: notesCtrl,
+                style: const TextStyle(color: AutomotiveDarkTokens.textPrimary),
+                decoration: InputDecoration(
+                  labelText: _isAr ? 'ملاحظات بعد المعاينة' : 'Post-viewing notes',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(_isAr ? 'إلغاء' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                await ref
+                    .read(automotiveEcosystemDatasourceProvider)
+                    .completeAppointment(
+                      id,
+                      experienceRating: rating,
+                      postViewingNotes: notesCtrl.text.trim().isEmpty
+                          ? null
+                          : notesCtrl.text.trim(),
+                    );
+                ref.invalidate(automotiveAppointmentsProvider(_status));
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AutomotiveDarkTokens.amber,
+                foregroundColor: Colors.black,
+              ),
+              child: Text(_isAr ? 'حفظ' : 'Save'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/automotive_ecosystem_providers.dart';
 import '../theme/automotive_dark_tokens.dart';

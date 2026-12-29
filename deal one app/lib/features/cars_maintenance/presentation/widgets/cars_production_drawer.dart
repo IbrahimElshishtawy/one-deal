@@ -126,25 +126,25 @@ class CarsProductionDrawer extends ConsumerWidget {
             'id': 'cars_b_favorites',
             'labelAr': 'السيارات والخدمات المفضلة',
             'iconKey': 'favorite',
-            'route': '/sections/cars/favorites',
+            'route': '/cars/favorites',
           },
           {
             'id': 'cars_b_compare',
             'labelAr': 'مقارنة السيارات',
             'iconKey': 'compare_arrows',
-            'route': '/compare?section=cars',
+            'route': '/cars/compare',
           },
           {
             'id': 'cars_b_search_history',
             'labelAr': 'سجل البحث والمشاهدة',
             'iconKey': 'history',
-            'route': '/search?section=cars&tab=history',
+            'route': '/cars/history',
           },
           {
             'id': 'cars_b_conversations',
             'labelAr': 'المحادثات',
             'iconKey': 'chat_bubble',
-            'route': '/conversations?category=cars',
+            'route': '/cars/conversations',
           },
         ],
       },
@@ -156,25 +156,25 @@ class CarsProductionDrawer extends ConsumerWidget {
             'id': 'cars_b_inquiries',
             'labelAr': 'استفسارات السيارات',
             'iconKey': 'question_answer',
-            'route': '/transactions?section=cars&type=inquiries',
+            'route': '/cars/inquiries',
           },
           {
             'id': 'cars_b_inspections',
             'labelAr': 'تقارير الفحص',
             'iconKey': 'fact_check',
-            'route': '/cars/garage?tab=inspections',
+            'route': '/cars/inspections',
           },
           {
             'id': 'cars_b_viewings',
             'labelAr': 'سجل المعاينات',
             'iconKey': 'event_note',
-            'route': '/viewings?section=cars',
+            'route': '/cars/appointments',
           },
           {
             'id': 'cars_b_documents',
             'labelAr': 'مستندات السيارات',
             'iconKey': 'folder_shared',
-            'route': '/cars/garage?tab=documents',
+            'route': '/cars/documents-vault',
           },
         ],
       },
@@ -204,7 +204,7 @@ class CarsProductionDrawer extends ConsumerWidget {
             'id': 'cars_b_warranty',
             'labelAr': 'الضمان وسجل الإصلاحات',
             'iconKey': 'verified_user',
-            'route': '/cars/garage?tab=warranty',
+            'route': '/cars/warranties',
           },
         ],
       },
@@ -216,25 +216,25 @@ class CarsProductionDrawer extends ConsumerWidget {
             'id': 'cars_b_notifications',
             'labelAr': 'إعدادات التنبيهات',
             'iconKey': 'notifications',
-            'route': '/notifications/settings?section=cars',
+            'route': '/settings/notifications',
           },
           {
             'id': 'cars_b_payments',
             'labelAr': 'المدفوعات والفواتير',
             'iconKey': 'receipt_long',
-            'route': '/transactions?section=cars&tab=payments',
+            'route': '/cars/invoices',
           },
           {
             'id': 'cars_b_support',
             'labelAr': 'الدعم والمساعدة',
             'iconKey': 'support_agent',
-            'route': '/support?section=cars',
+            'route': '/support',
           },
           {
             'id': 'cars_b_section_settings',
             'labelAr': 'إعدادات القسم',
             'iconKey': 'tune',
-            'route': '/settings?section=cars',
+            'route': '/settings',
           },
         ],
       },
@@ -406,9 +406,15 @@ class CarsProductionDrawer extends ConsumerWidget {
                           : null,
                       onTap: () {
                         Navigator.of(context).maybePop();
-                        final route = (item['route'] ?? '').toString();
+                        final rawRoute = (item['route'] ?? '').toString();
+                        final route = _normalizeAutomotiveDrawerRoute(rawRoute);
                         if (route.isNotEmpty) {
-                          GoRouter.maybeOf(context)?.push(route);
+                          final router = GoRouter.maybeOf(context);
+                          if (_isAutomotiveShellTabRoute(route)) {
+                            router?.go(route);
+                          } else {
+                            router?.push(route);
+                          }
                         }
                       },
                     ),
@@ -436,4 +442,45 @@ class _DrawerSkeleton extends StatelessWidget {
       ),
     );
   }
+}
+
+String _normalizeAutomotiveDrawerRoute(String route) {
+  switch (route.trim()) {
+    case '/sections/cars/favorites':
+      return '/cars/favorites';
+    case '/compare?section=cars':
+      return '/cars/compare';
+    case '/search?section=cars&tab=history':
+      return '/cars/history';
+    case '/conversations?category=cars':
+      return '/cars/conversations';
+    case '/transactions?section=cars&type=inquiries':
+      return '/cars/inquiries';
+    case '/cars/garage?tab=inspections':
+      return '/cars/inspections';
+    case '/viewings?section=cars':
+      return '/cars/appointments';
+    case '/cars/garage?tab=documents':
+      return '/cars/documents-vault';
+    case '/cars/garage?tab=warranty':
+      return '/cars/warranties';
+    case '/notifications/settings?section=cars':
+      return '/settings/notifications';
+    case '/transactions?section=cars&tab=payments':
+      return '/cars/invoices';
+    case '/support?section=cars':
+      return '/support';
+    case '/settings?section=cars':
+      return '/settings';
+    default:
+      return route;
+  }
+}
+
+bool _isAutomotiveShellTabRoute(String route) {
+  return route == '/cars' ||
+      route == '/cars/reels' ||
+      route == '/cars/maintenance' ||
+      route == '/cars/garage' ||
+      route == '/cars/compare';
 }

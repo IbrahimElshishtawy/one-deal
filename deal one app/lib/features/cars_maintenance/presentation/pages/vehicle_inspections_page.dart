@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/automotive_ecosystem_providers.dart';
@@ -29,6 +29,13 @@ class _VehicleInspectionsPageState
         foregroundColor: AutomotiveDarkTokens.textPrimary,
         title: Text(_isAr ? 'تقارير الفحص الفني' : 'Vehicle Inspection Reports'),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AutomotiveDarkTokens.amber,
+        foregroundColor: Colors.black,
+        onPressed: _showRequestInspectionSheet,
+        icon: const Icon(Icons.add_task),
+        label: Text(_isAr ? 'طلب فحص جديد' : 'Request Inspection'),
+      ),
       body: asyncData.when(
         loading: () =>
             const LinearProgressIndicator(color: AutomotiveDarkTokens.amber),
@@ -53,10 +60,14 @@ class _VehicleInspectionsPageState
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+          return RefreshIndicator(
+            color: AutomotiveDarkTokens.amber,
+            onRefresh: () async =>
+                ref.invalidate(automotiveInspectionsProvider(_status)),
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (_, i) {
               final req = items[i] as Map<String, dynamic>;
               final report = req['report'] as Map<String, dynamic>?;
@@ -150,8 +161,115 @@ class _VehicleInspectionsPageState
                 ),
               );
             },
+            ),
           );
         },
+      ),
+    );
+  }
+
+  Future<void> _showRequestInspectionSheet() async {
+    final centerCtrl = TextEditingController();
+    final listingCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    String inspectionType = 'COMPREHENSIVE';
+    bool submitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AutomotiveDarkTokens.surface,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _isAr ? 'طلب فحص فني جديد' : 'Request Vehicle Inspection',
+                style: const TextStyle(
+                  color: AutomotiveDarkTokens.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: listingCtrl,
+                style: const TextStyle(color: AutomotiveDarkTokens.textPrimary),
+                decoration: InputDecoration(
+                  labelText: _isAr ? 'معرّف السيارة أو الإعلان (UUID)' : 'Listing / Vehicle UUID',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: centerCtrl,
+                style: const TextStyle(color: AutomotiveDarkTokens.textPrimary),
+                decoration: InputDecoration(
+                  labelText: _isAr ? 'اسم مركز الفحص' : 'Inspection Center Name',
+                ),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: inspectionType,
+                dropdownColor: AutomotiveDarkTokens.surfaceElevated,
+                style: const TextStyle(color: AutomotiveDarkTokens.textPrimary),
+                items: const [
+                  DropdownMenuItem(value: 'COMPREHENSIVE', child: Text('COMPREHENSIVE')),
+                  DropdownMenuItem(value: 'PRE_PURCHASE', child: Text('PRE_PURCHASE')),
+                  DropdownMenuItem(value: 'ENGINE_ONLY', child: Text('ENGINE_ONLY')),
+                ],
+                onChanged: (v) => setModalState(() => inspectionType = v ?? 'COMPREHENSIVE'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: notesCtrl,
+                style: const TextStyle(color: AutomotiveDarkTokens.textPrimary),
+                decoration: InputDecoration(
+                  labelText: _isAr ? 'ملاحظات إضافية' : 'Notes',
+                ),
+              ),
+              const SizedBox(height: 14),
+              ElevatedButton(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        if (listingCtrl.text.trim().isEmpty) return;
+                        setModalState(() => submitting = true);
+                        try {
+                          await ref
+                              .read(automotiveEcosystemDatasourceProvider)
+                              .createInspection(
+                                listingId: listingCtrl.text.trim(),
+                                centerName: centerCtrl.text.trim().isEmpty
+                                    ? null
+                                    : centerCtrl.text.trim(),
+                                inspectionType: inspectionType,
+                                notes: notesCtrl.text.trim().isEmpty
+                                    ? null
+                                    : notesCtrl.text.trim(),
+                              );
+                          ref.invalidate(automotiveInspectionsProvider(_status));
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        } finally {
+                          if (ctx.mounted) setModalState(() => submitting = false);
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AutomotiveDarkTokens.amber,
+                  foregroundColor: Colors.black,
+                ),
+                child: Text(_isAr ? 'إرسال الطلب' : 'Submit Request'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
