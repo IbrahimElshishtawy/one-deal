@@ -210,12 +210,15 @@ class BookingsTabView extends ConsumerWidget {
                                 return GestureDetector(
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
-                                      builder: (_) => BookingDetailPage(
+                                      builder: (detailCtx) => BookingDetailPage(
                                         booking: booking,
                                         onContactTap: booking.canContactProvider
-                                            ? () => context.push(
-                                                RouteNames.conversations,
-                                              )
+                                            ? () {
+                                                Navigator.of(detailCtx).pop();
+                                                context.go(
+                                                  RouteNames.conversations,
+                                                );
+                                              }
                                             : null,
                                         onCancelTap: booking.canCancel
                                             ? () => _confirmCancel(

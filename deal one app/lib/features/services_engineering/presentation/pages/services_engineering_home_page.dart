@@ -6,8 +6,6 @@ import 'package:market_space/core/navigation/drawer/config/categories/services_d
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/features/activity_hub/application/providers/activity_hub_provider.dart';
-import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/listings/presentation/widgets/location_selector_sheet.dart';
 import 'package:market_space/features/locations/presentation/providers/locations_providers.dart';
 import 'package:market_space/features/notifications/presentation/providers/user_notifications_providers.dart';
@@ -15,6 +13,8 @@ import 'package:market_space/features/search/data/dto/search_dto.dart';
 import 'package:market_space/features/search/presentation/providers/search_providers.dart';
 import 'package:market_space/features/services_engineering/domain/entities/services_home_entities.dart';
 import 'package:market_space/features/services_engineering/domain/repositories/home_services_repository.dart';
+import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
+import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_request_sheet.dart';
 import 'package:market_space/features/services_engineering/presentation/pages/buyer/urgent_home_service_flow_page.dart';
 import 'package:market_space/features/services_engineering/presentation/providers/services_home_providers.dart';
 import 'package:market_space/features/services_engineering/presentation/theme/services_dark_tokens.dart';
@@ -98,18 +98,6 @@ class _ServicesEngineeringHomePageState
     context.push(RouteNames.search);
   }
 
-  void _openBookings() {
-    ref
-        .read(activityHubControllerProvider.notifier)
-        .selectTab(ActivityHubTab.bookings);
-    context.go(
-      RouteNames.activityHubFor(
-        tab: 'bookings',
-        categorySlug: ServicesEngineeringHomePage.sectionSlug,
-      ),
-    );
-  }
-
   Future<void> _openFilterSheet(List<ServiceCategory> categories) async {
     final current = ref.read(servicesFilterProvider);
     final updated = await showServicesFilterBottomSheet(
@@ -152,28 +140,16 @@ class _ServicesEngineeringHomePageState
 
   void _handleQuickBook(ServiceItem service) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          backgroundColor: ServicesDarkTokens.surfaceElevated,
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          content: Text(
-            'تم تحديد "${service.title}" للحجز السريع',
-            style: const TextStyle(
-              color: ServicesDarkTokens.textPrimary,
-              fontWeight: FontWeight.w700,
-              fontSize: 12.5,
-            ),
-          ),
-          action: SnackBarAction(
-            label: 'حجوزاتي',
-            textColor: ServicesDarkTokens.amber,
-            onPressed: _openBookings,
-          ),
-        ),
-      );
+    BookingRequestSheet.show(
+      context,
+      listingId: service.id,
+      title: service.title,
+      providerName: service.warrantyAndVisitTag.isNotEmpty
+          ? service.warrantyAndVisitTag
+          : 'مقدم خدمة معتمد',
+      category: BookingCategory.servicesEngineering,
+      defaultType: BookingType.engineering,
+    );
   }
 
   @override

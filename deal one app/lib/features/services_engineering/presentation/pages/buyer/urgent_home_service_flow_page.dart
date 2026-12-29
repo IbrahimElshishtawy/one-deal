@@ -268,7 +268,7 @@ class _UrgentHomeServiceFlowPageState
                 booking: _createdBooking!,
                 onTrackOrder: () =>
                     context.go('${RouteNames.activityHub}?tab=bookings'),
-                onOpenChat: () => context.push(RouteNames.conversations),
+                onOpenChat: () => context.go(RouteNames.conversations),
               )
             : Column(
                 children: [

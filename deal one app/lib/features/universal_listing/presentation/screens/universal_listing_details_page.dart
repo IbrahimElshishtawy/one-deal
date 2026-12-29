@@ -15,12 +15,16 @@ class UniversalListingDetailsPage extends ConsumerWidget {
   final String listingId;
   final void Function(String relatedListingId)? onOpenRelated;
   final void Function(UleEvaluatedAction action)? onActionSelected;
+  final VoidCallback? onShareTap;
+  final VoidCallback? onFavoriteTap;
 
   const UniversalListingDetailsPage({
     super.key,
     required this.listingId,
     this.onOpenRelated,
     this.onActionSelected,
+    this.onShareTap,
+    this.onFavoriteTap,
   });
 
   @override
@@ -43,6 +47,22 @@ class UniversalListingDetailsPage extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          actions: [
+            IconButton(
+              tooltip: 'مشاركة',
+              icon: const Icon(Icons.share_outlined),
+              onPressed: onShareTap,
+            ),
+            IconButton(
+              tooltip: 'المفضلة',
+              icon: Icon(
+                details.viewerState.isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+              ),
+              onPressed: onFavoriteTap,
+            ),
+          ],
         ),
         body: RefreshIndicator(
           onRefresh: () async {

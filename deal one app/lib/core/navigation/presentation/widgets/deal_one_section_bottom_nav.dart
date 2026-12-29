@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:market_space/core/navigation/config/navigation_item_config.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
+import 'package:market_space/core/navigation/context/context_navigation_provider.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_curved_nav_bar.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_navigation_shell.dart';
@@ -107,6 +108,18 @@ class DealOneSectionBottomNav extends ConsumerWidget {
     // Hide cleanly when software keyboard is open.
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return const SizedBox.shrink();
+    }
+
+    // Context-Aware Visibility: hide section bottom nav on focused task pages
+    // (Product Details, Checkout, Chat thread, Transaction Details, Settings).
+    final maybeRouter = GoRouter.maybeOf(context);
+    if (maybeRouter != null) {
+      final location = maybeRouter.routerDelegate.currentConfiguration.uri
+          .toString();
+      final contextNav = ref.watch(contextNavigationProvider(location));
+      if (!contextNav.showBottomNav) {
+        return const SizedBox.shrink();
+      }
     }
 
     final capabilities = ref.watch(accountCapabilitiesProvider);

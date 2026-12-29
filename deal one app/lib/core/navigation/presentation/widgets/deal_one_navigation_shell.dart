@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:market_space/core/design_system/deal_one_design_tokens.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_routes.dart';
 import 'package:market_space/core/navigation/config/deal_one_navigation_tokens.dart';
+import 'package:market_space/core/navigation/context/context_navigation_provider.dart';
 import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
 import 'package:market_space/core/navigation/models/navigation_item.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_bottom_navigation.dart';
@@ -394,8 +395,12 @@ class _DealOneNavigationShellState
         : DealOneNavigationRoutes.buyerActiveIndexForBranch(activeIndex);
     final unreadChatCount = ref.watch(unreadChatCountProvider);
     final routerStateUri = GoRouterState.of(context).uri;
+    final contextNav = ref.watch(
+      contextNavigationProvider(routerStateUri.toString()),
+    );
     final showBottomBar =
         !isKeyboardOpen &&
+        contextNav.showBottomNav &&
         DealOneNavigationRoutes.shouldShowPrimaryBottomBar(
           routerStateUri.toString(),
         );

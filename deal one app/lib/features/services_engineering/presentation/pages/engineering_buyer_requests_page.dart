@@ -4,7 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:market_space/core/navigation/drawer/config/categories/services_drawer.dart';
 import 'package:market_space/core/routing/route_names.dart';
+import 'package:market_space/features/activity_hub/application/providers/bookings_provider.dart';
+import 'package:market_space/features/activity_hub/domain/entities/booking_entity.dart';
+import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_card.dart';
+import 'package:market_space/features/activity_hub/presentation/widgets/bookings/booking_detail_page.dart';
 import 'package:market_space/features/services_engineering/presentation/navigation/engineering_navigation_config.dart';
+import 'package:market_space/features/services_engineering/presentation/pages/buyer/urgent_home_service_flow_page.dart';
 import 'package:market_space/features/services_engineering/presentation/theme/services_dark_tokens.dart';
 import 'package:market_space/features/transactions/application/transaction_center_providers.dart';
 import 'package:market_space/features/transactions/domain/entities/transaction_center_entities.dart';
@@ -33,6 +38,7 @@ class EngineeringBuyerRequestsPage extends ConsumerStatefulWidget {
 class _EngineeringBuyerRequestsPageState
     extends ConsumerState<EngineeringBuyerRequestsPage>
     with AutomaticKeepAliveClientMixin {
+  bool _showUrgentBookings = true;
   EngineeringBuyerRequestBucket _selectedBucket =
       EngineeringBuyerRequestBucket.newRequests;
 
@@ -56,11 +62,34 @@ class _EngineeringBuyerRequestsPageState
             ),
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            itemCount: EngineeringBuyerRequestBucket.values.length,
+            itemCount: EngineeringBuyerRequestBucket.values.length + 1,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
-              final bucket = EngineeringBuyerRequestBucket.values[index];
-              final selected = bucket == _selectedBucket;
+              if (index == 0) {
+                final selected = _showUrgentBookings;
+                return ChoiceChip(
+                  key: const Key('buyer_request_bucket_urgent'),
+                  label: Text(isArabic ? 'الطلبات الفورية' : 'Urgent Services'),
+                  selected: selected,
+                  selectedColor: ServicesDarkTokens.amber,
+                  backgroundColor: ServicesDarkTokens.surface,
+                  labelStyle: TextStyle(
+                    color: selected
+                        ? Colors.black
+                        : ServicesDarkTokens.textPrimary,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                  side: BorderSide(
+                    color: selected
+                        ? ServicesDarkTokens.amber
+                        : ServicesDarkTokens.border,
+                  ),
+                  onSelected: (_) => setState(() => _showUrgentBookings = true),
+                );
+              }
+              final bucket = EngineeringBuyerRequestBucket.values[index - 1];
+              final selected = !_showUrgentBookings && bucket == _selectedBucket;
               return ChoiceChip(
                 key: Key('buyer_request_bucket_${bucket.id}'),
                 label: Text(bucket.localizedLabel(isArabic)),
@@ -79,13 +108,18 @@ class _EngineeringBuyerRequestsPageState
                       ? ServicesDarkTokens.amber
                       : ServicesDarkTokens.border,
                 ),
-                onSelected: (_) => setState(() => _selectedBucket = bucket),
+                onSelected: (_) => setState(() {
+                  _showUrgentBookings = false;
+                  _selectedBucket = bucket;
+                }),
               );
             },
           ),
         ),
         Expanded(
-          child: requestsAsync.when(
+          child: _showUrgentBookings
+              ? _buildUrgentBookingsList(context, isArabic)
+              : requestsAsync.when(
             loading: () => ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: 4,
@@ -229,6 +263,127 @@ class _EngineeringBuyerRequestsPageState
         ],
       ),
       body: SafeArea(bottom: false, child: body),
+    );
+  }
+
+  Widget _buildUrgentBookingsList(BuildContext context, bool isArabic) {
+    final bookingsState = ref.watch(bookingsProvider);
+    return bookingsState.items.when(
+      loading: () => ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: 3,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, _) => Container(
+          height: 104,
+          decoration: BoxDecoration(
+            color: ServicesDarkTokens.surface,
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      error: (err, _) => Center(
+        child: Text(
+          isArabic ? 'تعذر تحميل الطلبات الفورية.' : 'Unable to load urgent bookings.',
+          style: const TextStyle(color: ServicesDarkTokens.textSecondary),
+        ),
+      ),
+      data: (allBookings) {
+        final urgent = allBookings
+            .where(
+              (b) =>
+                  b.category == BookingCategory.servicesEngineering ||
+                  b.type == BookingType.plumbing ||
+                  b.type == BookingType.electricity ||
+                  b.type == BookingType.airConditioning ||
+                  b.type == BookingType.engineering ||
+                  b.type == BookingType.construction,
+            )
+            .toList();
+
+        if (urgent.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.flash_on_rounded,
+                    size: 44,
+                    color: ServicesDarkTokens.amber,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    isArabic
+                        ? 'لا توجد طلبات خدمات فورية حالياً'
+                        : 'No urgent home service requests yet',
+                    style: const TextStyle(
+                      color: ServicesDarkTokens.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const UrgentHomeServiceFlowPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(
+                      isArabic ? 'طلب خدمة فورية للمنزل' : 'Request Urgent Service',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: () =>
+              ref.read(bookingsProvider.notifier).loadBookings(refresh: true),
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+            itemCount: urgent.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final booking = urgent[index];
+              return GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (detailCtx) => BookingDetailPage(
+                      booking: booking,
+                      onContactTap: booking.canContactProvider
+                          ? () {
+                              Navigator.of(detailCtx).pop();
+                              context.go(RouteNames.conversations);
+                            }
+                          : null,
+                      onCancelTap: booking.canCancel
+                          ? () => ref
+                              .read(bookingsProvider.notifier)
+                              .cancelBooking(booking.id)
+                          : null,
+                    ),
+                  ),
+                ),
+                child: BookingCard(
+                  booking: booking,
+                  onContactTap: booking.canContactProvider
+                      ? () => context.go(RouteNames.conversations)
+                      : null,
+                  onCancelTap: booking.canCancel
+                      ? () => ref
+                          .read(bookingsProvider.notifier)
+                          .cancelBooking(booking.id)
+                      : null,
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
