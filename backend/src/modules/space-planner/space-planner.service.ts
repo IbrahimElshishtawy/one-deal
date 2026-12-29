@@ -583,12 +583,15 @@ export class SpacePlannerService {
 
       const buyerRequest = await this.prisma.buyerRequest.create({
         data: {
+          reference: `SPQ-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
           buyerUserId: userId,
           sectionSlug: 'home-appliances',
           title: `طلب عرض سعر لمشروع: ${project.name}`,
           description: dto.notes?.trim() || `طلب عرض سعر لعدد ${storeItems.length} منتج من مشروع ${project.name}`,
-          status: 'OPEN',
-        } as any,
+          visibility: 'INVITE_ONLY',
+          status: 'PUBLISHED',
+          publishedAt: new Date(),
+        },
       });
 
       const link = await this.prisma.projectStoreRequest.create({
