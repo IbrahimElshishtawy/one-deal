@@ -17,6 +17,11 @@ import { AutomotiveEcosystemMaintenanceService } from './automotive-ecosystem-ma
 import { AutomotiveEcosystemMaintenanceController } from './automotive-ecosystem-maintenance.controller';
 import { AdminAutomotiveEcosystemService } from './admin-automotive-ecosystem.service';
 import { AdminAutomotiveEcosystemController } from './admin-automotive-ecosystem.controller';
+import { AutomotiveMaintenanceCenterService } from './automotive-maintenance-center.service';
+import { AutomotiveMaintenanceCenterController } from './automotive-maintenance-center.controller';
+import { AdminMaintenanceCenterController } from './admin-maintenance-center.controller';
+import { AutomotiveMaintenancePaymentService } from './automotive-maintenance-payment.service';
+import { AutomotiveMaintenanceChatService } from './automotive-maintenance-chat.service';
 
 @Module({
   imports: [PrismaModule],
@@ -30,6 +35,8 @@ import { AdminAutomotiveEcosystemController } from './admin-automotive-ecosystem
     AutomotivePurchaseController,
     AutomotiveEcosystemMaintenanceController,
     AdminAutomotiveEcosystemController,
+    AutomotiveMaintenanceCenterController,
+    AdminMaintenanceCenterController,
   ],
   providers: [
     AutomotiveOpsService,
@@ -40,6 +47,9 @@ import { AdminAutomotiveEcosystemController } from './admin-automotive-ecosystem
     AutomotivePurchaseService,
     AutomotiveEcosystemMaintenanceService,
     AdminAutomotiveEcosystemService,
+    AutomotiveMaintenanceCenterService,
+    AutomotiveMaintenancePaymentService,
+    AutomotiveMaintenanceChatService,
   ],
   exports: [
     AutomotiveOpsService,
@@ -50,6 +60,9 @@ import { AdminAutomotiveEcosystemController } from './admin-automotive-ecosystem
     AutomotivePurchaseService,
     AutomotiveEcosystemMaintenanceService,
     AdminAutomotiveEcosystemService,
+    AutomotiveMaintenanceCenterService,
+    AutomotiveMaintenancePaymentService,
+    AutomotiveMaintenanceChatService,
   ],
 })
 export class AutomotiveOpsModule {}

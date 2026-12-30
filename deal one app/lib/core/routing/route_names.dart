@@ -247,6 +247,9 @@ class RouteNames {
   static const String cars = '/cars';
   static const String carsReels = '/cars/reels';
   static const String carsMaintenance = '/cars/maintenance';
+  static const String carsMaintenanceRequestNew = '/cars/maintenance/request/new';
+  static String carsMaintenanceRequestDetailFor(String requestId) =>
+      '/cars/maintenance/requests/${Uri.encodeComponent(requestId)}';
   static const String carsActivities = '/cars/activities';
   static const String carsMap = '/cars/map';
   static const String carsGarage = '/cars/garage';

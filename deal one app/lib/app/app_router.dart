@@ -40,6 +40,8 @@ import 'package:market_space/features/auth/presentation/pages/sign_up/sign_up_pa
 import 'package:market_space/features/auth/presentation/pages/account_blocked/account_blocked_page.dart';
 import 'package:market_space/features/auth/presentation/pages/verification_success/verification_success_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_buyer_shell_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/create_maintenance_request_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_request_tracking_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_catalog_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_favorites_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_comparison_page.dart';
@@ -1549,6 +1551,31 @@ class AppRouter {
                 state: state,
                 child: const AutomotiveBuyerShellPage(
                   initialTabId: SectionNavigationRegistry.maintenanceTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.carsMaintenanceRequestNew,
+          name: 'carsMaintenanceRequestNew',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: CreateMaintenanceRequestPage(
+                  initialCenterId: state.uri.queryParameters['centerId'],
+                  initialSpecialty: state.uri.queryParameters['specialty'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/cars/maintenance/requests/:requestId',
+          name: 'carsMaintenanceRequestTracking',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: MaintenanceRequestTrackingPage(
+                  requestId: state.pathParameters['requestId'] ?? '',
                 ),
               ),
         ),

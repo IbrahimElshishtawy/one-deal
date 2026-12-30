@@ -298,14 +298,34 @@ class _AutomotiveReelsPageState extends ConsumerState<AutomotiveReelsPage> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    onPressed: () {
+                                    tooltip: 'المفضلة',
+                                    onPressed: () async {
+                                      final wasLiked = isLiked;
                                       setState(() {
-                                        if (!isLiked) {
+                                        if (!wasLiked) {
                                           _likedIds.add(id);
                                         } else {
                                           _likedIds.remove(id);
                                         }
                                       });
+                                      try {
+                                        final api = ref.read(apiClientProvider);
+                                        if (!wasLiked) {
+                                          await api.post('/favorites', data: {'listingId': id});
+                                        } else {
+                                          await api.delete('/favorites/$id');
+                                        }
+                                      } catch (_) {
+                                        if (mounted) {
+                                          setState(() {
+                                            if (!wasLiked) {
+                                              _likedIds.remove(id);
+                                            } else {
+                                              _likedIds.add(id);
+                                            }
+                                          });
+                                        }
+                                      }
                                     },
                                     icon: Icon(
                                       isLiked
@@ -320,12 +340,50 @@ class _AutomotiveReelsPageState extends ConsumerState<AutomotiveReelsPage> {
                                   const SizedBox(height: 8),
                                   IconButton(
                                     tooltip: 'مقارنة',
-                                    onPressed: () =>
-                                        context.go(RouteNames.carsCompare),
+                                    onPressed: () async {
+                                      try {
+                                        await ref.read(apiClientProvider).post(
+                                          '/automotive/activity/comparisons/items',
+                                          data: {'listingId': id},
+                                        );
+                                      } catch (_) {}
+                                      if (!context.mounted) return;
+                                      context.push(RouteNames.carsCompare);
+                                    },
                                     icon: const Icon(
                                       Icons.compare_arrows_rounded,
                                       color: Colors.white,
                                       size: 26,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  IconButton(
+                                    tooltip: 'إبلاغ',
+                                    onPressed: () async {
+                                      try {
+                                        await ref.read(apiClientProvider).post(
+                                          '/reports',
+                                          data: {
+                                            'targetType': 'listing',
+                                            'targetId': id,
+                                            'reason': 'inappropriate_content',
+                                          },
+                                        );
+                                        if (!context.mounted) return;
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('تم إرسال البلاغ للمراجعة')),
+                                        );
+                                      } catch (_) {
+                                        if (!context.mounted) return;
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('تعذر إرسال البلاغ')),
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(
+                                      Icons.flag_outlined,
+                                      color: Colors.white70,
+                                      size: 24,
                                     ),
                                   ),
                                 ],

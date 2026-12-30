@@ -9,6 +9,7 @@ import {
   MaintenanceQuotationStage,
   MaintenanceQuotationStatus,
   MaintenanceRequestStatus,
+  MaintenanceWorkflowStage,
   Prisma,
   RepairChangeOrderStatus,
   RepairWorkOrderStatus,
@@ -492,6 +493,24 @@ export class AutomotiveMaintenanceService {
     };
 
     return this.prisma.$transaction(async (tx) => {
+      // Atomic guard: only one quotation can ever be approved for a request
+      const reqClaim = await tx.maintenanceRequest.updateMany({
+        where: {
+          id: quotation.requestId,
+          approvedQuotationId: null,
+        },
+        data: {
+          status: MaintenanceRequestStatus.APPROVED,
+          workflowStage: MaintenanceWorkflowStage.APPROVED,
+          approvedQuotationId: quotationId,
+        },
+      });
+      if (reqClaim.count === 0) {
+        throw new ConflictException(
+          'Another quotation has already been approved for this request',
+        );
+      }
+
       const accepted = await tx.maintenanceQuotation.update({
         where: { id: quotationId },
         data: {
@@ -522,14 +541,6 @@ export class AutomotiveMaintenanceService {
           status: { in: [MaintenanceQuotationStatus.SENT, MaintenanceQuotationStatus.COUNTER_OFFERED] },
         },
         data: { status: MaintenanceQuotationStatus.SUPERSEDED },
-      });
-
-      await tx.maintenanceRequest.update({
-        where: { id: quotation.requestId },
-        data: {
-          status: MaintenanceRequestStatus.APPROVED,
-          approvedQuotationId: quotationId,
-        },
       });
 
       const workOrder = await tx.repairWorkOrder.create({

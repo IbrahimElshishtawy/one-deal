@@ -2,6 +2,7 @@ import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './core/config/env.config';
 import { PrismaModule } from './core/database/prisma.module';
+import { PaymobGatewayModule } from './core/payments/paymob/paymob-gateway.module';
 import { HealthController } from './core/health/health.controller';
 import { RequestIdMiddleware } from './core/middleware/request-id.middleware';
 
@@ -79,6 +80,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
       validate: validateEnv,
     }),
     PrismaModule,
+    PaymobGatewayModule,
     RedisModule,
     MetricsModule,
     WorkerModule,

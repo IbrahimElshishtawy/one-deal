@@ -216,6 +216,25 @@ export class AdminAutomotiveEcosystemService {
       { requestId },
     );
 
+    try {
+      await this.prisma.notification.create({
+        data: {
+          userId: req.requesterUserId,
+          type: 'INSPECTION_REPORT_READY',
+          category: 'TRANSACTIONAL',
+          priority: 'HIGH',
+          sectionSlug: 'cars',
+          title: 'تقرير فحص السيارة جاهز',
+          body: `تم إصدار تقرير الفحص للطلب ${req.reference} من ${dto.issuerCenterName}.`,
+          actionUrl: '/cars/inspections',
+          idempotencyKey: `insp_report_${report.id}`,
+          payload: { inspectionRequestId: requestId, reportId: report.id },
+        },
+      });
+    } catch (err: any) {
+      if (err?.code !== 'P2002' && err?.code !== 'P2003') throw err;
+    }
+
     return report;
   }
 
@@ -372,5 +391,101 @@ export class AdminAutomotiveEcosystemService {
 
   getRbacCatalog() {
     return { permissions: AUTOMOTIVE_RBAC_PERMISSIONS };
+  }
+
+  async getCarsAnalytics() {
+    const carsCats = await this.prisma.category.findMany({
+      where: {
+        OR: [
+          { slug: { contains: 'car' } },
+          { slug: { contains: 'auto' } },
+        ],
+      },
+      select: { id: true },
+    });
+    const catIds = carsCats.map((c) => c.id);
+
+    const [
+      totalCarListings,
+      activeCarListings,
+      viewsAgg,
+      totalInquiries,
+      convertedInquiries,
+      totalViewingAppointments,
+      completedViewings,
+      topSellerGroups,
+    ] = await Promise.all([
+      catIds.length
+        ? this.prisma.listing.count({
+            where: { categoryId: { in: catIds }, deletedAt: null },
+          })
+        : Promise.resolve(0),
+      catIds.length
+        ? this.prisma.listing.count({
+            where: {
+              categoryId: { in: catIds },
+              moderationStatus: 'approved',
+              publicationStatus: 'published',
+              deletedAt: null,
+            },
+          })
+        : Promise.resolve(0),
+      catIds.length
+        ? this.prisma.listing.aggregate({
+            where: { categoryId: { in: catIds }, deletedAt: null },
+            _sum: { viewsCount: true },
+          })
+        : Promise.resolve({ _sum: { viewsCount: 0 } }),
+      this.prisma.carInquiry.count(),
+      this.prisma.carInquiry.count({ where: { status: 'CONVERTED' } }),
+      this.prisma.vehicleViewingAppointment.count(),
+      this.prisma.vehicleViewingAppointment.count({
+        where: { status: 'COMPLETED' },
+      }),
+      catIds.length
+        ? this.prisma.listing.groupBy({
+            by: ['accountId'],
+            where: {
+              categoryId: { in: catIds },
+              moderationStatus: 'approved',
+              publicationStatus: 'published',
+              deletedAt: null,
+            },
+            _count: { _all: true },
+            orderBy: { accountId: 'asc' },
+            take: 10,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const accountIds = topSellerGroups.map((g) => g.accountId);
+    const accounts = accountIds.length
+      ? await this.prisma.account.findMany({
+          where: { id: { in: accountIds } },
+          select: { id: true, displayName: true },
+        })
+      : [];
+    const nameById = new Map(accounts.map((a) => [a.id, a.displayName]));
+
+    const conversionRatePercent =
+      totalInquiries > 0
+        ? Number(((convertedInquiries / totalInquiries) * 100).toFixed(2))
+        : 0;
+
+    return {
+      totalCarListings,
+      activeCarListings,
+      totalViews: viewsAgg._sum.viewsCount ?? 0,
+      totalInquiries,
+      convertedInquiries,
+      conversionRatePercent,
+      totalViewingAppointments,
+      completedViewings,
+      topSellers: topSellerGroups.map((g) => ({
+        accountId: g.accountId,
+        displayName: nameById.get(g.accountId) ?? 'Seller',
+        activeListings: g._count._all,
+      })),
+    };
   }
 }

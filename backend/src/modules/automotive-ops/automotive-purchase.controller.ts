@@ -170,6 +170,65 @@ export class AutomotivePurchaseController {
     return this.service.completeAppointment(user.id, id, body);
   }
 
+  @Patch('appointments/:id/accept')
+  @ApiOperation({ summary: 'Seller accepts an upcoming viewing appointment' })
+  acceptAppointment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.acceptAppointment(user.id, id);
+  }
+
+  @Patch('appointments/:id/reject')
+  @ApiOperation({ summary: 'Seller rejects an upcoming viewing appointment' })
+  rejectAppointment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CancelReasonDto,
+  ) {
+    return this.service.rejectAppointment(user.id, id, body.reason);
+  }
+
+  // ── Phase 3: Seller Operations Center & Sale Completion ───────────────────
+
+  @Get('seller/overview')
+  @ApiOperation({ summary: 'Seller Operations Center overview for Automotive' })
+  getSellerOverview(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.getSellerOverview(user.id);
+  }
+
+  @Get('seller/inquiries')
+  @ApiOperation({ summary: 'List incoming car inquiries for seller accounts' })
+  listSellerInquiries(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.service.listSellerInquiries(user.id, page, limit);
+  }
+
+  @Get('seller/appointments')
+  @ApiOperation({ summary: 'List incoming viewing appointments for seller accounts' })
+  listSellerAppointments(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.service.listSellerAppointments(user.id, page, limit);
+  }
+
+  @Post('transactions/:transactionId/complete-sale')
+  @ApiOperation({ summary: 'Verify workflow & complete car sale with Garage ownership transfer' })
+  completeCarSale(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.service.completeCarSaleAndTransferToGarage(
+      user.id,
+      transactionId,
+    );
+  }
+
   // ── Page 8: Vehicle Documents Vault ───────────────────────────────────────
 
   @Get('documents')

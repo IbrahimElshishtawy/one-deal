@@ -129,4 +129,11 @@ export class AdminAutomotiveEcosystemController {
   getRbacCatalog() {
     return this.service.getRbacCatalog();
   }
+
+  @Get('analytics')
+  @Permissions('automotive.reports.read')
+  @ApiOperation({ summary: 'Cars Marketplace analytics & seller performance' })
+  getCarsAnalytics() {
+    return this.service.getCarsAnalytics();
+  }
 }

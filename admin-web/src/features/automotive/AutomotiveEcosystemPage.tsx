@@ -87,6 +87,23 @@ export function AutomotiveEcosystemPage() {
       apiClient.get<Record<string, number>>('/admin/automotive/overview'),
   });
 
+  const analyticsQuery = useQuery({
+    queryKey: ['admin-automotive-analytics'],
+    enabled: tab === 'overview',
+    queryFn: () =>
+      apiClient.get<{
+        totalCarListings: number;
+        activeCarListings: number;
+        totalViews: number;
+        totalInquiries: number;
+        convertedInquiries: number;
+        conversionRatePercent: number;
+        totalViewingAppointments: number;
+        completedViewings: number;
+        topSellers: { accountId: string; displayName: string; activeListings: number }[];
+      }>('/admin/automotive/analytics'),
+  });
+
   const listQuery = useQuery({
     queryKey: ['admin-automotive-tab', tab, page],
     enabled: tab !== 'overview' && tab !== 'config' && tab !== 'rbac',
@@ -273,8 +290,42 @@ export function AutomotiveEcosystemPage() {
                 title={isAr ? 'مطالبات الضمان المفتوحة' : 'Open Warranty Claims'}
                 value={overviewQuery.data.openClaimsCount ?? 0}
               />
+              <StatCard
+                title={isAr ? 'السيارات النشطة' : 'Active Car Listings'}
+                value={analyticsQuery.data?.activeCarListings ?? 0}
+              />
+              <StatCard
+                title={isAr ? 'مشاهدات السيارات' : 'Total Car Views'}
+                value={analyticsQuery.data?.totalViews ?? 0}
+              />
+              <StatCard
+                title={isAr ? 'معدل التحويل (%)' : 'Conversion Rate (%)'}
+                value={`${analyticsQuery.data?.conversionRatePercent ?? 0}%`}
+              />
+              <StatCard
+                title={isAr ? 'المعاينات المكتملة' : 'Completed Viewings'}
+                value={analyticsQuery.data?.completedViewings ?? 0}
+              />
             </div>
           )}
+          {analyticsQuery.data?.topSellers?.length ? (
+            <Card className="mt-4 p-4">
+              <h3 className="font-semibold mb-2">
+                {isAr ? 'أبرز البائعين والمعارض' : 'Top Car Sellers & Showrooms'}
+              </h3>
+              <div className="space-y-2">
+                {analyticsQuery.data.topSellers.map((s) => (
+                  <div
+                    key={s.accountId}
+                    className="flex items-center justify-between border-b border-slate-200 py-1.5 text-sm dark:border-slate-700"
+                  >
+                    <span>{s.displayName}</span>
+                    <span className="font-semibold">{s.activeListings}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ) : null}
         </div>
       )}
 

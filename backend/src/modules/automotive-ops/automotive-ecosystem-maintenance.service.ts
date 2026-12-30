@@ -74,8 +74,17 @@ export class AutomotiveEcosystemMaintenanceService {
       include: { quotation: { include: { items: true } } },
     });
     if (!wo) throw new NotFoundException('Work order not found');
-    if (wo.buyerUserId !== userId && wo.providerAccountId !== userId) {
-      throw new ForbiddenException('Not authorized');
+    if (wo.buyerUserId !== userId) {
+      const hasProviderAccess = await this.prisma.account.findFirst({
+        where: {
+          id: wo.providerAccountId,
+          OR: [{ ownerUserId: userId }, { members: { some: { userId } } }],
+        },
+        select: { id: true },
+      });
+      if (!hasProviderAccess) {
+        throw new ForbiddenException('Not authorized');
+      }
     }
 
     const existing = await this.prisma.maintenanceInvoice.findFirst({

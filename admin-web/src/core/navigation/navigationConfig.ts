@@ -253,6 +253,18 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         permission: 'categories.read',
       },
       {
+        id: 'automotive-maintenance-center',
+        to: '/automotive-maintenance-center',
+        labelAr: 'إدارة مركز الصيانة',
+        labelEn: 'Maintenance Center',
+        icon: Sliders,
+        anyOfPermissions: [
+          'automotive.reports.read',
+          'automotive.maintenance.read',
+          'automotive.settings.manage',
+        ],
+      },
+      {
         id: 'automotive-ecosystem',
         to: '/automotive-ecosystem',
         labelAr: 'منظومة السيارات والصيانة',

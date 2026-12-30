@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -151,6 +152,21 @@ export class AutomotivePurchaseService {
     return { ...inquiry, offeredPrice: inquiry.offeredPrice ? Number(inquiry.offeredPrice) : null };
   }
 
+  private async isAuthorizedForSellerAccount(
+    userId: string,
+    sellerAccountId: string,
+  ): Promise<boolean> {
+    if (sellerAccountId === userId) return true;
+    const acc = await this.prisma.account.findFirst({
+      where: {
+        id: sellerAccountId,
+        OR: [{ ownerUserId: userId }, { members: { some: { userId } } }],
+      },
+      select: { id: true },
+    });
+    return Boolean(acc);
+  }
+
   async updateInquiryStatus(
     userId: string,
     id: string,
@@ -158,7 +174,11 @@ export class AutomotivePurchaseService {
   ) {
     const inquiry = await this.prisma.carInquiry.findUnique({ where: { id } });
     if (!inquiry) throw new NotFoundException('Inquiry not found');
-    if (inquiry.buyerUserId !== userId && inquiry.sellerUserId !== userId) {
+    const isSeller = await this.isAuthorizedForSellerAccount(
+      userId,
+      inquiry.sellerUserId,
+    );
+    if (inquiry.buyerUserId !== userId && !isSeller) {
       throw new ForbiddenException('Not authorized to update this inquiry');
     }
     if (inquiry.status === CarInquiryStatus.CONVERTED || inquiry.status === CarInquiryStatus.CANCELLED) {
@@ -221,14 +241,29 @@ export class AutomotivePurchaseService {
 
       const buyerRequest = await tx.buyerRequest.create({
         data: {
-          buyerId: userId,
-          sellerId: fresh.sellerUserId,
+          reference: this.genRef('BREQ'),
+          buyerUserId: userId,
+          sectionSlug: 'cars',
+          categoryId: listing.categoryId,
           listingId: fresh.listingId,
           title: fresh.subject,
-          notes: fresh.question,
-          targetPrice: fresh.offeredPrice ?? listing.price ?? 0,
+          description: fresh.question,
+          budgetMax: fresh.offeredPrice ?? listing.price ?? 0,
           currency: fresh.currency || 'EGP',
-        } as any,
+          visibility: 'INVITE_ONLY',
+        },
+      });
+
+      const commerceTx = await tx.commerceTransaction.create({
+        data: {
+          transactionType: 'PURCHASE_REQUEST',
+          buyerUserId: userId,
+          sellerAccountId: listing.accountId,
+          listingId: fresh.listingId,
+          purchaseRequestId: buyerRequest.id,
+          currentStatus: 'REQUESTED',
+          idempotencyKey: `car_inq_${fresh.id}`,
+        },
       });
 
       await tx.carInquiry.update({
@@ -243,6 +278,7 @@ export class AutomotivePurchaseService {
         alreadyConverted: false,
         inquiryId: fresh.id,
         buyerRequestId: buyerRequest.id,
+        transactionId: commerceTx.id,
       };
     });
   }
@@ -423,20 +459,39 @@ export class AutomotivePurchaseService {
       throw new BadRequestException('Scheduled time must be in the future');
     }
 
-    const appt = await this.prisma.vehicleViewingAppointment.create({
-      data: {
-        reference: this.genRef('VIEW'),
-        idempotencyKey: dto.idempotencyKey ?? null,
-        listingId: listing.id,
-        buyerUserId: userId,
-        sellerUserId: listing.accountId,
-        scheduledAt: scheduledDate,
-        locationAddress: dto.locationAddress ?? null,
-        latitude: dto.latitude ?? null,
-        longitude: dto.longitude ?? null,
-        buyerNotes: dto.buyerNotes ?? null,
-        status: VehicleAppointmentStatus.UPCOMING,
-      },
+    const windowStart = new Date(scheduledDate.getTime() - 30 * 60 * 1000);
+    const windowEnd = new Date(scheduledDate.getTime() + 30 * 60 * 1000);
+
+    const appt = await this.prisma.$transaction(async (tx) => {
+      const conflict = await tx.vehicleViewingAppointment.findFirst({
+        where: {
+          status: VehicleAppointmentStatus.UPCOMING,
+          scheduledAt: { gte: windowStart, lte: windowEnd },
+          OR: [{ listingId: listing.id }, { sellerUserId: listing.accountId }],
+        },
+        select: { id: true },
+      });
+      if (conflict) {
+        throw new ConflictException(
+          'Viewing appointment slot conflicts with an existing booking',
+        );
+      }
+
+      return tx.vehicleViewingAppointment.create({
+        data: {
+          reference: this.genRef('VIEW'),
+          idempotencyKey: dto.idempotencyKey ?? null,
+          listingId: listing.id,
+          buyerUserId: userId,
+          sellerUserId: listing.accountId,
+          scheduledAt: scheduledDate,
+          locationAddress: dto.locationAddress ?? null,
+          latitude: dto.latitude ?? null,
+          longitude: dto.longitude ?? null,
+          buyerNotes: dto.buyerNotes ?? null,
+          status: VehicleAppointmentStatus.UPCOMING,
+        },
+      });
     });
 
     await this.notifyUser(
@@ -454,7 +509,11 @@ export class AutomotivePurchaseService {
     const config = await this.activityService.getAutomotiveConfig();
     const appt = await this.prisma.vehicleViewingAppointment.findUnique({ where: { id } });
     if (!appt) throw new NotFoundException('Appointment not found');
-    if (appt.buyerUserId !== userId && appt.sellerUserId !== userId) {
+    const isSeller = await this.isAuthorizedForSellerAccount(
+      userId,
+      appt.sellerUserId,
+    );
+    if (appt.buyerUserId !== userId && !isSeller) {
       throw new ForbiddenException('Not authorized');
     }
     if (appt.status !== VehicleAppointmentStatus.UPCOMING) {
@@ -468,19 +527,43 @@ export class AutomotivePurchaseService {
       throw new BadRequestException('New scheduled time must be in the future');
     }
 
-    return this.prisma.vehicleViewingAppointment.update({
-      where: { id },
-      data: {
-        scheduledAt: nextDate,
-        rescheduleCount: { increment: 1 },
-      },
+    const windowStart = new Date(nextDate.getTime() - 30 * 60 * 1000);
+    const windowEnd = new Date(nextDate.getTime() + 30 * 60 * 1000);
+
+    return this.prisma.$transaction(async (tx) => {
+      const conflict = await tx.vehicleViewingAppointment.findFirst({
+        where: {
+          id: { not: id },
+          status: VehicleAppointmentStatus.UPCOMING,
+          scheduledAt: { gte: windowStart, lte: windowEnd },
+          OR: [{ listingId: appt.listingId }, { sellerUserId: appt.sellerUserId }],
+        },
+        select: { id: true },
+      });
+      if (conflict) {
+        throw new ConflictException(
+          'Rescheduled viewing slot conflicts with an existing booking',
+        );
+      }
+
+      return tx.vehicleViewingAppointment.update({
+        where: { id },
+        data: {
+          scheduledAt: nextDate,
+          rescheduleCount: { increment: 1 },
+        },
+      });
     });
   }
 
   async cancelAppointment(userId: string, id: string, reason?: string) {
     const appt = await this.prisma.vehicleViewingAppointment.findUnique({ where: { id } });
     if (!appt) throw new NotFoundException('Appointment not found');
-    if (appt.buyerUserId !== userId && appt.sellerUserId !== userId) {
+    const isSeller = await this.isAuthorizedForSellerAccount(
+      userId,
+      appt.sellerUserId,
+    );
+    if (appt.buyerUserId !== userId && !isSeller) {
       throw new ForbiddenException('Not authorized');
     }
     if (appt.status !== VehicleAppointmentStatus.UPCOMING) {
@@ -631,5 +714,345 @@ export class AutomotivePurchaseService {
       take: 100,
     });
     return { items };
+  }
+
+  // ── Phase 3: Seller Operations Center, Appointments & Verified Sale Completion ──
+
+  async getUserSellerAccountIds(userId: string): Promise<string[]> {
+    const accounts = await this.prisma.account.findMany({
+      where: {
+        OR: [{ ownerUserId: userId }, { members: { some: { userId } } }],
+      },
+      select: { id: true },
+    });
+    return accounts.map((a) => a.id);
+  }
+
+  async getSellerOverview(userId: string) {
+    const accountIds = await this.getUserSellerAccountIds(userId);
+    if (accountIds.length === 0) {
+      return {
+        accountIds: [],
+        activeListings: 0,
+        draftListings: 0,
+        totalViews: 0,
+        incomingInquiries: 0,
+        upcomingAppointments: 0,
+        activeTransactions: 0,
+      };
+    }
+
+    const [
+      activeListings,
+      draftListings,
+      viewsAgg,
+      incomingInquiries,
+      upcomingAppointments,
+      activeTransactions,
+    ] = await Promise.all([
+      this.prisma.listing.count({
+        where: {
+          accountId: { in: accountIds },
+          moderationStatus: 'approved',
+          publicationStatus: 'published',
+          deletedAt: null,
+        },
+      }),
+      this.prisma.listing.count({
+        where: {
+          accountId: { in: accountIds },
+          moderationStatus: 'draft',
+          deletedAt: null,
+        },
+      }),
+      this.prisma.listing.aggregate({
+        where: { accountId: { in: accountIds }, deletedAt: null },
+        _sum: { viewsCount: true },
+      }),
+      this.prisma.carInquiry.count({
+        where: { sellerUserId: { in: accountIds } },
+      }),
+      this.prisma.vehicleViewingAppointment.count({
+        where: {
+          sellerUserId: { in: accountIds },
+          status: VehicleAppointmentStatus.UPCOMING,
+        },
+      }),
+      this.prisma.commerceTransaction.count({
+        where: {
+          sellerAccountId: { in: accountIds },
+          currentStatus: { notIn: ['COMPLETED', 'CANCELLED'] },
+        },
+      }),
+    ]);
+
+    return {
+      accountIds,
+      activeListings,
+      draftListings,
+      totalViews: viewsAgg._sum.viewsCount ?? 0,
+      incomingInquiries,
+      upcomingAppointments,
+      activeTransactions,
+    };
+  }
+
+  async listSellerInquiries(userId: string, page = 1, limit = 20) {
+    const safePage = Number(page) || 1;
+    const safeLimit = Number(limit) || 20;
+    const accountIds = await this.getUserSellerAccountIds(userId);
+    if (accountIds.length === 0) return { items: [], total: 0, page: safePage, limit: safeLimit };
+
+    const take = Math.min(50, Math.max(1, safeLimit));
+    const skip = (Math.max(1, safePage) - 1) * take;
+    const [items, total] = await Promise.all([
+      this.prisma.carInquiry.findMany({
+        where: { sellerUserId: { in: accountIds } },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take,
+      }),
+      this.prisma.carInquiry.count({
+        where: { sellerUserId: { in: accountIds } },
+      }),
+    ]);
+    return {
+      items: items.map((i) => ({
+        ...i,
+        offeredPrice: i.offeredPrice ? Number(i.offeredPrice) : null,
+      })),
+      total,
+      page,
+      limit: take,
+    };
+  }
+
+  async listSellerAppointments(userId: string, page = 1, limit = 20) {
+    const safePage = Number(page) || 1;
+    const safeLimit = Number(limit) || 20;
+    const accountIds = await this.getUserSellerAccountIds(userId);
+    if (accountIds.length === 0) return { items: [], total: 0, page: safePage, limit: safeLimit };
+
+    const take = Math.min(50, Math.max(1, safeLimit));
+    const skip = (Math.max(1, safePage) - 1) * take;
+    const [items, total] = await Promise.all([
+      this.prisma.vehicleViewingAppointment.findMany({
+        where: { sellerUserId: { in: accountIds } },
+        orderBy: { scheduledAt: 'asc' },
+        skip,
+        take,
+      }),
+      this.prisma.vehicleViewingAppointment.count({
+        where: { sellerUserId: { in: accountIds } },
+      }),
+    ]);
+    return { items, total, page, limit: take };
+  }
+
+  async acceptAppointment(userId: string, id: string) {
+    const appt = await this.prisma.vehicleViewingAppointment.findUnique({
+      where: { id },
+    });
+    if (!appt) throw new NotFoundException('Appointment not found');
+    const isSeller = await this.isAuthorizedForSellerAccount(
+      userId,
+      appt.sellerUserId,
+    );
+    if (!isSeller) {
+      throw new ForbiddenException('Only seller can accept this appointment');
+    }
+    if (appt.status !== VehicleAppointmentStatus.UPCOMING) {
+      throw new BadRequestException('Only upcoming appointments can be accepted');
+    }
+
+    const updated = await this.prisma.vehicleViewingAppointment.update({
+      where: { id },
+      data: { postViewingNotes: 'ACCEPTED_BY_SELLER' },
+    });
+
+    await this.notifyUser(
+      appt.buyerUserId,
+      'AUTOMOTIVE_VIEWING_CONFIRMED',
+      'تم تأكيد موعد المعاينة',
+      `قام البائع بتأكيد موعد المعاينة المرجع: ${appt.reference}`,
+      { appointmentId: appt.id, listingId: appt.listingId },
+    );
+
+    return updated;
+  }
+
+  async rejectAppointment(userId: string, id: string, reason?: string) {
+    const appt = await this.prisma.vehicleViewingAppointment.findUnique({
+      where: { id },
+    });
+    if (!appt) throw new NotFoundException('Appointment not found');
+    const isSeller = await this.isAuthorizedForSellerAccount(
+      userId,
+      appt.sellerUserId,
+    );
+    if (!isSeller) {
+      throw new ForbiddenException('Only seller can reject this appointment');
+    }
+    if (appt.status !== VehicleAppointmentStatus.UPCOMING) {
+      throw new BadRequestException('Only upcoming appointments can be rejected');
+    }
+
+    const updated = await this.prisma.vehicleViewingAppointment.update({
+      where: { id },
+      data: {
+        status: VehicleAppointmentStatus.CANCELLED,
+        cancellationReason: reason?.trim() || 'Rejected by seller',
+        cancelledAt: new Date(),
+      },
+    });
+
+    await this.notifyUser(
+      appt.buyerUserId,
+      'AUTOMOTIVE_VIEWING_REJECTED',
+      'تم رفض موعد المعاينة',
+      `تم رفض موعد المعاينة المرجع: ${appt.reference}`,
+      { appointmentId: appt.id, listingId: appt.listingId },
+    );
+
+    return updated;
+  }
+
+  async completeCarSaleAndTransferToGarage(
+    userId: string,
+    transactionId: string,
+  ) {
+    const txRecord = await this.prisma.commerceTransaction.findUnique({
+      where: { id: transactionId },
+    });
+    if (!txRecord) throw new NotFoundException('Transaction not found');
+
+    const isSeller = await this.isAuthorizedForSellerAccount(
+      userId,
+      txRecord.sellerAccountId,
+    );
+    if (txRecord.buyerUserId !== userId && !isSeller) {
+      throw new ForbiddenException(
+        'Not authorized to complete this transaction',
+      );
+    }
+
+    if (txRecord.currentStatus === 'COMPLETED') {
+      return { alreadyCompleted: true, transactionId: txRecord.id };
+    }
+
+    const completableStatuses = new Set([
+      'APPROVED',
+      'CONFIRMED',
+      'IN_PROGRESS',
+      'PAYMENT_CONFIRMED',
+      'READY_FOR_DELIVERY',
+    ]);
+    if (!completableStatuses.has(txRecord.currentStatus)) {
+      throw new BadRequestException(
+        `Transaction cannot be completed from status ${txRecord.currentStatus} before agreement/confirmation requirements are met`,
+      );
+    }
+
+    if (!txRecord.buyerUserId || !txRecord.listingId) {
+      throw new BadRequestException(
+        'Transaction is missing buyerUserId or listingId',
+      );
+    }
+
+    const listing = await this.prisma.listing.findUnique({
+      where: { id: txRecord.listingId },
+    });
+    if (!listing) throw new NotFoundException('Vehicle listing not found');
+
+    const attrs =
+      listing.attributes &&
+      typeof listing.attributes === 'object' &&
+      !Array.isArray(listing.attributes)
+        ? (listing.attributes as Record<string, any>)
+        : {};
+
+    const now = new Date();
+    const result = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.commerceTransaction.updateMany({
+        where: {
+          id: txRecord.id,
+          currentStatus: txRecord.currentStatus,
+        },
+        data: {
+          previousStatus: txRecord.currentStatus,
+          currentStatus: 'COMPLETED',
+          completedAt: now,
+          version: { increment: 1 },
+        },
+      });
+      if (claimed.count === 0) {
+        return { alreadyCompleted: true, transactionId: txRecord.id };
+      }
+
+      await tx.listing.update({
+        where: { id: listing.id },
+        data: {
+          availabilityStatus: 'sold',
+          publicationStatus: 'archived',
+        },
+      });
+
+      const garageVehicle = await tx.garageVehicle.create({
+        data: {
+          ownerUserId: txRecord.buyerUserId!,
+          make: String(attrs.make ?? attrs.brand ?? 'Car'),
+          model: String(attrs.model ?? listing.title.slice(0, 60)),
+          year: Number(attrs.year) || new Date().getUTCFullYear(),
+          trim: attrs.trim ? String(attrs.trim) : null,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: userId,
+          actorType: 'user',
+          action: 'CAR_SALE_COMPLETED_AND_GARAGE_LINKED',
+          targetEntity: 'CommerceTransaction',
+          targetId: txRecord.id,
+          diffPayload: {
+            listingId: listing.id,
+            garageVehicleId: garageVehicle.id,
+            buyerUserId: txRecord.buyerUserId,
+          },
+        },
+      });
+
+      try {
+        await tx.notification.create({
+          data: {
+            userId: txRecord.buyerUserId!,
+            type: 'CAR_SALE_COMPLETED',
+            category: 'TRANSACTIONAL',
+            priority: 'HIGH',
+            sectionSlug: 'cars',
+            title: 'تم إتمام شراء السيارة',
+            body: `تم إتمام المعاملة وإضافة السيارة (${listing.title}) إلى جراجي.`,
+            actionUrl: `/cars/garage/${garageVehicle.id}`,
+            idempotencyKey: `car_sale_done_${txRecord.id}`,
+            payload: {
+              transactionId: txRecord.id,
+              listingId: listing.id,
+              garageVehicleId: garageVehicle.id,
+            },
+          },
+        });
+      } catch (err: any) {
+        if (err?.code !== 'P2002') throw err;
+      }
+
+      return {
+        alreadyCompleted: false,
+        transactionId: txRecord.id,
+        listingId: listing.id,
+        garageVehicleId: garageVehicle.id,
+      };
+    });
+
+    return result;
   }
 }

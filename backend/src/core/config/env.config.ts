@@ -374,6 +374,9 @@ export const envSchema = z.object({
   PAYMOB_INTEGRATION_ID_CARD: z.coerce.number().optional().default(0),
   PAYMOB_INTEGRATION_ID_WALLET: z.coerce.number().optional().default(0),
   PAYMOB_HMAC_SECRET: z.string().optional().default(''),
+  PAYMOB_IFRAME_ID: z.string().optional().default(''),
+  PAYMOB_SECRET_KEY: z.string().optional().default(''),
+  PAYMOB_PUBLIC_KEY: z.string().optional().default(''),
 
   // Push Notifications (FCM)
   FIREBASE_PROJECT_ID: z.string().optional().default(''),
