@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Post, Query } from '@nestjs/common';
 import {
   PaymentGatewayWebhookService,
   PaymentWebhookPayload,
@@ -19,6 +19,19 @@ export class PaymentGatewayWebhookController {
       payload,
       rawPayload,
       signature,
+    );
+  }
+
+  @Post('paymob')
+  @HttpCode(200)
+  handlePaymobWebhook(
+    @Body() payload: Record<string, any>,
+    @Query('hmac') queryHmac?: string,
+    @Headers('x-paymob-hmac') paymobHmac?: string,
+  ) {
+    return this.webhookService.processPaymobWebhook(
+      payload,
+      queryHmac ?? paymobHmac,
     );
   }
 }

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   ParseUUIDPipe,
   Post,
@@ -21,6 +22,7 @@ import {
   CalculateShippingQuoteDto,
   CreateCheckoutDto,
   DecideCancellationRequestDto,
+  InitiateOrderGatewayPaymentDto,
   RequestOrderCancellationDto,
   ReviewTransferPaymentDto,
   SubmitTransferProofDto,
@@ -137,6 +139,21 @@ export class OrdersController {
     @Body() dto: SubmitTransferProofDto,
   ) {
     return this.ordersService.submitTransferProof(req.user.userId, id, dto);
+  }
+
+  @Post(':id/payment/gateway-intent')
+  initiateOnlineGatewayPayment(
+    @Req() req: any,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InitiateOrderGatewayPaymentDto,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    return this.ordersService.initiateOnlineGatewayPayment(
+      req.user.userId,
+      id,
+      dto,
+      idempotencyKey,
+    );
   }
 
   @Post(':id/cancel')

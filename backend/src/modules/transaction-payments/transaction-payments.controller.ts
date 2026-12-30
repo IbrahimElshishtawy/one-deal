@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -19,7 +20,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
   CreatePaymentIntentDto,
   RequestRefundDto,
-  TransactionPaymentWebhookDto,
+  TransactionPaymentWebhookPayload,
 } from './dto/transaction-payment.dto';
 import { TransactionPaymentsService } from './transaction-payments.service';
 
@@ -95,10 +96,17 @@ export class TransactionPaymentsController {
   @HttpCode(HttpStatus.OK)
   handleWebhook(
     @Param('provider') provider: string,
-    @Body() dto: TransactionPaymentWebhookDto,
+    @Body() payload: TransactionPaymentWebhookPayload,
+    @Query('hmac') queryHmac?: string,
+    @Headers('x-paymob-hmac') paymobHmac?: string,
     @Headers('x-payment-signature') signature?: string,
   ) {
-    const rawPayload = JSON.stringify(dto);
-    return this.service.processWebhook(provider, dto, rawPayload, signature);
+    const rawPayload = JSON.stringify(payload);
+    return this.service.processWebhook(
+      provider,
+      payload,
+      rawPayload,
+      signature ?? queryHmac ?? paymobHmac,
+    );
   }
 }

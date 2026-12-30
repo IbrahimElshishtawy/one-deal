@@ -1,5 +1,7 @@
 import {
+  IsArray,
   IsEnum,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -245,4 +247,25 @@ export class DecideCancellationRequestDto {
   @IsString()
   @MaxLength(500)
   note?: string;
+}
+
+export class InitiateOrderGatewayPaymentDto {
+  @IsOptional()
+  @IsArray()
+  @IsIn(['CARD', 'WALLET'], { each: true })
+  methods?: ('CARD' | 'WALLET')[];
+
+  @IsOptional()
+  @IsIn(['CARD', 'WALLET'])
+  paymentMethod?: 'CARD' | 'WALLET';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notificationUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  redirectionUrl?: string;
 }

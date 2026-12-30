@@ -28,6 +28,7 @@ import {
   ConfirmCodCollectionDto,
   CreateCheckoutDto,
   DecideCancellationRequestDto,
+  InitiateOrderGatewayPaymentDto,
   RequestOrderCancellationDto,
   ReviewTransferPaymentDto,
   SubmitTransferProofDto,
@@ -489,6 +490,20 @@ export class OrdersService {
       buyerUserId,
       orderId,
       dto,
+    );
+  }
+
+  async initiateOnlineGatewayPayment(
+    buyerUserId: string,
+    orderId: string,
+    dto: InitiateOrderGatewayPaymentDto,
+    idempotencyKey?: string,
+  ) {
+    return this.orderPaymentsService.initiateOnlineGatewayPayment(
+      buyerUserId,
+      orderId,
+      dto,
+      idempotencyKey,
     );
   }
 

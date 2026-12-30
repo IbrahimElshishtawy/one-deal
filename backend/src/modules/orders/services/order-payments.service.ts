@@ -1,9 +1,14 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GatewayTimeoutException,
+  HttpException,
   Injectable,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
 import {
@@ -14,8 +19,19 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
 import {
+  PaymobGatewayError,
+  PaymobNetworkError,
+  PaymobTimeoutError,
+} from '../../../core/payments/paymob/paymob.errors';
+import { PaymobGatewayService } from '../../../core/payments/paymob/paymob-gateway.service';
+import {
+  PaymobBillingData,
+  PaymobPaymentMethod,
+} from '../../../core/payments/paymob/paymob.types';
+import {
   AdminRefundPaymentDto,
   ConfirmCodCollectionDto,
+  InitiateOrderGatewayPaymentDto,
   ReviewTransferPaymentDto,
   SubmitTransferProofDto,
 } from '../dto/orders.dto';
@@ -34,6 +50,7 @@ export class OrderPaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OrderOutboxService,
+    @Optional() private readonly paymobGateway?: PaymobGatewayService,
   ) {}
 
   private computeRefundRequestHash(
@@ -53,6 +70,196 @@ export class OrderPaymentsService {
         }),
       )
       .digest('hex');
+  }
+
+  private normalizeMethods(
+    dto: InitiateOrderGatewayPaymentDto,
+  ): PaymobPaymentMethod[] {
+    const raw =
+      Array.isArray(dto.methods) && dto.methods.length > 0
+        ? dto.methods
+        : dto.paymentMethod
+          ? [dto.paymentMethod]
+          : (['CARD'] as PaymobPaymentMethod[]);
+    const normalized: PaymobPaymentMethod[] = [];
+    for (const m of raw) {
+      const upper = String(m).trim().toUpperCase();
+      if (upper !== 'CARD' && upper !== 'WALLET') {
+        throw new BadRequestException(`Unsupported Paymob payment method: ${m}`);
+      }
+      if (!normalized.includes(upper)) normalized.push(upper);
+    }
+    return normalized;
+  }
+
+  private async resolveBuyerBillingData(
+    buyerUserId: string,
+  ): Promise<PaymobBillingData> {
+    let user: {
+      fullName?: string | null;
+      email?: string | null;
+      phone?: string | null;
+    } | null = null;
+    try {
+      const prismaAny = this.prisma as any;
+      if (prismaAny?.user?.findUnique) {
+        user = await prismaAny.user.findUnique({
+          where: { id: buyerUserId },
+          select: { fullName: true, email: true, phone: true },
+        });
+      }
+    } catch {
+      user = null;
+    }
+    const parts = (user?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
+    return {
+      firstName: parts[0] || 'DealOne',
+      lastName: parts.length > 1 ? parts.slice(1).join(' ') : 'Customer',
+      phoneNumber: user?.phone?.trim() || '+201000000000',
+      email: user?.email?.trim() || 'noreply@dealone.eg',
+      city: 'Cairo',
+      country: 'EG',
+      street: 'NA',
+    };
+  }
+
+  async initiateOnlineGatewayPayment(
+    buyerUserId: string,
+    orderId: string,
+    dto: InitiateOrderGatewayPaymentDto,
+    idempotencyKey?: string,
+  ) {
+    if (!this.paymobGateway) {
+      throw new ServiceUnavailableException(
+        'Paymob gateway service is not configured',
+      );
+    }
+
+    const payment = await this.prisma.orderPayment.findFirst({
+      where: { orderId, buyerUserId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!payment) {
+      throw new NotFoundException('Order payment not found for this buyer.');
+    }
+    if (payment.method !== OrderPaymentMethod.ONLINE_GATEWAY) {
+      throw new BadRequestException(
+        'Online gateway payment is only valid for ONLINE_GATEWAY orders.',
+      );
+    }
+    if (
+      payment.status === OrderPaymentStatus.PAID ||
+      payment.status === OrderPaymentStatus.REFUNDED ||
+      payment.status === OrderPaymentStatus.PARTIALLY_REFUNDED
+    ) {
+      throw new ConflictException(
+        `Order payment cannot be initiated in status ${payment.status}.`,
+      );
+    }
+
+    const methods = this.normalizeMethods(dto);
+    const claimed = await this.prisma.orderPayment.updateMany({
+      where: {
+        id: payment.id,
+        version: payment.version,
+        status: {
+          in: [
+            OrderPaymentStatus.PENDING,
+            OrderPaymentStatus.FAILED,
+            OrderPaymentStatus.EXPIRED,
+          ],
+        },
+      },
+      data: {
+        status: OrderPaymentStatus.PROCESSING,
+        providerName: 'paymob',
+        version: { increment: 1 },
+      },
+    });
+    if (claimed.count === 0) {
+      throw new ConflictException(
+        'Order payment initiation is already in progress',
+      );
+    }
+
+    const specialReference = `ORD-${payment.paymentSessionId}`;
+    const resolvedIdemKey =
+      idempotencyKey?.trim() || `ord_pay_${payment.id}`;
+    const billingData = await this.resolveBuyerBillingData(buyerUserId);
+
+    try {
+      const result = await this.paymobGateway.createIntention({
+        domain: 'ORD',
+        specialReference,
+        idempotencyKey: resolvedIdemKey,
+        amountEgp: Number(payment.amount),
+        currency: payment.currency,
+        methods,
+        billingData,
+        notificationUrl: dto.notificationUrl,
+        redirectionUrl: dto.redirectionUrl,
+        extras: { orderId, orderPaymentId: payment.id },
+      });
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.orderPayment.update({
+          where: { id: payment.id },
+          data: {
+            providerReference: result.intentionId,
+          },
+        });
+
+        await this.outbox.emit(
+          tx,
+          'order_payment',
+          payment.id,
+          'ORDER_GATEWAY_INTENTION_CREATED',
+          {
+            orderId,
+            paymentId: payment.id,
+            paymentSessionId: payment.paymentSessionId,
+            specialReference,
+            intentionId: result.intentionId,
+            methods,
+          },
+        );
+      });
+
+      return {
+        paymentId: payment.id,
+        orderId,
+        paymentSessionId: payment.paymentSessionId,
+        specialReference,
+        intentionId: result.intentionId,
+        checkoutUrl: result.checkoutUrl,
+        paymentMethods: methods,
+      };
+    } catch (err: any) {
+      if (err instanceof PaymobTimeoutError) {
+        throw new GatewayTimeoutException(
+          'Payment gateway timed out; order payment remains pending reconciliation',
+        );
+      }
+      if (err instanceof PaymobNetworkError) {
+        throw new BadGatewayException(
+          'Unable to reach payment gateway; order payment remains pending reconciliation',
+        );
+      }
+      if (err instanceof PaymobGatewayError) {
+        await this.prisma.orderPayment.updateMany({
+          where: {
+            id: payment.id,
+            status: OrderPaymentStatus.PROCESSING,
+          },
+          data: {
+            status: OrderPaymentStatus.PENDING,
+            version: { increment: 1 },
+          },
+        });
+        throw new HttpException(err.message, err.statusCode);
+      }
+      throw err;
+    }
   }
 
   async submitTransferProof(

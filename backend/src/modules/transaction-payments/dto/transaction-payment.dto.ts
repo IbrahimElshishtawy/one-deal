@@ -1,9 +1,11 @@
 import {
+  IsArray,
   IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
   MaxLength,
   Min,
   MinLength,
@@ -18,6 +20,23 @@ export class CreatePaymentIntentDto {
   @IsString()
   @MaxLength(40)
   provider?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsIn(['CARD', 'WALLET'], { each: true })
+  methods?: ('CARD' | 'WALLET')[];
+
+  @IsOptional()
+  @IsIn(['CARD', 'WALLET'])
+  paymentMethod?: 'CARD' | 'WALLET';
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  notificationUrl?: string;
+
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  redirectionUrl?: string;
 }
 
 export class RequestRefundDto {
@@ -55,4 +74,15 @@ export class TransactionPaymentWebhookDto {
   @IsOptional()
   @IsString()
   failureReason?: string;
+}
+
+export interface TransactionPaymentWebhookPayload {
+  providerEventId?: string;
+  providerIntentId?: string;
+  outcome?: 'SUCCEEDED' | 'FAILED' | 'EXPIRED' | 'PROCESSING';
+  amount?: string;
+  currency?: string;
+  failureReason?: string;
+  type?: string;
+  obj?: Record<string, any>;
 }

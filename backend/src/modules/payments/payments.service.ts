@@ -6,11 +6,13 @@ import {
   BadRequestException,
   InternalServerErrorException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { PaymentStatus, PromoType } from '../../core/enums/domain.enums';
 import { PrismaService } from '../../core/database/prisma.service';
+import { PaymobGatewayService } from '../../core/payments/paymob/paymob-gateway.service';
 import { CheckoutDto } from './dto/checkout.dto';
 
 const STATIC_PACKAGES = [
@@ -55,6 +57,7 @@ export class PaymentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    @Optional() private readonly paymobGateway?: PaymobGatewayService,
   ) {
     this.hmacSecret = this.configService.get<string>(
       'PAYMOB_HMAC_SECRET',
@@ -66,6 +69,23 @@ export class PaymentsService {
     );
     this.iframeId = this.configService.get<string>('PAYMOB_IFRAME_ID', '12345');
     this.nodeEnv = this.configService.get<string>('NODE_ENV', 'development');
+  }
+
+  private hasModernIntentionCredentials(): boolean {
+    const secretKey = (
+      this.configService.get<string>('PAYMOB_SECRET_KEY', '') || ''
+    ).trim();
+    const publicKey = (
+      this.configService.get<string>('PAYMOB_PUBLIC_KEY', '') || ''
+    ).trim();
+    return (
+      Boolean(secretKey) &&
+      !secretKey.includes('placeholder') &&
+      Boolean(publicKey) &&
+      !publicKey.includes('placeholder') &&
+      this.integrationIdCard > 0 &&
+      ![12345, 123456, 999999].includes(this.integrationIdCard)
+    );
   }
 
   private hasRealPaymobCredentials(): boolean {
@@ -143,7 +163,29 @@ export class PaymentsService {
     }
 
     let checkoutUrl: string;
-    if (this.hasRealPaymobCredentials()) {
+    if (this.paymobGateway && this.hasModernIntentionCredentials()) {
+      const fullName = listing.account?.owner?.fullName || 'DealOne User';
+      const parts = fullName.trim().split(/\s+/).filter(Boolean);
+      const intention = await this.paymobGateway.createIntention({
+        domain: 'PROMO',
+        specialReference: `PROMO-${paymentId}`,
+        idempotencyKey: `promo_${paymentId}`,
+        amountEgp: Number(pkg.priceEgp),
+        currency: 'EGP',
+        methods: ['CARD'],
+        billingData: {
+          firstName: parts[0] || 'DealOne',
+          lastName: parts.length > 1 ? parts.slice(1).join(' ') : 'User',
+          phoneNumber: listing.account?.owner?.phone || '+201000000000',
+          email: listing.account?.owner?.email || 'noreply@marketspace.eg',
+          city: 'Cairo',
+          country: 'EG',
+          street: 'NA',
+        },
+        extras: { paymentId, listingId: listing.id, packageId: pkg.id },
+      });
+      checkoutUrl = intention.checkoutUrl;
+    } else if (this.hasRealPaymobCredentials()) {
       checkoutUrl = await this.createPaymobIframeUrl(
         paymentId,
         Math.round(Number(pkg.priceEgp) * 100),
@@ -271,12 +313,26 @@ export class PaymentsService {
 
     const transactionId = String(obj?.id || payload?.id);
     const isSuccess = Boolean(obj?.success ?? payload?.success);
-    const orderId = String(
+    const rawOrderId = String(
       obj?.order?.merchant_order_id ||
         obj?.order?.id ||
         payload?.order_id ||
         '',
-    );
+    ).trim();
+
+    if (
+      rawOrderId.startsWith('MNT-PAY-') ||
+      rawOrderId.startsWith('TX-') ||
+      rawOrderId.startsWith('ORD-')
+    ) {
+      throw new BadRequestException(
+        'Cross-domain reference rejected for promotion payment webhook',
+      );
+    }
+
+    const orderId = rawOrderId.startsWith('PROMO-')
+      ? rawOrderId.slice(6)
+      : rawOrderId;
 
     if (this.prisma.payment?.findFirst) {
       const existingPayment = await this.prisma.payment.findFirst({
@@ -303,6 +359,20 @@ export class PaymentsService {
       if (!payment) {
         this.logger.warn(`No pending payment found for order: ${orderId}`);
         return { success: false, processed: false };
+      }
+
+      if (
+        obj?.currency !== undefined &&
+        String(obj.currency).trim().toUpperCase() !== 'EGP'
+      ) {
+        throw new BadRequestException('Promotion webhook currency mismatch');
+      }
+      if (obj?.amount_cents !== undefined && payment.amountEgp !== undefined) {
+        const expectedCents = Math.round(Number(payment.amountEgp) * 100);
+        const actualCents = Number(obj.amount_cents);
+        if (!Number.isFinite(actualCents) || Math.abs(expectedCents - actualCents) > 1) {
+          throw new BadRequestException('Promotion webhook amount mismatch');
+        }
       }
 
       if (!isSuccess) {

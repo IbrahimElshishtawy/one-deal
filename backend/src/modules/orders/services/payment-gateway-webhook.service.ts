@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -14,6 +15,14 @@ import {
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
+import { PaymobGatewayConfig } from '../../../core/payments/paymob/paymob.config';
+import {
+  PaymobConfigError,
+  PaymobSignatureError,
+  PaymobValidationError,
+} from '../../../core/payments/paymob/paymob.errors';
+import { PaymobGatewayService } from '../../../core/payments/paymob/paymob-gateway.service';
+import { PaymobOfficialWebhookObj } from '../../../core/payments/paymob/paymob.types';
 import { canTransitionPaymentStatus } from '../order-state-machine';
 import { OrderOutboxService } from './order-outbox.service';
 
@@ -42,6 +51,7 @@ export class PaymentGatewayWebhookService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly outbox: OrderOutboxService,
+    @Optional() private readonly paymobGateway?: PaymobGatewayService,
   ) {}
 
   verifySignature(rawPayload: string, signatureHex?: string): void {
@@ -165,6 +175,148 @@ export class PaymentGatewayWebhookService {
           paymentId: payment.id,
           providerName: payload.providerName,
           providerEventId: payload.providerEventId,
+          status: targetStatus,
+        },
+      );
+
+      return {
+        deduplicated: false,
+        paymentId: payment.id,
+        orderId: payment.orderId,
+        status: targetStatus,
+      };
+    });
+  }
+
+  async processPaymobWebhook(
+    payload: { type?: string; obj?: Record<string, any> },
+    incomingHmac?: string,
+  ) {
+    if (!payload?.obj || typeof payload.obj !== 'object' || payload.obj.id === undefined) {
+      throw new BadRequestException('Invalid Paymob webhook payload');
+    }
+
+    const obj = payload.obj as PaymobOfficialWebhookObj;
+    const gateway =
+      this.paymobGateway ??
+      new PaymobGatewayService(new PaymobGatewayConfig(this.configService));
+
+    try {
+      gateway.verifyWebhookSignature(obj, incomingHmac);
+    } catch (err: any) {
+      if (
+        err instanceof PaymobSignatureError ||
+        err instanceof PaymobConfigError
+      ) {
+        throw new UnauthorizedException(err.message);
+      }
+      throw err;
+    }
+
+    const providerEventId = String(obj.id);
+    const rawRef = String(
+      obj.order?.merchant_order_id ?? obj.order?.id ?? '',
+    ).trim();
+
+    if (!rawRef.startsWith('ORD-')) {
+      throw new BadRequestException(
+        'Cross-domain reference rejected: expected prefix ORD-',
+      );
+    }
+
+    const paymentSessionId = rawRef.slice(4);
+    const isPending = obj.pending === true && obj.success !== true;
+
+    if (obj.is_refunded === true) {
+      return { deduplicated: false, ignoredRefundWebhook: true };
+    }
+
+    if (!isPending) {
+      const existingEvent = await this.prisma.orderPayment.findUnique({
+        where: { providerEventId },
+      });
+      if (existingEvent) {
+        return {
+          deduplicated: true,
+          paymentId: existingEvent.id,
+          status: existingEvent.status,
+        };
+      }
+    }
+
+    const payment = await this.prisma.orderPayment.findUnique({
+      where: { paymentSessionId },
+    });
+    if (!payment) {
+      throw new NotFoundException('Payment session not found.');
+    }
+    if (payment.method !== OrderPaymentMethod.ONLINE_GATEWAY) {
+      throw new BadRequestException(
+        'Webhook received for a non-gateway payment method.',
+      );
+    }
+
+    try {
+      gateway.validatePaymentReference(
+        'ORD',
+        `ORD-${payment.paymentSessionId}`,
+        rawRef,
+      );
+      gateway.validatePaymentCurrency(payment.currency, obj.currency);
+      gateway.validatePaymentAmount(Number(payment.amount), obj.amount_cents);
+    } catch (err: any) {
+      if (err instanceof PaymobValidationError) {
+        throw new BadRequestException(err.message);
+      }
+      throw err;
+    }
+
+    if (payment.status === OrderPaymentStatus.PAID) {
+      return {
+        deduplicated: true,
+        paymentId: payment.id,
+        status: OrderPaymentStatus.PAID,
+      };
+    }
+
+    const targetStatus: OrderPaymentStatus = isPending
+      ? OrderPaymentStatus.PROCESSING
+      : obj.is_voided === true
+        ? OrderPaymentStatus.FAILED
+        : obj.success === true && !obj.error_occured
+          ? OrderPaymentStatus.PAID
+          : OrderPaymentStatus.FAILED;
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.orderPayment.updateMany({
+        where: { id: payment.id, version: payment.version },
+        data: {
+          status: targetStatus,
+          providerName: 'paymob',
+          providerReference: providerEventId,
+          ...(isPending ? {} : { providerEventId }),
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) {
+        throw new ConflictException('Concurrent webhook processing detected.');
+      }
+
+      await tx.order.update({
+        where: { id: payment.orderId },
+        data: { paymentStatus: targetStatus },
+      });
+
+      await this.outbox.emit(
+        tx,
+        'order_payment',
+        payment.id,
+        'ORDER_PAYMENT_WEBHOOK_PROCESSED',
+        {
+          orderId: payment.orderId,
+          paymentId: payment.id,
+          providerName: 'paymob',
+          providerEventId,
           status: targetStatus,
         },
       );
