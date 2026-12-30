@@ -53,6 +53,7 @@ import 'package:market_space/features/cars_maintenance/presentation/pages/warran
 import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_invoices_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/emergency_request_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_quotations_page.dart';
+import 'package:market_space/features/cars_maintenance/presentation/pages/my_garage_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/repair_work_orders_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/vehicle_profile_and_history_page.dart';
 import 'package:market_space/features/categories/presentation/screens/section_categories_page.dart';
@@ -1540,18 +1541,6 @@ class AppRouter {
               ),
         ),
         GoRoute(
-          path: RouteNames.carsReels,
-          name: 'carsReels',
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: const AutomotiveBuyerShellPage(
-                  initialTabId: SectionNavigationRegistry.reelsTabId,
-                ),
-              ),
-        ),
-        GoRoute(
           path: RouteNames.carsMaintenance,
           name: 'carsMaintenanceDiscovery',
           pageBuilder: (context, state) =>
@@ -1564,15 +1553,49 @@ class AppRouter {
               ),
         ),
         GoRoute(
+          path: RouteNames.carsReels,
+          name: 'carsReels',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AutomotiveBuyerShellPage(
+                  initialTabId: SectionNavigationRegistry.reelsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.carsActivities,
+          name: 'carsActivities',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AutomotiveBuyerShellPage(
+                  initialTabId: SectionNavigationRegistry.ordersTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: RouteNames.carsMap,
+          name: 'carsMap',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const AutomotiveBuyerShellPage(
+                  initialTabId: SectionNavigationRegistry.mapTabId,
+                ),
+              ),
+        ),
+        GoRoute(
           path: RouteNames.carsGarage,
           name: 'carsMyGarage',
           pageBuilder: (context, state) =>
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const AutomotiveBuyerShellPage(
-                  initialTabId: SectionNavigationRegistry.garageTabId,
-                ),
+                child: const MyGaragePage(),
               ),
         ),
         GoRoute(
@@ -1582,9 +1605,7 @@ class AppRouter {
               AppPageTransitions.buildCinematicPage(
                 context: context,
                 state: state,
-                child: const AutomotiveBuyerShellPage(
-                  initialTabId: SectionNavigationRegistry.compareTabId,
-                ),
+                child: const AutomotiveComparisonPage(),
               ),
         ),
         GoRoute(

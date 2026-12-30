@@ -726,7 +726,7 @@ class SectionNavigationRegistry {
 
   /// E. Cars & Maintenance (Automotive):
   /// - Buyer mode (5-tab exact order):
-  ///   1. الرئيسية (Home) | 2. Reels | 3. الصيانة (Maintenance) | 4. جراجي (My Garage) | 5. المقارنة (Compare)
+  ///   1. استكشاف (Discover) | 2. الصيانة (Maintenance) | 3. Reels | 4. عملياتي (My Activities) | 5. الخريطة (Map)
   /// - Seller mode (strictly isolated):
   ///   Preserves Seller / Maintenance Provider management navigation.
   static SectionNavigationConfig _buildCarsConfig(
@@ -747,20 +747,11 @@ class SectionNavigationRegistry {
         items: [
           NavigationItemConfig(
             id: homeTabId,
-            label: 'الرئيسية',
-            labelEn: 'Home',
-            activeIcon: Icons.home_rounded,
-            inactiveIcon: Icons.home_outlined,
+            label: 'استكشاف',
+            labelEn: 'Discover',
+            activeIcon: Icons.explore_rounded,
+            inactiveIcon: Icons.explore_outlined,
             destination: RouteNames.cars,
-            categoryContext: slug,
-          ),
-          NavigationItemConfig(
-            id: reelsTabId,
-            label: 'Reels',
-            labelEn: 'Reels',
-            activeIcon: Icons.play_circle_filled_rounded,
-            inactiveIcon: Icons.play_circle_outline_rounded,
-            destination: RouteNames.carsReels,
             categoryContext: slug,
           ),
           NavigationItemConfig(
@@ -773,21 +764,30 @@ class SectionNavigationRegistry {
             categoryContext: slug,
           ),
           NavigationItemConfig(
-            id: garageTabId,
-            label: 'جراجي',
-            labelEn: 'My Garage',
-            activeIcon: Icons.garage_rounded,
-            inactiveIcon: Icons.garage_outlined,
-            destination: RouteNames.carsGarage,
+            id: reelsTabId,
+            label: 'Reels',
+            labelEn: 'Reels',
+            activeIcon: Icons.play_circle_filled_rounded,
+            inactiveIcon: Icons.play_circle_outline_rounded,
+            destination: RouteNames.carsReels,
             categoryContext: slug,
           ),
           NavigationItemConfig(
-            id: compareTabId,
-            label: 'المقارنة',
-            labelEn: 'Compare',
-            activeIcon: Icons.compare_arrows_rounded,
-            inactiveIcon: Icons.compare_arrows_outlined,
-            destination: RouteNames.carsCompare,
+            id: ordersTabId,
+            label: 'عملياتي',
+            labelEn: 'My Activities',
+            activeIcon: Icons.receipt_long_rounded,
+            inactiveIcon: Icons.receipt_long_outlined,
+            destination: RouteNames.carsActivities,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: mapTabId,
+            label: 'الخريطة',
+            labelEn: 'Map',
+            activeIcon: Icons.map_rounded,
+            inactiveIcon: Icons.map_outlined,
+            destination: RouteNames.carsMap,
             categoryContext: slug,
           ),
         ],

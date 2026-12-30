@@ -5,20 +5,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/presentation/widgets/deal_one_section_bottom_nav.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_comparison_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/automotive_reels_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/cars_maintenance_home_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/pages/maintenance_discovery_page.dart';
-import 'package:market_space/features/cars_maintenance/presentation/pages/my_garage_page.dart';
 import 'package:market_space/features/cars_maintenance/presentation/theme/automotive_dark_tokens.dart';
-import 'package:market_space/features/cars_maintenance/presentation/widgets/cars_production_drawer.dart';
-import 'package:market_space/features/comparison/presentation/screens/product_comparison_screen.dart';
+import 'package:market_space/features/cars_maintenance/presentation/widgets/automotive_buyer_drawer.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
+import 'package:market_space/features/maps/presentation/pages/category_map_page.dart';
+import 'package:market_space/features/transactions/presentation/screens/buyer_transaction_center_screen.dart';
 
 /// State-preserving 5-tab Buyer Shell for Automotive (Cars & Maintenance):
-/// 1. الرئيسية (Home) | 2. Reels | 3. الصيانة (Maintenance) | 4. جراجي (My Garage) | 5. المقارنة (Compare)
+/// 1. استكشاف (Discover)
+/// 2. الصيانة (Maintenance)
+/// 3. Reels (Automotive Reels)
+/// 4. عملياتي (My Activities — Unified Transaction Center)
+/// 5. الخريطة (Map — Google Maps)
 ///
-/// Strictly isolated from Seller Mode and other sections.
+/// Strictly isolated from Seller Mode, Service Provider Mode, and other sections.
 class AutomotiveBuyerShellPage extends ConsumerStatefulWidget {
   final String initialTabId;
 
@@ -38,10 +41,10 @@ class _AutomotiveBuyerShellPageState
 
   static const List<String> _tabOrder = [
     SectionNavigationRegistry.homeTabId,
-    SectionNavigationRegistry.reelsTabId,
     SectionNavigationRegistry.maintenanceTabId,
-    SectionNavigationRegistry.garageTabId,
-    SectionNavigationRegistry.compareTabId,
+    SectionNavigationRegistry.reelsTabId,
+    SectionNavigationRegistry.ordersTabId,
+    SectionNavigationRegistry.mapTabId,
   ];
 
   late String _activeTabId;
@@ -71,10 +74,10 @@ class _AutomotiveBuyerShellPageState
     if (!_tabOrder.contains(tabId) || tabId == _activeTabId) return;
     setState(() => _activeTabId = tabId);
     final route = switch (tabId) {
-      SectionNavigationRegistry.reelsTabId => RouteNames.carsReels,
       SectionNavigationRegistry.maintenanceTabId => RouteNames.carsMaintenance,
-      SectionNavigationRegistry.garageTabId => RouteNames.carsGarage,
-      SectionNavigationRegistry.compareTabId => RouteNames.carsCompare,
+      SectionNavigationRegistry.reelsTabId => RouteNames.carsReels,
+      SectionNavigationRegistry.ordersTabId => RouteNames.carsActivities,
+      SectionNavigationRegistry.mapTabId => RouteNames.carsMap,
       _ => RouteNames.cars,
     };
     GoRouter.maybeOf(context)?.go(route);
@@ -83,30 +86,44 @@ class _AutomotiveBuyerShellPageState
   @override
   Widget build(BuildContext context) {
     final activeIndex = _tabOrder.indexOf(_activeTabId).clamp(0, 4);
+    final isOnHomeTab = _activeTabId == SectionNavigationRegistry.homeTabId;
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: AutomotiveDarkTokens.canvas,
-      extendBody: true,
-      drawer: const CarsProductionDrawer(),
-      bottomNavigationBar: DealOneSectionBottomNav(
-        sectionId: MapCategoryRegistry.carsSlug,
-        activeTabId: _activeTabId,
-        allowInsideShell: true,
-        onItemTap: (item) => _selectTab(item.id),
-      ),
-      body: IndexedStack(
-        index: activeIndex,
-        children: [
-          CarsMaintenanceHomePage(
-            embeddedInShell: true,
-            onOpenDrawer: _openDrawer,
-          ),
-          AutomotiveReelsPage(onOpenDrawer: _openDrawer),
-          const MaintenanceDiscoveryPage(),
-          const MyGaragePage(),
-          const AutomotiveComparisonPage(embeddedInShell: true),
-        ],
+    return PopScope(
+      canPop: isOnHomeTab,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !isOnHomeTab) {
+          _selectTab(SectionNavigationRegistry.homeTabId);
+        }
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: AutomotiveDarkTokens.canvas,
+        extendBody: true,
+        drawer: const AutomotiveBuyerDrawer(),
+        bottomNavigationBar: DealOneSectionBottomNav(
+          sectionId: MapCategoryRegistry.carsSlug,
+          activeTabId: _activeTabId,
+          allowInsideShell: true,
+          onItemTap: (item) => _selectTab(item.id),
+        ),
+        body: IndexedStack(
+          index: activeIndex,
+          children: [
+            CarsMaintenanceHomePage(
+              embeddedInShell: true,
+              onOpenDrawer: _openDrawer,
+            ),
+            const MaintenanceDiscoveryPage(),
+            AutomotiveReelsPage(onOpenDrawer: _openDrawer),
+            const BuyerTransactionCenterScreen(
+              initialSectionSlug: MapCategoryRegistry.carsSlug,
+            ),
+            const CategoryMapPage(
+              categorySlug: MapCategoryRegistry.carsSlug,
+              showBottomNavigation: false,
+            ),
+          ],
+        ),
       ),
     );
   }

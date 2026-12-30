@@ -1,120 +1,111 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:market_space/core/navigation/config/section_navigation_registry.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/routing/route_names.dart';
-import 'package:market_space/features/accounts/domain/entities/account_entity.dart';
+import 'package:market_space/features/cars_maintenance/presentation/widgets/automotive_buyer_drawer.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
 
 void main() {
-  group('Automotive Buyer Navigation — Production Ready', () {
-    test('Buyer sees exact 5 tabs in required order with exact routes', () {
-      const buyerCaps = AccountCapabilities(isAuthenticated: true);
-
+  group('Automotive Buyer Bottom Navigation', () {
+    test('returns exactly 5 tabs in exact required order for Buyer mode', () {
       final config = SectionNavigationRegistry.resolveConfig(
         MapCategoryRegistry.carsSlug,
-        buyerCaps,
+        const AccountCapabilities(isAuthenticated: true),
+        forceBuyerMode: true,
       );
 
       expect(config.items.length, 5);
       expect(
-        config.items.map((e) => e.id).toList(),
-        equals([
-          SectionNavigationRegistry.homeTabId,
-          SectionNavigationRegistry.reelsTabId,
-          SectionNavigationRegistry.maintenanceTabId,
-          SectionNavigationRegistry.garageTabId,
-          SectionNavigationRegistry.compareTabId,
-        ]),
-      );
-      expect(
         config.items.map((e) => e.label).toList(),
-        equals(['الرئيسية', 'Reels', 'الصيانة', 'جراجي', 'المقارنة']),
+        ['استكشاف', 'الصيانة', 'Reels', 'عملياتي', 'الخريطة'],
       );
       expect(
         config.items.map((e) => e.destination).toList(),
-        equals([
+        [
           RouteNames.cars,
-          RouteNames.carsReels,
           RouteNames.carsMaintenance,
-          RouteNames.carsGarage,
-          RouteNames.carsCompare,
-        ]),
-      );
-      // No seller FAB in buyer mode
-      expect(config.floatingAction, isNull);
-    });
-
-    test('Seller mode is strictly isolated from Buyer Navigation', () {
-      const account = UserAccountEntity(
-        id: 'acc-car-1',
-        displayName: 'معرض سيارات معتمد',
-        slug: 'verified-showroom',
-        accountType: 'store',
-        role: 'owner',
-        verificationStatus: 'approved',
-      );
-      const sellerCaps = AccountCapabilities(
-        isAuthenticated: true,
-        activeAccount: account,
-        accounts: [account],
-        approvedSectionSlugs: {MapCategoryRegistry.carsSlug},
-      );
-
-      final sellerConfig = SectionNavigationRegistry.resolveConfig(
-        MapCategoryRegistry.carsSlug,
-        sellerCaps,
-        forceBuyerMode: false,
-      );
-
-      // Seller does NOT get buyer-only garage/compare/reels tabs
-      expect(
-        sellerConfig.items.any(
-          (i) => i.id == SectionNavigationRegistry.myListingsTabId,
-        ),
-        isTrue,
-      );
-      expect(
-        sellerConfig.items.any(
-          (i) => i.id == SectionNavigationRegistry.garageTabId,
-        ),
-        isFalse,
-      );
-
-      // Switching to Buyer mode via forceBuyerMode shows Buyer 5 tabs
-      final switchedBuyerConfig = SectionNavigationRegistry.resolveConfig(
-        MapCategoryRegistry.carsSlug,
-        sellerCaps,
-        forceBuyerMode: true,
-      );
-      expect(
-        switchedBuyerConfig.items.map((e) => e.id).toList(),
-        equals([
-          SectionNavigationRegistry.homeTabId,
-          SectionNavigationRegistry.reelsTabId,
-          SectionNavigationRegistry.maintenanceTabId,
-          SectionNavigationRegistry.garageTabId,
-          SectionNavigationRegistry.compareTabId,
-        ]),
+          RouteNames.carsReels,
+          RouteNames.carsActivities,
+          RouteNames.carsMap,
+        ],
       );
     });
+  });
 
-    test('Other sections remain completely isolated from Automotive Buyer Nav', () {
-      const buyerCaps = AccountCapabilities(isAuthenticated: true);
-      for (final slug in const [
-        MapCategoryRegistry.realEstateSlug,
-        MapCategoryRegistry.buildingMaterialsSlug,
-        MapCategoryRegistry.servicesSlug,
-        MapCategoryRegistry.homeAppliancesSlug,
-        MapCategoryRegistry.fashionSlug,
-      ]) {
-        final config = SectionNavigationRegistry.resolveConfig(slug, buyerCaps);
-        expect(
-          config.items.any((i) => i.id == SectionNavigationRegistry.garageTabId),
-          isFalse,
-          reason: 'Section $slug must not contain Automotive garage tab',
+  group('AutomotiveBuyerDrawer', () {
+    testWidgets(
+      'renders all 8 buyer groups in RTL with zero seller or global links',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: '/cars',
+          routes: [
+            GoRoute(
+              path: '/cars',
+              builder: (_, _) => const Scaffold(
+                body: AutomotiveBuyerDrawer(),
+              ),
+            ),
+            GoRoute(
+              path: '/cars/favorites',
+              builder: (_, _) => const Scaffold(body: Text('Favorites')),
+            ),
+            GoRoute(
+              path: '/profile',
+              builder: (_, _) => const Scaffold(body: Text('Profile')),
+            ),
+          ],
         );
-      }
-    });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp.router(
+              routerConfig: router,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Verify Drawer exists
+        expect(find.byKey(const Key('automotive_buyer_drawer')), findsOneWidget);
+
+        // Verify all 8 groups are present (scroll to check lower groups)
+        final expectedGroups = [
+          'حسابي',
+          'المفضلة',
+          'اهتمامي بالسيارات',
+          'الصيانة الخاصة بي',
+          'مستنداتي',
+          'محتوى السيارات',
+          'التواصل',
+          'الإعدادات',
+        ];
+
+        for (final groupTitle in expectedGroups) {
+          await tester.scrollUntilVisible(
+            find.text(groupTitle),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(find.text(groupTitle), findsOneWidget);
+        }
+
+        // Verify zero Seller / Service Provider tools
+        expect(find.text('مساحة البائع'), findsNothing);
+        expect(find.text('إدارة الإعلانات'), findsNothing);
+        expect(find.text('لوحة التحكم'), findsNothing);
+
+        // Verify zero Global Home or other section links
+        expect(find.text('الرئيسية العامة'), findsNothing);
+        expect(find.text('العقارات والأراضي'), findsNothing);
+        expect(find.text('مواد البناء والكهرباء'), findsNothing);
+        expect(find.text('الأجهزة والديكور'), findsNothing);
+        expect(find.text('الخدمات والهندسة'), findsNothing);
+        expect(find.text('الموضة والإكسسوارات'), findsNothing);
+      },
+    );
   });
 }

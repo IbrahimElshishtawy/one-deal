@@ -1,0 +1,105 @@
+# Antigravity workspace context exclusions (verified: .antigravityignore)
+# Keeps project context small for rate-limited providers (e.g., Groq 8K TPM).
+
+# Git, IDE, and local tooling
+.git/
+.github/
+.idea/
+.vscode/
+.kilo/
+.config/
+.local/
+.unsloth_attachments/
+.dart-tool/
+.dart_tool/
+.dartServer/
+.pub-cache/
+.pub-preload-cache/
+.pub/
+
+# Secrets & credentials
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.jks
+*.keystore
+client_secret_*.json
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+.nyc_output/
+test-results/
+.turbo/
+.cache/
+*.tsbuildinfo
+ephemeral/
+Pods/
+.symlinks/
+
+# Generated files & lockfiles
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+*.gr.dart
+*.pb.dart
+*.pbenum.dart
+*.pbjson.dart
+*.config.dart
+Generated.xcconfig
+*.lock
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+pubspec.lock
+
+# Binaries, archives, media, logs, and backups
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.svg
+*.ico
+*.pdf
+*.mp3
+*.mp4
+*.mov
+*.wav
+*.ttf
+*.otf
+*.woff
+*.woff2
+*.zip
+*.tar
+*.tar.gz
+*.gz
+*.apk
+*.aab
+*.ipa
+*.jar
+*.so
+*.dylib
+*.exe
+*.dll
+*.log
+*.sql
+*.dump
+*.sqlite
+*.sqlite3
+backups/
+
+# Legacy / unrelated modules & large audit reports
+market_space/
+backend-architecture-documentation/
+system desigen/
+archify-demo.html
+ram_diagnostics_report.txt
+DEAL_ONE_*.md
+ENGINEERING_*.md

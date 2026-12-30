@@ -247,6 +247,8 @@ class RouteNames {
   static const String cars = '/cars';
   static const String carsReels = '/cars/reels';
   static const String carsMaintenance = '/cars/maintenance';
+  static const String carsActivities = '/cars/activities';
+  static const String carsMap = '/cars/map';
   static const String carsGarage = '/cars/garage';
   static const String carsCompare = '/cars/compare';
   static const String carsDetail = '/cars/detail';
