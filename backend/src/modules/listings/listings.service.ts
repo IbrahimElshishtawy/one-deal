@@ -297,6 +297,17 @@ export class ListingsService {
 
       // Insert optional Cloudflare Stream video record if provided (defaults to pending until webhook confirms)
       if (dto.videoStreamUid) {
+        // Ownership check: verify streamUid was issued to/uploaded by this account
+        const videoAsset = await tx.reelVideoAsset.findUnique({
+          where: { streamUid: dto.videoStreamUid },
+          select: { accountId: true },
+        });
+        if (videoAsset && videoAsset.accountId !== account.id) {
+          throw new ForbiddenException(
+            'Video asset does not belong to the publishing seller account',
+          );
+        }
+
         mediaRecords.push({
           listingId: listing.id,
           mediaType: 'video',

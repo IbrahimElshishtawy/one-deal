@@ -94,6 +94,10 @@ export class CloudflareStreamService {
     );
   }
 
+  isValidStreamUid(uid: string): boolean {
+    return /^[a-zA-Z0-9_-]{6,128}$/.test(uid);
+  }
+
   /**
    * Initializes a Cloudflare Stream direct creator upload session with
    * `requireSignedURLs: true` so unapproved or deleted reels cannot be streamed publicly.

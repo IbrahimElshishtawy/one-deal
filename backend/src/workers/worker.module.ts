@@ -11,6 +11,7 @@ import { RfqExpiryProcessor } from './rfq-expiry.processor';
 import { SellerVerificationMaintenanceProcessor } from './seller-verification-maintenance.processor';
 import { ViewingRemindersProcessor } from './viewing-reminders.processor';
 import { ComparisonEventsRetentionProcessor } from './comparison-events-retention.processor';
+import { StreamOrphanCleanupProcessor } from './stream-orphan-cleanup.processor';
 import { NotificationProcessor } from './notification.processor';
 import { WorkerService } from './worker.service';
 
@@ -26,6 +27,7 @@ import { WorkerService } from './worker.service';
     SellerVerificationMaintenanceProcessor,
     ViewingRemindersProcessor,
     ComparisonEventsRetentionProcessor,
+    StreamOrphanCleanupProcessor,
     NotificationProcessor,
     WorkerService,
   ],

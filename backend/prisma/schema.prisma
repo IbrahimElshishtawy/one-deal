@@ -138,6 +138,7 @@ model User {
   reelLikes                   ReelLike[]
   reelSaves                   ReelSave[]
   reelComments                ReelComment[]
+  reelUploadSessions          ReelUploadSession[]          @relation("UserReelUploadSessions")
   followedAccounts            AccountFollow[]              @relation("AccountFollowerUser")
 
   @@map("users")
@@ -310,6 +311,7 @@ model Account {
   engineeringFavoritedBy      EngineeringProviderFavorite[] @relation("AccountEngineeringFavorites")
   reels                       Reel[]
   reelVideoAssets             ReelVideoAsset[]
+  reelUploadSessions          ReelUploadSession[]          @relation("AccountReelUploadSessions")
   accountFollowers            AccountFollow[]              @relation("AccountFollowers")
 
   @@map("accounts")
@@ -801,6 +803,7 @@ model Listing {
   @@index([attributes], type: Gin, name: "idx_listings_attributes_gin")
   buyerRequests BuyerRequest[]
   reels         Reel[]
+  reelLinkedEntities ReelLinkedEntity[]
 
   @@map("listings")
 }
@@ -1148,6 +1151,8 @@ model StaffUser {
   reviewedMembershipApps      MembershipApplication[]    @relation("StaffReviewedMembershipApplications")
   assignedReels               Reel[]                     @relation("AssignedReels")
   reviewedReels               Reel[]                     @relation("ReviewedReels")
+  reelModerationHistories     ReelModerationHistory[]    @relation("StaffReelModerationHistory")
+  updatedReelSectionConfigs   ReelSectionConfig[]        @relation("StaffReelSectionConfigUpdates")
 
   @@index([roleId, isActive])
   @@map("staff_users")
@@ -7355,6 +7360,8 @@ model Reel {
   viewEvents    ReelViewEvent[]
   reports       Report[]
 
+  linkedEntities    ReelLinkedEntity[]
+  moderationHistory ReelModerationHistory[]
   @@index([publicationStatus, moderationStatus, processingStatus, publishedAt(sort: Desc), id(sort: Desc)], name: "idx_reels_global_feed")
   @@index([sectionSlug, publicationStatus, moderationStatus, processingStatus, publishedAt(sort: Desc), id(sort: Desc)], name: "idx_reels_section_feed")
   @@index([accountId, publicationStatus, moderationStatus, publishedAt(sort: Desc)], name: "idx_reels_account_storefront")
@@ -7490,3 +7497,122 @@ model AccountFollow {
   @@index([accountId, createdAt(sort: Desc)], name: "idx_account_follows_account_created")
   @@map("account_follows")
 }
+
+
+// -------------------------------------------------------------
+// CENTRALIZED REELS PLATFORM — PHASE 1 ADDITIONAL MODELS
+// -------------------------------------------------------------
+
+enum ReelUploadSessionStatus {
+  ISSUED
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+  EXPIRED
+  ATTACHED
+  PURGED
+}
+
+enum ReelModerationActorType {
+  SYSTEM
+  STAFF
+}
+
+enum ReelLinkedEntityType {
+  LISTING
+  PROJECT
+  BUNDLE
+  BRANCH
+  ACCOUNT
+}
+
+model ReelUploadSession {
+  id                String                  @id @default(uuid()) @db.Uuid
+  streamUid         String                  @unique @map("stream_uid") @db.VarChar(128)
+  accountId         String                  @map("account_id") @db.Uuid
+  createdByUserId   String                  @map("created_by_user_id") @db.Uuid
+  sectionSlug       String                  @map("section_slug") @db.VarChar(60)
+  status            ReelUploadSessionStatus @default(ISSUED)
+  maxDurationSec    Int                     @map("max_duration_sec")
+  maxFileSizeMb     Int                     @default(60) @map("max_file_size_mb")
+  requireSignedUrls Boolean                 @default(true) @map("require_signed_urls")
+  durationSec       Int?                    @map("duration_sec")
+  width             Int?
+  height            Int?
+  fileSizeBytes     BigInt?                 @map("file_size_bytes")
+  thumbnailUrl      String?                 @map("thumbnail_url") @db.VarChar(600)
+  errorReasonCode   String?                 @map("error_reason_code") @db.VarChar(100)
+  expiresAt         DateTime                @map("expires_at") @db.Timestamptz
+  attachedAt        DateTime?               @map("attached_at") @db.Timestamptz
+  purgedAt          DateTime?               @map("purged_at") @db.Timestamptz
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  account       Account @relation("AccountReelUploadSessions", fields: [accountId], references: [id], onDelete: Restrict)
+  createdByUser User    @relation("UserReelUploadSessions", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, createdAt(sort: Desc)], name: "idx_reel_upload_sessions_acct_created")
+  @@index([accountId, sectionSlug, createdAt(sort: Desc)], name: "idx_reel_upload_sessions_acct_sec_created")
+  @@index([status, expiresAt], name: "idx_reel_upload_sessions_status_exp")
+  @@map("reel_upload_sessions")
+}
+
+model ReelModerationHistory {
+  id              String                  @id @default(uuid()) @db.Uuid
+  reelId          String                  @map("reel_id") @db.Uuid
+  actorType       ReelModerationActorType @map("actor_type")
+  staffId         String?                 @map("staff_id") @db.Uuid
+  action          String                  @db.VarChar(40)
+  previousStatus  String?                 @map("previous_status") @db.VarChar(30)
+  newStatus       String                  @map("new_status") @db.VarChar(30)
+  reasonCode      String?                 @map("reason_code") @db.VarChar(80)
+  notes           String?                 @db.Text
+  signalsSnapshot Json?                   @map("signals_snapshot")
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz
+
+  reel  Reel       @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  staff StaffUser? @relation("StaffReelModerationHistory", fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([reelId, createdAt(sort: Desc)], name: "idx_reel_mod_hist_reel_created")
+  @@index([staffId, createdAt(sort: Desc)], name: "idx_reel_mod_hist_staff_created")
+  @@map("reel_moderation_history")
+}
+
+model ReelLinkedEntity {
+  id         String               @id @default(uuid()) @db.Uuid
+  reelId     String               @map("reel_id") @db.Uuid
+  entityType ReelLinkedEntityType @map("entity_type")
+  listingId  String?              @map("listing_id") @db.Uuid
+  entityId   String               @map("entity_id") @db.Uuid
+  ctaType    String?              @map("cta_type") @db.VarChar(40)
+  sortOrder  Int                  @default(0) @map("sort_order") @db.SmallInt
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz
+
+  reel    Reel     @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  listing Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@unique([reelId, entityType, entityId], name: "uq_reel_linked_entity")
+  @@index([reelId, sortOrder], name: "idx_reel_linked_entities_reel_sort")
+  @@index([listingId], name: "idx_reel_linked_entities_listing")
+  @@map("reel_linked_entities")
+}
+
+model ReelSectionConfig {
+  id                  String   @id @default(uuid()) @db.Uuid
+  sectionSlug         String   @unique @map("section_slug") @db.VarChar(60)
+  isEnabled           Boolean  @default(true) @map("is_enabled")
+  maxDurationSec      Int      @default(60) @map("max_duration_sec")
+  maxFileSizeMb       Int      @default(60) @map("max_file_size_mb")
+  requireManualReview Boolean  @default(true) @map("require_manual_review")
+  autoFlagThreshold   Float    @default(0.7) @map("auto_flag_threshold")
+  dailyQuotaPerSeller Int      @default(5) @map("daily_quota_per_seller")
+  updatedByStaffId    String?  @map("updated_by_staff_id") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  updatedByStaff StaffUser? @relation("StaffReelSectionConfigUpdates", fields: [updatedByStaffId], references: [id], onDelete: SetNull)
+
+  @@map("reel_section_configs")
+}
+

@@ -16,6 +16,7 @@ import { RfqExpiryProcessor } from './rfq-expiry.processor';
 import { SellerVerificationMaintenanceProcessor } from './seller-verification-maintenance.processor';
 import { ViewingRemindersProcessor } from './viewing-reminders.processor';
 import { ComparisonEventsRetentionProcessor } from './comparison-events-retention.processor';
+import { StreamOrphanCleanupProcessor } from './stream-orphan-cleanup.processor';
 import {
   NotificationProcessor,
   PushNotificationJobData,
@@ -61,6 +62,8 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly viewingReminders?: ViewingRemindersProcessor,
     @Optional()
     private readonly comparisonEventsRetention?: ComparisonEventsRetentionProcessor,
+    @Optional()
+    private readonly streamOrphanCleanup?: StreamOrphanCleanupProcessor,
   ) {}
 
   async onModuleInit() {
@@ -126,6 +129,8 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
               return await this.viewingReminders?.processUpcomingViewingReminders();
             case 'comparison-events-retention':
               return await this.comparisonEventsRetention?.processRetentionCleanup();
+            case 'stream-orphan-cleanup':
+              return await this.streamOrphanCleanup?.processOrphanStreamAssets();
             default:
               return null;
           }
@@ -151,14 +156,14 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
       this.maintenanceQueue.add(
         'listing-expiry',
         {},
-        { repeat: { every: 30 * 60 * 1000 }, jobId: 'repeat:listing-expiry' },
+        { repeat: { every: 30 * 60 * 1000 }, jobId: 'repeat-listing-expiry' },
       ),
       this.maintenanceQueue.add(
         'payment-reconciliation',
         {},
         {
           repeat: { every: 15 * 60 * 1000 },
-          jobId: 'repeat:payment-reconciliation',
+          jobId: 'repeat-payment-reconciliation',
         },
       ),
       this.maintenanceQueue.add(
@@ -166,25 +171,25 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {},
         {
           repeat: { every: 6 * 60 * 60 * 1000 },
-          jobId: 'repeat:media-cleanup',
+          jobId: 'repeat-media-cleanup',
         },
       ),
       this.maintenanceQueue.add(
         'outbox-publisher',
         {},
-        { repeat: { every: 10 * 1000 }, jobId: 'repeat:outbox-publisher' },
+        { repeat: { every: 10 * 1000 }, jobId: 'repeat-outbox-publisher' },
       ),
       this.maintenanceQueue.add(
         'rfq-expiry',
         {},
-        { repeat: { every: 30 * 60 * 1000 }, jobId: 'repeat:rfq-expiry' },
+        { repeat: { every: 30 * 60 * 1000 }, jobId: 'repeat-rfq-expiry' },
       ),
       this.maintenanceQueue.add(
         'verification-expiry',
         {},
         {
           repeat: { every: 60 * 60 * 1000 },
-          jobId: 'repeat:verification-expiry',
+          jobId: 'repeat-verification-expiry',
         },
       ),
       this.maintenanceQueue.add(
@@ -192,7 +197,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {},
         {
           repeat: { every: 12 * 60 * 60 * 1000 },
-          jobId: 'repeat:verification-renewal-reminders',
+          jobId: 'repeat-verification-renewal-reminders',
         },
       ),
       this.maintenanceQueue.add(
@@ -200,7 +205,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {},
         {
           repeat: { every: 6 * 60 * 60 * 1000 },
-          jobId: 'repeat:verification-doc-retention',
+          jobId: 'repeat-verification-doc-retention',
         },
       ),
       this.maintenanceQueue.add(
@@ -208,7 +213,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {},
         {
           repeat: { every: 10 * 60 * 1000 },
-          jobId: 'repeat:viewing-reminders',
+          jobId: 'repeat-viewing-reminders',
         },
       ),
       this.maintenanceQueue.add(
@@ -216,7 +221,19 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
         {},
         {
           repeat: { every: 24 * 60 * 60 * 1000 },
-          jobId: 'repeat:comparison-events-retention',
+          jobId: 'repeat-comparison-events-retention',
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: 50,
+          removeOnFail: 100,
+        },
+      ),
+      this.maintenanceQueue.add(
+        'stream-orphan-cleanup',
+        {},
+        {
+          repeat: { every: 6 * 60 * 60 * 1000 },
+          jobId: 'repeat-stream-orphan-cleanup',
           attempts: 3,
           backoff: { type: 'exponential', delay: 5000 },
           removeOnComplete: 50,
