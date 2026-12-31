@@ -15,6 +15,10 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { SellerAuthorizationGuard } from '../accounts/guards/seller-authorization.guard';
+import { RequireSellerCapability } from '../accounts/decorators/require-seller-capability.decorator';
+import { SellerCapability } from '../../core/enums/domain.enums';
+import { RateLimit, RateLimitGuard } from '../../core/guards/rate-limit.guard';
 import {
   AuthenticatedUser,
   CurrentUser,
@@ -39,8 +43,14 @@ export class ReelsAndShowroomsController {
   constructor(private readonly service: ReelsAndShowroomsService) {}
 
   @Get('reels')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 60, {
+    anonymousLimit: 60,
+    bucketKey: 'marketplace:electronics-decor:reels:list',
+  })
   @ApiOperation({
-    summary: 'List published Home & Living Product Reels with live product availability',
+    summary:
+      'List published Home & Living Product Reels with live product availability',
   })
   listPublishedReels(
     @Query('businessId') businessId?: string,
@@ -53,7 +63,11 @@ export class ReelsAndShowroomsController {
   }
 
   @Post('reels')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, SellerAuthorizationGuard, RateLimitGuard)
+  @RequireSellerCapability(SellerCapability.CAN_CREATE_LISTING)
+  @RateLimit(15, 3600, {
+    bucketKey: 'marketplace:electronics-decor:reels:create',
+  })
   @ApiBearerAuth('BearerAuth')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Submit a new Product Reel for a Business' })

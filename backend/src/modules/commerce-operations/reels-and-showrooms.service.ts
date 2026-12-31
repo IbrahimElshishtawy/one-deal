@@ -4,29 +4,81 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { PrismaService } from '../../core/database/prisma.service';
 
-export interface CreateReelDto {
-  businessId: string;
+export class CreateReelDto {
+  @IsUUID()
+  businessId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
   reelType?: string;
-  title: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(200)
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
   description?: string;
-  videoUrl: string;
+
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @MaxLength(600)
+  videoUrl!: string;
+
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @MaxLength(600)
   coverImageUrl?: string;
+
+  @IsOptional()
+  @IsUUID()
   linkedListingId?: string;
+
+  @IsOptional()
+  @IsUUID()
   linkedBundleId?: string;
+
+  @IsOptional()
+  @IsUUID()
   linkedBranchId?: string;
 }
 
-export interface ModerateReelDto {
-  action: 'approve' | 'reject' | 'suspend';
+export class ModerateReelDto {
+  @IsIn(['approve', 'reject', 'suspend'])
+  action!: 'approve' | 'reject' | 'suspend';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   reason?: string;
 }
 
-export interface BookShowroomAppointmentDto {
-  businessId: string;
-  branchId: string;
-  scheduledAt: string;
+export class BookShowroomAppointmentDto {
+  @IsUUID()
+  businessId!: string;
+
+  @IsUUID()
+  branchId!: string;
+
+  @IsString()
+  scheduledAt!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   notes?: string;
 }
 
@@ -34,7 +86,9 @@ export interface BookShowroomAppointmentDto {
 export class ReelsAndShowroomsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listPublishedReels(query: { businessId?: string; limit?: number } = {}) {
+  async listPublishedReels(
+    query: { businessId?: string; limit?: number } = {},
+  ) {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
     const reels = await this.prisma.productReel.findMany({
       where: {
@@ -102,7 +156,9 @@ export class ReelsAndShowroomsService {
 
     const business = await this.prisma.sellerBusinessProfile.findUnique({
       where: { id: dto.businessId },
-      include: { account: { select: { id: true, ownerUserId: true, isActive: true } } },
+      include: {
+        account: { select: { id: true, ownerUserId: true, isActive: true } },
+      },
     });
     if (!business || !business.account.isActive) {
       throw new NotFoundException('Business profile not found');
@@ -123,7 +179,9 @@ export class ReelsAndShowroomsService {
         select: { id: true },
       });
       if (!listing) {
-        throw new NotFoundException('Linked product not found for this business');
+        throw new NotFoundException(
+          'Linked product not found for this business',
+        );
       }
     }
 
@@ -152,7 +210,10 @@ export class ReelsAndShowroomsService {
     if (!['approve', 'reject', 'suspend'].includes(dto.action)) {
       throw new BadRequestException('Invalid reel moderation action');
     }
-    if ((dto.action === 'reject' || dto.action === 'suspend') && !dto.reason?.trim()) {
+    if (
+      (dto.action === 'reject' || dto.action === 'suspend') &&
+      !dto.reason?.trim()
+    ) {
       throw new BadRequestException('Reason is required for reject/suspend');
     }
 
@@ -173,8 +234,7 @@ export class ReelsAndShowroomsService {
         where: { id: reel.id },
         data: {
           status: nextStatus,
-          rejectionReason:
-            dto.action === 'approve' ? null : dto.reason!.trim(),
+          rejectionReason: dto.action === 'approve' ? null : dto.reason!.trim(),
         },
       });
 
@@ -219,7 +279,9 @@ export class ReelsAndShowroomsService {
       select: { id: true },
     });
     if (!branch) {
-      throw new NotFoundException('Showroom branch not found for this business');
+      throw new NotFoundException(
+        'Showroom branch not found for this business',
+      );
     }
 
     return this.prisma.showroomAppointment.create({

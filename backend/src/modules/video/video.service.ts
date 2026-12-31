@@ -266,6 +266,12 @@ export class VideoService {
     if (existingExpiry && now < existingExpiry) {
       return false;
     }
+    if (this.processedWebhookCache.size >= 5000) {
+      const oldestKey = this.processedWebhookCache.keys().next().value;
+      if (oldestKey) {
+        this.processedWebhookCache.delete(oldestKey);
+      }
+    }
     this.processedWebhookCache.set(key, now + ttlSeconds * 1000);
     return true;
   }
@@ -298,6 +304,13 @@ export class VideoService {
   async getVideoFeed(cursor?: string, limit = 10, categorySlug?: string) {
     const where: any = {
       publicationStatus: 'published',
+      moderationStatus: 'approved',
+      deletedAt: null,
+      isAdminSuspended: false,
+      account: {
+        isActive: true,
+        deletedAt: null,
+      },
       media: {
         some: {
           mediaType: 'video',
@@ -316,7 +329,11 @@ export class VideoService {
     }
 
     if (cursor) {
-      where.refreshedAt = { lt: new Date(cursor) };
+      const parsedCursor = Date.parse(cursor);
+      if (Number.isNaN(parsedCursor)) {
+        throw new BadRequestException('Invalid cursor');
+      }
+      where.refreshedAt = { lt: new Date(parsedCursor) };
     }
 
     const items = await this.prisma.listing.findMany({
@@ -350,8 +367,8 @@ export class VideoService {
     let results = items;
 
     if (items.length > limit) {
-      nextCursor = items[items.length - 1].refreshedAt.toISOString();
       results = items.slice(0, limit);
+      nextCursor = results[results.length - 1].refreshedAt.toISOString();
     }
 
     return {

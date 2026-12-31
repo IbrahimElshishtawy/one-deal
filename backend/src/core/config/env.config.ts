@@ -366,7 +366,22 @@ export const envSchema = z.object({
   CLOUDFLARE_STREAM_API_TOKEN: z.string().optional().default(''),
   CLOUDFLARE_STREAM_ACCOUNT_ID: z.string().optional().default(''),
   CLOUDFLARE_STREAM_WEBHOOK_SECRET: z.string().optional().default(''),
+  CLOUDFLARE_STREAM_CUSTOMER_SUBDOMAIN: z.string().optional().default(''),
+  CLOUDFLARE_STREAM_SIGNING_KEY_ID: z.string().optional().default(''),
+  CLOUDFLARE_STREAM_SIGNING_KEY_PEM: z.string().optional().default(''),
   VIDEO_WEBHOOK_TOLERANCE_SEC: z.coerce.number().int().positive().default(300),
+  REELS_SIGNED_PLAYBACK_TTL_SEC: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(86400)
+    .default(900),
+  REELS_MAX_DURATION_SEC: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(180)
+    .default(60),
 
   // Payments (Paymob Egypt - Feature Flagged for V2)
   ENABLE_V2_PAYMENTS: boolFlag(false),

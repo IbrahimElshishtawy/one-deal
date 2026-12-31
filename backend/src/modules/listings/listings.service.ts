@@ -295,7 +295,7 @@ export class ListingsService {
         processingStatus: 'ready',
       }));
 
-      // Insert optional Cloudflare Stream video record if provided
+      // Insert optional Cloudflare Stream video record if provided (defaults to pending until webhook confirms)
       if (dto.videoStreamUid) {
         mediaRecords.push({
           listingId: listing.id,
@@ -303,7 +303,7 @@ export class ListingsService {
           storageKey: `cloudflare-stream/${dto.videoStreamUid}`,
           publicUrl: `https://videodelivery.net/${dto.videoStreamUid}/manifest/video.m3u8`,
           sortOrder: mediaKeys.length,
-          processingStatus: 'ready',
+          processingStatus: 'pending',
         });
       }
 

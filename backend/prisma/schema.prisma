@@ -133,6 +133,12 @@ model User {
   agreementAcceptances        AgreementAcceptance[]        @relation("UserAgreementAcceptances")
   engineeringSavedLocations   EngineeringSavedLocation[]   @relation("UserEngineeringSavedLocations")
   engineeringProviderFavorites EngineeringProviderFavorite[] @relation("UserEngineeringProviderFavorites")
+  createdReels                Reel[]                       @relation("ReelCreator")
+  uploadedReelAssets          ReelVideoAsset[]             @relation("ReelAssetUploader")
+  reelLikes                   ReelLike[]
+  reelSaves                   ReelSave[]
+  reelComments                ReelComment[]
+  followedAccounts            AccountFollow[]              @relation("AccountFollowerUser")
 
   @@map("users")
 }
@@ -302,6 +308,9 @@ model Account {
   negotiationThreads          NegotiationThread[]          @relation("SellerNegotiationThreads")
   transactionParticipants     TransactionParticipant[]     @relation("AccountTransactionParticipants")
   engineeringFavoritedBy      EngineeringProviderFavorite[] @relation("AccountEngineeringFavorites")
+  reels                       Reel[]
+  reelVideoAssets             ReelVideoAsset[]
+  accountFollowers            AccountFollow[]              @relation("AccountFollowers")
 
   @@map("accounts")
 }
@@ -664,6 +673,7 @@ model Category {
   @@index([parentId, isActive, sortOrder], name: "idx_categories_parent_active_sort")
   @@index([showOnHome, isActive, sortOrder], name: "idx_categories_home_active_sort")
   buyerRequests BuyerRequest[]
+  reels         Reel[]
 
   @@map("categories")
 }
@@ -790,6 +800,7 @@ model Listing {
   @@index([displayLocation], type: Gist, name: "idx_listings_display_loc")
   @@index([attributes], type: Gin, name: "idx_listings_attributes_gin")
   buyerRequests BuyerRequest[]
+  reels         Reel[]
 
   @@map("listings")
 }
@@ -915,6 +926,7 @@ model Report {
   reporterUserId    String    @map("reporter_user_id") @db.Uuid
   listingId         String?   @map("listing_id") @db.Uuid
   reportedAccountId String?   @map("reported_account_id") @db.Uuid
+  reelId            String?   @map("reel_id") @db.Uuid
   reason            String    @db.VarChar(30) // scam, inappropriate, false_info, duplicate, prohibited, other
   details           String?   @db.Text
   status            String    @default("open") @db.VarChar(20) // open, resolved, dismissed, escalated
@@ -930,11 +942,13 @@ model Report {
   reporter        User       @relation("ReporterRelation", fields: [reporterUserId], references: [id], onDelete: Cascade)
   listing         Listing?   @relation(fields: [listingId], references: [id], onDelete: Cascade)
   reportedAccount Account?   @relation("ReportedAccountRelation", fields: [reportedAccountId], references: [id], onDelete: Cascade)
+  reel            Reel?      @relation(fields: [reelId], references: [id], onDelete: Cascade)
   resolvedBy      StaffUser? @relation("ResolvedReports", fields: [resolvedByStaffId], references: [id], onDelete: SetNull)
   assignedTo      StaffUser? @relation("AssignedReports", fields: [assignedToStaffId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([assignedToStaffId, status])
+  @@index([reelId, status], name: "idx_reports_reel_status")
   @@map("reports")
 }
 
@@ -1132,6 +1146,8 @@ model StaffUser {
   otaPatchesApproved          OtaPatch[]                 @relation("StaffOtaPatchesApproved")
   moderationActions           ModerationLog[]
   reviewedMembershipApps      MembershipApplication[]    @relation("StaffReviewedMembershipApplications")
+  assignedReels               Reel[]                     @relation("AssignedReels")
+  reviewedReels               Reel[]                     @relation("ReviewedReels")
 
   @@index([roleId, isActive])
   @@map("staff_users")
@@ -7254,4 +7270,223 @@ model MaintenancePaymentAttempt {
   @@index([invoiceId, status], name: "idx_maint_pay_att_inv_status")
   @@index([status, createdAt(sort: Desc)], name: "idx_maint_pay_att_status_created")
   @@map("maintenance_payment_attempts")
+}
+
+// -------------------------------------------------------------
+// CENTRALIZED REELS PLATFORM (PHASE 1)
+// -------------------------------------------------------------
+
+enum ReelProcessingStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ReelAutoCheckStatus {
+  PENDING
+  PASSED
+  FLAGGED
+  FAILED
+}
+
+enum ReelModerationStatus {
+  DRAFT
+  PENDING_REVIEW
+  IN_REVIEW
+  ESCALATED
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum ReelPublicationStatus {
+  UNPUBLISHED
+  PUBLISHED
+  ARCHIVED
+}
+
+model Reel {
+  id                  String                @id @default(uuid()) @db.Uuid
+  accountId           String                @map("account_id") @db.Uuid
+  creatorUserId       String                @map("creator_user_id") @db.Uuid
+  sectionSlug         String                @map("section_slug") @db.VarChar(60)
+  categoryId          String?               @map("category_id") @db.Uuid
+  linkedListingId     String?               @map("linked_listing_id") @db.Uuid
+  title               String                @db.VarChar(200)
+  caption             String?               @db.Text
+  tags                String[]              @default([])
+  coverImageKey       String?               @map("cover_image_key") @db.VarChar(500)
+  coverImageUrl       String?               @map("cover_image_url") @db.VarChar(600)
+  language            String                @default("ar") @db.VarChar(10)
+  processingStatus    ReelProcessingStatus  @default(UPLOADING) @map("processing_status")
+  autoCheckStatus     ReelAutoCheckStatus   @default(PENDING) @map("auto_check_status")
+  autoCheckSummary    Json?                 @map("auto_check_summary")
+  moderationStatus    ReelModerationStatus  @default(DRAFT) @map("moderation_status")
+  publicationStatus   ReelPublicationStatus @default(UNPUBLISHED) @map("publication_status")
+  assignedToStaffId   String?               @map("assigned_to_staff_id") @db.Uuid
+  reviewedByStaffId   String?               @map("reviewed_by_staff_id") @db.Uuid
+  reviewedAt          DateTime?             @map("reviewed_at") @db.Timestamptz
+  rejectionReasonCode String?               @map("rejection_reason_code") @db.VarChar(60)
+  rejectionReason     String?               @map("rejection_reason") @db.Text
+  publishedAt         DateTime?             @map("published_at") @db.Timestamptz
+  viewsCount          Int                   @default(0) @map("views_count")
+  uniqueViewsCount    Int                   @default(0) @map("unique_views_count")
+  likesCount          Int                   @default(0) @map("likes_count")
+  commentsCount       Int                   @default(0) @map("comments_count")
+  savesCount          Int                   @default(0) @map("saves_count")
+  sharesCount         Int                   @default(0) @map("shares_count")
+  reportsCount        Int                   @default(0) @map("reports_count")
+  rankingScore        Float                 @default(0) @map("ranking_score")
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt           DateTime?             @map("deleted_at") @db.Timestamptz
+
+  account       Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  creator       User            @relation("ReelCreator", fields: [creatorUserId], references: [id], onDelete: Restrict)
+  category      Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  linkedListing Listing?        @relation(fields: [linkedListingId], references: [id], onDelete: SetNull)
+  assignedTo    StaffUser?      @relation("AssignedReels", fields: [assignedToStaffId], references: [id], onDelete: SetNull)
+  reviewedBy    StaffUser?      @relation("ReviewedReels", fields: [reviewedByStaffId], references: [id], onDelete: SetNull)
+  videoAsset    ReelVideoAsset?
+  likes         ReelLike[]
+  saves         ReelSave[]
+  comments      ReelComment[]
+  viewEvents    ReelViewEvent[]
+  reports       Report[]
+
+  @@index([publicationStatus, moderationStatus, processingStatus, publishedAt(sort: Desc), id(sort: Desc)], name: "idx_reels_global_feed")
+  @@index([sectionSlug, publicationStatus, moderationStatus, processingStatus, publishedAt(sort: Desc), id(sort: Desc)], name: "idx_reels_section_feed")
+  @@index([accountId, publicationStatus, moderationStatus, publishedAt(sort: Desc)], name: "idx_reels_account_storefront")
+  @@index([accountId, createdAt(sort: Desc)], name: "idx_reels_account_studio")
+  @@index([linkedListingId, publicationStatus, moderationStatus, publishedAt(sort: Desc)], name: "idx_reels_linked_listing")
+  @@index([moderationStatus, sectionSlug, createdAt(sort: Asc)], name: "idx_reels_moderation_queue")
+  @@index([assignedToStaffId, moderationStatus, createdAt(sort: Asc)], name: "idx_reels_assigned_queue")
+  @@map("reels")
+}
+
+model ReelVideoAsset {
+  id                    String               @id @default(uuid()) @db.Uuid
+  reelId                String?              @unique @map("reel_id") @db.Uuid
+  accountId             String               @map("account_id") @db.Uuid
+  uploaderUserId        String               @map("uploader_user_id") @db.Uuid
+  provider              String               @default("cloudflare_stream") @db.VarChar(40)
+  streamUid             String               @unique @map("stream_uid") @db.VarChar(128)
+  requireSignedUrls     Boolean              @default(true) @map("require_signed_urls")
+  processingStatus      ReelProcessingStatus @default(UPLOADING) @map("processing_status")
+  durationSeconds       Float?               @map("duration_seconds")
+  width                 Int?
+  height                Int?
+  sizeBytes             BigInt?              @map("size_bytes")
+  aspectRatio           String?              @map("aspect_ratio") @db.VarChar(20)
+  streamThumbnailUrl    String?              @map("stream_thumbnail_url") @db.VarChar(600)
+  errorCode             String?              @map("error_code") @db.VarChar(80)
+  errorMessage          String?              @map("error_message") @db.Text
+  uploadExpiresAt       DateTime             @map("upload_expires_at") @db.Timestamptz
+  readyAt               DateTime?            @map("ready_at") @db.Timestamptz
+  deletedFromProviderAt DateTime?            @map("deleted_from_provider_at") @db.Timestamptz
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  reel     Reel?   @relation(fields: [reelId], references: [id], onDelete: SetNull)
+  account  Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  uploader User    @relation("ReelAssetUploader", fields: [uploaderUserId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, streamUid], name: "uq_reel_video_assets_provider_uid")
+  @@index([processingStatus, updatedAt], name: "idx_reel_video_assets_status_updated")
+  @@index([accountId, createdAt(sort: Desc)], name: "idx_reel_video_assets_account_created")
+  @@map("reel_video_assets")
+}
+
+model ReelWebhookEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  provider    String    @default("cloudflare_stream") @db.VarChar(40)
+  eventKey    String    @unique @map("event_key") @db.VarChar(160)
+  streamUid   String    @map("stream_uid") @db.VarChar(128)
+  status      String    @default("processed") @db.VarChar(30)
+  payload     Json
+  processedAt DateTime? @map("processed_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([streamUid, createdAt(sort: Desc)], name: "idx_reel_webhook_events_uid_created")
+  @@map("reel_webhook_events")
+}
+
+model ReelLike {
+  id        String   @id @default(uuid()) @db.Uuid
+  reelId    String   @map("reel_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reelId, userId], name: "uq_reel_likes_reel_user")
+  @@index([userId, createdAt(sort: Desc)], name: "idx_reel_likes_user_created")
+  @@map("reel_likes")
+}
+
+model ReelSave {
+  id        String   @id @default(uuid()) @db.Uuid
+  reelId    String   @map("reel_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reelId, userId], name: "uq_reel_saves_reel_user")
+  @@index([userId, createdAt(sort: Desc)], name: "idx_reel_saves_user_created")
+  @@map("reel_saves")
+}
+
+model ReelComment {
+  id               String    @id @default(uuid()) @db.Uuid
+  reelId           String    @map("reel_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  parentCommentId  String?   @map("parent_comment_id") @db.Uuid
+  body             String    @db.Text
+  moderationStatus String    @default("approved") @map("moderation_status") @db.VarChar(20)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz
+
+  reel    Reel          @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  ReelComment?  @relation("ReelCommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies ReelComment[] @relation("ReelCommentReplies")
+
+  @@index([reelId, createdAt(sort: Desc)], name: "idx_reel_comments_reel_created")
+  @@index([parentCommentId, createdAt(sort: Asc)], name: "idx_reel_comments_parent_created")
+  @@map("reel_comments")
+}
+
+model ReelViewEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  reelId          String   @map("reel_id") @db.Uuid
+  viewerHash      String   @map("viewer_hash") @db.VarChar(64)
+  viewDay         DateTime @map("view_day") @db.Date
+  watchDurationMs Int      @default(0) @map("watch_duration_ms")
+  completed       Boolean  @default(false)
+  viewedAt        DateTime @default(now()) @map("viewed_at") @db.Timestamptz
+
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@unique([reelId, viewerHash, viewDay], name: "uq_reel_view_daily_viewer")
+  @@index([reelId, viewDay(sort: Desc)], name: "idx_reel_view_events_reel_day")
+  @@map("reel_view_events")
+}
+
+model AccountFollow {
+  id             String   @id @default(uuid()) @db.Uuid
+  followerUserId String   @map("follower_user_id") @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  follower User    @relation("AccountFollowerUser", fields: [followerUserId], references: [id], onDelete: Cascade)
+  account  Account @relation("AccountFollowers", fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([followerUserId, accountId], name: "uq_account_follows_user_account")
+  @@index([accountId, createdAt(sort: Desc)], name: "idx_account_follows_account_created")
+  @@map("account_follows")
 }

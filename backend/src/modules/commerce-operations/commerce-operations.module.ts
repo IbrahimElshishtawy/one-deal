@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../core/database/prisma.module';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
+import { AccountsModule } from '../accounts/accounts.module';
 import { ListingsModule } from '../listings/listings.module';
 import { AdminCommerceController } from './admin-commerce.controller';
 import { CommerceOperationsService } from './commerce-operations.service';
@@ -42,7 +43,7 @@ import {
 } from './buyer-quick-actions.controller';
 
 @Module({
-  imports: [PrismaModule, AdminAuthModule, ListingsModule],
+  imports: [PrismaModule, AdminAuthModule, AccountsModule, ListingsModule],
   controllers: [
     AdminCommerceController,
     AdminPropertyOperationsController,

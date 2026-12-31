@@ -1,6 +1,7 @@
 import {
   IsNotEmpty,
   IsString,
+  Matches,
   MinLength,
   MaxLength,
   IsNumber,
@@ -112,6 +113,9 @@ export class CreateListingDto {
   @ApiPropertyOptional({ example: 'stream-uid-here' })
   @IsOptional()
   @IsString()
+  @Matches(/^[a-zA-Z0-9_-]{6,128}$/, {
+    message: 'videoStreamUid must be a valid Cloudflare Stream UID',
+  })
   videoStreamUid?: string;
 
   // ─── Unified Structured Location Fields ───────────────────────────────────

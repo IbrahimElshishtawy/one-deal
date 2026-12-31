@@ -16,6 +16,7 @@ import { HomeModule } from './modules/home/home.module';
 import { SearchModule } from './modules/search/search.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { VideoModule } from './modules/video/video.module';
+import { ReelsModule } from './modules/reels/reels.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ModerationModule } from './modules/moderation/moderation.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -95,6 +96,7 @@ const isPaymentsEnabled = process.env.ENABLE_V2_PAYMENTS === 'true';
     SearchModule,
     ChatModule,
     VideoModule,
+    ReelsModule,
     ModerationModule,
     NotificationsModule,
     LocationsModule,
