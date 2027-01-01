@@ -158,14 +158,51 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
 
   void selectTab(ReelFeedTab tab) {
     if (state.tab == tab) return;
-    state = state.copyWith(tab: tab);
+    state = state.copyWith(
+      tab: tab,
+      items: const [],
+      clearCursor: true,
+      hasMore: false,
+    );
     loadInitial();
   }
 
   void selectSection(ReelSectionFilter section) {
     if (state.section == section) return;
-    state = state.copyWith(section: section);
+    state = state.copyWith(
+      section: section,
+      items: const [],
+      clearCursor: true,
+      hasMore: false,
+    );
     loadInitial();
+  }
+
+  void applyRouteScope({String? scope, String? sectionSlug}) {
+    final targetSection = switch (scope) {
+      'global' || 'explore' => ReelSectionFilter.all,
+      'section' when sectionSlug != null && sectionSlug.isNotEmpty =>
+        ReelSectionFilter.values.firstWhere(
+          (s) => s.categorySlug == sectionSlug,
+          orElse: () => ReelSectionFilter.all,
+        ),
+      _ when sectionSlug != null && sectionSlug.isNotEmpty =>
+        ReelSectionFilter.values.firstWhere(
+          (s) => s.categorySlug == sectionSlug,
+          orElse: () => state.section,
+        ),
+      _ => state.section,
+    };
+
+    if (targetSection != state.section) {
+      state = state.copyWith(
+        section: targetSection,
+        items: const [],
+        clearCursor: true,
+        hasMore: false,
+      );
+      loadInitial();
+    }
   }
 
   void setLocation(String locationLabel) {

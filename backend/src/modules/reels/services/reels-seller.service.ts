@@ -404,4 +404,165 @@ export class ReelsSellerService {
 
     return { deleted: true, id: reelId };
   }
+
+  /**
+   * Real seller-scoped Reels analytics using Prisma aggregations (no N+1).
+   * Denominators:
+   * - engagementRatePct = ((likes + comments + saves + shares) / views) * 100
+   * - completionRatePct = (completedViewEvents / totalViewEvents) * 100
+   */
+  async getSellerAnalytics(
+    userId: string,
+    params: { sectionSlug?: string; periodDays?: number } = {},
+  ) {
+    const account = await this.resolveAuthorizedSellerAccount(
+      userId,
+      params.sectionSlug,
+    );
+
+    const periodDays =
+      params.periodDays && [7, 30, 90].includes(params.periodDays)
+        ? params.periodDays
+        : 30;
+    const since = new Date(Date.now() - periodDays * 86_400_000);
+
+    const reelWhere: Record<string, unknown> = {
+      accountId: account.id,
+      deletedAt: null,
+      ...(params.sectionSlug ? { sectionSlug: params.sectionSlug } : {}),
+    };
+
+    const [
+      totalReels,
+      publishedReels,
+      pendingReviewReels,
+      rejectedReels,
+      aggregates,
+      topReelsRaw,
+      viewEventAgg,
+      completedViewEvents,
+    ] = await Promise.all([
+      this.prisma.reel.count({ where: reelWhere }),
+      this.prisma.reel.count({
+        where: {
+          ...reelWhere,
+          moderationStatus: 'APPROVED',
+          publicationStatus: 'PUBLISHED',
+        },
+      }),
+      this.prisma.reel.count({
+        where: { ...reelWhere, moderationStatus: 'PENDING_REVIEW' },
+      }),
+      this.prisma.reel.count({
+        where: { ...reelWhere, moderationStatus: 'REJECTED' },
+      }),
+      this.prisma.reel.aggregate({
+        where: reelWhere,
+        _sum: {
+          viewsCount: true,
+          uniqueViewsCount: true,
+          likesCount: true,
+          commentsCount: true,
+          savesCount: true,
+          sharesCount: true,
+        },
+      }),
+      this.prisma.reel.findMany({
+        where: reelWhere,
+        orderBy: [{ viewsCount: 'desc' }, { createdAt: 'desc' }],
+        take: 10,
+        select: {
+          id: true,
+          title: true,
+          sectionSlug: true,
+          moderationStatus: true,
+          viewsCount: true,
+          uniqueViewsCount: true,
+          likesCount: true,
+          commentsCount: true,
+          savesCount: true,
+          sharesCount: true,
+          coverImageUrl: true,
+          videoAsset: { select: { streamThumbnailUrl: true } },
+        },
+      }),
+      this.prisma.reelViewEvent.aggregate({
+        where: {
+          viewDay: { gte: since },
+          reel: reelWhere,
+        },
+        _count: { _all: true },
+        _avg: { watchDurationMs: true },
+      }),
+      this.prisma.reelViewEvent.count({
+        where: {
+          viewDay: { gte: since },
+          completed: true,
+          reel: reelWhere,
+        },
+      }),
+    ]);
+
+    const views = aggregates._sum.viewsCount ?? 0;
+    const uniqueViews = aggregates._sum.uniqueViewsCount ?? 0;
+    const likes = aggregates._sum.likesCount ?? 0;
+    const comments = aggregates._sum.commentsCount ?? 0;
+    const saves = aggregates._sum.savesCount ?? 0;
+    const shares = aggregates._sum.sharesCount ?? 0;
+    const totalInteractions = likes + comments + saves + shares;
+
+    const engagementRatePct =
+      views > 0 ? Number(((totalInteractions / views) * 100).toFixed(2)) : 0;
+    const trackedViewEvents = viewEventAgg._count._all ?? 0;
+    const avgWatchDurationMs = Math.round(
+      viewEventAgg._avg.watchDurationMs ?? 0,
+    );
+    const completionRatePct =
+      trackedViewEvents > 0
+        ? Number(((completedViewEvents / trackedViewEvents) * 100).toFixed(2))
+        : 0;
+
+    return {
+      periodDays,
+      overview: {
+        totalReels,
+        publishedReels,
+        pendingReviewReels,
+        rejectedReels,
+        views,
+        uniqueViews,
+        likes,
+        comments,
+        saves,
+        shares,
+      },
+      engagement: {
+        engagementRatePct,
+        avgWatchDurationMs,
+        completionRatePct,
+        trackedViewEvents,
+      },
+      topReels: topReelsRaw.map((r) => {
+        const interactions =
+          r.likesCount + r.commentsCount + r.savesCount + r.sharesCount;
+        return {
+          id: r.id,
+          title: r.title,
+          sectionSlug: r.sectionSlug,
+          moderationStatus: r.moderationStatus,
+          thumbnailUrl:
+            r.videoAsset?.streamThumbnailUrl ?? r.coverImageUrl ?? null,
+          viewsCount: r.viewsCount,
+          likesCount: r.likesCount,
+          savesCount: r.savesCount,
+          sharesCount: r.sharesCount,
+          commentsCount: r.commentsCount,
+          engagementRatePct:
+            r.viewsCount > 0
+              ? Number(((interactions / r.viewsCount) * 100).toFixed(2))
+              : 0,
+        };
+      }),
+    };
+  }
 }

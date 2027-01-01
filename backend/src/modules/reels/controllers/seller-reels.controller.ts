@@ -80,6 +80,22 @@ export class SellerReelsController {
     return this.sellerService.createReel(user.id, dto);
   }
 
+  @Get('analytics')
+  @RateLimit(60, 60, { bucketKey: 'seller:reels:analytics' })
+  @ApiOperation({
+    summary: 'Get real analytics for the authenticated seller reels',
+  })
+  getAnalytics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('sectionSlug') sectionSlug?: string,
+    @Query('periodDays') periodDays?: string,
+  ) {
+    return this.sellerService.getSellerAnalytics(user.id, {
+      sectionSlug,
+      periodDays: periodDays ? Number(periodDays) : 30,
+    });
+  }
+
   @Get()
   @RateLimit(60, 60, { bucketKey: 'seller:reels:list' })
   @ApiOperation({

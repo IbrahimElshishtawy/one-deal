@@ -1634,6 +1634,19 @@ class AppRouter {
               ),
         ),
         GoRoute(
+          path: '/seller/reels/analytics',
+          name: 'sellerReelsAnalytics',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: SellerReelsAnalyticsContainer(
+                  initialSectionSlug:
+                      state.uri.queryParameters['sectionSlug'],
+                ),
+              ),
+        ),
+        GoRoute(
           path: RouteNames.carsActivities,
           name: 'carsActivities',
           pageBuilder: (context, state) =>
@@ -2382,6 +2395,24 @@ class AppRouter {
           },
         ),
         GoRoute(
+          path: '/reels',
+          name: 'globalReels',
+          pageBuilder: (context, state) {
+            final initialIdx =
+                int.tryParse(state.uri.queryParameters['index'] ?? '') ?? 0;
+            return AppPageTransitions.buildCinematicPage(
+              context: context,
+              state: state,
+              style: CinematicTransitionStyle.reveal,
+              child: VideoToursReelsPage(
+                initialIndex: initialIdx,
+                initialScope: state.uri.queryParameters['scope'],
+                initialSectionSlug: state.uri.queryParameters['sectionSlug'],
+              ),
+            );
+          },
+        ),
+        GoRoute(
           path: RouteNames.realEstateReels,
           name: RouteNames.realEstateReelsName,
           pageBuilder: (context, state) {
@@ -2391,7 +2422,11 @@ class AppRouter {
               context: context,
               state: state,
               style: CinematicTransitionStyle.reveal,
-              child: VideoToursReelsPage(initialIndex: initialIdx),
+              child: VideoToursReelsPage(
+                initialIndex: initialIdx,
+                initialScope: 'section',
+                initialSectionSlug: 'real-estate',
+              ),
             );
           },
         ),

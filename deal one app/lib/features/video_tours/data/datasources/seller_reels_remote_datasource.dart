@@ -85,6 +85,130 @@ class SellerReelUploadSession {
   }
 }
 
+class SellerReelTopItem {
+  const SellerReelTopItem({
+    required this.id,
+    required this.title,
+    required this.sectionSlug,
+    required this.moderationStatus,
+    this.thumbnailUrl,
+    this.viewsCount = 0,
+    this.likesCount = 0,
+    this.savesCount = 0,
+    this.sharesCount = 0,
+    this.commentsCount = 0,
+    this.engagementRatePct = 0,
+  });
+
+  final String id;
+  final String title;
+  final String sectionSlug;
+  final String moderationStatus;
+  final String? thumbnailUrl;
+  final int viewsCount;
+  final int likesCount;
+  final int savesCount;
+  final int sharesCount;
+  final int commentsCount;
+  final double engagementRatePct;
+
+  factory SellerReelTopItem.fromJson(Map<String, dynamic> json) {
+    return SellerReelTopItem(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      sectionSlug: (json['sectionSlug'] ?? '').toString(),
+      moderationStatus: (json['moderationStatus'] ?? 'DRAFT').toString(),
+      thumbnailUrl: json['thumbnailUrl']?.toString(),
+      viewsCount: (json['viewsCount'] as num?)?.toInt() ?? 0,
+      likesCount: (json['likesCount'] as num?)?.toInt() ?? 0,
+      savesCount: (json['savesCount'] as num?)?.toInt() ?? 0,
+      sharesCount: (json['sharesCount'] as num?)?.toInt() ?? 0,
+      commentsCount: (json['commentsCount'] as num?)?.toInt() ?? 0,
+      engagementRatePct: (json['engagementRatePct'] as num?)?.toDouble() ?? 0,
+    );
+  }
+}
+
+class SellerReelsAnalytics {
+  const SellerReelsAnalytics({
+    required this.periodDays,
+    this.totalReels = 0,
+    this.publishedReels = 0,
+    this.pendingReviewReels = 0,
+    this.rejectedReels = 0,
+    this.views = 0,
+    this.uniqueViews = 0,
+    this.likes = 0,
+    this.comments = 0,
+    this.saves = 0,
+    this.shares = 0,
+    this.engagementRatePct = 0,
+    this.avgWatchDurationMs = 0,
+    this.completionRatePct = 0,
+    this.trackedViewEvents = 0,
+    this.topReels = const [],
+  });
+
+  final int periodDays;
+  final int totalReels;
+  final int publishedReels;
+  final int pendingReviewReels;
+  final int rejectedReels;
+  final int views;
+  final int uniqueViews;
+  final int likes;
+  final int comments;
+  final int saves;
+  final int shares;
+  final double engagementRatePct;
+  final int avgWatchDurationMs;
+  final double completionRatePct;
+  final int trackedViewEvents;
+  final List<SellerReelTopItem> topReels;
+
+  factory SellerReelsAnalytics.fromJson(Map<String, dynamic> json) {
+    final overview = json['overview'] is Map
+        ? Map<String, dynamic>.from(json['overview'] as Map)
+        : const <String, dynamic>{};
+    final engagement = json['engagement'] is Map
+        ? Map<String, dynamic>.from(json['engagement'] as Map)
+        : const <String, dynamic>{};
+    final rawTop = json['topReels'];
+    final topReels = rawTop is List
+        ? rawTop
+              .whereType<Map>()
+              .map(
+                (m) =>
+                    SellerReelTopItem.fromJson(Map<String, dynamic>.from(m)),
+              )
+              .toList(growable: false)
+        : const <SellerReelTopItem>[];
+
+    return SellerReelsAnalytics(
+      periodDays: (json['periodDays'] as num?)?.toInt() ?? 30,
+      totalReels: (overview['totalReels'] as num?)?.toInt() ?? 0,
+      publishedReels: (overview['publishedReels'] as num?)?.toInt() ?? 0,
+      pendingReviewReels:
+          (overview['pendingReviewReels'] as num?)?.toInt() ?? 0,
+      rejectedReels: (overview['rejectedReels'] as num?)?.toInt() ?? 0,
+      views: (overview['views'] as num?)?.toInt() ?? 0,
+      uniqueViews: (overview['uniqueViews'] as num?)?.toInt() ?? 0,
+      likes: (overview['likes'] as num?)?.toInt() ?? 0,
+      comments: (overview['comments'] as num?)?.toInt() ?? 0,
+      saves: (overview['saves'] as num?)?.toInt() ?? 0,
+      shares: (overview['shares'] as num?)?.toInt() ?? 0,
+      engagementRatePct:
+          (engagement['engagementRatePct'] as num?)?.toDouble() ?? 0,
+      avgWatchDurationMs:
+          (engagement['avgWatchDurationMs'] as num?)?.toInt() ?? 0,
+      completionRatePct:
+          (engagement['completionRatePct'] as num?)?.toDouble() ?? 0,
+      trackedViewEvents: (engagement['trackedViewEvents'] as num?)?.toInt() ?? 0,
+      topReels: topReels,
+    );
+  }
+}
+
 /// Real Backend client for `/api/v1/seller/reels/*`.
 /// Never contains Cloudflare credentials or mock production data.
 class SellerReelsRemoteDataSource {
@@ -166,6 +290,21 @@ class SellerReelsRemoteDataSource {
       },
     );
     return SellerReelSummary.fromJson(_unwrapMap(response.data));
+  }
+
+  Future<SellerReelsAnalytics> getAnalytics({
+    String? sectionSlug,
+    int periodDays = 30,
+  }) async {
+    final response = await apiClient.get(
+      '/seller/reels/analytics',
+      queryParameters: {
+        'periodDays': periodDays,
+        if (sectionSlug != null && sectionSlug.isNotEmpty)
+          'sectionSlug': sectionSlug,
+      },
+    );
+    return SellerReelsAnalytics.fromJson(_unwrapMap(response.data));
   }
 
   Future<void> deleteReel(String reelId) async {

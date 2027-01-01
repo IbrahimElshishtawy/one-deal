@@ -25,8 +25,15 @@ import 'package:market_space/shared/widgets/app_network_image.dart';
 /// Adaptive Translucent & On-Demand Auto-Dimming Bottom Navigation Bar.
 class VideoToursReelsPage extends ConsumerStatefulWidget {
   final int initialIndex;
+  final String? initialScope;
+  final String? initialSectionSlug;
 
-  const VideoToursReelsPage({super.key, this.initialIndex = 0});
+  const VideoToursReelsPage({
+    super.key,
+    this.initialIndex = 0,
+    this.initialScope,
+    this.initialSectionSlug,
+  });
 
   @override
   ConsumerState<VideoToursReelsPage> createState() =>
@@ -61,6 +68,12 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navAppearance.enterVideoToursMode();
+      if (widget.initialScope != null || widget.initialSectionSlug != null) {
+        ref.read(videoToursFeedProvider.notifier).applyRouteScope(
+              scope: widget.initialScope,
+              sectionSlug: widget.initialSectionSlug,
+            );
+      }
       _scheduleAutoDim();
     });
   }

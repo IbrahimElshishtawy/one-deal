@@ -12,6 +12,7 @@ class SellerReelsDashboardPage extends StatelessWidget {
     this.errorMessage,
     this.onDeleteReel,
     this.onCreateReel,
+    this.onOpenAnalytics,
     this.selectedStatus,
     this.onStatusChanged,
   });
@@ -22,6 +23,7 @@ class SellerReelsDashboardPage extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final ValueChanged<String>? onDeleteReel;
   final VoidCallback? onCreateReel;
+  final VoidCallback? onOpenAnalytics;
   final String? selectedStatus;
   final ValueChanged<String?>? onStatusChanged;
 
@@ -43,6 +45,12 @@ class SellerReelsDashboardPage extends StatelessWidget {
           backgroundColor: const Color(0xFF14141A),
           title: const Text('إدارة الريلز'),
           actions: [
+            if (onOpenAnalytics != null)
+              IconButton(
+                tooltip: 'تحليلات الريلز',
+                onPressed: onOpenAnalytics,
+                icon: const Icon(Icons.analytics_outlined),
+              ),
             if (onCreateReel != null)
               IconButton(
                 tooltip: 'إنشاء ريل',

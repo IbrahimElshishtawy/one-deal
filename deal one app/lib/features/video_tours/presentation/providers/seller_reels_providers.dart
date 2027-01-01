@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/video_tours/data/datasources/seller_reels_remote_datasource.dart';
+import 'package:market_space/features/video_tours/presentation/pages/seller_reels_analytics_page.dart';
 import 'package:market_space/features/video_tours/presentation/pages/seller_reels_dashboard_page.dart';
 
 final sellerReelsRemoteDataSourceProvider =
@@ -146,8 +147,94 @@ class _SellerReelsDashboardContainerState
           await _load();
         }
       },
+      onOpenAnalytics: () {
+        final slug = widget.initialSectionSlug;
+        final uri = slug != null && slug.isNotEmpty
+            ? '/seller/reels/analytics?sectionSlug=$slug'
+            : '/seller/reels/analytics';
+        context.push(uri);
+      },
       onStatusChanged: (status) {
         setState(() => _selectedStatus = status);
+        _load();
+      },
+    );
+  }
+}
+
+/// Stateful Riverpod container for [SellerReelsAnalyticsPage] wired to real
+/// `GET /api/v1/seller/reels/analytics`.
+class SellerReelsAnalyticsContainer extends ConsumerStatefulWidget {
+  const SellerReelsAnalyticsContainer({super.key, this.initialSectionSlug});
+
+  final String? initialSectionSlug;
+
+  @override
+  ConsumerState<SellerReelsAnalyticsContainer> createState() =>
+      _SellerReelsAnalyticsContainerState();
+}
+
+class _SellerReelsAnalyticsContainerState
+    extends ConsumerState<SellerReelsAnalyticsContainer> {
+  SellerReelsAnalytics? _analytics;
+  bool _isLoading = true;
+  String? _errorMessage;
+  int _periodDays = 30;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  String _mapError(Object error) {
+    if (error is DioException) {
+      final code = error.response?.statusCode;
+      if (code == 401) return 'يرجى تسجيل الدخول للمتابعة.';
+      if (code == 403) return 'ليس لديك صلاحية لعرض تحليلات الريلز.';
+      if (code != null && code >= 500) {
+        return 'حدث خطأ في الخادم. يرجى المحاولة لاحقاً.';
+      }
+    }
+    return 'تعذّر تحميل التحليلات. يرجى المحاولة مرة أخرى.';
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final result = await ref
+          .read(sellerReelsRemoteDataSourceProvider)
+          .getAnalytics(
+            sectionSlug: widget.initialSectionSlug,
+            periodDays: _periodDays,
+          );
+      if (!mounted) return;
+      setState(() {
+        _analytics = result;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = _mapError(e);
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SellerReelsAnalyticsPage(
+      analytics: _analytics,
+      isLoading: _isLoading,
+      errorMessage: _errorMessage,
+      selectedPeriodDays: _periodDays,
+      onRefresh: _load,
+      onPeriodChanged: (days) {
+        setState(() => _periodDays = days);
         _load();
       },
     );
