@@ -369,6 +369,12 @@ export const envSchema = z.object({
   CLOUDFLARE_STREAM_CUSTOMER_SUBDOMAIN: z.string().optional().default(''),
   CLOUDFLARE_STREAM_SIGNING_KEY_ID: z.string().optional().default(''),
   CLOUDFLARE_STREAM_SIGNING_KEY_PEM: z.string().optional().default(''),
+
+  // Images (Cloudflare Images)
+  CLOUDFLARE_IMAGES_ACCOUNT_ID: z.string().optional().default(''),
+  CLOUDFLARE_IMAGES_API_TOKEN: z.string().optional().default(''),
+  CLOUDFLARE_IMAGES_ACCOUNT_HASH: z.string().optional().default(''),
+  CLOUDFLARE_IMAGES_DELIVERY_URL: z.string().optional().default(''),
   VIDEO_WEBHOOK_TOLERANCE_SEC: z.coerce.number().int().positive().default(300),
   REELS_SIGNED_PLAYBACK_TTL_SEC: z.coerce
     .number()
