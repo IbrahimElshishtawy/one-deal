@@ -57,7 +57,7 @@
   }
   ```
 - **Backend Rules**:
-  - Generates **6-digit** OTP (`100000`–`999999`), SHA-256 hashed with pepper, valid for **180 seconds** (`otpExpirySeconds = 180`).
+  - Generates **6-digit** OTP (`100000`–`999999`), SHA-256 hashed with pepper, valid for a default **300 seconds** (`otpExpirySeconds` can be adjusted by OTP policy).
   - Resend cooldown: **60 seconds** (`otp:cooldown:<phone>`).
   - Rate limits: **10 req / 15 min per IP**, **3 req / 15 min per phone**.
   - Dispatches via **SMS** (`SmsMisrAdapter` in production, `MockSmsAdapter` in local dev/test).

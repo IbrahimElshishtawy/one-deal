@@ -24,7 +24,7 @@ Login (/login) or Sign Up (/sign-up)
   |      |
   |      +--> Show mapped Arabic error banner/field error on Login / Sign Up
   |
-  +--> Success (200 OK, cooldownSeconds = 60, server/default otpExpirySeconds = 180)
+  +--> Success (200 OK, cooldownSeconds = 60, server/default otpExpirySeconds = 300)
          |
          +--> Navigate to /otp-verification with PendingAuthContext
                 |

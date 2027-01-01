@@ -3,9 +3,8 @@
 ## 1. Environment & Base Configuration
 
 - **Production Base URL**: `https://one-deal-cjjt-production.up.railway.app/api/v1`
-- **Health Probes** (verified live):
-  - `GET /health/live` → `200 OK` (`{"success":true,"data":{"status":"ok",...}}`)
-  - `GET /health/ready` → `200 OK` (`database: up`, `postgis: up`, `redis_cache: up`, `redis_queue: up`, `workers: active`)
+- **Hostinger Deployment Evidence**: `http://191.45.18.113` is documented as the **staging** VPS/API, not Production. It uses plain HTTP and must not be used for production authentication.
+- **Latest Production Probe (2027-01-02)**: `GET /health/live` and `GET /health/ready` on the configured Railway origin both returned `404 Application not found`. Current backend, PostgreSQL, Redis, and SMS-provider health are therefore **unverified**. Earlier live-probe results below are historical and were not reproduced by this check.
 - **Phone Format**: Canonical Egyptian E.164 `^\+20(10|11|12|15)[0-9]{8}$`.
 
 ---
@@ -25,7 +24,9 @@
 
 ---
 
-## 3. Envelope & Validation Verification (Live Production Probes)
+## 3. Previously Documented Envelope & Validation Probes (Historical)
+
+The responses below were recorded in an earlier verification and are not evidence that the configured Production service is currently available. The latest health probes on 2027-01-02 returned `404 Application not found`.
 
 - Invalid phone `POST /api/v1/auth/otp/send` (`{"phone":"invalid"}`) verified live:
   ```json
@@ -64,4 +65,4 @@
 2. **Email OTP Delivery**: No `/auth/email/otp` endpoint exists. `EmailFallbackSheet` validates email input and transparently communicates unavailability without faking delivery.
 3. **Google / Apple OAuth**: No OAuth endpoints exist. Tapping Email/Apple buttons displays `UnavailableProviderDialog`.
 4. **Registration Endpoint**: No separate `/auth/register` endpoint exists. Account creation happens atomically inside `POST /auth/otp/verify`, followed by `PUT /users/me` to save the user's `fullName`.
-5. **OTP Length**: Backend enforces 6-digit OTPs (`100000`–`999999`), 180s expiry, 60s resend cooldown, and 5 max attempts.
+5. **OTP Limits**: Backend enforces 6-digit OTPs (`100000`–`999999`), a default 300s expiry (configurable by OTP policy), a 60s resend cooldown, and 5 max attempts.

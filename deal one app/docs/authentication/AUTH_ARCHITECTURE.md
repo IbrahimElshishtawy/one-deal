@@ -36,7 +36,7 @@ lib/
   - `onboardingControllerProvider` (`OnboardingController`): manages page index and persists `StorageKeys.onboardingCompleted`.
   - `signUpControllerProvider` (`SignUpController`): validates `fullName` + Egyptian phone, normalizes to `+201...`, dispatches OTP, prevents duplicate submits.
   - `loginControllerProvider` (`LoginController`): validates + normalizes phone, dispatches OTP, surfaces delivery failures.
-  - `otpVerificationControllerProvider(PendingAuthContext)` (`OtpVerificationController`): manages 60s resend cooldown, 180s expiry countdown, 6-digit verification, atomic `PUT /users/me` profile completion on sign-up, and session activation.
+  - `otpVerificationControllerProvider(PendingAuthContext)` (`OtpVerificationController`): manages 60s resend cooldown, default 300s expiry countdown, 6-digit verification, atomic `PUT /users/me` profile completion on sign-up, and session activation.
 - **Settings Persistence**:
   - `appThemeModeProvider` (`ThemeModeNotifier`): Light / Dark / System persisted in `PreferencesService`.
   - `appLocaleProvider` (`LocaleNotifier`): Arabic (`ar`, RTL) / English (`en`, LTR) persisted in `PreferencesService`, updating UI immediately without restart.
