@@ -129,7 +129,7 @@ export class StructuredFlowLogger {
   }
 
   /**
-   * Development-only OTP terminal logger.
+   * Development-only OTP challenge logger; never emits the OTP code.
    * Strictly fail-closed: NEVER emits anything outside NODE_ENV === 'development'.
    */
   static logDevOtpGenerated(params: {
@@ -137,7 +137,6 @@ export class StructuredFlowLogger {
     targetPhone?: string;
     targetEmail?: string;
     purpose: string;
-    otp: string;
     createdAt: Date;
     expiresAt: Date;
     requestId?: string;
@@ -158,7 +157,6 @@ export class StructuredFlowLogger {
       'Event: OTP_GENERATED',
       `${targetLabel}: ${maskedTarget}`,
       `Purpose: ${params.purpose}`,
-      `OTP: ${params.otp}`,
       `Created At: ${params.createdAt.toISOString()}`,
       `Expires At: ${params.expiresAt.toISOString()}`,
       `Request ID: ${requestId}`,

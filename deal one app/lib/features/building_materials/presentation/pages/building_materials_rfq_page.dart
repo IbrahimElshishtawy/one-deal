@@ -132,17 +132,19 @@ class _BuildingMaterialsRfqPageState
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('bm_create_rfq_fab'),
-        backgroundColor: MaterialsDarkTokens.amber,
-        foregroundColor: Colors.black,
-        onPressed: _openCreateRfq,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'طلب تسعير جديد',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
+      floatingActionButton: widget.embeddedInShell
+          ? null
+          : FloatingActionButton.extended(
+              key: const Key('bm_create_rfq_fab'),
+              backgroundColor: MaterialsDarkTokens.amber,
+              foregroundColor: Colors.black,
+              onPressed: _openCreateRfq,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text(
+                'طلب تسعير جديد',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
       body: RefreshIndicator(
         color: MaterialsDarkTokens.amber,
         onRefresh: () => ref.read(rfqProvider.notifier).loadRfqs(refresh: true),

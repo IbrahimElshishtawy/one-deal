@@ -59,7 +59,6 @@ describe('Backend Observability & Dev OTP Logging', () => {
       configuredEnv: 'production',
       targetPhone: '+201012345678',
       purpose: 'AUTH',
-      otp: '987654',
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + 180_000),
       requestId: 'req-prod-1',
@@ -79,7 +78,6 @@ describe('Backend Observability & Dev OTP Logging', () => {
           configuredEnv: 'development',
           targetPhone: '+201012345678',
           purpose: 'REGISTRATION',
-          otp: '654321',
           createdAt: new Date('2026-11-24T17:00:00.000Z'),
           expiresAt: new Date('2026-11-24T17:03:00.000Z'),
         });
@@ -92,8 +90,8 @@ describe('Backend Observability & Dev OTP Logging', () => {
     expect(loggedMessage).toContain('Event: OTP_GENERATED');
     expect(loggedMessage).toContain('+2010***5678');
     expect(loggedMessage).toContain('Purpose: REGISTRATION');
-    expect(loggedMessage).toContain('OTP: 654321');
     expect(loggedMessage).toContain('Request ID: req-dev-42');
+    expect(loggedMessage).not.toContain('654321');
     expect(loggedMessage).not.toContain('+201012345678');
   });
 });

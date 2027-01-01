@@ -6,8 +6,40 @@ import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/routing/route_guards.dart';
 import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/accounts/domain/entities/account_entity.dart';
+import 'package:market_space/features/activity_hub/application/providers/rfq_provider.dart';
+import 'package:market_space/features/activity_hub/domain/entities/rfq_entity.dart';
+import 'package:market_space/features/activity_hub/domain/repositories/rfq_repository.dart';
+import 'package:market_space/features/building_materials/presentation/pages/building_materials_rfq_page.dart';
 import 'package:market_space/features/construction_electrical/presentation/widgets/materials_hero_sliver_app_bar.dart';
 import 'package:market_space/features/maps/domain/entities/map_category_config.dart';
+
+class _EmptyRfqRepository implements RfqRepository {
+  @override
+  bool get isBackendSupported => true;
+
+  @override
+  Future<List<RfqRequestEntity>> getMyRfqs() async => [];
+
+  @override
+  Future<RfqRequestEntity> getRfqById(String rfqId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<RfqRequestEntity> createRfq(CreateRfqPayload payload) =>
+      throw UnimplementedError();
+
+  @override
+  Future<RfqRequestEntity> updateRfq(String rfqId, UpdateRfqPayload payload) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> acceptQuotation(String rfqId, String quotationId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> rejectQuotation(String rfqId, String quotationId) =>
+      throw UnimplementedError();
+}
 
 void main() {
   const slug = MapCategoryRegistry.buildingMaterialsSlug;
@@ -178,6 +210,32 @@ void main() {
       await tester.tap(cartBtn);
       await tester.pump();
       expect(cartTapped, isTrue);
+    });
+
+    testWidgets('Embedded RFQ page does not overlay the section bottom nav', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            rfqProvider.overrideWith((_) => RfqNotifier(_EmptyRfqRepository())),
+          ],
+          child: const MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: BuildingMaterialsRfqPage(embeddedInShell: true),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('bm_create_rfq_fab')), findsNothing);
+      expect(find.text('إنشاء طلب تسعير'), findsOneWidget);
     });
   });
 }

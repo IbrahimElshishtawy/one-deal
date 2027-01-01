@@ -80,10 +80,9 @@ class AppConfig {
     const rawEnvName = String.fromEnvironment('APP_ENV');
     const customBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-    // Fail-closed: release builds always default to production unless explicitly overridden.
-    final resolvedEnv = rawEnvName.trim().isNotEmpty
-        ? rawEnvName.trim()
-        : (kReleaseMode ? 'production' : 'development');
+    final resolvedEnv = kReleaseMode
+        ? 'production'
+        : (rawEnvName.trim().isNotEmpty ? rawEnvName.trim() : 'development');
 
     final baseConfig = switch (resolvedEnv) {
       'development' => AppConfig.development(),

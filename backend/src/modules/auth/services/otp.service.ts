@@ -233,7 +233,6 @@ export class OtpService {
         configuredEnv: this.configService.get<string>('NODE_ENV'),
         targetPhone: normalizedPhone,
         purpose,
-        otp: code,
         createdAt,
         expiresAt,
         requestId: correlationId,
@@ -368,16 +367,6 @@ export class OtpService {
 
       const isDevEnv =
         this.configService.get<string>('NODE_ENV') === 'development';
-
-      if (isDevEnv) {
-        // Clear development-only terminal box so OTP is visible while external gateway is pending
-        console.log(
-          `\n╔══════════════════════════════════════════════════════════╗\n` +
-            `║ [DEV OTP CODE] Purpose: ${purpose} | Phone: ${normalizedPhone}\n` +
-            `║ CHANNEL: ${channelLabel} | CODE : ${code}  (valid ${effectiveExpirySeconds}s)\n` +
-            `╚══════════════════════════════════════════════════════════╝\n`,
-        );
-      }
 
       return {
         success: true,

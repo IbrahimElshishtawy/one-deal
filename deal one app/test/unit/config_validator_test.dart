@@ -34,6 +34,37 @@ void main() {
       expect(() => ConfigValidator.validate(config), throwsArgumentError);
     });
 
+    test('rejects non-HTTPS production API URLs', () {
+      const config = AppConfig(
+        environment: AppEnvironment.production,
+        apiBaseUrl: 'http://api.example.com/api/v1',
+        connectTimeout: Duration(seconds: 10),
+        receiveTimeout: Duration(seconds: 10),
+        enableLogging: false,
+        enableMockMode: false,
+      );
+
+      expect(() => ConfigValidator.validate(config), throwsArgumentError);
+    });
+
+    test('rejects API URLs containing credentials or query parameters', () {
+      for (final apiBaseUrl in [
+        'https://user:password@api.example.com/api/v1',
+        'https://api.example.com/api/v1?token=secret',
+      ]) {
+        final config = AppConfig(
+          environment: AppEnvironment.development,
+          apiBaseUrl: apiBaseUrl,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+          enableLogging: true,
+          enableMockMode: false,
+        );
+
+        expect(() => ConfigValidator.validate(config), throwsArgumentError);
+      }
+    });
+
     test('throws ArgumentError when timeout is zero or negative', () {
       const config = AppConfig(
         environment: AppEnvironment.development,

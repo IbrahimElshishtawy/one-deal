@@ -7,14 +7,20 @@ class ConfigValidator {
     }
 
     final parsedUri = Uri.tryParse(config.apiBaseUrl);
-    final isValidHttpScheme =
-        parsedUri != null &&
-        (parsedUri.scheme == 'http' || parsedUri.scheme == 'https') &&
-        parsedUri.host.isNotEmpty;
-
-    if (!isValidHttpScheme) {
+    if (parsedUri == null ||
+        (parsedUri.scheme != 'http' && parsedUri.scheme != 'https') ||
+        parsedUri.host.isEmpty ||
+        parsedUri.userInfo.isNotEmpty ||
+        parsedUri.hasQuery ||
+        parsedUri.hasFragment) {
       throw ArgumentError(
-        'Configuration error: apiBaseUrl must be a valid HTTP or HTTPS URI. Received: ${config.apiBaseUrl}',
+        'Configuration error: apiBaseUrl must be a valid HTTP or HTTPS base URI.',
+      );
+    }
+
+    if (config.environment.isProduction && parsedUri.scheme != 'https') {
+      throw ArgumentError(
+        'Configuration error: apiBaseUrl must use HTTPS in production.',
       );
     }
 

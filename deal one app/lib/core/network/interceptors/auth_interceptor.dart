@@ -54,6 +54,10 @@ class AuthInterceptor extends Interceptor {
     final response = err.response;
     final request = err.requestOptions;
 
+    if (!_isTrustedOrigin(request.uri)) {
+      return handler.next(err);
+    }
+
     // Check if failure is 401 Unauthorized
     if (response?.statusCode == 401) {
       // Avoid recursive refresh on public auth or logout endpoints
@@ -194,13 +198,17 @@ class AuthInterceptor extends Interceptor {
   }
 
   bool _isTrustedOrigin(Uri uri) {
-    if (trustedOrigin.isEmpty) return true;
-    try {
-      final trustedUri = Uri.parse(trustedOrigin);
-      return uri.host.isEmpty || uri.host == trustedUri.host;
-    } catch (_) {
+    final trustedUri = Uri.tryParse(trustedOrigin);
+    if (trustedUri == null ||
+        !trustedUri.hasScheme ||
+        trustedUri.host.isEmpty ||
+        uri.host.isEmpty) {
       return false;
     }
+
+    return uri.scheme.toLowerCase() == trustedUri.scheme.toLowerCase() &&
+        uri.host.toLowerCase() == trustedUri.host.toLowerCase() &&
+        uri.port == trustedUri.port;
   }
 }
 

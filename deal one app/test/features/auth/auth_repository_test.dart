@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:market_space/core/errors/app_exception.dart';
 import 'package:market_space/core/network/api_client.dart';
 import 'package:market_space/core/security/token_provider.dart';
 import 'package:market_space/features/auth/data/repositories/auth_repository_impl.dart';
@@ -38,6 +39,7 @@ class FakeApiClient implements ApiClient {
   String? lastPostPath;
   dynamic lastPostData;
   dynamic nextPostResponseData;
+  Object? postError;
 
   @override
   Future<Response<T>> post<T>(
@@ -49,6 +51,7 @@ class FakeApiClient implements ApiClient {
   }) async {
     lastPostPath = path;
     lastPostData = data;
+    if (postError != null) throw postError!;
     return Response<T>(
       data: nextPostResponseData as T,
       statusCode: 200,
@@ -112,6 +115,33 @@ void main() {
       expect(apiClient.lastPostPath, equals('/auth/otp/send'));
       expect(apiClient.lastPostData, equals({'phone': '+201012345678'}));
     });
+
+    test(
+      'sendOtp propagates network failures instead of generating a local OTP',
+      () async {
+        apiClient.postError = const NetworkException();
+
+        await expectLater(
+          repository.sendOtp('+201012345678'),
+          throwsA(isA<NetworkException>()),
+        );
+        expect(tokenProvider.accessToken, isNull);
+      },
+    );
+
+    test(
+      'verifyOtp propagates network failures without creating a local session',
+      () async {
+        apiClient.postError = const NetworkException();
+
+        await expectLater(
+          repository.verifyOtp('+201012345678', '123456'),
+          throwsA(isA<NetworkException>()),
+        );
+        expect(apiClient.lastPostPath, equals('/auth/otp/verify'));
+        expect(tokenProvider.accessToken, isNull);
+      },
+    );
 
     test(
       'verifyOtp parses session, saves tokens, and returns AuthSession',
