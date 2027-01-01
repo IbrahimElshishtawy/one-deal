@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:market_space/core/providers/core_providers.dart';
@@ -41,6 +43,7 @@ final followCreatorUseCaseProvider = Provider<FollowCreatorUseCase>(
 class VideoToursFeedState {
   final ReelFeedTab tab;
   final ReelSectionFilter section;
+  final bool savedOnly;
   final String locationLabel;
   final String searchQuery;
   final List<VideoTourReel> items;
@@ -49,10 +52,12 @@ class VideoToursFeedState {
   final bool isLoading;
   final bool isLoadingMore;
   final Object? error;
+  final Object? loadMoreError;
 
   const VideoToursFeedState({
     this.tab = ReelFeedTab.forYou,
     this.section = ReelSectionFilter.realEstate,
+    this.savedOnly = false,
     this.locationLabel = 'القاهرة • التجمع',
     this.searchQuery = '',
     this.items = const [],
@@ -61,11 +66,13 @@ class VideoToursFeedState {
     this.isLoading = false,
     this.isLoadingMore = false,
     this.error,
+    this.loadMoreError,
   });
 
   VideoToursFeedState copyWith({
     ReelFeedTab? tab,
     ReelSectionFilter? section,
+    bool? savedOnly,
     String? locationLabel,
     String? searchQuery,
     List<VideoTourReel>? items,
@@ -76,10 +83,13 @@ class VideoToursFeedState {
     bool? isLoadingMore,
     Object? error,
     bool clearError = false,
+    Object? loadMoreError,
+    bool clearLoadMoreError = false,
   }) {
     return VideoToursFeedState(
       tab: tab ?? this.tab,
       section: section ?? this.section,
+      savedOnly: savedOnly ?? this.savedOnly,
       locationLabel: locationLabel ?? this.locationLabel,
       searchQuery: searchQuery ?? this.searchQuery,
       items: items ?? this.items,
@@ -88,28 +98,42 @@ class VideoToursFeedState {
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       error: clearError ? null : (error ?? this.error),
+      loadMoreError: clearLoadMoreError
+          ? null
+          : (loadMoreError ?? this.loadMoreError),
     );
   }
 }
 
 class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
   final Ref _ref;
+  int _loadGeneration = 0;
 
   VideoToursFeedController(this._ref) : super(const VideoToursFeedState()) {
     loadInitial();
   }
 
   Future<void> loadInitial() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    final generation = ++_loadGeneration;
+    state = state.copyWith(
+      isLoading: true,
+      isLoadingMore: false,
+      clearError: true,
+      clearLoadMoreError: true,
+    );
     try {
-      final page = await _ref.read(getVideoToursFeedUseCaseProvider)(
-        tab: state.tab,
-        section: state.section,
-        limit: 10,
-        locationQuery: state.locationLabel,
-        searchQuery: state.searchQuery.isEmpty ? null : state.searchQuery,
-      );
-      if (!mounted) return;
+      final page = state.savedOnly
+          ? await _ref
+                .read(videoToursRepositoryProvider)
+                .getSavedReels(section: state.section, limit: 10)
+          : await _ref.read(getVideoToursFeedUseCaseProvider)(
+              tab: state.tab,
+              section: state.section,
+              limit: 10,
+              locationQuery: state.locationLabel,
+              searchQuery: state.searchQuery.isEmpty ? null : state.searchQuery,
+            );
+      if (!mounted || generation != _loadGeneration) return;
       state = state.copyWith(
         items: page.items,
         nextCursor: page.nextCursor,
@@ -119,7 +143,7 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
         clearError: true,
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       state = state.copyWith(isLoading: false, error: e);
     }
   }
@@ -128,17 +152,26 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
     if (state.isLoadingMore || !state.hasMore || state.nextCursor == null) {
       return;
     }
-    state = state.copyWith(isLoadingMore: true);
+    final generation = _loadGeneration;
+    state = state.copyWith(isLoadingMore: true, clearLoadMoreError: true);
     try {
-      final page = await _ref.read(getVideoToursFeedUseCaseProvider)(
-        tab: state.tab,
-        section: state.section,
-        cursor: state.nextCursor,
-        limit: 10,
-        locationQuery: state.locationLabel,
-        searchQuery: state.searchQuery.isEmpty ? null : state.searchQuery,
-      );
-      if (!mounted) return;
+      final page = state.savedOnly
+          ? await _ref
+                .read(videoToursRepositoryProvider)
+                .getSavedReels(
+                  section: state.section,
+                  cursor: state.nextCursor,
+                  limit: 10,
+                )
+          : await _ref.read(getVideoToursFeedUseCaseProvider)(
+              tab: state.tab,
+              section: state.section,
+              cursor: state.nextCursor,
+              limit: 10,
+              locationQuery: state.locationLabel,
+              searchQuery: state.searchQuery.isEmpty ? null : state.searchQuery,
+            );
+      if (!mounted || generation != _loadGeneration) return;
       final existingIds = state.items.map((e) => e.id).toSet();
       state = state.copyWith(
         items: [
@@ -150,9 +183,9 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
         hasMore: page.hasMore,
         isLoadingMore: false,
       );
-    } catch (_) {
-      if (!mounted) return;
-      state = state.copyWith(isLoadingMore: false);
+    } catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
+      state = state.copyWith(isLoadingMore: false, loadMoreError: error);
     }
   }
 
@@ -179,8 +212,15 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
   }
 
   void applyRouteScope({String? scope, String? sectionSlug}) {
+    final savedOnly = scope == 'saved';
     final targetSection = switch (scope) {
       'global' || 'explore' => ReelSectionFilter.all,
+      'saved' when sectionSlug != null && sectionSlug.isNotEmpty =>
+        ReelSectionFilter.values.firstWhere(
+          (s) => s.categorySlug == sectionSlug,
+          orElse: () => ReelSectionFilter.all,
+        ),
+      'saved' => ReelSectionFilter.all,
       'section' when sectionSlug != null && sectionSlug.isNotEmpty =>
         ReelSectionFilter.values.firstWhere(
           (s) => s.categorySlug == sectionSlug,
@@ -194,9 +234,10 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
       _ => state.section,
     };
 
-    if (targetSection != state.section) {
+    if (targetSection != state.section || savedOnly != state.savedOnly) {
       state = state.copyWith(
         section: targetSection,
+        savedOnly: savedOnly,
         items: const [],
         clearCursor: true,
         hasMore: false,
@@ -225,7 +266,10 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
     if (forceLikeOnly && reel.isLiked) return;
 
     final nextLiked = !reel.isLiked;
-    final nextCount = (reel.likesCount + (nextLiked ? 1 : -1)).clamp(0, 9999999);
+    final nextCount = (reel.likesCount + (nextLiked ? 1 : -1)).clamp(
+      0,
+      9999999,
+    );
     _replaceItem(idx, reel.copyWith(isLiked: nextLiked, likesCount: nextCount));
 
     try {
@@ -254,14 +298,34 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
     );
 
     try {
-      await _ref.read(toggleReelBookmarkUseCaseProvider)(
+      final saved = await _ref.read(toggleReelBookmarkUseCaseProvider)(
         reelId: reelId,
         listingId: reel.listingId,
         currentlyBookmarked: reel.isBookmarked,
       );
+      if (!mounted) return;
+      if (state.savedOnly && !saved) {
+        state = state.copyWith(
+          items: state.items.where((item) => item.id != reelId).toList(),
+        );
+        if (state.items.isEmpty && state.hasMore) {
+          unawaited(loadMore());
+        }
+      } else {
+        _replaceItemById(
+          reelId,
+          reel.copyWith(
+            isBookmarked: saved,
+            bookmarksCount:
+                (reel.bookmarksCount +
+                        (saved == reel.isBookmarked ? 0 : (saved ? 1 : -1)))
+                    .clamp(0, 9999999),
+          ),
+        );
+      }
     } catch (_) {
       if (!mounted) return;
-      _replaceItem(idx, reel);
+      _replaceItemById(reelId, reel);
     }
   }
 
@@ -300,6 +364,7 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
     if (idx < 0) return;
     final reel = state.items[idx];
     _replaceItem(idx, reel.copyWith(sharesCount: reel.sharesCount + 1));
+    unawaited(_ref.read(videoToursRepositoryProvider).recordShare(reelId));
   }
 
   void incrementCommentCount(String reelId) {
@@ -321,6 +386,11 @@ class VideoToursFeedController extends StateNotifier<VideoToursFeedState> {
     final copy = List<VideoTourReel>.from(state.items);
     copy[index] = updated;
     state = state.copyWith(items: copy);
+  }
+
+  void _replaceItemById(String reelId, VideoTourReel updated) {
+    final index = state.items.indexWhere((item) => item.id == reelId);
+    if (index >= 0) _replaceItem(index, updated);
   }
 }
 

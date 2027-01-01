@@ -19,6 +19,7 @@ enum ReelSectionFilter {
   appliancesDecor('home-appliances', 'أجهزة وديكور', 'Appliances & Decor'),
   buildingMaterials('building-materials', 'مواد بناء', 'Materials'),
   services('services', 'خدمات وهندسة', 'Services'),
+  fashion('fashion', 'أزياء', 'Fashion'),
   all('', 'الكل', 'All');
 
   final String categorySlug;

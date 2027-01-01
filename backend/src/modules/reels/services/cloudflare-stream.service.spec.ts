@@ -67,6 +67,34 @@ describe('CloudflareStreamService', () => {
     ).rejects.toThrow(InternalServerErrorException);
   });
 
+  it('rejects a successful-looking upload response without a safe upload URL', async () => {
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        result: {
+          uid: 'cf-uid-123456',
+          uploadURL: 'https://attacker.example/upload',
+        },
+      }),
+    } as any);
+
+    const service = createService({
+      CLOUDFLARE_STREAM_API_TOKEN: 'real-token',
+      CLOUDFLARE_STREAM_ACCOUNT_ID: 'real-account',
+      NODE_ENV: 'production',
+    });
+
+    await expect(
+      service.createUploadSession({
+        accountId: 'acc-1',
+        userId: 'user-1',
+        sectionSlug: 'cars',
+        maxDurationSeconds: 30,
+      }),
+    ).rejects.toThrow(InternalServerErrorException);
+  });
+
   it('generates a valid RS256 signed playback JWT when signing keys are configured', () => {
     const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', {
       modulusLength: 2048,

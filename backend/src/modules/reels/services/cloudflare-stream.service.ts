@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
-import { REEL_UPLOAD_TOKEN_TTL_SECONDS } from '../reels.constants';
+import {
+  REEL_UPLOAD_TOKEN_TTL_SECONDS,
+  STREAM_UID_REGEX,
+} from '../reels.constants';
 
 export interface CreateStreamUploadInput {
   accountId: string;
@@ -132,11 +135,18 @@ export class CloudflareStreamService {
 
       const data = (await response.json()) as {
         success?: boolean;
-        result?: { uid: string; uploadURL: string };
+        result?: { uid?: string; uploadURL?: string };
         errors?: Array<{ message: string }>;
       };
 
-      if (!response.ok || !data?.success || !data?.result?.uid) {
+      if (
+        !response.ok ||
+        !data?.success ||
+        typeof data?.result?.uid !== 'string' ||
+        !STREAM_UID_REGEX.test(data.result.uid) ||
+        typeof data.result.uploadURL !== 'string' ||
+        !/^https:\/\/upload\.videodelivery\.net\/.+/.test(data.result.uploadURL)
+      ) {
         const errMsg =
           data?.errors?.[0]?.message || 'Cloudflare Stream API error';
         this.logger.error(`Cloudflare Stream direct_upload failed: ${errMsg}`);

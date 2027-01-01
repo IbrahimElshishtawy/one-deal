@@ -1,8 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import {
-  ReelModerationStatus,
-  ReelPublicationStatus,
-} from '@prisma/client';
+import { ReelModerationStatus, ReelPublicationStatus } from '@prisma/client';
 import { AdminReelsService } from './admin-reels.service';
 
 describe('AdminReelsService', () => {
@@ -50,6 +47,7 @@ describe('AdminReelsService', () => {
       id: 'r1',
       moderationStatus: ReelModerationStatus.PENDING_REVIEW,
       publicationStatus: ReelPublicationStatus.UNPUBLISHED,
+      processingStatus: 'READY',
       publishedAt: null,
     });
     prisma.reel.update.mockResolvedValue({
@@ -61,6 +59,22 @@ describe('AdminReelsService', () => {
     const res = await service.moderateReel('r1', 'staff-1', 'APPROVE');
     expect(res.moderationStatus).toBe(ReelModerationStatus.APPROVED);
     expect(prisma.reelModerationHistory.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not publish a reel while video processing has failed or is incomplete', async () => {
+    prisma.reel.findFirst.mockResolvedValue({
+      id: 'r1',
+      moderationStatus: ReelModerationStatus.PENDING_REVIEW,
+      publicationStatus: ReelPublicationStatus.UNPUBLISHED,
+      processingStatus: 'FAILED',
+      publishedAt: null,
+    });
+
+    await expect(
+      service.moderateReel('r1', 'staff-1', 'APPROVE'),
+    ).rejects.toThrow('finish video processing');
+    expect(prisma.reel.update).not.toHaveBeenCalled();
+    expect(prisma.reelModerationHistory.create).not.toHaveBeenCalled();
   });
 
   it('returns analytics summary totals', async () => {

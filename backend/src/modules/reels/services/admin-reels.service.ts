@@ -1,8 +1,14 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import {
   ReelModerationActorType,
   ReelModerationStatus,
   ReelPublicationStatus,
+  ReelProcessingStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../../core/database/prisma.service';
 
@@ -80,6 +86,15 @@ export class AdminReelsService {
       });
       if (!reel) throw new NotFoundException('Reel not found');
 
+      if (
+        action === 'APPROVE' &&
+        reel.processingStatus !== ReelProcessingStatus.READY
+      ) {
+        throw new ConflictException(
+          'A reel must finish video processing before it can be approved',
+        );
+      }
+
       let nextModeration = reel.moderationStatus;
       let nextPublication = reel.publicationStatus;
       let deletedAt: Date | null | undefined = undefined;
@@ -132,38 +147,40 @@ export class AdminReelsService {
   }
 
   async getAnalyticsSummary() {
-    const [total, published, pending, rejected, aggregates] = await Promise.all([
-      this.prisma.reel.count({ where: { deletedAt: null } }),
-      this.prisma.reel.count({
-        where: {
-          deletedAt: null,
-          publicationStatus: ReelPublicationStatus.PUBLISHED,
-          moderationStatus: ReelModerationStatus.APPROVED,
-        },
-      }),
-      this.prisma.reel.count({
-        where: {
-          deletedAt: null,
-          moderationStatus: ReelModerationStatus.PENDING_REVIEW,
-        },
-      }),
-      this.prisma.reel.count({
-        where: {
-          deletedAt: null,
-          moderationStatus: ReelModerationStatus.REJECTED,
-        },
-      }),
-      this.prisma.reel.aggregate({
-        where: { deletedAt: null },
-        _sum: {
-          viewsCount: true,
-          likesCount: true,
-          commentsCount: true,
-          savesCount: true,
-          sharesCount: true,
-        },
-      }),
-    ]);
+    const [total, published, pending, rejected, aggregates] = await Promise.all(
+      [
+        this.prisma.reel.count({ where: { deletedAt: null } }),
+        this.prisma.reel.count({
+          where: {
+            deletedAt: null,
+            publicationStatus: ReelPublicationStatus.PUBLISHED,
+            moderationStatus: ReelModerationStatus.APPROVED,
+          },
+        }),
+        this.prisma.reel.count({
+          where: {
+            deletedAt: null,
+            moderationStatus: ReelModerationStatus.PENDING_REVIEW,
+          },
+        }),
+        this.prisma.reel.count({
+          where: {
+            deletedAt: null,
+            moderationStatus: ReelModerationStatus.REJECTED,
+          },
+        }),
+        this.prisma.reel.aggregate({
+          where: { deletedAt: null },
+          _sum: {
+            viewsCount: true,
+            likesCount: true,
+            commentsCount: true,
+            savesCount: true,
+            sharesCount: true,
+          },
+        }),
+      ],
+    );
 
     return {
       totalReels: total,

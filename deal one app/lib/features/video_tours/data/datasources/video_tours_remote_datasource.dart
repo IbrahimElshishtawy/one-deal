@@ -28,19 +28,41 @@ class VideoToursRemoteDataSource {
       queryParameters: queryParams,
     );
 
-    final raw = response.data;
+    return _parseFeedPage(response.data);
+  }
+
+  Future<VideoToursFeedPage> getSavedReels({
+    required ReelSectionFilter section,
+    String? cursor,
+    int limit = 10,
+  }) async {
+    final response = await apiClient.get(
+      '/reels/saved',
+      queryParameters: {
+        'limit': limit,
+        if (section.categorySlug.isNotEmpty)
+          'sectionSlug': section.categorySlug,
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      },
+    );
+    return _parseFeedPage(response.data);
+  }
+
+  VideoToursFeedPage _parseFeedPage(dynamic raw) {
     final data = raw is Map && raw['data'] is Map
         ? Map<String, dynamic>.from(raw['data'] as Map)
-        : (raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{});
+        : (raw is Map
+              ? Map<String, dynamic>.from(raw)
+              : const <String, dynamic>{});
 
     final rawItems = data['items'];
     final items = rawItems is List
         ? rawItems
               .whereType<Map>()
               .map(
-                (item) => VideoTourReelModel.fromJson(
-                  Map<String, dynamic>.from(item),
-                ).toEntity(),
+                (item) =>
+                    VideoTourReelModel.fromJson(Map<String, dynamic>.from(item))
+                        .toEntity(),
               )
               .toList(growable: false)
         : const <VideoTourReel>[];
@@ -145,10 +167,10 @@ class VideoToursRemoteDataSource {
               : const <String, dynamic>{};
           return ReelComment(
             id: (map['id'] ?? '').toString(),
-            authorName:
-                (user['fullName'] ?? map['authorName'] ?? 'مستخدم').toString(),
-            authorAvatarUrl:
-                (user['avatarUrl'] ?? map['authorAvatarUrl'])?.toString(),
+            authorName: (user['fullName'] ?? map['authorName'] ?? 'مستخدم')
+                .toString(),
+            authorAvatarUrl: (user['avatarUrl'] ?? map['authorAvatarUrl'])
+                ?.toString(),
             text: (map['body'] ?? map['text'] ?? '').toString(),
             createdAtLabel: (map['createdAtLabel'] ?? 'منذ قليل').toString(),
             likesCount: (map['likesCount'] as num?)?.toInt() ?? 0,
@@ -172,8 +194,8 @@ class VideoToursRemoteDataSource {
     return ReelComment(
       id: (map['id'] ?? '').toString(),
       authorName: (user['fullName'] ?? map['authorName'] ?? 'أنت').toString(),
-      authorAvatarUrl:
-          (user['avatarUrl'] ?? map['authorAvatarUrl'])?.toString(),
+      authorAvatarUrl: (user['avatarUrl'] ?? map['authorAvatarUrl'])
+          ?.toString(),
       text: (map['body'] ?? map['text'] ?? text).toString(),
       createdAtLabel: 'الآن',
       likesCount: 0,

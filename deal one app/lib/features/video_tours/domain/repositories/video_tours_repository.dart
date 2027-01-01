@@ -10,6 +10,19 @@ abstract class VideoToursRepository {
     String? searchQuery,
   });
 
+  Future<VideoToursFeedPage> getSavedReels({
+    required ReelSectionFilter section,
+    String? cursor,
+    int limit = 10,
+  }) {
+    return getFeed(
+      tab: ReelFeedTab.forYou,
+      section: section,
+      cursor: cursor,
+      limit: limit,
+    );
+  }
+
   Future<bool> toggleLike({
     required String reelId,
     required bool currentlyLiked,
@@ -26,10 +39,9 @@ abstract class VideoToursRepository {
     required bool currentlyFollowing,
   });
 
-  Future<void> trackView({
-    required String reelId,
-    int watchedSeconds = 0,
-  });
+  Future<void> trackView({required String reelId, int watchedSeconds = 0});
+
+  Future<void> recordShare(String reelId);
 
   Future<List<ReelComment>> getComments(String reelId);
 

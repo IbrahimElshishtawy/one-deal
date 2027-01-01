@@ -7,9 +7,9 @@ import {
   Body,
   UseGuards,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { ReelModerationStatus } from '@prisma/client';
 import { AdminJwtAuthGuard } from '../../admin-auth/guards/admin-jwt-auth.guard';
 import { PermissionsGuard } from '../../admin-auth/guards/permissions.guard';
 import {
@@ -18,6 +18,7 @@ import {
 } from '../../admin-auth/decorators/permissions.decorator';
 import { AuthenticatedStaff } from '../../admin-auth/types/authenticated-staff.type';
 import { AdminReelsService } from '../services/admin-reels.service';
+import { AdminReelsQueryDto, ModerateReelDto } from '../dto/reels.dto';
 
 @ApiTags('Admin Reels Moderation')
 @ApiBearerAuth('BearerAuth')
@@ -29,19 +30,13 @@ export class AdminReelsController {
   @Get()
   @AnyPermissions('reels.read', 'listings.moderate', 'analytics.read')
   @ApiOperation({ summary: 'List reels for admin moderation queue' })
-  listReels(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('moderationStatus') moderationStatus?: ReelModerationStatus,
-    @Query('sectionSlug') sectionSlug?: string,
-    @Query('search') search?: string,
-  ) {
+  listReels(@Query() query: AdminReelsQueryDto) {
     return this.adminReelsService.listReels({
-      page: page ? Number(page) : 1,
-      limit: limit ? Number(limit) : 20,
-      moderationStatus,
-      sectionSlug,
-      search,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+      moderationStatus: query.moderationStatus,
+      sectionSlug: query.sectionSlug,
+      search: query.search,
     });
   }
 
@@ -65,12 +60,29 @@ export class AdminReelsController {
   moderateReel(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentStaff() staff: AuthenticatedStaff,
-    @Body()
-    body: {
-      action: 'APPROVE' | 'REJECT' | 'REMOVE' | 'RESTORE';
-      reason?: string;
-    },
+    @Body() body: ModerateReelDto,
   ) {
+    const granted = new Set(staff.permissions);
+    const moderator = ['reels.moderate', 'listings.moderate'].some((p) =>
+      granted.has(p),
+    );
+    const actionPermissions: Record<ModerateReelDto['action'], string[]> = {
+      APPROVE: ['reels.approve'],
+      REJECT: ['reels.reject'],
+      REMOVE: ['reels.delete', 'reels.unpublish'],
+      RESTORE: ['reels.approve'],
+    };
+    if (
+      !moderator &&
+      !actionPermissions[body.action].some((permission) =>
+        granted.has(permission),
+      )
+    ) {
+      throw new ForbiddenException(
+        `Access denied for reel moderation action ${body.action}`,
+      );
+    }
+
     return this.adminReelsService.moderateReel(
       id,
       staff.id,

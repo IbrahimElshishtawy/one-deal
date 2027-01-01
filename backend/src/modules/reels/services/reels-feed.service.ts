@@ -18,8 +18,39 @@ export interface ReelFeedCursor {
   id: string;
 }
 
+export interface SavedReelCursor {
+  savedAt: string;
+  id: string;
+}
+
 export function encodeReelCursor(cursor: ReelFeedCursor): string {
   return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
+}
+
+export function encodeSavedReelCursor(cursor: SavedReelCursor): string {
+  return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
+}
+
+export function decodeSavedReelCursor(raw?: string): SavedReelCursor | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(raw, 'base64url').toString('utf8'),
+    ) as Partial<SavedReelCursor>;
+    if (
+      typeof parsed.savedAt !== 'string' ||
+      !Number.isFinite(Date.parse(parsed.savedAt)) ||
+      typeof parsed.id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        parsed.id,
+      )
+    ) {
+      throw new Error('Invalid saved reel cursor');
+    }
+    return { savedAt: parsed.savedAt, id: parsed.id };
+  } catch {
+    throw new BadRequestException('Invalid pagination cursor');
+  }
 }
 
 export function decodeReelCursor(raw?: string): ReelFeedCursor | null {
@@ -28,8 +59,15 @@ export function decodeReelCursor(raw?: string): ReelFeedCursor | null {
     const parsed = JSON.parse(
       Buffer.from(raw, 'base64url').toString('utf8'),
     ) as Partial<ReelFeedCursor>;
-    if (!parsed.publishedAt || !parsed.id) return null;
-    if (Number.isNaN(Date.parse(parsed.publishedAt))) return null;
+    if (
+      typeof parsed.publishedAt !== 'string' ||
+      !Number.isFinite(Date.parse(parsed.publishedAt)) ||
+      typeof parsed.id !== 'string' ||
+      parsed.id.length < 1 ||
+      parsed.id.length > 128
+    ) {
+      throw new Error('Invalid reel feed cursor');
+    }
     return { publishedAt: parsed.publishedAt, id: parsed.id };
   } catch {
     throw new BadRequestException('Invalid pagination cursor');
@@ -42,6 +80,89 @@ export class ReelsFeedService {
     private readonly prisma: PrismaService,
     private readonly streamService: CloudflareStreamService,
   ) {}
+
+  private readonly publicReelWhere = {
+    deletedAt: null,
+    publicationStatus: ReelPublicationStatus.PUBLISHED,
+    moderationStatus: ReelModerationStatus.APPROVED,
+    processingStatus: ReelProcessingStatus.READY,
+    account: {
+      is: {
+        deletedAt: null,
+        isActive: true,
+        verificationStatus: 'approved',
+      },
+    },
+  };
+
+  private async requirePublicReel(tx: any, reelId: string): Promise<void> {
+    const reel = await tx.reel.findFirst({
+      where: { id: reelId, ...this.publicReelWhere },
+      select: { id: true },
+    });
+    if (!reel) throw new NotFoundException('Reel not found');
+  }
+
+  private playbackForAsset(
+    asset?: {
+      streamUid?: string | null;
+      requireSignedUrls?: boolean;
+    } | null,
+  ) {
+    if (!asset?.streamUid) return null;
+    const token = asset.requireSignedUrls
+      ? this.streamService.signPlaybackToken(asset.streamUid)
+      : null;
+    return this.streamService.buildPlaybackUrls(asset.streamUid, token);
+  }
+
+  private toPublicReel(reel: any) {
+    const asset = reel.videoAsset;
+    return {
+      id: reel.id,
+      accountId: reel.accountId,
+      sectionSlug: reel.sectionSlug,
+      categoryId: reel.categoryId,
+      linkedListingId: reel.linkedListingId,
+      title: reel.title,
+      caption: reel.caption,
+      tags: reel.tags,
+      coverImageUrl: reel.coverImageUrl,
+      language: reel.language,
+      publishedAt: reel.publishedAt,
+      createdAt: reel.createdAt,
+      viewsCount: reel.viewsCount,
+      uniqueViewsCount: reel.uniqueViewsCount,
+      likesCount: reel.likesCount,
+      commentsCount: reel.commentsCount,
+      savesCount: reel.savesCount,
+      sharesCount: reel.sharesCount,
+      videoAsset: asset
+        ? {
+            streamUid: asset.streamUid,
+            durationSeconds: asset.durationSeconds,
+            width: asset.width,
+            height: asset.height,
+            aspectRatio: asset.aspectRatio,
+            streamThumbnailUrl: asset.streamThumbnailUrl,
+          }
+        : null,
+      account: reel.account,
+      linkedListing: reel.linkedListing,
+      ...(Array.isArray(reel.linkedEntities)
+        ? {
+            linkedEntities: reel.linkedEntities.map((entity: any) => ({
+              id: entity.id,
+              entityType: entity.entityType,
+              listingId: entity.listingId,
+              entityId: entity.entityId,
+              ctaType: entity.ctaType,
+              sortOrder: entity.sortOrder,
+            })),
+          }
+        : {}),
+    };
+  }
 
   async listFeed(params: {
     viewerUserId?: string;
@@ -71,13 +192,12 @@ export class ReelsFeedService {
     }
 
     const where: any = {
-      deletedAt: null,
-      publicationStatus: ReelPublicationStatus.PUBLISHED,
-      moderationStatus: ReelModerationStatus.APPROVED,
-      processingStatus: ReelProcessingStatus.READY,
+      ...this.publicReelWhere,
       ...(params.sectionSlug ? { sectionSlug: params.sectionSlug } : {}),
       ...(params.accountId ? { accountId: params.accountId } : {}),
-      ...(followingAccountIds ? { accountId: { in: followingAccountIds } } : {}),
+      ...(followingAccountIds
+        ? { accountId: { in: followingAccountIds } }
+        : {}),
       ...(decoded
         ? {
             OR: [
@@ -148,15 +268,11 @@ export class ReelsFeedService {
     }
 
     const items = pageRows.map((r) => {
-      const playback =
-        r.videoAsset?.streamUid
-          ? this.streamService.buildPlaybackUrls(r.videoAsset.streamUid)
-          : null;
       return {
-        ...r,
+        ...this.toPublicReel(r),
         isLiked: likedSet.has(r.id),
         isSaved: savedSet.has(r.id),
-        playback,
+        playback: this.playbackForAsset(r.videoAsset),
       };
     });
 
@@ -172,16 +288,116 @@ export class ReelsFeedService {
     return { items, nextCursor, hasMore };
   }
 
+  async listSavedReels(params: {
+    userId: string;
+    sectionSlug?: string;
+    cursor?: string;
+    limit?: number;
+  }) {
+    const take = Math.min(30, Math.max(1, params.limit ?? 15));
+    const decoded = decodeSavedReelCursor(params.cursor);
+    const rows = await this.prisma.reelSave.findMany({
+      where: {
+        userId: params.userId,
+        reel: {
+          is: {
+            ...this.publicReelWhere,
+            ...(params.sectionSlug ? { sectionSlug: params.sectionSlug } : {}),
+          },
+        },
+        ...(decoded
+          ? {
+              OR: [
+                { createdAt: { lt: new Date(decoded.savedAt) } },
+                {
+                  createdAt: new Date(decoded.savedAt),
+                  id: { lt: decoded.id },
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: take + 1,
+      include: {
+        reel: {
+          include: {
+            videoAsset: {
+              select: {
+                streamUid: true,
+                durationSeconds: true,
+                width: true,
+                height: true,
+                aspectRatio: true,
+                streamThumbnailUrl: true,
+                requireSignedUrls: true,
+              },
+            },
+            account: {
+              select: {
+                id: true,
+                displayName: true,
+                logoUrl: true,
+                verificationStatus: true,
+              },
+            },
+            linkedListing: {
+              select: { id: true, title: true, price: true, currency: true },
+            },
+          },
+        },
+      },
+    });
+
+    const hasMore = rows.length > take;
+    const pageRows = hasMore ? rows.slice(0, take) : rows;
+    const reelIds = pageRows.map((save) => save.reel.id);
+    const likes =
+      reelIds.length > 0
+        ? await this.prisma.reelLike.findMany({
+            where: { userId: params.userId, reelId: { in: reelIds } },
+            select: { reelId: true },
+          })
+        : [];
+    const likedSet = new Set(likes.map((like) => like.reelId));
+
+    const items = pageRows.map(({ reel }) => ({
+      ...this.toPublicReel(reel),
+      isLiked: likedSet.has(reel.id),
+      isSaved: true,
+      playback: this.playbackForAsset(reel.videoAsset),
+    }));
+
+    const last = pageRows[pageRows.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? encodeSavedReelCursor({
+            savedAt: last.createdAt.toISOString(),
+            id: last.id,
+          })
+        : null;
+
+    return { items, nextCursor, hasMore };
+  }
+
   async getReelById(reelId: string, viewerUserId?: string) {
     const reel = await this.prisma.reel.findFirst({
       where: {
         id: reelId,
-        deletedAt: null,
-        publicationStatus: ReelPublicationStatus.PUBLISHED,
-        moderationStatus: ReelModerationStatus.APPROVED,
+        ...this.publicReelWhere,
       },
       include: {
-        videoAsset: true,
+        videoAsset: {
+          select: {
+            streamUid: true,
+            durationSeconds: true,
+            width: true,
+            height: true,
+            aspectRatio: true,
+            streamThumbnailUrl: true,
+            requireSignedUrls: true,
+          },
+        },
         account: {
           select: {
             id: true,
@@ -193,7 +409,16 @@ export class ReelsFeedService {
         linkedListing: {
           select: { id: true, title: true, price: true, currency: true },
         },
-        linkedEntities: true,
+        linkedEntities: {
+          select: {
+            id: true,
+            entityType: true,
+            listingId: true,
+            entityId: true,
+            ctaType: true,
+            sortOrder: true,
+          },
+        },
       },
     });
     if (!reel) throw new NotFoundException('Reel not found');
@@ -214,17 +439,16 @@ export class ReelsFeedService {
     }
 
     return {
-      ...reel,
+      ...this.toPublicReel(reel),
       isLiked,
       isSaved,
-      playback: reel.videoAsset?.streamUid
-        ? this.streamService.buildPlaybackUrls(reel.videoAsset.streamUid)
-        : null,
+      playback: this.playbackForAsset(reel.videoAsset),
     };
   }
 
   async toggleLike(reelId: string, userId: string) {
     return this.prisma.$transaction(async (tx) => {
+      await this.requirePublicReel(tx, reelId);
       const existing = await tx.reelLike.findUnique({
         where: { uq_reel_likes_reel_user: { reelId, userId } },
       });
@@ -238,12 +462,6 @@ export class ReelsFeedService {
         return { liked: false, likesCount: Math.max(0, updated.likesCount) };
       }
 
-      const reel = await tx.reel.findFirst({
-        where: { id: reelId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!reel) throw new NotFoundException('Reel not found');
-
       await tx.reelLike.create({ data: { reelId, userId } });
       const updated = await tx.reel.update({
         where: { id: reelId },
@@ -256,6 +474,7 @@ export class ReelsFeedService {
 
   async toggleSave(reelId: string, userId: string) {
     return this.prisma.$transaction(async (tx) => {
+      await this.requirePublicReel(tx, reelId);
       const existing = await tx.reelSave.findUnique({
         where: { uq_reel_saves_reel_user: { reelId, userId } },
       });
@@ -268,12 +487,6 @@ export class ReelsFeedService {
         });
         return { saved: false, savesCount: Math.max(0, updated.savesCount) };
       }
-
-      const reel = await tx.reel.findFirst({
-        where: { id: reelId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!reel) throw new NotFoundException('Reel not found');
 
       await tx.reelSave.create({ data: { reelId, userId } });
       const updated = await tx.reel.update({
@@ -307,6 +520,7 @@ export class ReelsFeedService {
     );
 
     return this.prisma.$transaction(async (tx) => {
+      await this.requirePublicReel(tx, reelId);
       const existing = await tx.reelViewEvent.findUnique({
         where: {
           uq_reel_view_daily_viewer: { reelId, viewerHash, viewDay },
@@ -317,13 +531,15 @@ export class ReelsFeedService {
         await tx.reelViewEvent.update({
           where: { id: existing.id },
           data: {
-            watchDurationMs: Math.max(existing.watchDurationMs, watchDurationMs),
+            watchDurationMs: Math.max(
+              existing.watchDurationMs,
+              watchDurationMs,
+            ),
             completed: existing.completed || completed,
           },
         });
-        const updated = await tx.reel.update({
+        const updated = await tx.reel.findUnique({
           where: { id: reelId },
-          data: { viewsCount: { increment: 1 } },
           select: { viewsCount: true, uniqueViewsCount: true },
         });
         return { ...updated, unique: false };
@@ -351,15 +567,19 @@ export class ReelsFeedService {
   }
 
   async recordShare(reelId: string) {
-    const updated = await this.prisma.reel.update({
-      where: { id: reelId },
-      data: { sharesCount: { increment: 1 } },
-      select: { sharesCount: true },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await this.requirePublicReel(tx, reelId);
+      return tx.reel.update({
+        where: { id: reelId },
+        data: { sharesCount: { increment: 1 } },
+        select: { sharesCount: true },
+      });
     });
     return updated;
   }
 
   async listComments(reelId: string, page = 1, limit = 20) {
+    await this.requirePublicReel(this.prisma, reelId);
     const take = Math.min(50, Math.max(1, limit));
     const skip = (Math.max(1, page) - 1) * take;
     const [items, total] = await Promise.all([
@@ -410,7 +630,7 @@ export class ReelsFeedService {
 
     return this.prisma.$transaction(async (tx) => {
       const reel = await tx.reel.findFirst({
-        where: { id: reelId, deletedAt: null },
+        where: { id: reelId, ...this.publicReelWhere },
         select: { id: true },
       });
       if (!reel) throw new NotFoundException('Reel not found');

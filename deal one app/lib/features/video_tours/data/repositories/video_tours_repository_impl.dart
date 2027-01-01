@@ -27,6 +27,19 @@ class VideoToursRepositoryImpl implements VideoToursRepository {
   }
 
   @override
+  Future<VideoToursFeedPage> getSavedReels({
+    required ReelSectionFilter section,
+    String? cursor,
+    int limit = 10,
+  }) {
+    return remoteDataSource.getSavedReels(
+      section: section,
+      cursor: cursor,
+      limit: limit,
+    );
+  }
+
+  @override
   Future<bool> toggleLike({
     required String reelId,
     required bool currentlyLiked,
@@ -62,14 +75,16 @@ class VideoToursRepositoryImpl implements VideoToursRepository {
   }
 
   @override
-  Future<void> trackView({
-    required String reelId,
-    int watchedSeconds = 0,
-  }) {
+  Future<void> trackView({required String reelId, int watchedSeconds = 0}) {
     return remoteDataSource.trackView(
       reelId: reelId,
       watchedSeconds: watchedSeconds,
     );
+  }
+
+  @override
+  Future<void> recordShare(String reelId) {
+    return remoteDataSource.recordShare(reelId);
   }
 
   @override

@@ -69,7 +69,9 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
       if (!mounted) return;
       _navAppearance.enterVideoToursMode();
       if (widget.initialScope != null || widget.initialSectionSlug != null) {
-        ref.read(videoToursFeedProvider.notifier).applyRouteScope(
+        ref
+            .read(videoToursFeedProvider.notifier)
+            .applyRouteScope(
               scope: widget.initialScope,
               sectionSlug: widget.initialSectionSlug,
             );
@@ -230,10 +232,7 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
                         ? const Color(0xFFF59E0B)
                         : Colors.white54,
                   ),
-                  title: Text(
-                    loc,
-                    style: const TextStyle(color: Colors.white),
-                  ),
+                  title: Text(loc, style: const TextStyle(color: Colors.white)),
                   trailing: loc == currentLocation
                       ? const Icon(
                           Icons.check_rounded,
@@ -383,10 +382,15 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
             )
           else if (feedState.items.isEmpty)
             _ReelsEmptyView(
+              isSavedScope: feedState.savedOnly,
               onReset: () {
                 final notifier = ref.read(videoToursFeedProvider.notifier);
-                notifier.setSearchQuery('');
-                notifier.selectSection(ReelSectionFilter.all);
+                if (feedState.savedOnly) {
+                  notifier.applyRouteScope(scope: 'global');
+                } else {
+                  notifier.setSearchQuery('');
+                  notifier.selectSection(ReelSectionFilter.all);
+                }
               },
             )
           else
@@ -430,6 +434,25 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
                         onRetry: () => _controllerPool.retryReel(reel),
                       ),
                     ),
+
+                    if (feedState.loadMoreError != null &&
+                        feedState.items.isNotEmpty)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: navBarClearance + 8,
+                        child: Center(
+                          child: TextButton.icon(
+                            onPressed: () => ref
+                                .read(videoToursFeedProvider.notifier)
+                                .loadMore(),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text(
+                              'تعذر تحميل المزيد — أعد المحاولة',
+                            ),
+                          ),
+                        ),
+                      ),
 
                     // Bottom Gradient Scrim
                     Positioned(
@@ -756,8 +779,9 @@ class _ReelsErrorView extends StatelessWidget {
 
 class _ReelsEmptyView extends StatelessWidget {
   final VoidCallback onReset;
+  final bool isSavedScope;
 
-  const _ReelsEmptyView({required this.onReset});
+  const _ReelsEmptyView({required this.onReset, required this.isSavedScope});
 
   @override
   Widget build(BuildContext context) {
@@ -775,8 +799,10 @@ class _ReelsEmptyView extends StatelessWidget {
                 size: 52,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'لا توجد جولات فيديو مطابقة حالياً',
+              Text(
+                isSavedScope
+                    ? 'لا توجد جولات محفوظة حالياً'
+                    : 'لا توجد جولات فيديو مطابقة حالياً',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -785,8 +811,8 @@ class _ReelsEmptyView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'جرّب اختيار قسم آخر أو مسح البحث لعرض جميع الجولات المتاحة.',
+              Text(
+                isSavedScope ? 'احفظ أي جولة تعجبك لتظهر هنا.' : 'جرّب اختيار قسم آخر أو مسح البحث لعرض جميع الجولات المتاحة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white60, fontSize: 13),
               ),
@@ -797,7 +823,9 @@ class _ReelsEmptyView extends StatelessWidget {
                   foregroundColor: const Color(0xFFF59E0B),
                   side: const BorderSide(color: Color(0xFFF59E0B)),
                 ),
-                child: const Text('عرض كل الجولات'),
+                child: Text(
+                  isSavedScope ? 'استكشاف الجولات' : 'عرض كل الجولات',
+                ),
               ),
             ],
           ),

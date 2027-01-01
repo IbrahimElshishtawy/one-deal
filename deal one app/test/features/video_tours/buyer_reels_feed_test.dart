@@ -7,6 +7,7 @@ import 'package:market_space/features/video_tours/presentation/providers/video_t
 class _FakeVideoToursRepository implements VideoToursRepository {
   final List<ReelSectionFilter> requestedSections = [];
   bool shouldFailLike = false;
+  int savedReelsRequests = 0;
 
   VideoTourReel _makeReel(String id, String sectionSlug) {
     return VideoTourReel(
@@ -78,19 +79,33 @@ class _FakeVideoToursRepository implements VideoToursRepository {
   }
 
   @override
+  Future<VideoToursFeedPage> getSavedReels({
+    required ReelSectionFilter section,
+    String? cursor,
+    int limit = 10,
+  }) async {
+    savedReelsRequests++;
+    requestedSections.add(section);
+    return VideoToursFeedPage(
+      items: [
+        _makeReel('saved-1', section.categorySlug).copyWith(isBookmarked: true),
+      ],
+      hasMore: false,
+    );
+  }
+
+  @override
   Future<bool> toggleBookmark({
     required String reelId,
     required String listingId,
     required bool currentlyBookmarked,
-  }) async =>
-      !currentlyBookmarked;
+  }) async => !currentlyBookmarked;
 
   @override
   Future<bool> followCreator({
     required String creatorId,
     required bool currentlyFollowing,
-  }) async =>
-      !currentlyFollowing;
+  }) async => !currentlyFollowing;
 
   @override
   Future<void> trackView({
@@ -99,19 +114,21 @@ class _FakeVideoToursRepository implements VideoToursRepository {
   }) async {}
 
   @override
+  Future<void> recordShare(String reelId) async {}
+
+  @override
   Future<List<ReelComment>> getComments(String reelId) async => const [];
 
   @override
   Future<ReelComment> postComment({
     required String reelId,
     required String text,
-  }) async =>
-      ReelComment(
-        id: 'c1',
-        authorName: 'Me',
-        text: text,
-        createdAtLabel: 'now',
-      );
+  }) async => ReelComment(
+    id: 'c1',
+    authorName: 'Me',
+    text: text,
+    createdAtLabel: 'now',
+  );
 }
 
 void main() {
@@ -125,18 +142,30 @@ void main() {
     final notifier = container.read(videoToursFeedProvider.notifier);
     await notifier.loadInitial();
 
-    expect(container.read(videoToursFeedProvider).items.map((e) => e.id), ['r1']);
+    expect(container.read(videoToursFeedProvider).items.map((e) => e.id), [
+      'r1',
+    ]);
 
     await notifier.loadMore();
-    expect(
-      container.read(videoToursFeedProvider).items.map((e) => e.id),
-      ['r1', 'r2'],
-    );
+    expect(container.read(videoToursFeedProvider).items.map((e) => e.id), [
+      'r1',
+      'r2',
+    ]);
 
-    // Switching section must clear old items/cursor and request the new section.
+    // Fashion is a canonical isolated section and must be requested by slug.
+    notifier.applyRouteScope(scope: 'section', sectionSlug: 'fashion');
+    await notifier.loadInitial();
+    expect(
+      container.read(videoToursFeedProvider).section,
+      ReelSectionFilter.fashion,
+    );
+    expect(repo.requestedSections.last, ReelSectionFilter.fashion);
     notifier.applyRouteScope(scope: 'section', sectionSlug: 'cars');
     await notifier.loadInitial();
-    expect(container.read(videoToursFeedProvider).section, ReelSectionFilter.cars);
+    expect(
+      container.read(videoToursFeedProvider).section,
+      ReelSectionFilter.cars,
+    );
     expect(repo.requestedSections.last, ReelSectionFilter.cars);
 
     // Failed like must roll back optimistic state.
@@ -147,4 +176,31 @@ void main() {
     expect(after.isLiked, before.isLiked);
     expect(after.likesCount, before.likesCount);
   });
+
+  test(
+    'saved scope uses saved source and removes an item after unsaving',
+    () async {
+      final repo = _FakeVideoToursRepository();
+      final container = ProviderContainer(
+        overrides: [videoToursRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(videoToursFeedProvider.notifier);
+      notifier.applyRouteScope(scope: 'saved');
+      await notifier.loadInitial();
+
+      var state = container.read(videoToursFeedProvider);
+      expect(state.savedOnly, isTrue);
+      expect(state.section, ReelSectionFilter.all);
+      expect(repo.savedReelsRequests, greaterThan(0));
+      expect(repo.requestedSections.last, ReelSectionFilter.all);
+      expect(state.items.single.isBookmarked, isTrue);
+
+      await notifier.toggleBookmark('saved-1');
+      state = container.read(videoToursFeedProvider);
+      expect(state.items, isEmpty);
+      expect(state.savedOnly, isTrue);
+    },
+  );
 }

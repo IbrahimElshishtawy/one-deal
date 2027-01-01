@@ -96,27 +96,6 @@ export class ReelsWebhookService {
       )
       .digest('hex');
 
-    try {
-      await this.prisma.reelWebhookEvent.create({
-        data: {
-          provider: 'cloudflare_stream',
-          eventKey,
-          streamUid: uid,
-          status: 'processed',
-          payload,
-          processedAt: new Date(),
-        },
-      });
-    } catch (error: any) {
-      if (error?.code === 'P2002') {
-        this.logger.warn(
-          `Duplicate Cloudflare Stream webhook ignored for uid=${uid}`,
-        );
-        return { received: true, duplicate: true };
-      }
-      throw error;
-    }
-
     const nextProcessingStatus = readyToStream ? 'READY' : 'FAILED';
     const durationSeconds =
       typeof data?.duration === 'number' && Number.isFinite(data.duration)
@@ -142,50 +121,74 @@ export class ReelsWebhookService {
         ? data.status.errorReasonText
         : null;
 
-    const asset = await this.prisma.reelVideoAsset.findUnique({
-      where: { streamUid: uid },
-      select: { id: true, reelId: true },
-    });
-
-    if (asset) {
+    try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.reelVideoAsset.update({
-          where: { id: asset.id },
+        await tx.reelWebhookEvent.create({
           data: {
-            processingStatus: nextProcessingStatus,
-            ...(durationSeconds !== null ? { durationSeconds } : {}),
-            ...(width !== null ? { width } : {}),
-            ...(height !== null ? { height } : {}),
-            ...(sizeBytes !== null ? { sizeBytes } : {}),
-            ...(aspectRatio ? { aspectRatio } : {}),
-            ...(streamThumbnailUrl ? { streamThumbnailUrl } : {}),
-            errorCode,
-            errorMessage,
-            ...(readyToStream ? { readyAt: new Date() } : {}),
+            provider: 'cloudflare_stream',
+            eventKey,
+            streamUid: uid,
+            status: 'processed',
+            payload,
+            processedAt: new Date(),
           },
         });
 
-        if (asset.reelId) {
-          await tx.reel.update({
-            where: { id: asset.reelId },
+        const asset = await tx.reelVideoAsset.findUnique({
+          where: { streamUid: uid },
+          select: { id: true, reelId: true },
+        });
+
+        if (asset) {
+          await tx.reelVideoAsset.update({
+            where: { id: asset.id },
             data: {
               processingStatus: nextProcessingStatus,
+              ...(durationSeconds !== null ? { durationSeconds } : {}),
+              ...(width !== null ? { width } : {}),
+              ...(height !== null ? { height } : {}),
+              ...(sizeBytes !== null ? { sizeBytes } : {}),
+              ...(aspectRatio ? { aspectRatio } : {}),
+              ...(streamThumbnailUrl ? { streamThumbnailUrl } : {}),
+              errorCode,
+              errorMessage,
+              ...(readyToStream ? { readyAt: new Date() } : {}),
             },
           });
-        }
-      });
-    }
 
-    // Preserve backward compatibility for legacy ListingMedia video uploads
-    await this.prisma.listingMedia.updateMany({
-      where: {
-        mediaType: 'video',
-        OR: [{ storageKey: uid }, { storageKey: `cloudflare-stream/${uid}` }],
-      },
-      data: {
-        processingStatus: readyToStream ? 'ready' : 'failed',
-      },
-    });
+          if (asset.reelId) {
+            await tx.reel.update({
+              where: { id: asset.reelId },
+              data: {
+                processingStatus: nextProcessingStatus,
+              },
+            });
+          }
+        }
+
+        // Preserve backward compatibility for legacy ListingMedia video uploads
+        await tx.listingMedia.updateMany({
+          where: {
+            mediaType: 'video',
+            OR: [
+              { storageKey: uid },
+              { storageKey: `cloudflare-stream/${uid}` },
+            ],
+          },
+          data: {
+            processingStatus: readyToStream ? 'ready' : 'failed',
+          },
+        });
+      });
+    } catch (error: any) {
+      if (error?.code === 'P2002') {
+        this.logger.warn(
+          `Duplicate Cloudflare Stream webhook ignored for uid=${uid}`,
+        );
+        return { received: true, duplicate: true };
+      }
+      throw error;
+    }
 
     return { received: true };
   }

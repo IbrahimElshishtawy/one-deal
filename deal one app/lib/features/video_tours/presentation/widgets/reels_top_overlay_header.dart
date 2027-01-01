@@ -263,6 +263,8 @@ class _SectionFilterPill extends StatelessWidget {
         return Icons.foundation_rounded;
       case ReelSectionFilter.services:
         return Icons.engineering_rounded;
+      case ReelSectionFilter.fashion:
+        return Icons.checkroom_rounded;
       case ReelSectionFilter.all:
         return Icons.grid_view_rounded;
     }
@@ -291,7 +293,9 @@ class _SectionFilterPill extends StatelessWidget {
           Text(
             section.labelAr,
             style: TextStyle(
-              color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.88),
+              color: isSelected
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.88),
               fontSize: 12.5,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             ),

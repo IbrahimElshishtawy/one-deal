@@ -4,9 +4,12 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsEnum,
   IsOptional,
   IsString,
   IsUUID,
+  IsBooleanString,
+  IsBoolean,
   Matches,
   Max,
   MaxLength,
@@ -14,6 +17,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ReelModerationStatus } from '@prisma/client';
 import {
   CANONICAL_REEL_SECTIONS,
   CanonicalReelSection,
@@ -143,32 +147,15 @@ export class SellerReelsQueryDto {
   @IsIn(CANONICAL_REEL_SECTIONS)
   sectionSlug?: CanonicalReelSection;
 
-  @ApiPropertyOptional({
-    enum: [
-      'DRAFT',
-      'PENDING_REVIEW',
-      'IN_REVIEW',
-      'ESCALATED',
-      'APPROVED',
-      'REJECTED',
-      'SUSPENDED',
-    ],
-  })
+  @ApiPropertyOptional({ enum: ReelModerationStatus })
   @IsOptional()
-  @IsIn([
-    'DRAFT',
-    'PENDING_REVIEW',
-    'IN_REVIEW',
-    'ESCALATED',
-    'APPROVED',
-    'REJECTED',
-    'SUSPENDED',
-  ])
-  moderationStatus?: string;
+  @IsEnum(ReelModerationStatus)
+  moderationStatus?: ReelModerationStatus;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(256)
   cursor?: string;
 
   @ApiPropertyOptional({ default: 20, maximum: 50 })
@@ -178,4 +165,148 @@ export class SellerReelsQueryDto {
   @Min(1)
   @Max(50)
   limit?: number;
+}
+
+export class ReelsFeedQueryDto {
+  @ApiPropertyOptional({ enum: CANONICAL_REEL_SECTIONS })
+  @IsOptional()
+  @IsIn(CANONICAL_REEL_SECTIONS)
+  sectionSlug?: CanonicalReelSection;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string;
+
+  @ApiPropertyOptional({ enum: ['true', 'false'] })
+  @IsOptional()
+  @IsBooleanString()
+  following?: string;
+
+  @ApiPropertyOptional({ maxLength: 256 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  cursor?: string;
+
+  @ApiPropertyOptional({ default: 15, minimum: 1, maximum: 30 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  limit?: number;
+}
+
+export class SavedReelsQueryDto {
+  @ApiPropertyOptional({ enum: CANONICAL_REEL_SECTIONS })
+  @IsOptional()
+  @IsIn(CANONICAL_REEL_SECTIONS)
+  sectionSlug?: CanonicalReelSection;
+
+  @ApiPropertyOptional({ maxLength: 256 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  cursor?: string;
+
+  @ApiPropertyOptional({ default: 15, minimum: 1, maximum: 30 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  limit?: number;
+}
+
+export class RecordReelViewDto {
+  @ApiPropertyOptional({ minimum: 0, maximum: 600000, default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(600_000)
+  watchDurationMs?: number;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  completed?: boolean;
+}
+
+export class ReelCommentsQueryDto {
+  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10_000)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}
+
+export class CreateReelCommentDto {
+  @ApiProperty({ minLength: 1, maxLength: 1000 })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1000)
+  body!: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  parentCommentId?: string;
+}
+
+export class ModerateReelDto {
+  @ApiProperty({ enum: ['APPROVE', 'REJECT', 'REMOVE', 'RESTORE'] })
+  @IsIn(['APPROVE', 'REJECT', 'REMOVE', 'RESTORE'])
+  action!: 'APPROVE' | 'REJECT' | 'REMOVE' | 'RESTORE';
+
+  @ApiPropertyOptional({ maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  reason?: string;
+}
+
+export class AdminReelsQueryDto {
+  @ApiPropertyOptional({ default: 1, minimum: 1, maximum: 1000000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+
+  @ApiPropertyOptional({ enum: ReelModerationStatus })
+  @IsOptional()
+  @IsEnum(ReelModerationStatus)
+  moderationStatus?: ReelModerationStatus;
+
+  @ApiPropertyOptional({ enum: CANONICAL_REEL_SECTIONS })
+  @IsOptional()
+  @IsIn(CANONICAL_REEL_SECTIONS)
+  sectionSlug?: CanonicalReelSection;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
 }
