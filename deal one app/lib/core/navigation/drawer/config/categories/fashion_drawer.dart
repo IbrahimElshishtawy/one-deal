@@ -1,3 +1,4 @@
+import 'package:market_space/core/navigation/drawer/config/shared_reels_drawer_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/navigation/domain/account_capabilities.dart';
 import 'package:market_space/core/navigation/drawer/deal_one_navigation_drawer.dart';
@@ -15,6 +16,8 @@ class FashionDrawer extends StatelessWidget {
   static const String slug = MapCategoryRegistry.fashionSlug;
 
   static List<DrawerItemConfig> items() => [
+    ...buildBuyerReelsDrawerItems(slug),
+    ...buildSellerReelsDrawerItems(slug),
     const DrawerItemConfig(
       id: 'drawer_fash_favorites',
       labelAr: 'المفضلة',

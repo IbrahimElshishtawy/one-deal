@@ -122,6 +122,8 @@ import 'package:market_space/features/seller_settings/presentation/pages/securit
 import 'package:market_space/features/seller_settings/presentation/pages/seller_permissions_settings_page.dart';
 import 'package:market_space/features/seller_settings/presentation/pages/seller_settings_page.dart';
 import 'package:market_space/features/video_tours/presentation/pages/video_tours_reels_page.dart';
+import 'package:market_space/features/video_tours/presentation/pages/create_reel_page.dart';
+import 'package:market_space/features/video_tours/presentation/providers/seller_reels_providers.dart';
 import 'package:market_space/features/real_estate/viewings/presentation/pages/my_property_viewings_page.dart';
 import 'package:market_space/features/real_estate/requests/presentation/pages/my_property_requests_page.dart';
 import 'package:market_space/features/seller_profile/presentation/pages/seller_public_profile_page.dart';
@@ -1588,6 +1590,46 @@ class AppRouter {
                 state: state,
                 child: const AutomotiveBuyerShellPage(
                   initialTabId: SectionNavigationRegistry.reelsTabId,
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/seller/reels',
+          name: 'sellerReels',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: SellerReelsDashboardContainer(
+                  initialSectionSlug:
+                      state.uri.queryParameters['sectionSlug'],
+                  initialStatus: state.uri.queryParameters['status'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/seller/reels/create',
+          name: 'sellerReelsCreate',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: CreateReelPage(
+                  initialSectionSlug:
+                      state.uri.queryParameters['sectionSlug'],
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/seller/reels/upload',
+          name: 'sellerReelsUpload',
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: CreateReelPage(
+                  initialSectionSlug:
+                      state.uri.queryParameters['sectionSlug'],
                 ),
               ),
         ),

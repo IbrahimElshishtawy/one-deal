@@ -1,3 +1,4 @@
+import 'package:market_space/core/navigation/drawer/config/shared_reels_drawer_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +36,8 @@ class RealEstateDrawer extends ConsumerWidget {
 
   /// Preserved static item registry for [CategoryDrawerRegistry] compatibility.
   static List<DrawerItemConfig> items() => [
+    ...buildBuyerReelsDrawerItems(slug),
+    ...buildSellerReelsDrawerItems(slug),
     const DrawerItemConfig(
       id: 'drawer_re_favorites',
       labelAr: 'مفضلة العقارات',
