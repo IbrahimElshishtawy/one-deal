@@ -140,4 +140,16 @@ describe('ReelsFeedService', () => {
     const second = await service.recordView('r1', 'u1', 9000, true);
     expect(second.unique).toBe(false);
   });
+
+  it('rejects negative or excessively large watchDurationMs', async () => {
+    await expect(service.recordView('r1', 'u1', -100, false)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(
+      service.recordView('r1', 'u1', 700_000, false),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.recordView('r1', 'u1', Number.NaN, false),
+    ).rejects.toThrow(BadRequestException);
+  });
 });

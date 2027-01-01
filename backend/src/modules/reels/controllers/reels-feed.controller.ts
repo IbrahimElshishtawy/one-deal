@@ -12,6 +12,10 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import {
+  RateLimit,
+  RateLimitGuard,
+} from '../../../core/guards/rate-limit.guard';
 import { ReelsFeedService } from '../services/reels-feed.service';
 
 @ApiTags('Reels Feed & Interactions')
@@ -65,6 +69,8 @@ export class ReelsFeedController {
   }
 
   @Post(':id/view')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(30, 60, { anonymousLimit: 20, bucketKey: 'reels:view' })
   @ApiOperation({ summary: 'Record reel view event (daily unique tracking)' })
   recordView(
     @Param('id', ParseUUIDPipe) id: string,

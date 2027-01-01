@@ -7,6 +7,7 @@ import {
   Briefcase,
   CalendarClock,
   FileText,
+  Film,
   Flag,
   FolderTree,
   Headphones,
@@ -251,6 +252,14 @@ export const SIDEBAR_NAVIGATION: NavGroupConfig[] = [
         labelEn: 'Categories & Attributes',
         icon: FolderTree,
         permission: 'categories.read',
+      },
+      {
+        id: 'reels',
+        to: '/reels',
+        labelAr: 'إدارة ومراجعة الريلز',
+        labelEn: 'Reels Management',
+        icon: Film,
+        anyOfPermissions: ['reels.read', 'listings.moderate', 'analytics.read'],
       },
       {
         id: 'automotive-maintenance-center',

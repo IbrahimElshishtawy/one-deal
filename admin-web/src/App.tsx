@@ -71,6 +71,7 @@ import { MarketOverviewPage } from './features/intelligence/pages/MarketOverview
 import { ProductIntelligencePage } from './features/intelligence/pages/ProductIntelligencePage';
 import { AudienceInsightsPage } from './features/intelligence/pages/AudienceInsightsPage';
 import { CommercialOperationsPage } from './features/intelligence/pages/CommercialOperationsPage';
+import { ReelsManagementPage } from './features/reels/ReelsManagementPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -627,6 +628,16 @@ function ProtectedRoutes() {
           element={
             <PagePermissionGuard permission="settings.read">
               <PlatformSettingsPage />
+            </PagePermissionGuard>
+          }
+        />
+        <Route
+          path="/reels"
+          element={
+            <PagePermissionGuard
+              anyOf={['reels.read', 'listings.moderate', 'analytics.read']}
+            >
+              <ReelsManagementPage />
             </PagePermissionGuard>
           }
         />

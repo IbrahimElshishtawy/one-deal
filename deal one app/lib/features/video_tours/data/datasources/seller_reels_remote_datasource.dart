@@ -66,6 +66,12 @@ class SellerReelUploadSession {
   final int maxDurationSeconds;
   final DateTime? expiresAt;
 
+  bool get isExpired {
+    final exp = expiresAt;
+    if (exp == null) return false;
+    return !exp.isAfter(DateTime.now());
+  }
+
   factory SellerReelUploadSession.fromJson(Map<String, dynamic> json) {
     return SellerReelUploadSession(
       assetId: (json['assetId'] ?? json['id'] ?? '').toString(),

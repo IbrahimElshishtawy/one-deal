@@ -18,16 +18,13 @@ class VideoToursRemoteDataSource {
   }) async {
     final queryParams = <String, dynamic>{
       'limit': limit,
-      'tab': tab.apiValue,
-      if (section.categorySlug.isNotEmpty) 'categorySlug': section.categorySlug,
+      if (tab == ReelFeedTab.following) 'following': 'true',
+      if (section.categorySlug.isNotEmpty) 'sectionSlug': section.categorySlug,
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
-      if (locationQuery != null && locationQuery.isNotEmpty)
-        'location': locationQuery,
-      if (searchQuery != null && searchQuery.isNotEmpty) 'q': searchQuery,
     };
 
     final response = await apiClient.get(
-      '/video-feed',
+      '/reels/feed',
       queryParameters: queryParams,
     );
 
@@ -56,48 +53,31 @@ class VideoToursRemoteDataSource {
     );
   }
 
-  /// Toggles reel like. Falls back gracefully if the Reels engagement endpoint
-  /// is not yet deployed on the backend.
+  /// Toggles reel like via canonical `POST /api/v1/reels/:id/like`.
   Future<bool> toggleLike({
     required String reelId,
     required bool currentlyLiked,
   }) async {
     final desired = !currentlyLiked;
-    try {
-      if (desired) {
-        await apiClient.post('/video-feed/$reelId/like');
-      } else {
-        await apiClient.delete('/video-feed/$reelId/like');
-      }
-      return desired;
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404 || e.response?.statusCode == 501) {
-        return desired;
-      }
-      rethrow;
-    }
+    final response = await apiClient.post('/reels/$reelId/like');
+    final data = _unwrapDataMap(response.data);
+    if (data['liked'] is bool) return data['liked'] as bool;
+    return desired;
   }
 
-  /// Wires bookmark directly to Deal One's existing `/favorites` API.
+  /// Toggles reel save via canonical `POST /api/v1/reels/:id/save`.
   Future<bool> toggleBookmark({
     required String reelId,
     required String listingId,
     required bool currentlyBookmarked,
   }) async {
     final desired = !currentlyBookmarked;
-    try {
-      if (desired) {
-        await apiClient.post('/favorites', data: {'listingId': listingId});
-      } else {
-        await apiClient.delete('/favorites/$listingId');
-      }
-      return desired;
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404 || e.response?.statusCode == 501) {
-        return desired;
-      }
-      rethrow;
-    }
+    final targetId = reelId.isNotEmpty ? reelId : listingId;
+    if (targetId.isEmpty) return desired;
+    final response = await apiClient.post('/reels/$targetId/save');
+    final data = _unwrapDataMap(response.data);
+    if (data['saved'] is bool) return data['saved'] as bool;
+    return desired;
   }
 
   /// Toggles creator follow with graceful 404/501 fallback.
@@ -122,83 +102,91 @@ class VideoToursRemoteDataSource {
     }
   }
 
-  /// Fire-and-forget view tracking.
+  /// Fire-and-forget view tracking via canonical `POST /api/v1/reels/:id/view`.
   Future<void> trackView({
     required String reelId,
     int watchedSeconds = 0,
+    bool completed = false,
   }) async {
     try {
       await apiClient.post(
-        '/video-feed/$reelId/view',
-        data: {'watchedSeconds': watchedSeconds},
+        '/reels/$reelId/view',
+        data: {
+          'watchDurationMs': watchedSeconds * 1000,
+          'completed': completed,
+        },
       );
     } catch (_) {
       // Non-blocking telemetry
     }
   }
 
-  Future<List<ReelComment>> getComments(String reelId) async {
+  /// Records a reel share via canonical `POST /api/v1/reels/:id/share`.
+  Future<void> recordShare(String reelId) async {
     try {
-      final response = await apiClient.get('/video-feed/$reelId/comments');
-      final raw = response.data;
-      final list = raw is Map && raw['items'] is List
-          ? raw['items'] as List
-          : (raw is List ? raw : const []);
-      return list
-          .whereType<Map>()
-          .map((m) {
-            final map = Map<String, dynamic>.from(m);
-            return ReelComment(
-              id: (map['id'] ?? '').toString(),
-              authorName: (map['authorName'] ?? 'مستخدم').toString(),
-              authorAvatarUrl: map['authorAvatarUrl']?.toString(),
-              text: (map['text'] ?? '').toString(),
-              createdAtLabel: (map['createdAtLabel'] ?? 'منذ قليل').toString(),
-              likesCount: (map['likesCount'] as num?)?.toInt() ?? 0,
-            );
-          })
-          .toList(growable: false);
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404 || e.response?.statusCode == 501) {
-        return const [];
-      }
-      rethrow;
+      await apiClient.post('/reels/$reelId/share');
+    } catch (_) {
+      // Non-blocking telemetry
     }
+  }
+
+  Future<List<ReelComment>> getComments(String reelId) async {
+    final response = await apiClient.get('/reels/$reelId/comments');
+    final data = _unwrapDataMap(response.data);
+    final list = data['items'] is List
+        ? data['items'] as List
+        : (response.data is List ? response.data as List : const []);
+    return list
+        .whereType<Map>()
+        .map((m) {
+          final map = Map<String, dynamic>.from(m);
+          final user = map['user'] is Map
+              ? Map<String, dynamic>.from(map['user'] as Map)
+              : const <String, dynamic>{};
+          return ReelComment(
+            id: (map['id'] ?? '').toString(),
+            authorName:
+                (user['fullName'] ?? map['authorName'] ?? 'مستخدم').toString(),
+            authorAvatarUrl:
+                (user['avatarUrl'] ?? map['authorAvatarUrl'])?.toString(),
+            text: (map['body'] ?? map['text'] ?? '').toString(),
+            createdAtLabel: (map['createdAtLabel'] ?? 'منذ قليل').toString(),
+            likesCount: (map['likesCount'] as num?)?.toInt() ?? 0,
+          );
+        })
+        .toList(growable: false);
   }
 
   Future<ReelComment> postComment({
     required String reelId,
     required String text,
   }) async {
-    try {
-      final response = await apiClient.post(
-        '/video-feed/$reelId/comments',
-        data: {'text': text},
-      );
-      final raw = response.data;
-      if (raw is Map) {
-        final map = Map<String, dynamic>.from(raw);
-        return ReelComment(
-          id: (map['id'] ?? DateTime.now().millisecondsSinceEpoch.toString())
-              .toString(),
-          authorName: (map['authorName'] ?? 'أنت').toString(),
-          authorAvatarUrl: map['authorAvatarUrl']?.toString(),
-          text: (map['text'] ?? text).toString(),
-          createdAtLabel: 'الآن',
-          likesCount: 0,
-        );
-      }
-    } on DioException catch (e) {
-      if (e.response?.statusCode != 404 && e.response?.statusCode != 501) {
-        rethrow;
-      }
-    }
+    final response = await apiClient.post(
+      '/reels/$reelId/comments',
+      data: {'body': text},
+    );
+    final map = _unwrapDataMap(response.data);
+    final user = map['user'] is Map
+        ? Map<String, dynamic>.from(map['user'] as Map)
+        : const <String, dynamic>{};
     return ReelComment(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      authorName: 'أنت',
-      text: text,
+      id: (map['id'] ?? '').toString(),
+      authorName: (user['fullName'] ?? map['authorName'] ?? 'أنت').toString(),
+      authorAvatarUrl:
+          (user['avatarUrl'] ?? map['authorAvatarUrl'])?.toString(),
+      text: (map['body'] ?? map['text'] ?? text).toString(),
       createdAtLabel: 'الآن',
       likesCount: 0,
     );
+  }
+
+  Map<String, dynamic> _unwrapDataMap(dynamic raw) {
+    if (raw is Map && raw['data'] is Map) {
+      return Map<String, dynamic>.from(raw['data'] as Map);
+    }
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return const <String, dynamic>{};
   }
 }

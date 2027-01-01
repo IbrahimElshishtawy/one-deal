@@ -62,7 +62,22 @@ class VideoTourReelModel {
   });
 
   factory VideoTourReelModel.fromJson(Map<String, dynamic> json) {
-    final listingId = (json['listingId'] ?? json['id'] ?? '').toString();
+    final linkedListing = json['linkedListing'] is Map
+        ? Map<String, dynamic>.from(json['linkedListing'] as Map)
+        : const <String, dynamic>{};
+    final videoAsset = json['videoAsset'] is Map
+        ? Map<String, dynamic>.from(json['videoAsset'] as Map)
+        : const <String, dynamic>{};
+    final playback = json['playback'] is Map
+        ? Map<String, dynamic>.from(json['playback'] as Map)
+        : const <String, dynamic>{};
+    final account = json['account'] is Map
+        ? Map<String, dynamic>.from(json['account'] as Map)
+        : const <String, dynamic>{};
+
+    final listingId =
+        (linkedListing['id'] ?? json['listingId'] ?? json['id'] ?? '')
+            .toString();
     final id = (json['reelId'] ?? json['id'] ?? listingId).toString();
     final seller = json['seller'] is Map
         ? Map<String, dynamic>.from(json['seller'] as Map)
@@ -71,7 +86,9 @@ class VideoTourReelModel {
         ? Map<String, dynamic>.from(json['attributes'] as Map)
         : const <String, dynamic>{};
 
-    final title = (json['title'] ?? '').toString().trim();
+    final title = (json['title'] ?? linkedListing['title'] ?? '')
+        .toString()
+        .trim();
     final caption = (json['caption'] ?? json['description'] ?? title)
         .toString()
         .trim();
@@ -88,8 +105,12 @@ class VideoTourReelModel {
         ? locationParts.take(2).join(' • ')
         : 'القاهرة • التجمع';
 
-    final streamUid = json['videoStreamUid']?.toString();
+    final streamUid =
+        (videoAsset['streamUid'] ?? json['videoStreamUid'])?.toString();
     final rawPoster =
+        playback['thumbnailUrl']?.toString() ??
+        videoAsset['streamThumbnailUrl']?.toString() ??
+        json['coverImageUrl']?.toString() ??
         json['posterUrl']?.toString() ??
         json['thumbnailUrl']?.toString() ??
         (streamUid != null && streamUid.isNotEmpty
@@ -97,43 +118,66 @@ class VideoTourReelModel {
             : null);
 
     final creatorName =
-        (seller['fullName'] ?? seller['name'] ?? 'شريك معتمد').toString().trim();
+        (account['displayName'] ??
+                seller['fullName'] ??
+                seller['name'] ??
+                'شريك معتمد')
+            .toString()
+            .trim();
     final rawHandle = (seller['handle'] ?? '').toString().trim();
     final creatorHandle = rawHandle.isNotEmpty
         ? (rawHandle.startsWith('@') ? rawHandle : '@$rawHandle')
         : '@${creatorName.replaceAll(RegExp(r'\s+'), '_')}';
 
     final specs = _buildSpecsSummary(attributes, json['specsSummary']);
+    final accountVerified =
+        account['verificationStatus']?.toString() == 'approved';
 
     return VideoTourReelModel(
       id: id,
       listingId: listingId,
-      videoUrl: json['videoHlsUrl']?.toString() ?? json['videoUrl']?.toString(),
+      videoUrl:
+          playback['hlsUrl']?.toString() ??
+          json['videoHlsUrl']?.toString() ??
+          json['videoUrl']?.toString(),
       streamUid: streamUid,
       posterUrl: rawPoster,
       title: title.isNotEmpty ? title : 'جولة فيديو عقارية',
       caption: caption.isNotEmpty ? caption : title,
-      price: _parseDouble(json['price']),
-      currency: (json['currency'] ?? 'EGP').toString(),
-      categorySlug: (json['categorySlug'] ?? 'real-estate').toString(),
+      price: _parseDouble(linkedListing['price'] ?? json['price']),
+      currency:
+          (linkedListing['currency'] ?? json['currency'] ?? 'EGP').toString(),
+      categorySlug:
+          (json['sectionSlug'] ?? json['categorySlug'] ?? 'real-estate')
+              .toString(),
       locationLabel: locationLabel,
       specsSummary: specs,
-      createdAtLabel: _formatRelativeTime(json['refreshedAt'] ?? json['createdAt']),
-      durationSeconds: _parseInt(json['durationSeconds'], fallback: 45),
-      creatorId: (seller['id'] ?? '').toString(),
+      createdAtLabel: _formatRelativeTime(
+        json['publishedAt'] ?? json['refreshedAt'] ?? json['createdAt'],
+      ),
+      durationSeconds: _parseInt(
+        videoAsset['durationSeconds'] ?? json['durationSeconds'],
+        fallback: 45,
+      ),
+      creatorId: (account['id'] ?? seller['id'] ?? '').toString(),
       creatorName: creatorName,
       creatorHandle: creatorHandle,
-      creatorAvatarUrl: seller['avatarUrl']?.toString(),
-      creatorVerified: seller['isVerified'] != false,
+      creatorAvatarUrl:
+          (account['logoUrl'] ?? seller['avatarUrl'])?.toString(),
+      creatorVerified:
+          account.isNotEmpty ? accountVerified : seller['isVerified'] != false,
       creatorBadgeSubtitle:
           (seller['badgeSubtitle'] ?? 'شركة معتمدة').toString(),
       isFollowingCreator: seller['isFollowing'] == true,
       likesCount: _parseInt(json['likesCount'], fallback: 0),
       commentsCount: _parseInt(json['commentsCount'], fallback: 0),
-      bookmarksCount: _parseInt(json['bookmarksCount'], fallback: 0),
+      bookmarksCount: _parseInt(
+        json['savesCount'] ?? json['bookmarksCount'],
+        fallback: 0,
+      ),
       sharesCount: _parseInt(json['sharesCount'], fallback: 0),
       isLiked: json['isLiked'] == true,
-      isBookmarked: json['isBookmarked'] == true,
+      isBookmarked: json['isSaved'] == true || json['isBookmarked'] == true,
       isCertifiedTour: json['isCertifiedTour'] != false,
     );
   }

@@ -15,16 +15,26 @@ export class AdminReelsService {
     limit?: number;
     moderationStatus?: ReelModerationStatus;
     sectionSlug?: string;
+    search?: string;
   }) {
     const take = Math.min(50, Math.max(1, params.limit ?? 20));
     const page = Math.max(1, params.page ?? 1);
     const skip = (page - 1) * take;
+    const trimmedSearch = params.search?.trim();
     const where: any = {
       deletedAt: null,
       ...(params.moderationStatus
         ? { moderationStatus: params.moderationStatus }
         : {}),
       ...(params.sectionSlug ? { sectionSlug: params.sectionSlug } : {}),
+      ...(trimmedSearch
+        ? {
+            OR: [
+              { title: { contains: trimmedSearch, mode: 'insensitive' } },
+              { caption: { contains: trimmedSearch, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
     };
 
     const [items, total] = await Promise.all([

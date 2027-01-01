@@ -291,6 +291,15 @@ export class ReelsFeedService {
     watchDurationMs = 0,
     completed = false,
   ) {
+    if (
+      !Number.isFinite(watchDurationMs) ||
+      watchDurationMs < 0 ||
+      watchDurationMs > 600_000
+    ) {
+      throw new BadRequestException(
+        'watchDurationMs must be between 0 and 600000 milliseconds',
+      );
+    }
     const viewerHash = createHash('sha256').update(viewerKey).digest('hex');
     const now = new Date();
     const viewDay = new Date(

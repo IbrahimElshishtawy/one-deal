@@ -34,24 +34,33 @@ export class AdminReelsController {
     @Query('limit') limit?: string,
     @Query('moderationStatus') moderationStatus?: ReelModerationStatus,
     @Query('sectionSlug') sectionSlug?: string,
+    @Query('search') search?: string,
   ) {
     return this.adminReelsService.listReels({
       page: page ? Number(page) : 1,
       limit: limit ? Number(limit) : 20,
       moderationStatus,
       sectionSlug,
+      search,
     });
   }
 
   @Get('analytics/summary')
-  @AnyPermissions('reels.read', 'analytics.read')
+  @AnyPermissions('reels.analytics.read', 'reels.read', 'analytics.read')
   @ApiOperation({ summary: 'Get reels platform analytics summary' })
   getAnalyticsSummary() {
     return this.adminReelsService.getAnalyticsSummary();
   }
 
   @Post(':id/moderate')
-  @AnyPermissions('reels.moderate', 'listings.moderate')
+  @AnyPermissions(
+    'reels.moderate',
+    'reels.approve',
+    'reels.reject',
+    'reels.unpublish',
+    'reels.delete',
+    'listings.moderate',
+  )
   @ApiOperation({ summary: 'Approve, reject, remove, or restore a reel' })
   moderateReel(
     @Param('id', ParseUUIDPipe) id: string,

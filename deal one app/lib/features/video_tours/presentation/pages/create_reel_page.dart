@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:market_space/core/media/media_optimization_service.dart';
+import 'package:market_space/features/video_tours/data/datasources/seller_reels_remote_datasource.dart';
 import 'package:market_space/features/video_tours/presentation/providers/seller_reels_providers.dart';
 import 'package:market_space/features/video_tours/presentation/widgets/reel_media_states.dart';
 
@@ -36,6 +37,9 @@ class _CreateReelPageState extends ConsumerState<CreateReelPage> {
 
   late String _sectionSlug;
   String? _videoPath;
+  String? _optimizedVideoPath;
+  SellerReelUploadSession? _activeSession;
+  bool _videoUploaded = false;
   double _uploadProgress = 0;
   bool _isBusy = false;
   bool _uploadFailed = false;
@@ -67,6 +71,9 @@ class _CreateReelPageState extends ConsumerState<CreateReelPage> {
     if (file == null || !mounted) return;
     setState(() {
       _videoPath = file.path;
+      _optimizedVideoPath = null;
+      _activeSession = null;
+      _videoUploaded = false;
       _errorMessage = null;
       _uploadFailed = false;
       _uploadProgress = 0;
@@ -87,40 +94,58 @@ class _CreateReelPageState extends ConsumerState<CreateReelPage> {
       _isBusy = true;
       _uploadFailed = false;
       _errorMessage = null;
-      _uploadProgress = 0;
-      _statusLabel = 'جاري تجهيز وضغط الفيديو...';
+      if (!_videoUploaded) {
+        _uploadProgress = 0;
+      }
+      _statusLabel = _videoUploaded
+          ? 'جاري حفظ الريل وإرساله للمراجعة...'
+          : 'جاري تجهيز وضغط الفيديو...';
     });
 
     try {
-      final optimized = await _optimizer.compressVideo(
-        sourcePath: _videoPath!,
-        preset: VideoCompressionPreset.balanced,
-      );
-
-      if (!mounted) return;
-      setState(() => _statusLabel = 'جاري إنشاء جلسة الرفع...');
-
       final ds = ref.read(sellerReelsRemoteDataSourceProvider);
-      final session = await ds.createUploadSession(sectionSlug: _sectionSlug);
 
-      if (!mounted) return;
-      setState(() => _statusLabel = 'جاري رفع الفيديو...');
+      if (!_videoUploaded) {
+        if (_optimizedVideoPath == null) {
+          final optimized = await _optimizer.compressVideo(
+            sourcePath: _videoPath!,
+            preset: VideoCompressionPreset.balanced,
+          );
+          _optimizedVideoPath = optimized.filePath;
+        }
 
-      await ds.uploadVideoFile(
-        uploadUrl: session.uploadUrl,
-        filePath: optimized.filePath,
-        cancelToken: _cancelToken,
-        onSendProgress: (sent, total) {
-          if (!mounted || total <= 0) return;
-          setState(() => _uploadProgress = sent / total);
-        },
-      );
+        if (!mounted) return;
+
+        final needsNewSession =
+            _activeSession == null || _activeSession!.isExpired;
+        if (needsNewSession) {
+          setState(() => _statusLabel = 'جاري إنشاء جلسة الرفع...');
+          _activeSession = await ds.createUploadSession(
+            sectionSlug: _sectionSlug,
+          );
+        }
+
+        final session = _activeSession!;
+        if (!mounted) return;
+        setState(() => _statusLabel = 'جاري رفع الفيديو...');
+
+        await ds.uploadVideoFile(
+          uploadUrl: session.uploadUrl,
+          filePath: _optimizedVideoPath!,
+          cancelToken: _cancelToken,
+          onSendProgress: (sent, total) {
+            if (!mounted || total <= 0) return;
+            setState(() => _uploadProgress = sent / total);
+          },
+        );
+        _videoUploaded = true;
+      }
 
       if (!mounted) return;
       setState(() => _statusLabel = 'جاري حفظ الريل وإرساله للمراجعة...');
 
       await ds.createReel(
-        assetId: session.assetId,
+        assetId: _activeSession!.assetId,
         sectionSlug: _sectionSlug,
         title: _titleController.text.trim(),
         caption: _captionController.text.trim(),
@@ -141,12 +166,21 @@ class _CreateReelPageState extends ConsumerState<CreateReelPage> {
         });
         return;
       }
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 401 || statusCode == 403 || statusCode == 410) {
+        // Session expired or forbidden — force a fresh session on retry.
+        if (statusCode == 410 || statusCode == 401) {
+          _activeSession = null;
+        }
+      }
       setState(() {
         _isBusy = false;
         _uploadFailed = true;
-        _errorMessage = e.response?.statusCode == 403
+        _errorMessage = statusCode == 403
             ? 'ليس لديك صلاحية النشر في هذا القسم.'
-            : 'فشل رفع الفيديو. يرجى المحاولة مرة أخرى.';
+            : (statusCode == 410
+                  ? 'انتهت صلاحية رابط الرفع. اضغط إعادة المحاولة لإنشاء جلسة جديدة.'
+                  : 'فشل رفع الفيديو. يرجى المحاولة مرة أخرى.');
       });
     } catch (_) {
       if (!mounted) return;
