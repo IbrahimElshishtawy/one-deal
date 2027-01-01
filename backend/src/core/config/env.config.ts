@@ -500,13 +500,25 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
       );
     }
 
-    if (data.WHATSAPP_SESSION_ENCRYPTION_KEY) {
-      const waKeyErr = validateProductionSecret(
-        'WHATSAPP_SESSION_ENCRYPTION_KEY',
-        data.WHATSAPP_SESSION_ENCRYPTION_KEY,
-      );
-      if (waKeyErr) {
-        errors.push(`[WHATSAPP_SESSION_ENCRYPTION_KEY]: ${waKeyErr}`);
+    const optionalProductionSecrets: Array<keyof typeof data> = [
+      'WHATSAPP_SESSION_ENCRYPTION_KEY',
+      'WHATSAPP_WEBHOOK_VERIFY_TOKEN',
+      'WHATSAPP_WEBHOOK_APP_SECRET',
+      'ADMIN_JWT_ACCESS_SECRET',
+      'ADMIN_MFA_ENCRYPTION_KEY',
+      'SELLER_PII_ENCRYPTION_KEY',
+      'CLOUDFLARE_STREAM_WEBHOOK_SECRET',
+      'PAYMOB_HMAC_SECRET',
+      'METRICS_AUTH_TOKEN',
+    ];
+
+    for (const key of optionalProductionSecrets) {
+      const val = data[key] as string | undefined;
+      if (val) {
+        const err = validateProductionSecret(key, val);
+        if (err) {
+          errors.push(`[${key}]: ${err}`);
+        }
       }
     }
 

@@ -48,7 +48,7 @@ class _VehicleDocumentsVaultPageState
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               scrollDirection: Axis.horizontal,
               itemCount: _types.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) {
                 final t = _types[i];
                 final active = _docType == t;
@@ -69,7 +69,7 @@ class _VehicleDocumentsVaultPageState
             child: asyncData.when(
               loading: () => const LinearProgressIndicator(
                   color: AutomotiveDarkTokens.amber),
-              error: (_, __) => Center(
+              error: (_, _) => Center(
                 child: ElevatedButton(
                   onPressed: () =>
                       ref.invalidate(automotiveVaultDocumentsProvider(_docType)),
@@ -93,7 +93,7 @@ class _VehicleDocumentsVaultPageState
                 return ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (_, i) {
                     final doc = items[i] as Map<String, dynamic>;
                     final id = doc['id'].toString();

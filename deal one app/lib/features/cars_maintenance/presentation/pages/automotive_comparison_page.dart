@@ -155,7 +155,7 @@ class _AutomotiveComparisonPageState
                             children: [
                               InkWell(
                                 onTap: () => context.push(
-                                    '/listings/${(raw as Map)['listingId']}'),
+                                    '/listings/${raw['listingId']}'),
                                 child: Text(
                                   (raw as Map)['title']?.toString() ?? '',
                                   style: const TextStyle(

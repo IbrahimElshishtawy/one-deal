@@ -171,6 +171,43 @@ describe('Environment Configuration Validation', () => {
         /DATABASE_URL is required in production/,
       );
     });
+
+    it('should reject weak optional production secrets when provided', () => {
+      const cases = [
+        'ADMIN_JWT_ACCESS_SECRET',
+        'ADMIN_MFA_ENCRYPTION_KEY',
+        'SELLER_PII_ENCRYPTION_KEY',
+        'WHATSAPP_SESSION_ENCRYPTION_KEY',
+        'CLOUDFLARE_STREAM_WEBHOOK_SECRET',
+        'PAYMOB_HMAC_SECRET',
+      ] as const;
+
+      for (const key of cases) {
+        expect(() =>
+          validateEnv({
+            ...validProdBase,
+            [key]: 'placeholder_weak_secret',
+          }),
+        ).toThrow(new RegExp(`\\[${key}\\]`));
+      }
+    });
+
+    it('should accept strong optional production secrets when provided', () => {
+      const validated = validateEnv({
+        ...validProdBase,
+        ADMIN_JWT_ACCESS_SECRET: STRONG_ACCESS_SECRET,
+        ADMIN_MFA_ENCRYPTION_KEY: STRONG_REFRESH_SECRET,
+        PAYMOB_HMAC_SECRET: STRONG_ACCESS_SECRET,
+      });
+      expect(validated.NODE_ENV).toBe('production');
+    });
+
+    it('should not fail in test environment without production secrets', () => {
+      const validated = validateEnv({ NODE_ENV: 'test' });
+      expect(validated.NODE_ENV).toBe('test');
+      expect(validated.JWT_ACCESS_SECRET).toBeTruthy();
+      expect(validated.JWT_REFRESH_SECRET).toBeTruthy();
+    });
   });
 
   describe('CORS_ORIGIN validation', () => {

@@ -59,7 +59,7 @@ class _WarrantyAndRepairsPageState extends ConsumerState<WarrantyAndRepairsPage>
           warranties.when(
             loading: () => const LinearProgressIndicator(
                 color: AutomotiveDarkTokens.amber),
-            error: (_, __) => _retry(() => ref.invalidate(automotiveWarrantiesProvider)),
+            error: (_, _) => _retry(() => ref.invalidate(automotiveWarrantiesProvider)),
             data: (data) {
               final items = (data['items'] as List<dynamic>? ?? const []);
               if (items.isEmpty) {
@@ -68,7 +68,7 @@ class _WarrantyAndRepairsPageState extends ConsumerState<WarrantyAndRepairsPage>
               return ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (_, i) {
                   final w = items[i] as Map<String, dynamic>;
                   final alert = w['expiryAlert']?.toString() ?? 'ACTIVE';
@@ -129,7 +129,7 @@ class _WarrantyAndRepairsPageState extends ConsumerState<WarrantyAndRepairsPage>
           claims.when(
             loading: () => const LinearProgressIndicator(
                 color: AutomotiveDarkTokens.amber),
-            error: (_, __) => _retry(() => ref.invalidate(automotiveWarrantyClaimsProvider)),
+            error: (_, _) => _retry(() => ref.invalidate(automotiveWarrantyClaimsProvider)),
             data: (data) {
               final items = (data['items'] as List<dynamic>? ?? const []);
               if (items.isEmpty) {
@@ -138,7 +138,7 @@ class _WarrantyAndRepairsPageState extends ConsumerState<WarrantyAndRepairsPage>
               return ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (_, i) {
                   final c = items[i] as Map<String, dynamic>;
                   return Container(
@@ -170,7 +170,7 @@ class _WarrantyAndRepairsPageState extends ConsumerState<WarrantyAndRepairsPage>
           repairs.when(
             loading: () => const LinearProgressIndicator(
                 color: AutomotiveDarkTokens.amber),
-            error: (_, __) => _retry(() => ref.invalidate(automotiveRepairHistoryProvider)),
+            error: (_, _) => _retry(() => ref.invalidate(automotiveRepairHistoryProvider)),
             data: (data) {
               final items = (data['items'] as List<dynamic>? ?? const []);
               if (items.isEmpty) {
@@ -179,7 +179,7 @@ class _WarrantyAndRepairsPageState extends ConsumerState<WarrantyAndRepairsPage>
               return ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (_, i) {
                   final r = items[i] as Map<String, dynamic>;
                   final covered = r['isWarrantyCovered'] == true;

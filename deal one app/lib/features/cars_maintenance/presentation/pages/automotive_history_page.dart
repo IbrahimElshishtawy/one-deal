@@ -66,7 +66,7 @@ class _AutomotiveHistoryPageState extends ConsumerState<AutomotiveHistoryPage>
           searches.when(
             loading: () => const LinearProgressIndicator(
                 color: AutomotiveDarkTokens.amber),
-            error: (_, __) => _retry(() => ref.invalidate(automotiveSearchHistoryProvider)),
+            error: (_, _) => _retry(() => ref.invalidate(automotiveSearchHistoryProvider)),
             data: (data) {
               final items = (data['items'] as List<dynamic>? ?? const []);
               if (items.isEmpty) {
@@ -75,7 +75,7 @@ class _AutomotiveHistoryPageState extends ConsumerState<AutomotiveHistoryPage>
               return ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, i) {
                   final row = items[i] as Map<String, dynamic>;
                   return Material(
@@ -117,7 +117,7 @@ class _AutomotiveHistoryPageState extends ConsumerState<AutomotiveHistoryPage>
           views.when(
             loading: () => const LinearProgressIndicator(
                 color: AutomotiveDarkTokens.amber),
-            error: (_, __) => _retry(() => ref.invalidate(automotiveViewHistoryProvider)),
+            error: (_, _) => _retry(() => ref.invalidate(automotiveViewHistoryProvider)),
             data: (data) {
               final items = (data['items'] as List<dynamic>? ?? const []);
               if (items.isEmpty) {
@@ -127,7 +127,7 @@ class _AutomotiveHistoryPageState extends ConsumerState<AutomotiveHistoryPage>
               return ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, i) {
                   final row = items[i] as Map<String, dynamic>;
                   final listingId = row['listingId'].toString();

@@ -46,7 +46,7 @@ class _CarInquiriesPageState extends ConsumerState<CarInquiriesPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               scrollDirection: Axis.horizontal,
               itemCount: _statuses.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) {
                 final st = _statuses[i];
                 final active = _status == st;
@@ -67,7 +67,7 @@ class _CarInquiriesPageState extends ConsumerState<CarInquiriesPage> {
             child: asyncData.when(
               loading: () => const LinearProgressIndicator(
                   color: AutomotiveDarkTokens.amber),
-              error: (_, __) => Center(
+              error: (_, _) => Center(
                 child: ElevatedButton(
                   onPressed: () =>
                       ref.invalidate(automotiveInquiriesProvider(_status)),
@@ -89,7 +89,7 @@ class _CarInquiriesPageState extends ConsumerState<CarInquiriesPage> {
                 return ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (_, i) {
                     final inq = items[i] as Map<String, dynamic>;
                     final id = inq['id'].toString();

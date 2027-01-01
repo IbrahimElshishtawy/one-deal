@@ -45,7 +45,7 @@ class _AutomotiveFavoritesPageState
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               scrollDirection: Axis.horizontal,
               itemCount: _filters.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final f = _filters[index];
                 final active = _selectedType == f['id'];
@@ -106,7 +106,7 @@ class _AutomotiveFavoritesPageState
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final item = items[index] as Map<String, dynamic>;
                       final status =
@@ -190,8 +190,8 @@ class _AutomotiveFavoritesPageState
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: 4,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, __) => Container(
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, _) => Container(
         height: 108,
         decoration: BoxDecoration(
           color: AutomotiveDarkTokens.surface,

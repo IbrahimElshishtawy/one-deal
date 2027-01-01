@@ -44,7 +44,7 @@ class _VehicleAppointmentsPageState
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               scrollDirection: Axis.horizontal,
               itemCount: _statuses.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) {
                 final st = _statuses[i];
                 final active = _status == st;
@@ -65,7 +65,7 @@ class _VehicleAppointmentsPageState
             child: asyncData.when(
               loading: () => const LinearProgressIndicator(
                   color: AutomotiveDarkTokens.amber),
-              error: (_, __) => Center(
+              error: (_, _) => Center(
                 child: ElevatedButton(
                   onPressed: () =>
                       ref.invalidate(automotiveAppointmentsProvider(_status)),
@@ -87,7 +87,7 @@ class _VehicleAppointmentsPageState
                 return ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (_, i) {
                     final appt = items[i] as Map<String, dynamic>;
                     final id = appt['id'].toString();

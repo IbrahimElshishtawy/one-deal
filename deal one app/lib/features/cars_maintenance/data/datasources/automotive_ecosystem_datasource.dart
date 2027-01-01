@@ -30,7 +30,7 @@ class AutomotiveEcosystemDatasource {
       '/automotive/activity/favorites',
       queryParameters: {
         if (itemType != null && itemType != 'all') 'itemType': itemType,
-        if (collectionId != null) 'collectionId': collectionId,
+        'collectionId': ?collectionId,
         'page': page,
         'limit': limit,
       },
@@ -62,7 +62,7 @@ class AutomotiveEcosystemDatasource {
       '/automotive/activity/comparisons/items',
       data: {
         'listingId': listingId,
-        if (replaceListingId != null) 'replaceListingId': replaceListingId,
+        'replaceListingId': ?replaceListingId,
       },
     );
     return _unwrapMap(res);
@@ -127,7 +127,7 @@ class AutomotiveEcosystemDatasource {
     final res = await _api.get(
       '/automotive/inquiries',
       queryParameters: {
-        if (status != null) 'status': status,
+        'status': ?status,
         'page': page,
       },
     );
@@ -146,7 +146,7 @@ class AutomotiveEcosystemDatasource {
         'listingId': listingId,
         'subject': subject,
         'question': question,
-        if (offeredPrice != null) 'offeredPrice': offeredPrice,
+        'offeredPrice': ?offeredPrice,
       },
     );
     return _unwrapMap(res);
@@ -161,7 +161,7 @@ class AutomotiveEcosystemDatasource {
       '/automotive/inquiries/$id/status',
       data: {
         'status': status,
-        if (cancellationReason != null) 'cancellationReason': cancellationReason,
+        'cancellationReason': ?cancellationReason,
       },
     );
     return _unwrapMap(res);
@@ -176,7 +176,7 @@ class AutomotiveEcosystemDatasource {
     final res = await _api.get(
       '/automotive/inspections',
       queryParameters: {
-        if (status != null) 'status': status,
+        'status': ?status,
         'page': page,
       },
     );
@@ -194,12 +194,12 @@ class AutomotiveEcosystemDatasource {
     final res = await _api.post(
       '/automotive/inspections',
       data: {
-        if (listingId != null) 'listingId': listingId,
-        if (vehicleId != null) 'vehicleId': vehicleId,
-        if (centerName != null) 'centerName': centerName,
+        'listingId': ?listingId,
+        'vehicleId': ?vehicleId,
+        'centerName': ?centerName,
         'inspectionType': inspectionType,
-        if (scheduledAt != null) 'scheduledAt': scheduledAt,
-        if (notes != null) 'notes': notes,
+        'scheduledAt': ?scheduledAt,
+        'notes': ?notes,
       },
     );
     return _unwrapMap(res);
@@ -208,7 +208,7 @@ class AutomotiveEcosystemDatasource {
   Future<void> cancelInspection(String id, {String? reason}) async {
     await _api.patch(
       '/automotive/inspections/$id/cancel',
-      data: {if (reason != null) 'reason': reason},
+      data: {'reason': ?reason},
     );
   }
 
@@ -216,7 +216,7 @@ class AutomotiveEcosystemDatasource {
     final res = await _api.get(
       '/automotive/appointments',
       queryParameters: {
-        if (status != null) 'status': status,
+        'status': ?status,
         'page': page,
       },
     );
@@ -234,8 +234,8 @@ class AutomotiveEcosystemDatasource {
       data: {
         'listingId': listingId,
         'scheduledAt': scheduledAt,
-        if (locationAddress != null) 'locationAddress': locationAddress,
-        if (buyerNotes != null) 'buyerNotes': buyerNotes,
+        'locationAddress': ?locationAddress,
+        'buyerNotes': ?buyerNotes,
       },
     );
     return _unwrapMap(res);
@@ -251,7 +251,7 @@ class AutomotiveEcosystemDatasource {
   Future<void> cancelAppointment(String id, {String? reason}) async {
     await _api.patch(
       '/automotive/appointments/$id/cancel',
-      data: {if (reason != null) 'reason': reason},
+      data: {'reason': ?reason},
     );
   }
 
@@ -263,8 +263,8 @@ class AutomotiveEcosystemDatasource {
     await _api.patch(
       '/automotive/appointments/$id/complete',
       data: {
-        if (postViewingNotes != null) 'postViewingNotes': postViewingNotes,
-        if (experienceRating != null) 'experienceRating': experienceRating,
+        'postViewingNotes': ?postViewingNotes,
+        'experienceRating': ?experienceRating,
       },
     );
   }
@@ -276,8 +276,8 @@ class AutomotiveEcosystemDatasource {
     final res = await _api.get(
       '/automotive/documents',
       queryParameters: {
-        if (vehicleId != null) 'vehicleId': vehicleId,
-        if (documentType != null) 'documentType': documentType,
+        'vehicleId': ?vehicleId,
+        'documentType': ?documentType,
       },
     );
     return _unwrapMap(res);
@@ -301,8 +301,8 @@ class AutomotiveEcosystemDatasource {
     final res = await _api.get(
       '/automotive/invoices',
       queryParameters: {
-        if (vehicleId != null) 'vehicleId': vehicleId,
-        if (status != null) 'status': status,
+        'vehicleId': ?vehicleId,
+        'status': ?status,
       },
     );
     return _unwrapMap(res);
@@ -311,7 +311,7 @@ class AutomotiveEcosystemDatasource {
   Future<Map<String, dynamic>> getWarranties({String? vehicleId}) async {
     final res = await _api.get(
       '/automotive/warranties',
-      queryParameters: {if (vehicleId != null) 'vehicleId': vehicleId},
+      queryParameters: {'vehicleId': ?vehicleId},
     );
     return _unwrapMap(res);
   }
@@ -324,7 +324,7 @@ class AutomotiveEcosystemDatasource {
   Future<Map<String, dynamic>> getWarrantyClaims({String? status}) async {
     final res = await _api.get(
       '/automotive/warranty-claims',
-      queryParameters: {if (status != null) 'status': status},
+      queryParameters: {'status': ?status},
     );
     return _unwrapMap(res);
   }
@@ -341,7 +341,7 @@ class AutomotiveEcosystemDatasource {
         'warrantyId': warrantyId,
         'issueSummary': issueSummary,
         'issueDescription': issueDescription,
-        if (claimedAmount != null) 'claimedAmount': claimedAmount,
+        'claimedAmount': ?claimedAmount,
       },
     );
     return _unwrapMap(res);
@@ -350,7 +350,7 @@ class AutomotiveEcosystemDatasource {
   Future<Map<String, dynamic>> getRepairHistory({String? vehicleId}) async {
     final res = await _api.get(
       '/automotive/repair-history',
-      queryParameters: {if (vehicleId != null) 'vehicleId': vehicleId},
+      queryParameters: {'vehicleId': ?vehicleId},
     );
     return _unwrapMap(res);
   }

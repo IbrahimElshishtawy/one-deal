@@ -39,7 +39,7 @@ class _VehicleInspectionsPageState
       body: asyncData.when(
         loading: () =>
             const LinearProgressIndicator(color: AutomotiveDarkTokens.amber),
-        error: (_, __) => Center(
+        error: (_, _) => Center(
           child: ElevatedButton(
             onPressed: () =>
                 ref.invalidate(automotiveInspectionsProvider(_status)),
