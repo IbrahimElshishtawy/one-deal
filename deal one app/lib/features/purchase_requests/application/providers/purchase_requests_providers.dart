@@ -12,9 +12,11 @@ class BuyerPurchaseRequestsNotifier
   final PurchaseRequestsRepository? _repository;
 
   BuyerPurchaseRequestsNotifier(this._repository)
-    : super(_repository == null
-          ? const AsyncValue.data([])
-          : const AsyncValue.loading());
+    : super(
+        _repository == null
+            ? const AsyncValue.data([])
+            : const AsyncValue.loading(),
+      );
 
   void setEmpty() {
     if (!mounted) return;
@@ -96,14 +98,25 @@ final buyerPurchaseRequestsProvider =
       return notifier;
     });
 
+final buyerPurchaseRequestsByCategoryProvider = FutureProvider.autoDispose
+    .family<List<PurchaseRequestEntity>, String>((ref, categorySlug) async {
+      final session = ref.watch(sessionProvider);
+      if (!session.isAuthenticated) return const [];
+      return ref
+          .watch(purchaseRequestsRepositoryProvider)
+          .getMyRequests(categorySlug: categorySlug);
+    });
+
 class SellerPurchaseRequestsNotifier
     extends StateNotifier<AsyncValue<List<PurchaseRequestEntity>>> {
   final PurchaseRequestsRepository? _repository;
 
   SellerPurchaseRequestsNotifier(this._repository)
-    : super(_repository == null
-          ? const AsyncValue.data([])
-          : const AsyncValue.loading());
+    : super(
+        _repository == null
+            ? const AsyncValue.data([])
+            : const AsyncValue.loading(),
+      );
 
   void setEmpty() {
     if (!mounted) return;
@@ -208,10 +221,12 @@ class SellerCenterPurchaseRequestsNotifier
   int _loadEpoch = 0;
 
   SellerCenterPurchaseRequestsNotifier(this._repository)
-    : super(SellerCenterPurchaseRequestsState(
-        isLoadingInitial: _repository != null,
-        hasMore: _repository != null,
-      ));
+    : super(
+        SellerCenterPurchaseRequestsState(
+          isLoadingInitial: _repository != null,
+          hasMore: _repository != null,
+        ),
+      );
 
   Future<void> loadInitial({bool isRefresh = false}) async {
     final repo = _repository;

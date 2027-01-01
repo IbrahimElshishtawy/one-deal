@@ -28,7 +28,14 @@ import 'package:market_space/features/orders/domain/entities/order_entity.dart';
 import 'package:market_space/features/orders/presentation/widgets/checkout_sheet.dart';
 
 class CartTabView extends ConsumerWidget {
-  const CartTabView({super.key});
+  final String? lockedCategorySlug;
+  final bool forceBuyerMode;
+
+  const CartTabView({
+    super.key,
+    this.lockedCategorySlug,
+    this.forceBuyerMode = false,
+  });
 
   Future<void> _confirmRemove(
     BuildContext context,
@@ -56,9 +63,8 @@ class CartTabView extends ConsumerWidget {
     if (confirmed == true) {
       await ref.read(cartProvider.notifier).removeItem(item.id);
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.cartRemovedSuccess)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.cartRemovedSuccess)));
       }
     }
   }
@@ -76,28 +82,34 @@ class CartTabView extends ConsumerWidget {
     }
     await ref.read(cartProvider.notifier).removeItem(item.id);
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.cartSavedForLaterSuccess)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.cartSavedForLaterSuccess)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final roleMode = ref.watch(effectiveActivityRoleProvider);
+    final roleMode = forceBuyerMode
+        ? ActivityHubRoleMode.buyer
+        : ref.watch(effectiveActivityRoleProvider);
     if (roleMode == ActivityHubRoleMode.seller) {
       return const _SellerIncomingOrdersView();
     }
 
     final cartState = ref.watch(cartProvider);
-    final summary = ref.watch(cartSummaryProvider);
     final query = ref
         .watch(activityHubControllerProvider.select((s) => s.searchQuery))
         .trim()
         .toLowerCase();
-    final selectedSector = ref.watch(
-      activityHubControllerProvider.select((s) => s.selectedCartSector),
-    );
+    final lockedSector = lockedCategorySlug == null
+        ? null
+        : MarketplaceSectorCategory.fromCategorySlug(lockedCategorySlug);
+    final MarketplaceSectorCategory selectedSector =
+        lockedSector ??
+        ref.watch(
+          activityHubControllerProvider.select((s) => s.selectedCartSector),
+        ) ??
+        MarketplaceSectorCategory.all;
     final hPad = context.horizontalScreenPadding;
 
     return cartState.items.when(
@@ -127,7 +139,8 @@ class CartTabView extends ConsumerWidget {
           MarketplaceSectorCategory.fashionAccessories,
         ].where(presentSectors.contains).toList();
 
-        final showCategoryChips = orderedSectors.isNotEmpty;
+        final showCategoryChips =
+            lockedSector == null && orderedSectors.isNotEmpty;
 
         final filtered = items.where((e) {
           if (selectedSector != MarketplaceSectorCategory.all &&
@@ -144,7 +157,12 @@ class CartTabView extends ConsumerWidget {
         }).toList();
 
         final isFiltered =
-            query.isNotEmpty || selectedSector != MarketplaceSectorCategory.all;
+            query.isNotEmpty ||
+            (lockedSector == null &&
+                selectedSector != MarketplaceSectorCategory.all);
+        final summary = lockedSector == null
+            ? ref.watch(cartSummaryProvider)
+            : CartSummary.fromItems(filtered);
 
         return Column(
           children: [
@@ -238,15 +256,16 @@ class CartTabView extends ConsumerWidget {
                       context.push('/listings/${firstItem.listingId}');
                       return;
                     }
-                    final createdOrder = await showModalBottomSheet<OrderEntity>(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => CheckoutSheet(
-                        sellerAccountId: sellerAccountId,
-                        sellerDisplayName: firstItem.sellerName,
-                      ),
-                    );
+                    final createdOrder =
+                        await showModalBottomSheet<OrderEntity>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => CheckoutSheet(
+                            sellerAccountId: sellerAccountId,
+                            sellerDisplayName: firstItem.sellerName,
+                          ),
+                        );
                     if (createdOrder != null && context.mounted) {
                       ref.read(cartProvider.notifier).loadCart(refresh: true);
                     }
@@ -417,9 +436,7 @@ class _SellerIncomingOrdersViewState
                   borderRadius: BorderRadius.circular(
                     ActivityHubTheme.cardRadius,
                   ),
-                  border: Border.all(
-                    color: ActivityHubTheme.borderOf(context),
-                  ),
+                  border: Border.all(color: ActivityHubTheme.borderOf(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

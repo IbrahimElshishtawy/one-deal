@@ -20,6 +20,7 @@ import 'package:market_space/features/video_tours/presentation/widgets/reel_inte
 import 'package:market_space/features/video_tours/presentation/widgets/reel_side_action_rail.dart';
 import 'package:market_space/features/video_tours/presentation/widgets/reels_top_overlay_header.dart';
 import 'package:market_space/shared/widgets/app_network_image.dart';
+import 'package:market_space/features/fashion_accessories/presentation/widgets/fashion_production_drawer.dart';
 
 /// Full-screen vertical Video Tours Reels screen ("جولات الفيديو") with
 /// Adaptive Translucent & On-Demand Auto-Dimming Bottom Navigation Bar.
@@ -27,12 +28,18 @@ class VideoToursReelsPage extends ConsumerStatefulWidget {
   final int initialIndex;
   final String? initialScope;
   final String? initialSectionSlug;
+  final bool embeddedInFashionShell;
+  final bool lockSectionFilter;
+  final VoidCallback? onOpenDrawer;
 
   const VideoToursReelsPage({
     super.key,
     this.initialIndex = 0,
     this.initialScope,
     this.initialSectionSlug,
+    this.embeddedInFashionShell = false,
+    this.lockSectionFilter = false,
+    this.onOpenDrawer,
   });
 
   @override
@@ -64,18 +71,18 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
     _pageController = PageController(initialPage: widget.initialIndex);
     _controllerPool = ReelVideoControllerPool()..addListener(_onPoolUpdated);
     _navAppearance = ref.read(bottomNavAppearanceProvider.notifier);
+    ref
+        .read(videoToursFeedProvider.notifier)
+        .applyRouteScope(
+          scope:
+              widget.initialScope ??
+              (widget.initialSectionSlug == null ? 'global' : 'section'),
+          sectionSlug: widget.initialSectionSlug,
+        );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _navAppearance.enterVideoToursMode();
-      if (widget.initialScope != null || widget.initialSectionSlug != null) {
-        ref
-            .read(videoToursFeedProvider.notifier)
-            .applyRouteScope(
-              scope: widget.initialScope,
-              sectionSlug: widget.initialSectionSlug,
-            );
-      }
       _scheduleAutoDim();
     });
   }
@@ -351,6 +358,7 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
   Widget build(BuildContext context) {
     final feedState = ref.watch(videoToursFeedProvider);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final sectionSlug = widget.initialSectionSlug ?? 'real-estate';
     // Reserve space above the translucent curved bottom nav bar for the scrubber.
     final navBarClearance = bottomInset + 96.0;
 
@@ -364,11 +372,17 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
       key: _scaffoldKey,
       backgroundColor: Colors.black,
       extendBody: true,
-      drawer: const DealOneNavigationDrawer(activeCategorySlug: 'real-estate'),
-      bottomNavigationBar: const DealOneSectionBottomNav(
-        sectionId: 'real-estate',
-        activeTabId: SectionNavigationRegistry.exploreTabId,
-      ),
+      drawer: widget.embeddedInFashionShell
+          ? null
+          : sectionSlug == 'fashion'
+          ? const FashionProductionDrawer()
+          : DealOneNavigationDrawer(activeCategorySlug: sectionSlug),
+      bottomNavigationBar: widget.embeddedInFashionShell
+          ? null
+          : DealOneSectionBottomNav(
+              sectionId: sectionSlug,
+              activeTabId: SectionNavigationRegistry.exploreTabId,
+            ),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -389,7 +403,9 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
                   notifier.applyRouteScope(scope: 'global');
                 } else {
                   notifier.setSearchQuery('');
-                  notifier.selectSection(ReelSectionFilter.all);
+                  if (!widget.lockSectionFilter) {
+                    notifier.selectSection(ReelSectionFilter.all);
+                  }
                 }
               },
             )
@@ -593,7 +609,11 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
                   _pushPausedRoute(RouteNames.globalNotifications),
               onMenuTap: () {
                 _onUserInteraction(rescheduleDim: false);
-                _scaffoldKey.currentState?.openDrawer();
+                if (widget.onOpenDrawer != null) {
+                  widget.onOpenDrawer!();
+                } else {
+                  _scaffoldKey.currentState?.openDrawer();
+                }
               },
               onSearchTap: () => _showSearchSheet(feedState.searchQuery),
               onTabChanged: (tab) {
@@ -603,6 +623,7 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
                 ref.read(videoToursFeedProvider.notifier).selectTab(tab);
               },
               onSectionChanged: (section) {
+                if (widget.lockSectionFilter) return;
                 _onUserInteraction();
                 _lastSyncedFeedSignature = null;
                 _activeIndex = 0;
@@ -610,6 +631,7 @@ class _VideoToursReelsPageState extends ConsumerState<VideoToursReelsPage>
                     .read(videoToursFeedProvider.notifier)
                     .selectSection(section);
               },
+              showSectionFilters: !widget.lockSectionFilter,
             ),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:market_space/core/routing/route_names.dart';
 import 'package:market_space/features/fashion_accessories/presentation/providers/fashion_workspace_providers.dart';
 import 'package:market_space/features/fashion_accessories/presentation/theme/fashion_dark_tokens.dart';
 
@@ -82,25 +83,25 @@ class FashionProductionDrawer extends ConsumerWidget {
     'buyerDrawer': [
       {
         'id': 'fashion_b_discovery',
-        'titleAr': 'التسوق والاكتشاف',
+        'titleAr': 'اكتشف وتسوق',
         'items': [
           {
+            'id': 'fash_b_stores',
+            'labelAr': 'المتاجر والعلامات التجارية',
+            'iconKey': 'storefront',
+            'route': '/stores/fashion',
+          },
+          {
+            'id': 'fash_b_favorites',
+            'labelAr': 'المفضلة',
+            'iconKey': 'favorite_border',
+            'route': RouteNames.fashionFavorites,
+          },
+          {
             'id': 'fash_b_viewed',
-            'labelAr': 'سجل المشاهدة',
+            'labelAr': 'شوهدت مؤخراً',
             'iconKey': 'history',
             'route': '/fashion/wishlists?tab=viewed',
-          },
-          {
-            'id': 'fash_b_wishlists',
-            'labelAr': 'قوائم الرغبات',
-            'iconKey': 'favorite_border',
-            'route': '/fashion/wishlists',
-          },
-          {
-            'id': 'fash_b_following',
-            'labelAr': 'المتاجر التي أتابعها',
-            'iconKey': 'storefront',
-            'route': '/fashion/following',
           },
           {
             'id': 'fash_b_coupons',
@@ -108,11 +109,17 @@ class FashionProductionDrawer extends ConsumerWidget {
             'iconKey': 'local_offer',
             'route': '/fashion/coupons',
           },
+          {
+            'id': 'fash_b_following',
+            'labelAr': 'المتاجر التي أتابعها',
+            'iconKey': 'storefront',
+            'route': '/fashion/following',
+          },
         ],
       },
       {
-        'id': 'fashion_b_sizes',
-        'titleAr': 'مقاساتي وتفضيلاتي',
+        'id': 'fashion_b_experience',
+        'titleAr': 'إدارة تجربة التسوق',
         'items': [
           {
             'id': 'fash_b_my_sizes',
@@ -126,17 +133,11 @@ class FashionProductionDrawer extends ConsumerWidget {
             'iconKey': 'style',
             'route': '/fashion/sizes?tab=preferences',
           },
-        ],
-      },
-      {
-        'id': 'fashion_b_orders',
-        'titleAr': 'مشترياتي',
-        'items': [
           {
             'id': 'fash_b_orders',
             'labelAr': 'سجل الطلبات',
             'iconKey': 'shopping_bag',
-            'route': '/orders?section=fashion',
+            'route': RouteNames.fashionOrders,
           },
           {
             'id': 'fash_b_returns',
@@ -145,46 +146,34 @@ class FashionProductionDrawer extends ConsumerWidget {
             'route': '/fashion/returns',
           },
           {
-            'id': 'fash_b_shipping',
-            'labelAr': 'الشحن والتوصيل',
-            'iconKey': 'local_shipping',
-            'route': '/orders?section=fashion&tab=shipping',
-          },
-          {
-            'id': 'fash_b_invoices',
-            'labelAr': 'الفواتير والمدفوعات',
+            'id': 'fash_b_transactions',
+            'labelAr': 'مركز المعاملات',
             'iconKey': 'receipt_long',
-            'route': '/transactions?section=fashion&tab=payments',
+            'route': '/transactions/buyer?section=fashion',
           },
         ],
       },
       {
         'id': 'fashion_b_support',
-        'titleAr': 'التواصل والدعم',
+        'titleAr': 'المساعدة',
         'items': [
           {
             'id': 'fash_b_chat',
             'labelAr': 'المحادثات',
             'iconKey': 'chat_bubble',
-            'route': '/conversations?category=fashion',
+            'route': '/conversations?section=fashion',
           },
           {
             'id': 'fash_b_support',
-            'labelAr': 'الدعم والشكاوى',
+            'labelAr': 'خدمة العملاء',
             'iconKey': 'support_agent',
             'route': '/support?section=fashion',
           },
           {
-            'id': 'fash_b_notifications',
-            'labelAr': 'إعدادات التنبيهات',
-            'iconKey': 'notifications',
-            'route': '/notifications/settings?section=fashion',
-          },
-          {
             'id': 'fash_b_settings',
-            'labelAr': 'إعدادات القسم',
+            'labelAr': 'الإعدادات',
             'iconKey': 'tune',
-            'route': '/settings?section=fashion',
+            'route': RouteNames.settings,
           },
         ],
       },
@@ -220,13 +209,8 @@ class FashionProductionDrawer extends ConsumerWidget {
             roleMode,
             isFallback: true,
           ),
-          data: (config) => _buildContent(
-            context,
-            ref,
-            config,
-            roleMode,
-            isFallback: false,
-          ),
+          data: (config) =>
+              _buildContent(context, ref, config, roleMode, isFallback: false),
         ),
       ),
     );
@@ -241,12 +225,14 @@ class FashionProductionDrawer extends ConsumerWidget {
   }) {
     final isSeller = config['isSeller'] == true;
     final activeMode = (isSeller && roleMode == 'seller') ? 'seller' : 'buyer';
-    final rawGroups = (activeMode == 'seller'
-            ? config['sellerDrawer']
-            : config['buyerDrawer']) as List? ??
+    final rawGroups =
+        (activeMode == 'seller'
+                ? config['sellerDrawer']
+                : config['buyerDrawer'])
+            as List? ??
         const [];
-    final activeActivities =
-        (config['activeActivities'] as List? ?? const []).cast<Map>();
+    final activeActivities = (config['activeActivities'] as List? ?? const [])
+        .cast<Map>();
 
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -258,19 +244,29 @@ class FashionProductionDrawer extends ConsumerWidget {
               onTap: () => ref.invalidate(fashionWorkspaceDrawerProvider),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: FashionDarkTokens.amber.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.refresh_rounded, size: 15, color: FashionDarkTokens.amber),
+                    Icon(
+                      Icons.refresh_rounded,
+                      size: 15,
+                      color: FashionDarkTokens.amber,
+                    ),
                     SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'عرض القائمة الأساسية — اضغط للتحديث',
-                        style: TextStyle(color: FashionDarkTokens.amber, fontSize: 11),
+                        style: TextStyle(
+                          color: FashionDarkTokens.amber,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
@@ -316,7 +312,8 @@ class FashionProductionDrawer extends ConsumerWidget {
               selected: {activeMode},
               onSelectionChanged: (sel) {
                 if (sel.isEmpty) return;
-                ref.read(fashionDrawerRoleModeProvider.notifier).state = sel.first;
+                ref.read(fashionDrawerRoleModeProvider.notifier).state =
+                    sel.first;
               },
             ),
           ),
@@ -331,10 +328,16 @@ class FashionProductionDrawer extends ConsumerWidget {
                       (a) => Chip(
                         label: Text(
                           (a['nameAr'] ?? a['slug'] ?? '').toString(),
-                          style: const TextStyle(fontSize: 11, color: Colors.white),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                          ),
                         ),
                         backgroundColor: FashionDarkTokens.surfaceElevated,
-                        side: const BorderSide(color: FashionDarkTokens.amber, width: 0.6),
+                        side: const BorderSide(
+                          color: FashionDarkTokens.amber,
+                          width: 0.6,
+                        ),
                         visualDensity: VisualDensity.compact,
                       ),
                     )
@@ -355,7 +358,8 @@ class FashionProductionDrawer extends ConsumerWidget {
               ),
             ),
           ),
-          for (final item in (group['items'] as List? ?? const []).whereType<Map>())
+          for (final item
+              in (group['items'] as List? ?? const []).whereType<Map>())
             ListTile(
               key: Key('fashion_drawer_${item['id']}'),
               dense: true,
@@ -370,7 +374,10 @@ class FashionProductionDrawer extends ConsumerWidget {
               ),
               trailing: ((item['badgeCount'] as num?) ?? 0) > 0
                   ? Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: FashionDarkTokens.amber,
                         borderRadius: BorderRadius.circular(12),
@@ -387,7 +394,10 @@ class FashionProductionDrawer extends ConsumerWidget {
                   : null,
               onTap: () {
                 Navigator.of(context).maybePop();
-                final route = (item['route'] ?? '').toString();
+                final rawRoute = (item['route'] ?? '').toString();
+                final route = activeMode == 'buyer'
+                    ? _resolveBuyerRoute(rawRoute)
+                    : rawRoute;
                 if (route.isNotEmpty) {
                   GoRouter.maybeOf(context)?.push(route);
                 }
@@ -396,5 +406,20 @@ class FashionProductionDrawer extends ConsumerWidget {
         ],
       ],
     );
+  }
+
+  String _resolveBuyerRoute(String rawRoute) {
+    final uri = Uri.tryParse(rawRoute);
+    if (uri == null) return rawRoute;
+    if (uri.path == RouteNames.scopedFavoritesFor('fashion')) {
+      return RouteNames.fashionFavorites;
+    }
+    if (uri.path == RouteNames.myOrders &&
+        (uri.queryParameters['categorySlug'] ??
+                uri.queryParameters['category']) ==
+            'fashion') {
+      return RouteNames.fashionOrders;
+    }
+    return rawRoute;
   }
 }

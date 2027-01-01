@@ -9,13 +9,18 @@ final ordersRepositoryProvider = Provider<OrdersRepository>(
 
 class BuyerOrdersNotifier extends StateNotifier<AsyncValue<List<OrderEntity>>> {
   final OrdersRepository _repository;
+  final String? categorySlug;
 
-  BuyerOrdersNotifier(this._repository) : super(const AsyncValue.loading());
+  BuyerOrdersNotifier(this._repository, {this.categorySlug})
+    : super(const AsyncValue.loading());
 
-  Future<void> load() async {
+  Future<void> load({String? categorySlug}) async {
     state = const AsyncValue.loading();
     try {
-      final orders = await _repository.getMyOrders();
+      final scope = categorySlug ?? this.categorySlug;
+      final orders = scope == null
+          ? await _repository.getMyOrders()
+          : await _repository.getScopedOrders(categorySlug: scope);
       state = AsyncValue.data(orders);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -50,7 +55,16 @@ final buyerOrdersNotifierProvider =
       (ref) => BuyerOrdersNotifier(ref.watch(ordersRepositoryProvider)),
     );
 
-class SellerOrdersNotifier extends StateNotifier<AsyncValue<List<OrderEntity>>> {
+final buyerOrdersByCategoryProvider = StateNotifierProvider.autoDispose
+    .family<BuyerOrdersNotifier, AsyncValue<List<OrderEntity>>, String>(
+      (ref, categorySlug) => BuyerOrdersNotifier(
+        ref.watch(ordersRepositoryProvider),
+        categorySlug: categorySlug,
+      ),
+    );
+
+class SellerOrdersNotifier
+    extends StateNotifier<AsyncValue<List<OrderEntity>>> {
   final OrdersRepository _repository;
   String? _lastCategorySlug;
 
@@ -71,7 +85,11 @@ class SellerOrdersNotifier extends StateNotifier<AsyncValue<List<OrderEntity>>> 
     }
   }
 
-  Future<void> transition(String orderId, String toStatus, {String? reason}) async {
+  Future<void> transition(
+    String orderId,
+    String toStatus, {
+    String? reason,
+  }) async {
     await _repository.transitionBySeller(
       orderId: orderId,
       toStatus: toStatus,
@@ -80,7 +98,11 @@ class SellerOrdersNotifier extends StateNotifier<AsyncValue<List<OrderEntity>>> 
     await load();
   }
 
-  Future<void> reviewTransfer(String orderId, String decision, {String? note}) async {
+  Future<void> reviewTransfer(
+    String orderId,
+    String decision, {
+    String? note,
+  }) async {
     await _repository.reviewTransferBySeller(
       orderId: orderId,
       decision: decision,
@@ -124,44 +146,50 @@ class DepartmentOrderStats {
 
 /// Strictly department-isolated buyer orders provider (keyed by departmentSlug + userId).
 final departmentBuyerOrdersProvider = FutureProvider.autoDispose
-    .family<List<OrderEntity>, ({String departmentSlug, String? status})>(
-  (ref, args) async {
-    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
-    return ref.watch(ordersRepositoryProvider).getScopedOrders(
-          categorySlug: args.departmentSlug,
-          status: args.status,
-        );
-  },
-);
+    .family<List<OrderEntity>, ({String departmentSlug, String? status})>((
+      ref,
+      args,
+    ) async {
+      ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+      return ref
+          .watch(ordersRepositoryProvider)
+          .getScopedOrders(
+            categorySlug: args.departmentSlug,
+            status: args.status,
+          );
+    });
 
 /// Strictly department-isolated buyer order counters.
 final departmentBuyerOrderStatsProvider = FutureProvider.autoDispose
     .family<DepartmentOrderStats, String>((ref, departmentSlug) async {
-  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
-  final raw = await ref
-      .watch(ordersRepositoryProvider)
-      .getMyOrderStats(categorySlug: departmentSlug);
-  return DepartmentOrderStats.fromJson(raw);
-});
+      ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+      final raw = await ref
+          .watch(ordersRepositoryProvider)
+          .getMyOrderStats(categorySlug: departmentSlug);
+      return DepartmentOrderStats.fromJson(raw);
+    });
 
 /// Strictly department-isolated seller incoming orders provider.
 final departmentSellerOrdersProvider = FutureProvider.autoDispose
-    .family<List<OrderEntity>, ({String departmentSlug, String? status})>(
-  (ref, args) async {
-    ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
-    return ref.watch(ordersRepositoryProvider).getSellerIncomingOrders(
-          categorySlug: args.departmentSlug,
-          status: args.status,
-        );
-  },
-);
+    .family<List<OrderEntity>, ({String departmentSlug, String? status})>((
+      ref,
+      args,
+    ) async {
+      ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+      return ref
+          .watch(ordersRepositoryProvider)
+          .getSellerIncomingOrders(
+            categorySlug: args.departmentSlug,
+            status: args.status,
+          );
+    });
 
 /// Strictly department-isolated seller order counters.
 final departmentSellerOrderStatsProvider = FutureProvider.autoDispose
     .family<DepartmentOrderStats, String>((ref, departmentSlug) async {
-  ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
-  final raw = await ref
-      .watch(ordersRepositoryProvider)
-      .getSellerOrderStats(categorySlug: departmentSlug);
-  return DepartmentOrderStats.fromJson(raw);
-});
+      ref.watch(sessionProvider.select((s) => (s.isAuthenticated, s.userId)));
+      final raw = await ref
+          .watch(ordersRepositoryProvider)
+          .getSellerOrderStats(categorySlug: departmentSlug);
+      return DepartmentOrderStats.fromJson(raw);
+    });

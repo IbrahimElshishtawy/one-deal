@@ -66,6 +66,8 @@ import 'package:market_space/features/conversations/presentation/pages/chat_sett
 import 'package:market_space/features/conversations/presentation/pages/conversation_chat_page.dart';
 import 'package:market_space/features/conversations/presentation/pages/conversations_page.dart';
 import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_accessories_home_page.dart';
+import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_buyer_navigation_shell.dart';
+import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_cart_page.dart';
 import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_coupons_page.dart';
 import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_following_stores_page.dart';
 import 'package:market_space/features/fashion_accessories/presentation/pages/fashion_returns_page.dart';
@@ -193,19 +195,23 @@ class AppRouter {
       6,
       (i) => GlobalKey<NavigatorState>(debugLabel: 'branch_$i'),
     );
+    final fashionBranchNavigatorKeys = List<GlobalKey<NavigatorState>>.generate(
+      5,
+      (i) => GlobalKey<NavigatorState>(debugLabel: 'fashion_branch_$i'),
+    );
 
     GoRoute listingDetailChildRoute({String? nameOverride}) => GoRoute(
-          path: 'listings/:id',
-          name: nameOverride,
-          pageBuilder: (context, state) {
-            final id = state.pathParameters['id'] ?? '';
-            return AppPageTransitions.buildCinematicPage(
-              context: context,
-              state: state,
-              child: ListingDetailScreen(listingId: id),
-            );
-          },
+      path: 'listings/:id',
+      name: nameOverride,
+      pageBuilder: (context, state) {
+        final id = state.pathParameters['id'] ?? '';
+        return AppPageTransitions.buildCinematicPage(
+          context: context,
+          state: state,
+          child: ListingDetailScreen(listingId: id),
         );
+      },
+    );
 
     return GoRouter(
       navigatorKey: rootNavigatorKey,
@@ -223,11 +229,13 @@ class AppRouter {
           name: RouteNames.createListingName,
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (context, state) {
-            final rawSlug = state.uri.queryParameters['category'] ??
+            final rawSlug =
+                state.uri.queryParameters['category'] ??
                 state.uri.queryParameters['categorySlug'] ??
                 'real-estate';
             final slug = rawSlug.trim().toLowerCase();
-            final isAppliances = slug == 'home-appliances' ||
+            final isAppliances =
+                slug == 'home-appliances' ||
                 slug == 'home_appliances' ||
                 slug == 'appliances' ||
                 slug == 'decor';
@@ -243,9 +251,7 @@ class AppRouter {
               state: state,
               style: CinematicTransitionStyle.verticalLift,
               child: isAppliances
-                  ? AppliancesCreateProductWizardPage(
-                      initialListingKind: kind,
-                    )
+                  ? AppliancesCreateProductWizardPage(initialListingKind: kind)
                   : CreateListingPage(
                       categorySlug: slug,
                       listingKind: kind,
@@ -427,7 +433,7 @@ class AppRouter {
                                   listingId: state.pathParameters['id'] ?? '',
                                   submitAfterSave:
                                       state.uri.queryParameters['resubmit'] ==
-                                          'true',
+                                      'true',
                                 ),
                               ),
                         ),
@@ -475,7 +481,7 @@ class AppRouter {
                                   state.pathParameters['listingId'] ?? '',
                               submitAfterSave:
                                   state.uri.queryParameters['resubmit'] ==
-                                      'true',
+                                  'true',
                             ),
                           ),
                     ),
@@ -534,13 +540,15 @@ class AppRouter {
           name: RouteNames.myOrdersName,
           parentNavigatorKey: rootNavigatorKey,
           pageBuilder: (context, state) {
-            final categorySlug = state.uri.queryParameters['categorySlug'];
+            final categorySlug =
+                state.uri.queryParameters['categorySlug'] ??
+                state.uri.queryParameters['category'];
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,
               child: categorySlug == kHomeAppliancesDepartmentSlug
                   ? const AppliancesBuyerOrdersScreen()
-                  : const MyOrdersScreen(),
+                  : MyOrdersScreen(categorySlug: categorySlug),
             );
           },
         ),
@@ -548,11 +556,12 @@ class AppRouter {
           path: RouteNames.sellerOrders,
           name: RouteNames.sellerOrdersName,
           parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (context, state) => AppPageTransitions.buildCinematicPage(
-            context: context,
-            state: state,
-            child: const SellerOrdersScreen(),
-          ),
+          pageBuilder: (context, state) =>
+              AppPageTransitions.buildCinematicPage(
+                context: context,
+                state: state,
+                child: const SellerOrdersScreen(),
+              ),
         ),
         GoRoute(
           path: RouteNames.realEstate,
@@ -800,8 +809,7 @@ class AppRouter {
           path: RouteNames.engineeringConsultationDetail,
           name: RouteNames.engineeringConsultationDetailName,
           pageBuilder: (context, state) {
-            final consultationId =
-                state.pathParameters['consultationId'] ?? '';
+            final consultationId = state.pathParameters['consultationId'] ?? '';
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,
@@ -1601,8 +1609,7 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: SellerReelsDashboardContainer(
-                  initialSectionSlug:
-                      state.uri.queryParameters['sectionSlug'],
+                  initialSectionSlug: state.uri.queryParameters['sectionSlug'],
                   initialStatus: state.uri.queryParameters['status'],
                 ),
               ),
@@ -1615,8 +1622,7 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: CreateReelPage(
-                  initialSectionSlug:
-                      state.uri.queryParameters['sectionSlug'],
+                  initialSectionSlug: state.uri.queryParameters['sectionSlug'],
                 ),
               ),
         ),
@@ -1628,8 +1634,7 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: CreateReelPage(
-                  initialSectionSlug:
-                      state.uri.queryParameters['sectionSlug'],
+                  initialSectionSlug: state.uri.queryParameters['sectionSlug'],
                 ),
               ),
         ),
@@ -1641,8 +1646,7 @@ class AppRouter {
                 context: context,
                 state: state,
                 child: SellerReelsAnalyticsContainer(
-                  initialSectionSlug:
-                      state.uri.queryParameters['sectionSlug'],
+                  initialSectionSlug: state.uri.queryParameters['sectionSlug'],
                 ),
               ),
         ),
@@ -1853,65 +1857,183 @@ class AppRouter {
             );
           },
         ),
-        GoRoute(
-          path: RouteNames.fashion,
-          name: RouteNames.fashionName,
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: const FashionAccessoriesHomePage(),
-              ),
-        ),
-        GoRoute(
-          path: '/fashion/sizes',
-          name: 'fashionMySizes',
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: const MySizesAndPreferencesPage(),
-              ),
-        ),
-        GoRoute(
-          path: '/fashion/wishlists',
-          name: 'fashionWishlists',
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: const FashionWishlistsPage(),
-              ),
-        ),
-        GoRoute(
-          path: '/fashion/following',
-          name: 'fashionFollowingStores',
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: const FashionFollowingStoresPage(),
-              ),
-        ),
-        GoRoute(
-          path: '/fashion/returns',
-          name: 'fashionReturns',
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: const FashionReturnsPage(),
-              ),
-        ),
-        GoRoute(
-          path: '/fashion/coupons',
-          name: 'fashionCoupons',
-          pageBuilder: (context, state) =>
-              AppPageTransitions.buildCinematicPage(
-                context: context,
-                state: state,
-                child: const FashionCouponsPage(),
-              ),
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, navigationShell) =>
+              FashionBuyerNavigationShell(navigationShell: navigationShell),
+          branches: [
+            StatefulShellBranch(
+              navigatorKey: fashionBranchNavigatorKeys[0],
+              routes: [
+                GoRoute(
+                  path: RouteNames.fashion,
+                  name: RouteNames.fashionName,
+                  pageBuilder: (context, state) =>
+                      AppPageTransitions.buildCinematicPage(
+                        context: context,
+                        state: state,
+                        child: FashionAccessoriesHomePage(
+                          embeddedInShell: true,
+                          onOpenDrawer: () =>
+                              FashionBuyerShellScope.openDrawerOf(context),
+                        ),
+                      ),
+                  routes: [
+                    GoRoute(
+                      path: 'favorites',
+                      name: RouteNames.fashionFavoritesName,
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: const FavoritesScreen(
+                              scope: CategoryScope.fashion,
+                              showSectionBottomNav: false,
+                            ),
+                          ),
+                    ),
+                    GoRoute(
+                      path: 'sizes',
+                      name: 'fashionMySizes',
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: MySizesAndPreferencesPage(
+                              initialTab:
+                                  state.uri.queryParameters['tab'] ==
+                                      'preferences'
+                                  ? 1
+                                  : 0,
+                            ),
+                          ),
+                    ),
+                    GoRoute(
+                      path: 'wishlists',
+                      name: 'fashionWishlists',
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: FashionWishlistsPage(
+                              initialTab:
+                                  state.uri.queryParameters['tab'] == 'viewed'
+                                  ? 1
+                                  : 0,
+                            ),
+                          ),
+                    ),
+                    GoRoute(
+                      path: 'following',
+                      name: 'fashionFollowingStores',
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: const FashionFollowingStoresPage(),
+                          ),
+                    ),
+                    GoRoute(
+                      path: 'returns',
+                      name: 'fashionReturns',
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: const FashionReturnsPage(),
+                          ),
+                    ),
+                    GoRoute(
+                      path: 'coupons',
+                      name: 'fashionCoupons',
+                      pageBuilder: (context, state) =>
+                          AppPageTransitions.buildCinematicPage(
+                            context: context,
+                            state: state,
+                            child: const FashionCouponsPage(),
+                          ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              navigatorKey: fashionBranchNavigatorKeys[1],
+              routes: [
+                GoRoute(
+                  path: RouteNames.fashionReels,
+                  name: RouteNames.fashionReelsName,
+                  pageBuilder: (context, state) =>
+                      AppPageTransitions.buildCinematicPage(
+                        context: context,
+                        state: state,
+                        child: VideoToursReelsPage(
+                          initialScope: 'section',
+                          initialSectionSlug: 'fashion',
+                          embeddedInFashionShell: true,
+                          lockSectionFilter: true,
+                          onOpenDrawer: () =>
+                              FashionBuyerShellScope.openDrawerOf(context),
+                        ),
+                      ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              navigatorKey: fashionBranchNavigatorKeys[2],
+              routes: [
+                GoRoute(
+                  path: RouteNames.fashionCart,
+                  name: RouteNames.fashionCartName,
+                  pageBuilder: (context, state) =>
+                      AppPageTransitions.buildCinematicPage(
+                        context: context,
+                        state: state,
+                        child: const FashionCartPage(),
+                      ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              navigatorKey: fashionBranchNavigatorKeys[3],
+              routes: [
+                GoRoute(
+                  path: RouteNames.fashionMap,
+                  name: RouteNames.fashionMapName,
+                  pageBuilder: (context, state) =>
+                      AppPageTransitions.buildCinematicPage(
+                        context: context,
+                        state: state,
+                        child: const CategoryMapPage(
+                          categorySlug: MapCategoryRegistry.fashionSlug,
+                          showBottomNavigation: false,
+                        ),
+                      ),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              navigatorKey: fashionBranchNavigatorKeys[4],
+              routes: [
+                GoRoute(
+                  path: RouteNames.fashionOrders,
+                  name: RouteNames.fashionOrdersName,
+                  pageBuilder: (context, state) =>
+                      AppPageTransitions.buildCinematicPage(
+                        context: context,
+                        state: state,
+                        child: MyOrdersScreen(
+                          categorySlug: 'fashion',
+                          onOpenTransactions: () => context.go(
+                            '${RouteNames.buyerTransactionCenter}?section=fashion',
+                          ),
+                          onOpenDrawer: () =>
+                              FashionBuyerShellScope.openDrawerOf(context),
+                        ),
+                      ),
+                ),
+              ],
+            ),
+          ],
         ),
         GoRoute(
           path: RouteNames.search,
@@ -2164,8 +2286,7 @@ class AppRouter {
               state: state,
               style: CinematicTransitionStyle.glide,
               child: CreateEditViewingPage(
-                existingViewing:
-                    extra is PropertyViewingEntity ? extra : null,
+                existingViewing: extra is PropertyViewingEntity ? extra : null,
               ),
             );
           },
@@ -2203,7 +2324,9 @@ class AppRouter {
           path: RouteNames.categoryLanding,
           pageBuilder: (context, state) {
             final idOrSlug = state.pathParameters['id'] ?? 'home-appliances';
-            final fallbackTitle = state.extra is String ? state.extra as String : null;
+            final fallbackTitle = state.extra is String
+                ? state.extra as String
+                : null;
             return AppPageTransitions.buildCinematicPage(
               context: context,
               state: state,

@@ -135,12 +135,12 @@ class SectionNavigationRegistry {
           forceBuyerMode: forceBuyerMode,
         );
       case MapCategoryRegistry.carsSlug:
-        return _buildCarsConfig(
+        return _buildCarsConfig(capabilities, forceBuyerMode: forceBuyerMode);
+      case MapCategoryRegistry.fashionSlug:
+        return _buildFashionConfig(
           capabilities,
           forceBuyerMode: forceBuyerMode,
         );
-      case MapCategoryRegistry.fashionSlug:
-        return _buildFashionConfig(capabilities);
       default:
         return defaultConfig;
     }
@@ -888,10 +888,68 @@ class SectionNavigationRegistry {
   /// F. Fashion & Accessories:
   /// 1. Home | 2. Categories | 3. Map | 4. Cart (only if supported) | 5. My Listings (activated) / Favorites (buyer)
   static SectionNavigationConfig _buildFashionConfig(
-    AccountCapabilities capabilities,
-  ) {
+    AccountCapabilities capabilities, {
+    bool forceBuyerMode = false,
+  }) {
     const slug = MapCategoryRegistry.fashionSlug;
-    final isActivated = capabilities.canManageFashionListings;
+    final isActivated =
+        capabilities.canManageFashionListings && !forceBuyerMode;
+
+    if (forceBuyerMode) {
+      return SectionNavigationConfig(
+        sectionId: slug,
+        sectionName: 'الأزياء والإكسسوارات',
+        items: const [
+          NavigationItemConfig(
+            id: homeTabId,
+            label: 'الرئيسية',
+            labelEn: 'Home',
+            activeIcon: Icons.home_rounded,
+            inactiveIcon: Icons.home_outlined,
+            destination: RouteNames.fashion,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: reelsTabId,
+            label: 'الريلز',
+            labelEn: 'Reels',
+            activeIcon: Icons.video_library_rounded,
+            inactiveIcon: Icons.video_library_outlined,
+            destination: RouteNames.fashionReels,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: cartTabId,
+            label: 'السلة',
+            labelEn: 'Cart',
+            activeIcon: Icons.shopping_bag_rounded,
+            inactiveIcon: Icons.shopping_bag_outlined,
+            destination: RouteNames.fashionCart,
+            badgeKey: 'fashion_cart_count',
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: mapTabId,
+            label: 'الخريطة',
+            labelEn: 'Map',
+            activeIcon: Icons.map_rounded,
+            inactiveIcon: Icons.map_outlined,
+            destination: RouteNames.fashionMap,
+            categoryContext: slug,
+          ),
+          NavigationItemConfig(
+            id: ordersTabId,
+            label: 'طلباتي',
+            labelEn: 'My Orders',
+            activeIcon: Icons.receipt_long_rounded,
+            inactiveIcon: Icons.receipt_long_outlined,
+            destination: RouteNames.fashionOrders,
+            categoryContext: slug,
+          ),
+        ],
+      );
+    }
+
     final showCart = capabilities.hasCapability(
       NavigationCapability.useSavedCart,
     );

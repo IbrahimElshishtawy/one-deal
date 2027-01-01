@@ -32,6 +32,7 @@ class DealOneSectionBottomNav extends ConsumerWidget {
   final String activeTabId;
   final ValueChanged<NavigationItemConfig>? onItemTap;
   final bool allowInsideShell;
+  final bool forceBuyerMode;
 
   const DealOneSectionBottomNav({
     super.key,
@@ -39,6 +40,7 @@ class DealOneSectionBottomNav extends ConsumerWidget {
     this.activeTabId = 'home',
     this.onItemTap,
     this.allowInsideShell = false,
+    this.forceBuyerMode = false,
   });
 
   void _navigateToItem(
@@ -78,7 +80,9 @@ class DealOneSectionBottomNav extends ConsumerWidget {
 
     final destUri = Uri.tryParse(item.destination);
     if (destUri != null && destUri.path == RouteNames.activityHub) {
-      final targetTab = ActivityHubTab.fromQuery(destUri.queryParameters['tab']);
+      final targetTab = ActivityHubTab.fromQuery(
+        destUri.queryParameters['tab'],
+      );
       ref.read(activityHubControllerProvider.notifier).selectTab(targetTab);
       final categoryParam = destUri.queryParameters['category'];
       if (targetTab == ActivityHubTab.bookings &&
@@ -101,7 +105,8 @@ class DealOneSectionBottomNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Avoid rendering a duplicate bottom bar when hosted inside DealOneNavigationShell.
-    if (!allowInsideShell && DealOneNavigationShellScope.isInsideShell(context)) {
+    if (!allowInsideShell &&
+        DealOneNavigationShellScope.isInsideShell(context)) {
       return const SizedBox.shrink();
     }
 
@@ -131,51 +136,60 @@ class DealOneSectionBottomNav extends ConsumerWidget {
         ? Duration.zero
         : const Duration(milliseconds: 260);
     final effectiveOpacity = isNavVisible ? navAppearance.opacity : 0.0;
-    final config = ref.watch(sectionNavigationConfigProvider(sectionId));
+    final config = forceBuyerMode
+        ? SectionNavigationRegistry.resolveConfig(
+            sectionId,
+            capabilities,
+            forceBuyerMode: true,
+          )
+        : ref.watch(sectionNavigationConfigProvider(sectionId));
     final items = config.items;
     final activeIndex = items.indexWhere((i) => i.id == activeTabId);
     final isArabic = Directionality.of(context) == TextDirection.rtl;
 
     final router = GoRouter.maybeOf(context);
     final canPopRoute = router?.canPop() ?? Navigator.of(context).canPop();
-    final sectionHomeDestination = items
+    final sectionHomeDestination =
+        items
             .where((i) => i.id == SectionNavigationRegistry.homeTabId)
             .firstOrNull
             ?.destination ??
         RouteNames.root;
 
-    final curvedItems = items.map((item) {
-      final isRoleDependentSlot =
-          item.visibilityRule == NavigationVisibilityRule.buyerOnly ||
-          item.visibilityRule == NavigationVisibilityRule.sellerOnly;
+    final curvedItems = items
+        .map((item) {
+          final isRoleDependentSlot =
+              item.visibilityRule == NavigationVisibilityRule.buyerOnly ||
+              item.visibilityRule == NavigationVisibilityRule.sellerOnly;
 
-      // Never flash Favorites then swap to Seller Action while
-      // backend account permissions are loading.
-      if (isRoleDependentSlot && capabilities.isLoading) {
-        return DealOneCurvedNavItem(
-          id: item.id,
-          label: item.localizedLabel(isArabic),
-          icon: item.inactiveIcon,
-          activeIcon: item.activeIcon,
-          isLoadingPlaceholder: true,
-        );
-      }
+          // Never flash Favorites then swap to Seller Action while
+          // backend account permissions are loading.
+          if (isRoleDependentSlot && capabilities.isLoading) {
+            return DealOneCurvedNavItem(
+              id: item.id,
+              label: item.localizedLabel(isArabic),
+              icon: item.inactiveIcon,
+              activeIcon: item.activeIcon,
+              isLoadingPlaceholder: true,
+            );
+          }
 
-      final badgeKey = item.badgeKey;
-      final badgeCount = badgeKey == null || badgeKey.isEmpty
-          ? 0
-          : ref.watch(navigationBadgeCountProvider(badgeKey));
+          final badgeKey = item.badgeKey;
+          final badgeCount = badgeKey == null || badgeKey.isEmpty
+              ? 0
+              : ref.watch(navigationBadgeCountProvider(badgeKey));
 
-      return DealOneCurvedNavItem(
-        id: item.id,
-        label: item.localizedLabel(isArabic),
-        icon: item.inactiveIcon,
-        activeIcon: item.activeIcon,
-        badgeCount: badgeCount,
-        itemKey: Key('section_nav_tab_${item.id}'),
-        badgeKey: const Key('section_nav_badge'),
-      );
-    }).toList(growable: false);
+          return DealOneCurvedNavItem(
+            id: item.id,
+            label: item.localizedLabel(isArabic),
+            icon: item.inactiveIcon,
+            activeIcon: item.activeIcon,
+            badgeCount: badgeCount,
+            itemKey: Key('section_nav_tab_${item.id}'),
+            badgeKey: const Key('section_nav_badge'),
+          );
+        })
+        .toList(growable: false);
 
     return PopScope(
       canPop: canPopRoute,

@@ -6,6 +6,7 @@ import 'package:market_space/features/maps/domain/entities/map_category_config.d
 import 'package:market_space/core/providers/core_providers.dart';
 import 'package:market_space/features/accounts/presentation/providers/accounts_providers.dart';
 import 'package:market_space/features/activity_hub/application/providers/cart_provider.dart';
+import 'package:market_space/features/activity_hub/domain/entities/activity_hub_tab.dart';
 import 'package:market_space/features/conversations/presentation/providers/conversations_providers.dart';
 import 'package:market_space/features/membership/presentation/providers/membership_providers.dart';
 
@@ -39,8 +40,8 @@ final accountCapabilitiesProvider = Provider<AccountCapabilities>((ref) {
   // Keep `activeAccount` null when the user has not explicitly selected one so
   // `AccountCapabilities.effectiveAccount` can prefer an active, verified account
   // instead of locking out sellers whose first account is pending/unverified.
-  final effectiveSelected = selectedAccount != null &&
-          accounts.any((a) => a.id == selectedAccount.id)
+  final effectiveSelected =
+      selectedAccount != null && accounts.any((a) => a.id == selectedAccount.id)
       ? accounts.firstWhere((a) => a.id == selectedAccount.id)
       : null;
 
@@ -54,8 +55,8 @@ final accountCapabilitiesProvider = Provider<AccountCapabilities>((ref) {
   final membershipsSnapshot = membershipsAsync.valueOrNull;
   final approvedSectionSlugs =
       (membershipsSnapshot != null && membershipsSnapshot.items.isNotEmpty)
-          ? membershipsSnapshot.approvedSections.toSet()
-          : null;
+      ? membershipsSnapshot.approvedSections.toSet()
+      : null;
 
   return AccountCapabilities(
     isAuthenticated: true,
@@ -72,13 +73,15 @@ enum RealEstateUserMode { buyer, seller }
 
 /// Optional user-selected mode override inside the Real Estate section.
 /// Null = default (seller when approved, buyer otherwise).
-final realEstateModeOverrideProvider =
-    StateProvider<RealEstateUserMode?>((ref) => null);
+final realEstateModeOverrideProvider = StateProvider<RealEstateUserMode?>(
+  (ref) => null,
+);
 
 /// Optional user-selected mode override inside the Electronics & Home Decor section.
 /// Null = default (seller when approved, buyer otherwise).
-final appliancesModeOverrideProvider =
-    StateProvider<RealEstateUserMode?>((ref) => null);
+final appliancesModeOverrideProvider = StateProvider<RealEstateUserMode?>(
+  (ref) => null,
+);
 
 /// Optional user-selected mode override inside the Engineering Services section.
 /// Null = default (seller when approved, buyer otherwise).
@@ -92,31 +95,32 @@ final buildingMaterialsModeOverrideProvider =
 
 /// Optional user-selected mode override inside the Automotive (Cars & Maintenance) section.
 /// Null = default (seller when approved, buyer otherwise).
-final automotiveModeOverrideProvider =
-    StateProvider<RealEstateUserMode?>((ref) => null);
+final automotiveModeOverrideProvider = StateProvider<RealEstateUserMode?>(
+  (ref) => null,
+);
 
 /// Resolves the dynamic, role-aware [SectionNavigationConfig] for a category slug.
 final sectionNavigationConfigProvider =
     Provider.family<SectionNavigationConfig, String>((ref, sectionId) {
-  final capabilities = ref.watch(accountCapabilitiesProvider);
-  final normalized = MapCategoryRegistry.normalizeSlug(sectionId);
-  final modeOverride = normalized == MapCategoryRegistry.realEstateSlug
-      ? ref.watch(realEstateModeOverrideProvider)
-      : normalized == MapCategoryRegistry.homeAppliancesSlug
+      final capabilities = ref.watch(accountCapabilitiesProvider);
+      final normalized = MapCategoryRegistry.normalizeSlug(sectionId);
+      final modeOverride = normalized == MapCategoryRegistry.realEstateSlug
+          ? ref.watch(realEstateModeOverrideProvider)
+          : normalized == MapCategoryRegistry.homeAppliancesSlug
           ? ref.watch(appliancesModeOverrideProvider)
           : normalized == MapCategoryRegistry.servicesSlug
-              ? ref.watch(engineeringServicesModeOverrideProvider)
-              : normalized == MapCategoryRegistry.buildingMaterialsSlug
-                  ? ref.watch(buildingMaterialsModeOverrideProvider)
-                  : normalized == MapCategoryRegistry.carsSlug
-                      ? ref.watch(automotiveModeOverrideProvider)
-                      : null;
-  return SectionNavigationRegistry.resolveConfig(
-    sectionId,
-    capabilities,
-    forceBuyerMode: modeOverride == RealEstateUserMode.buyer,
-  );
-});
+          ? ref.watch(engineeringServicesModeOverrideProvider)
+          : normalized == MapCategoryRegistry.buildingMaterialsSlug
+          ? ref.watch(buildingMaterialsModeOverrideProvider)
+          : normalized == MapCategoryRegistry.carsSlug
+          ? ref.watch(automotiveModeOverrideProvider)
+          : null;
+      return SectionNavigationRegistry.resolveConfig(
+        sectionId,
+        capabilities,
+        forceBuyerMode: modeOverride == RealEstateUserMode.buyer,
+      );
+    });
 
 /// Total unread chat messages count across active conversations for badge display.
 final unreadChatCountProvider = Provider<int>((ref) {
@@ -128,8 +132,10 @@ final unreadChatCountProvider = Provider<int>((ref) {
 });
 
 /// Category-aware badge count resolver for navigation items (`chat_unread`, `cart_count`).
-final navigationBadgeCountProvider =
-    Provider.family<int, String?>((ref, badgeKey) {
+final navigationBadgeCountProvider = Provider.family<int, String?>((
+  ref,
+  badgeKey,
+) {
   if (badgeKey == null || badgeKey.isEmpty) return 0;
   switch (badgeKey) {
     case 'chat_unread':
@@ -140,6 +146,17 @@ final navigationBadgeCountProvider =
       } catch (_) {
         return 0;
       }
+    case 'fashion_cart_count':
+      final items = ref.watch(
+        cartProvider.select((state) => state.items.valueOrNull),
+      );
+      if (items == null) return 0;
+      return items
+          .where(
+            (item) =>
+                item.sector == MarketplaceSectorCategory.fashionAccessories,
+          )
+          .fold<int>(0, (total, item) => total + item.quantity);
     default:
       return 0;
   }

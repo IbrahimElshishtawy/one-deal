@@ -6,16 +6,17 @@ class RouteNames {
   static const String realEstateFavorites = '/real-estate/favorites';
   static const String realEstateOrders = '/real-estate/orders';
   static const String realEstateDetail = '/real-estate/detail';
-  static const String scopedSectionFavorites = '/sections/:categorySlug/favorites';
+  static const String scopedSectionFavorites =
+      '/sections/:categorySlug/favorites';
   static const String scopedSectionOrders = '/sections/:categorySlug/orders';
   static String scopedFavoritesFor(String sectionSlug) =>
       sectionSlug == 'real-estate'
-          ? realEstateFavorites
-          : '/sections/$sectionSlug/favorites';
+      ? realEstateFavorites
+      : '/sections/$sectionSlug/favorites';
   static String scopedOrdersFor(String sectionSlug) =>
       sectionSlug == 'real-estate'
-          ? realEstateOrders
-          : '/sections/$sectionSlug/orders';
+      ? realEstateOrders
+      : '/sections/$sectionSlug/orders';
   static const String homeServices = '/home-services';
   static const String homeAppliances = '/home-appliances';
   static const String appliancesSellerStudio = '/home-appliances/seller-studio';
@@ -61,8 +62,7 @@ class RouteNames {
   static const String departmentStoreProfileName = 'department_store_profile';
   static const String sellerPublicProfile = '/sellers/:sellerId';
   static const String sellerPublicProfileName = 'seller_public_profile';
-  static String sellerPublicProfileFor(String sellerId) =>
-      '/sellers/$sellerId';
+  static String sellerPublicProfileFor(String sellerId) => '/sellers/$sellerId';
   static String departmentStoreProfileFor(
     String sectionSlug,
     String accountId,
@@ -161,8 +161,7 @@ class RouteNames {
   // Engineering Services Navigation & Deep Links
   static const String engineeringSearch = '/home-services/search';
   static const String engineeringMyRequests = '/home-services/requests';
-  static const String engineeringConsultations =
-      '/home-services/consultations';
+  static const String engineeringConsultations = '/home-services/consultations';
   static const String engineeringConsultationDetail =
       '/home-services/consultations/:consultationId';
   static const String engineeringRequestDetail =
@@ -171,8 +170,7 @@ class RouteNames {
       '/home-services/quotes/:requestId';
   static const String engineeringProjectDetail =
       '/home-services/projects/:projectId';
-  static const String engineeringConversations =
-      '/home-services/conversations';
+  static const String engineeringConversations = '/home-services/conversations';
   static const String engineeringSellerDashboard =
       '/home-services/seller/dashboard';
   static const String engineeringSellerServices =
@@ -247,7 +245,8 @@ class RouteNames {
   static const String cars = '/cars';
   static const String carsReels = '/cars/reels';
   static const String carsMaintenance = '/cars/maintenance';
-  static const String carsMaintenanceRequestNew = '/cars/maintenance/request/new';
+  static const String carsMaintenanceRequestNew =
+      '/cars/maintenance/request/new';
   static String carsMaintenanceRequestDetailFor(String requestId) =>
       '/cars/maintenance/requests/${Uri.encodeComponent(requestId)}';
   static const String carsActivities = '/cars/activities';
@@ -257,6 +256,10 @@ class RouteNames {
   static const String carsDetail = '/cars/detail';
   static const String carsBrowse = '/cars/browse';
   static const String fashion = '/fashion';
+  static const String fashionReels = '/fashion/reels';
+  static const String fashionMap = '/fashion/map';
+  static const String fashionOrders = '/fashion/orders';
+  static const String fashionFavorites = '/fashion/favorites';
   static const String fashionDetail = '/fashion/detail';
   static const String fashionCart = '/fashion/cart';
   static const String fashionCategories = '/fashion/categories';
@@ -340,6 +343,7 @@ class RouteNames {
     }
     return Uri(path: createListing, queryParameters: params).toString();
   }
+
   static String activityHubFor({required String tab, String? categorySlug}) {
     final params = <String, String>{'tab': tab};
     if (categorySlug != null && categorySlug.isNotEmpty) {
@@ -368,6 +372,7 @@ class RouteNames {
         routeName == activityHubName ||
         routeName == profileName;
   }
+
   static const String realEstateGallery = '/real-estate/gallery/:id';
   static const String realEstateReels = '/real-estate/reels';
   static const String realEstateExplore = '/real-estate/explore';
@@ -416,11 +421,10 @@ class RouteNames {
   static String sellerCenterTabFor({
     required String sectionSlug,
     required int tab,
-  }) =>
-      Uri(
-        path: sellerCenter,
-        queryParameters: {'section': sectionSlug, 'tab': '$tab'},
-      ).toString();
+  }) => Uri(
+    path: sellerCenter,
+    queryParameters: {'section': sectionSlug, 'tab': '$tab'},
+  ).toString();
   static String _normalizeSegment(String raw) =>
       raw.trim().replaceAll(RegExp(r'^/+|/+$'), '');
 
@@ -430,10 +434,7 @@ class RouteNames {
       '/seller-center/listings/${_normalizeSegment(id)}/edit${resubmit ? '?resubmit=true' : ''}';
   static String sellerListingMediaFor(String id) =>
       '/seller-center/listings/${_normalizeSegment(id)}/media';
-  static String sellerListingViewingsFor(
-    String id, {
-    String? initialStatus,
-  }) =>
+  static String sellerListingViewingsFor(String id, {String? initialStatus}) =>
       Uri(
         path: '/seller-center/listings/${_normalizeSegment(id)}/viewings',
         queryParameters: initialStatus != null && initialStatus.isNotEmpty
@@ -588,6 +589,10 @@ class RouteNames {
   static const String fashionDetailName = 'fashion_detail';
   static const String fashionCartName = 'fashion_cart';
   static const String fashionCategoriesName = 'fashion_categories';
+  static const String fashionReelsName = 'fashion_reels';
+  static const String fashionMapName = 'fashion_map';
+  static const String fashionOrdersName = 'fashion_orders';
+  static const String fashionFavoritesName = 'fashion_favorites';
   static const String exploreName = 'explore';
   static const String myActivityName = 'my_activity';
   static const String activityHubName = 'activity_hub';
@@ -652,6 +657,7 @@ class RouteNames {
   static const String transactionDetailName = 'transaction_detail';
   static String transactionDetailFor(String transactionId) =>
       '/transactions/$transactionId';
-  static const String requestOffers = '/transactions/requests/:requestId/offers';
+  static const String requestOffers =
+      '/transactions/requests/:requestId/offers';
   static const String requestOffersName = 'request_offers';
 }

@@ -33,8 +33,14 @@ import 'package:market_space/features/search/presentation/providers/search_provi
 /// every visual section lives in its own decoupled widget under `presentation/widgets/`.
 class FashionAccessoriesHomePage extends ConsumerStatefulWidget {
   static const String sectionSlug = FashionRepository.sectionSlug;
+  final bool embeddedInShell;
+  final VoidCallback? onOpenDrawer;
 
-  const FashionAccessoriesHomePage({super.key});
+  const FashionAccessoriesHomePage({
+    super.key,
+    this.embeddedInShell = false,
+    this.onOpenDrawer,
+  });
 
   @override
   ConsumerState<FashionAccessoriesHomePage> createState() =>
@@ -70,15 +76,17 @@ class _FashionAccessoriesHomePageState
   Future<void> _onRefresh() async {
     ref.invalidate(fashionHomeFeedProvider);
     ref.invalidate(fashionProductsProvider);
-    await ref.read(fashionHomeFeedProvider.future).catchError(
-      (_) => const FashionHomeFeed(
-        banners: [],
-        quickFilters: [],
-        brands: [],
-        categories: [],
-        bestSellers: [],
-      ),
-    );
+    await ref
+        .read(fashionHomeFeedProvider.future)
+        .catchError(
+          (_) => const FashionHomeFeed(
+            banners: [],
+            quickFilters: [],
+            brands: [],
+            categories: [],
+            bestSellers: [],
+          ),
+        );
   }
 
   void _openSearch({String? categorySlug}) {
@@ -198,11 +206,13 @@ class _FashionAccessoriesHomePageState
       key: _scaffoldKey,
       backgroundColor: FashionDarkTokens.canvas,
       extendBody: true,
-      drawer: const FashionProductionDrawer(),
-      bottomNavigationBar: const DealOneSectionBottomNav(
-        sectionId: FashionAccessoriesHomePage.sectionSlug,
-        activeTabId: 'home',
-      ),
+      drawer: widget.embeddedInShell ? null : const FashionProductionDrawer(),
+      bottomNavigationBar: widget.embeddedInShell
+          ? null
+          : const DealOneSectionBottomNav(
+              sectionId: FashionAccessoriesHomePage.sectionSlug,
+              activeTabId: 'home',
+            ),
       body: RefreshIndicator(
         color: FashionDarkTokens.amber,
         backgroundColor: FashionDarkTokens.surface,
@@ -220,7 +230,9 @@ class _FashionAccessoriesHomePageState
               onLocationTap: () => showLocationSelectorSheet(context, ref),
               onNotificationsTap: () =>
                   context.push(RouteNames.globalNotifications),
-              onDrawerTap: () => _scaffoldKey.currentState?.openDrawer(),
+              onDrawerTap:
+                  widget.onOpenDrawer ??
+                  () => _scaffoldKey.currentState?.openDrawer(),
               onBannerCtaTap: _handleBannerCta,
             ),
 
@@ -327,8 +339,7 @@ class _FashionAccessoriesHomePageState
                         SliverToBoxAdapter(
                           child: FashionEmptyStateView(
                             title: 'لا توجد منتجات مطابقة للبحث حالياً',
-                            subtitle:
-                                'جرّب تعديل الفلاتر أو اختر فئة أخرى لاستعراض أحدث التشكيلات',
+                            subtitle: 'جرّب تعديل الفلاتر أو اختر فئة أخرى لاستعراض أحدث التشكيلات',
                             onResetFilters: filters.hasActiveFilters
                                 ? () => ref
                                       .read(fashionFilterProvider.notifier)

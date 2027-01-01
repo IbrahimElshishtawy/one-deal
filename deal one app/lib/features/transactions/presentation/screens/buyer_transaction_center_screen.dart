@@ -38,7 +38,10 @@ class _BuyerTransactionCenterScreenState
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(
+      length: widget.initialSectionSlug == 'fashion' ? 2 : 4,
+      vsync: this,
+    );
   }
 
   @override
@@ -48,6 +51,11 @@ class _BuyerTransactionCenterScreenState
   }
 
   void _refreshAll() {
+    if (widget.initialSectionSlug == 'fashion') {
+      ref.invalidate(sectionBuyerRequestsProvider('fashion'));
+      ref.invalidate(buyerPurchaseRequestsByCategoryProvider('fashion'));
+      return;
+    }
     ref.invalidate(myBuyerRequestsProvider);
     ref.read(rfqProvider.notifier).loadRfqs(refresh: true);
     ref.read(buyerPurchaseRequestsProvider.notifier).load();
@@ -56,15 +64,20 @@ class _BuyerTransactionCenterScreenState
 
   @override
   Widget build(BuildContext context) {
-    final requestsAsync = ref.watch(myBuyerRequestsProvider);
-    final rfqState = ref.watch(rfqProvider);
-    final purchaseAsync = ref.watch(buyerPurchaseRequestsProvider);
-    final bookingsState = ref.watch(bookingsProvider);
+    final isFashionScoped = widget.initialSectionSlug == 'fashion';
+    final requestsAsync = isFashionScoped
+        ? ref.watch(sectionBuyerRequestsProvider('fashion'))
+        : ref.watch(myBuyerRequestsProvider);
+    final purchaseAsync = isFashionScoped
+        ? ref.watch(buyerPurchaseRequestsByCategoryProvider('fashion'))
+        : ref.watch(buyerPurchaseRequestsProvider);
+    final rfqState = isFashionScoped ? null : ref.watch(rfqProvider);
+    final bookingsState = isFashionScoped ? null : ref.watch(bookingsProvider);
 
     final reqCount = requestsAsync.valueOrNull?.length ?? 0;
-    final rfqCount = rfqState.items.valueOrNull?.length ?? 0;
+    final rfqCount = rfqState?.items.valueOrNull?.length ?? 0;
     final prCount = purchaseAsync.valueOrNull?.length ?? 0;
-    final bookingCount = bookingsState.items.valueOrNull?.length ?? 0;
+    final bookingCount = bookingsState?.items.valueOrNull?.length ?? 0;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -85,17 +98,22 @@ class _BuyerTransactionCenterScreenState
             controller: _tabController,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: 'طلبات الاحتياج ($reqCount)'),
-              Tab(text: 'طلبات التسعير ($rfqCount)'),
-              Tab(text: 'طلبات الشراء ($prCount)'),
-              Tab(text: 'الحجوزات ($bookingCount)'),
-            ],
+            tabs: isFashionScoped
+                ? [
+                    Tab(text: 'طلبات الأزياء ($reqCount)'),
+                    Tab(text: 'طلبات الشراء ($prCount)'),
+                  ]
+                : [
+                    Tab(text: 'طلبات الاحتياج ($reqCount)'),
+                    Tab(text: 'طلبات التسعير ($rfqCount)'),
+                    Tab(text: 'طلبات الشراء ($prCount)'),
+                    Tab(text: 'الحجوزات ($bookingCount)'),
+                  ],
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () {
-            if (_tabController.index == 1) {
+            if (!isFashionScoped && _tabController.index == 1) {
               Navigator.of(context, rootNavigator: true).push<bool>(
                 MaterialPageRoute<bool>(
                   builder: (_) => const CreateBuildingMaterialsRfqPage(),
@@ -110,25 +128,42 @@ class _BuyerTransactionCenterScreenState
         ),
         body: TabBarView(
           controller: _tabController,
-          children: [
-            _buildBuyerRequestsTab(requestsAsync),
-            _buildRfqsTab(rfqState),
-            _buildPurchaseRequestsTab(purchaseAsync),
-            _buildBookingsTab(bookingsState),
-          ],
+          children: isFashionScoped
+              ? [
+                  _buildBuyerRequestsTab(requestsAsync, sectionSlug: 'fashion'),
+                  _buildPurchaseRequestsTab(
+                    purchaseAsync,
+                    categorySlug: 'fashion',
+                  ),
+                ]
+              : [
+                  _buildBuyerRequestsTab(requestsAsync),
+                  _buildRfqsTab(rfqState!),
+                  _buildPurchaseRequestsTab(purchaseAsync),
+                  _buildBookingsTab(bookingsState!),
+                ],
         ),
       ),
     );
   }
 
   Widget _buildBuyerRequestsTab(
-    AsyncValue<List<BuyerRequestEntity>> requestsAsync,
-  ) {
+    AsyncValue<List<BuyerRequestEntity>> requestsAsync, {
+    String? sectionSlug,
+  }) {
+    void reload() {
+      if (sectionSlug != null) {
+        ref.invalidate(sectionBuyerRequestsProvider(sectionSlug));
+      } else {
+        ref.invalidate(myBuyerRequestsProvider);
+      }
+    }
+
     return requestsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => _buildErrorState(
         message: 'تعذر تحميل طلبات الاحتياج',
-        onRetry: () => ref.invalidate(myBuyerRequestsProvider),
+        onRetry: reload,
       ),
       data: (requests) {
         if (requests.isEmpty) {
@@ -139,7 +174,7 @@ class _BuyerTransactionCenterScreenState
           );
         }
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(myBuyerRequestsProvider),
+          onRefresh: () async => reload(),
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             itemCount: requests.length,
@@ -148,8 +183,7 @@ class _BuyerTransactionCenterScreenState
               request: requests[index],
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      RequestOffersScreen(request: requests[index]),
+                  builder: (_) => RequestOffersScreen(request: requests[index]),
                 ),
               ),
             ),
@@ -202,14 +236,21 @@ class _BuyerTransactionCenterScreenState
   }
 
   Widget _buildPurchaseRequestsTab(
-    AsyncValue<List<PurchaseRequestEntity>> purchaseAsync,
-  ) {
+    AsyncValue<List<PurchaseRequestEntity>> purchaseAsync, {
+    String? categorySlug,
+  }) {
+    void reload() {
+      if (categorySlug != null) {
+        ref.invalidate(buyerPurchaseRequestsByCategoryProvider(categorySlug));
+      } else {
+        ref.read(buyerPurchaseRequestsProvider.notifier).load();
+      }
+    }
+
     return purchaseAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => _buildErrorState(
-        message: 'تعذر تحميل طلبات الشراء',
-        onRetry: () => ref.read(buyerPurchaseRequestsProvider.notifier).load(),
-      ),
+      error: (_, _) =>
+          _buildErrorState(message: 'تعذر تحميل طلبات الشراء', onRetry: reload),
       data: (items) {
         if (items.isEmpty) {
           return _buildEmptyState(
@@ -219,8 +260,7 @@ class _BuyerTransactionCenterScreenState
           );
         }
         return RefreshIndicator(
-          onRefresh: () =>
-              ref.read(buyerPurchaseRequestsProvider.notifier).load(),
+          onRefresh: () async => reload(),
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             itemCount: items.length,
@@ -353,33 +393,37 @@ class _BuyerTransactionCenterScreenState
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedSection,
-                  decoration: const InputDecoration(labelText: 'القسم'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'real-estate',
-                      child: Text('العقارات والأراضي'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'appliances-decor',
-                      child: Text('الأجهزة والديكور'),
-                    ),
-                    DropdownMenuItem(value: 'services', child: Text('الخدمات')),
-                    DropdownMenuItem(
-                      value: 'building-materials',
-                      child: Text('مواد البناء'),
-                    ),
-                    DropdownMenuItem(value: 'cars', child: Text('السيارات')),
-                    DropdownMenuItem(
-                      value: 'fashion',
-                      child: Text('الأزياء والملابس'),
-                    ),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => selectedSection = v);
-                  },
-                ),
+                if (widget.initialSectionSlug != 'fashion')
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedSection,
+                    decoration: const InputDecoration(labelText: 'القسم'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'real-estate',
+                        child: Text('العقارات والأراضي'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'appliances-decor',
+                        child: Text('الأجهزة والديكور'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'services',
+                        child: Text('الخدمات'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'building-materials',
+                        child: Text('مواد البناء'),
+                      ),
+                      DropdownMenuItem(value: 'cars', child: Text('السيارات')),
+                      DropdownMenuItem(
+                        value: 'fashion',
+                        child: Text('الأزياء والملابس'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => selectedSection = v);
+                    },
+                  ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: titleCtrl,
@@ -618,10 +662,7 @@ class _PurchaseRequestSummaryCard extends StatelessWidget {
               item.listingTitle ?? 'طلب شراء',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Row(
@@ -688,7 +729,8 @@ class _BookingSummaryCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '${booking.bookingDate != null ? '${booking.bookingDate!.year}-${booking.bookingDate!.month.toString().padLeft(2, '0')}-${booking.bookingDate!.day.toString().padLeft(2, '0')}' : ''} ${booking.bookingTime ?? ''}'.trim(),
+                '${booking.bookingDate != null ? '${booking.bookingDate!.year}-${booking.bookingDate!.month.toString().padLeft(2, '0')}-${booking.bookingDate!.day.toString().padLeft(2, '0')}' : ''} ${booking.bookingTime ?? ''}'
+                    .trim(),
                 style: const TextStyle(fontSize: 12.5, color: Colors.grey),
               ),
             ],

@@ -20,6 +20,7 @@ class ReelsTopOverlayHeader extends StatelessWidget {
   final VoidCallback onSearchTap;
   final ValueChanged<ReelFeedTab> onTabChanged;
   final ValueChanged<ReelSectionFilter> onSectionChanged;
+  final bool showSectionFilters;
 
   const ReelsTopOverlayHeader({
     super.key,
@@ -32,6 +33,7 @@ class ReelsTopOverlayHeader extends StatelessWidget {
     required this.onSearchTap,
     required this.onTabChanged,
     required this.onSectionChanged,
+    this.showSectionFilters = true,
   });
 
   static const Color _amber = Color(0xFFF59E0B);
@@ -163,27 +165,27 @@ class ReelsTopOverlayHeader extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 10),
-
-          // Row 3: Quick Section Filter Pills
-          SizedBox(
-            height: 36,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              itemCount: ReelSectionFilter.values.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final section = ReelSectionFilter.values[index];
-                final isSelected = section == activeSection;
-                return _SectionFilterPill(
-                  section: section,
-                  isSelected: isSelected,
-                  onTap: () => onSectionChanged(section),
-                );
-              },
+          if (showSectionFilters) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                itemCount: ReelSectionFilter.values.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final section = ReelSectionFilter.values[index];
+                  final isSelected = section == activeSection;
+                  return _SectionFilterPill(
+                    section: section,
+                    isSelected: isSelected,
+                    onTap: () => onSectionChanged(section),
+                  );
+                },
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

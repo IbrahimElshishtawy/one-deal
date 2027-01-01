@@ -5,9 +5,14 @@ import 'package:market_space/features/fashion_accessories/presentation/theme/fas
 
 /// Fashion Wishlists & Viewing History ("قوائم الرغبات وسجل المشاهدة").
 class FashionWishlistsPage extends ConsumerWidget {
-  const FashionWishlistsPage({super.key});
+  final int initialTab;
 
-  Future<void> _showCreateWishlistSheet(BuildContext context, WidgetRef ref) async {
+  const FashionWishlistsPage({super.key, this.initialTab = 0});
+
+  Future<void> _showCreateWishlistSheet(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final nameCtrl = TextEditingController();
     final occasionCtrl = TextEditingController();
 
@@ -28,27 +33,37 @@ class FashionWishlistsPage extends ConsumerWidget {
           children: [
             const Text(
               'إنشاء قائمة رغبات جديدة',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'اسم القائمة (مثال: ملابس الصيف)'),
+              decoration: const InputDecoration(
+                labelText: 'اسم القائمة (مثال: ملابس الصيف)',
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: occasionCtrl,
-              decoration: const InputDecoration(labelText: 'المناسبة / الفئة (اختياري)'),
+              decoration: const InputDecoration(
+                labelText: 'المناسبة / الفئة (اختياري)',
+              ),
             ),
             const SizedBox(height: 14),
             FilledButton(
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty) return;
-                await ref.read(fashionWorkspaceDataSourceProvider).createWishlist({
-                  'name': nameCtrl.text.trim(),
-                  if (occasionCtrl.text.trim().isNotEmpty)
-                    'occasion': occasionCtrl.text.trim(),
-                });
+                await ref
+                    .read(fashionWorkspaceDataSourceProvider)
+                    .createWishlist({
+                      'name': nameCtrl.text.trim(),
+                      if (occasionCtrl.text.trim().isNotEmpty)
+                        'occasion': occasionCtrl.text.trim(),
+                    });
                 ref.invalidate(fashionWishlistsProvider);
                 if (ctx.mounted) Navigator.of(ctx).pop();
               },
@@ -67,6 +82,7 @@ class FashionWishlistsPage extends ConsumerWidget {
 
     return DefaultTabController(
       length: 2,
+      initialIndex: initialTab.clamp(0, 1),
       child: Scaffold(
         backgroundColor: FashionDarkTokens.canvas,
         appBar: AppBar(
@@ -102,14 +118,20 @@ class FashionWishlistsPage extends ConsumerWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.favorite_border_rounded,
-                            size: 54, color: FashionDarkTokens.amber),
+                        const Icon(
+                          Icons.favorite_border_rounded,
+                          size: 54,
+                          color: FashionDarkTokens.amber,
+                        ),
                         const SizedBox(height: 12),
-                        const Text('لا توجد قوائم رغبات بعد',
-                            style: TextStyle(color: Colors.white)),
+                        const Text(
+                          'لا توجد قوائم رغبات بعد',
+                          style: TextStyle(color: Colors.white),
+                        ),
                         const SizedBox(height: 12),
                         FilledButton.icon(
-                          onPressed: () => _showCreateWishlistSheet(context, ref),
+                          onPressed: () =>
+                              _showCreateWishlistSheet(context, ref),
                           icon: const Icon(Icons.add),
                           label: const Text('إنشاء أول قائمة'),
                         ),
@@ -127,14 +149,23 @@ class FashionWishlistsPage extends ConsumerWidget {
                       color: FashionDarkTokens.surface,
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
-                        leading: const Icon(Icons.favorite_rounded, color: FashionDarkTokens.amber),
+                        leading: const Icon(
+                          Icons.favorite_rounded,
+                          color: FashionDarkTokens.amber,
+                        ),
                         title: Text(
                           '${wl['name']}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         subtitle: Text(
                           '${items.length} منتج${wl['occasion'] != null ? ' • ${wl['occasion']}' : ''}',
-                          style: const TextStyle(color: Colors.white60, fontSize: 12),
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     );
@@ -145,13 +176,18 @@ class FashionWishlistsPage extends ConsumerWidget {
             asyncViewed.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, _) => const Center(
-                child: Text('تعذر تحميل سجل المشاهدة', style: TextStyle(color: Colors.white70)),
+                child: Text(
+                  'تعذر تحميل سجل المشاهدة',
+                  style: TextStyle(color: Colors.white70),
+                ),
               ),
               data: (items) {
                 if (items.isEmpty) {
                   return const Center(
-                    child: Text('سجل المشاهدة فارغ حالياً',
-                        style: TextStyle(color: Colors.white60)),
+                    child: Text(
+                      'سجل المشاهدة فارغ حالياً',
+                      style: TextStyle(color: Colors.white60),
+                    ),
                   );
                 }
                 return Column(
@@ -160,7 +196,9 @@ class FashionWishlistsPage extends ConsumerWidget {
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton.icon(
                         onPressed: () async {
-                          await ref.read(fashionWorkspaceDataSourceProvider).clearViewedHistory();
+                          await ref
+                              .read(fashionWorkspaceDataSourceProvider)
+                              .clearViewedHistory();
                           ref.invalidate(fashionViewedHistoryProvider);
                         },
                         icon: const Icon(Icons.delete_sweep_outlined, size: 18),
@@ -176,14 +214,20 @@ class FashionWishlistsPage extends ConsumerWidget {
                           return Card(
                             color: FashionDarkTokens.surface,
                             child: ListTile(
-                              leading: const Icon(Icons.history, color: FashionDarkTokens.amber),
+                              leading: const Icon(
+                                Icons.history,
+                                color: FashionDarkTokens.amber,
+                              ),
                               title: Text(
                                 'منتج #${item['listingId']}',
                                 style: const TextStyle(color: Colors.white),
                               ),
                               subtitle: Text(
                                 '${item['viewedAt'] ?? ''}',
-                                style: const TextStyle(color: Colors.white54, fontSize: 11),
+                                style: const TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           );

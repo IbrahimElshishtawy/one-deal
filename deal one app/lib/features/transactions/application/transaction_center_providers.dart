@@ -5,36 +5,36 @@ import 'package:market_space/features/transactions/domain/entities/transaction_c
 
 final transactionCenterRepositoryProvider =
     Provider<TransactionCenterRepository>((ref) {
-  final apiClient = ref.watch(apiClientProvider);
-  return TransactionCenterRepository(apiClient: apiClient);
-});
+      final apiClient = ref.watch(apiClientProvider);
+      return TransactionCenterRepository(apiClient: apiClient);
+    });
 
 final myBuyerRequestsProvider =
     FutureProvider.autoDispose<List<BuyerRequestEntity>>((ref) async {
-  final repo = ref.watch(transactionCenterRepositoryProvider);
-  return repo.getMyBuyerRequests();
-});
+      final repo = ref.watch(transactionCenterRepositoryProvider);
+      return repo.getMyBuyerRequests();
+    });
 
-final sellerIncomingRequestsProvider =
-    FutureProvider.autoDispose.family<List<BuyerRequestEntity>, String?>(
-  (ref, sectionSlug) async {
-    final repo = ref.watch(transactionCenterRepositoryProvider);
-    return repo.getSellerIncomingRequests(sectionSlug: sectionSlug);
-  },
-);
+final sectionBuyerRequestsProvider = FutureProvider.autoDispose
+    .family<List<BuyerRequestEntity>, String>((ref, sectionSlug) async {
+      final repo = ref.watch(transactionCenterRepositoryProvider);
+      return repo.getMyBuyerRequests(sectionSlug: sectionSlug);
+    });
 
-final requestOffersProvider =
-    FutureProvider.autoDispose.family<List<OfferEntity>, String>(
-  (ref, buyerRequestId) async {
-    final repo = ref.watch(transactionCenterRepositoryProvider);
-    return repo.getOffersForRequest(buyerRequestId);
-  },
-);
+final sellerIncomingRequestsProvider = FutureProvider.autoDispose
+    .family<List<BuyerRequestEntity>, String?>((ref, sectionSlug) async {
+      final repo = ref.watch(transactionCenterRepositoryProvider);
+      return repo.getSellerIncomingRequests(sectionSlug: sectionSlug);
+    });
 
-final activeWorkflowProvider =
-    FutureProvider.autoDispose.family<WorkflowVersionEntity, String>(
-  (ref, sectionSlug) async {
-    final repo = ref.watch(transactionCenterRepositoryProvider);
-    return repo.getActiveWorkflow(sectionSlug: sectionSlug);
-  },
-);
+final requestOffersProvider = FutureProvider.autoDispose
+    .family<List<OfferEntity>, String>((ref, buyerRequestId) async {
+      final repo = ref.watch(transactionCenterRepositoryProvider);
+      return repo.getOffersForRequest(buyerRequestId);
+    });
+
+final activeWorkflowProvider = FutureProvider.autoDispose
+    .family<WorkflowVersionEntity, String>((ref, sectionSlug) async {
+      final repo = ref.watch(transactionCenterRepositoryProvider);
+      return repo.getActiveWorkflow(sectionSlug: sectionSlug);
+    });
